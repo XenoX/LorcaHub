@@ -602,7 +602,7 @@ export function DuelGamePage() {
 
         // Scry notification (for all players including the one scrying)
         if (action.type === 'SCRY_START' && action.data?.count) {
-          addDuelNotification('SCRY', `${t.duel.notificationLabels.scry} ${action.data.count}`, undefined, action.playerNumber);
+          addDuelNotification('SCRY', String(action.data.count), undefined, action.playerNumber);
         }
 
         // Marker notification
@@ -850,6 +850,14 @@ export function DuelGamePage() {
           if (data.toInk && data.toInk > 0) {
             setOpponentInkedThisTurn(prev => prev + (data.toInk ?? 0));
           }
+          // Add notification with scry destinations (replaces SCRY notification)
+          addDuelNotification('SCRY_COMPLETE', '', undefined, data.playerNumber, 'SCRY', {
+            toHand: data.toHand || 0,
+            toTop: data.toTop || 0,
+            toBottom: data.toBottom || 0,
+            toInk: data.toInk || 0,
+            toDiscard: data.toDiscard || 0,
+          });
           // Add scry complete to history for opponent/spectators
           if (opponentPlayer) {
             addHistoryEntry({
@@ -1222,7 +1230,8 @@ export function DuelGamePage() {
     label: string,
     imageUrl?: string,
     playerNumber?: 1 | 2,
-    customId?: string
+    replaceActionType?: string,
+    scryDestinations?: { toHand: number; toTop: number; toBottom: number; toInk: number; toDiscard: number }
   ) => {
     // Get player name - always show for all users
     const playerName = playerNumber
@@ -1230,15 +1239,27 @@ export function DuelGamePage() {
       : undefined;
 
     const notification: DuelNotification = {
-      id: customId || Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       actionType,
       label,
       imageUrl,
       playerNumber,
       playerName,
       timestamp: Date.now(),
+      scryDestinations,
     };
-    setDuelNotifications(prev => [notification, ...prev].slice(0, 10));
+    setDuelNotifications(prev => {
+      // If replaceActionType is provided, replace the most recent notification of that type from same player
+      if (replaceActionType && playerNumber) {
+        const existingIndex = prev.findIndex(n => n.actionType === replaceActionType && n.playerNumber === playerNumber);
+        if (existingIndex !== -1) {
+          const newNotifications = [...prev];
+          newNotifications[existingIndex] = notification;
+          return newNotifications;
+        }
+      }
+      return [notification, ...prev].slice(0, 10);
+    });
   }, [room]);
 
   // Handle draw card with animation
@@ -1352,6 +1373,14 @@ export function DuelGamePage() {
       if (toInkCount > 0) {
         setMyInkedThisTurn(prev => prev + toInkCount);
       }
+      // Add notification with scry destinations (replaces SCRY notification)
+      addDuelNotification('SCRY_COMPLETE', '', undefined, myPlayerNumber ?? undefined, 'SCRY', {
+        toHand: toHandCount,
+        toTop: toTopCount,
+        toBottom: toBottomCount,
+        toInk: toInkCount,
+        toDiscard: toDiscardCount,
+      });
       // Add to history with scry summary
       const myPlayer = myPlayerNumber === 1 ? room?.host : room?.guest;
       if (myPlayer) {
@@ -1378,7 +1407,7 @@ export function DuelGamePage() {
     } catch {
       // Error handled by hook
     }
-  }, [completeScry, localScryState, myPlayerNumber, room, gameState, addHistoryEntry]);
+  }, [completeScry, localScryState, myPlayerNumber, room, gameState, addHistoryEntry, addDuelNotification]);
 
   const handleChooseOpponentHandCards = useCallback(async (cardIndices: number[]) => {
     try {
@@ -2302,7 +2331,7 @@ export function DuelGamePage() {
       )}
 
       {/* Opponent scry panel (read-only, when they reveal their scry) */}
-      {opponentScryState && (
+      {opponentScryState && !isSpectator && (
         <DuelScryPanel
           scryState={opponentScryState.scryState}
           onMoveCard={() => {}}
@@ -2313,6 +2342,47 @@ export function DuelGamePage() {
           playerName={opponentScryState.playerNumber === 1 ? getPlayerDisplayName(room?.host) || '' : getPlayerDisplayName(room?.guest) || ''}
         />
       )}
+
+      {/* Spectator scry panels (read-only, when spectatorCanSeeHands is true) */}
+      {isSpectator && room?.spectatorCanSeeHands && gameState && 'player1State' in gameState && (() => {
+        const spectatorState = gameState as SpectatorGameState;
+        const player1ScryFromState = 'scryState' in spectatorState.player1State ? (spectatorState.player1State as any).scryState : null;
+        const player2ScryFromState = 'scryState' in spectatorState.player2State ? (spectatorState.player2State as any).scryState : null;
+
+        // Use opponentScryState for real-time updates, fall back to gameState for initial state
+        const player1Scry = opponentScryState?.playerNumber === 1 ? opponentScryState.scryState : player1ScryFromState;
+        const player2Scry = opponentScryState?.playerNumber === 2 ? opponentScryState.scryState : player2ScryFromState;
+
+        // Show player 1's scry if active
+        if (player1Scry?.isActive) {
+          return (
+            <DuelScryPanel
+              scryState={player1Scry}
+              onMoveCard={() => {}}
+              onReorderZone={() => {}}
+              onComplete={() => {}}
+              onCancel={() => {}}
+              readOnly={true}
+              playerName={getPlayerDisplayName(room?.host) || ''}
+            />
+          );
+        }
+        // Show player 2's scry if active
+        if (player2Scry?.isActive) {
+          return (
+            <DuelScryPanel
+              scryState={player2Scry}
+              onMoveCard={() => {}}
+              onReorderZone={() => {}}
+              onComplete={() => {}}
+              onCancel={() => {}}
+              readOnly={true}
+              playerName={getPlayerDisplayName(room?.guest) || ''}
+            />
+          );
+        }
+        return null;
+      })()}
 
       {/* Victory claim modal */}
       {showVictoryModal && victoryClaimBy && victoryClaimBy !== myPlayerNumber && (

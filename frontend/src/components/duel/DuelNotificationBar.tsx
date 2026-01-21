@@ -18,8 +18,18 @@ import {
   Trophy,
   Flag,
   SkipForward,
+  ArrowUp,
+  ArrowDown,
   type LucideIcon,
 } from 'lucide-react';
+
+export interface ScryDestinations {
+  toHand: number;
+  toTop: number;
+  toBottom: number;
+  toInk: number;
+  toDiscard: number;
+}
 
 export interface DuelNotification {
   id: string;
@@ -29,6 +39,7 @@ export interface DuelNotification {
   playerNumber?: 1 | 2;
   playerName?: string;
   timestamp: number;
+  scryDestinations?: ScryDestinations;
 }
 
 interface DuelNotificationBarProps {
@@ -72,6 +83,7 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   // Reveal / Scry
   REVEAL_CARD: Eye,
   SCRY: Eye,
+  SCRY_COMPLETE: Eye,
   // Tap
   TAP_CARD: RotateCw,
   UNTAP_CARD: RotateCcw,
@@ -138,6 +150,7 @@ const ACTION_COLORS: Record<string, string> = {
   // Reveal / Scry - Purple
   REVEAL_CARD: 'text-purple-400',
   SCRY: 'text-purple-400',
+  SCRY_COMPLETE: 'text-purple-400',
   // Tap - Yellow / Untap - Green
   TAP_CARD: 'text-yellow-400',
   UNTAP_CARD: 'text-green-400',
@@ -388,12 +401,46 @@ export function DuelNotificationBar({
                 transition: 'transform 500ms ease-out, opacity 500ms ease-out',
               }}
             >
-              {/* Action icon - special handling for color markers */}
+              {/* Action icon - special handling for color markers and scry complete */}
               {notification.actionType === 'ADD_COLOR_MARKER' ? (
                 <div
                   className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} rounded-full flex-shrink-0`}
                   style={{ backgroundColor: notification.label }}
                 />
+              ) : notification.actionType === 'SCRY_COMPLETE' && notification.scryDestinations ? (
+                <>
+                  <Eye className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-purple-400`} />
+                  {notification.scryDestinations.toHand > 0 && (
+                    <span className="flex items-center gap-0.5 text-blue-400">
+                      <Hand className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                      <span className="text-white">{notification.scryDestinations.toHand}</span>
+                    </span>
+                  )}
+                  {notification.scryDestinations.toTop > 0 && (
+                    <span className="flex items-center gap-0.5 text-purple-400">
+                      <ArrowUp className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                      <span className="text-white">{notification.scryDestinations.toTop}</span>
+                    </span>
+                  )}
+                  {notification.scryDestinations.toBottom > 0 && (
+                    <span className="flex items-center gap-0.5 text-purple-400">
+                      <ArrowDown className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                      <span className="text-white">{notification.scryDestinations.toBottom}</span>
+                    </span>
+                  )}
+                  {notification.scryDestinations.toInk > 0 && (
+                    <span className="flex items-center gap-0.5 text-cyan-400">
+                      <Droplet className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                      <span className="text-white">{notification.scryDestinations.toInk}</span>
+                    </span>
+                  )}
+                  {notification.scryDestinations.toDiscard > 0 && (
+                    <span className="flex items-center gap-0.5 text-red-400">
+                      <Trash2 className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                      <span className="text-white">{notification.scryDestinations.toDiscard}</span>
+                    </span>
+                  )}
+                </>
               ) : (
                 <>
                   <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 ${iconColor}`} />
