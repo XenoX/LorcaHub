@@ -208,6 +208,13 @@ export default {
           '0%': { transform: 'scale(0.5)', opacity: '1' },
           '100%': { transform: 'scale(4)', opacity: '0' },
         },
+        // Floating action card animation
+        'action-card-float': {
+          '0%': { transform: 'scale(0.5) translateX(50px)', opacity: '0' },
+          '15%': { transform: 'scale(1.05) translateX(0)', opacity: '1' },
+          '75%': { transform: 'scale(1) translateX(0)', opacity: '1' },
+          '100%': { transform: 'scale(0.9) translateX(30px)', opacity: '0' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 1s ease-out both',
@@ -250,6 +257,8 @@ export default {
         'gold-shine': 'gold-shine 3s ease-in-out infinite',
         'particle-rise': 'particle-rise 10s linear infinite',
         'carousel-scroll': 'carousel-scroll 30s linear infinite',
+        // Floating action card
+        'action-card-float': 'action-card-float 4s ease-out forwards',
       },
     },
   },
