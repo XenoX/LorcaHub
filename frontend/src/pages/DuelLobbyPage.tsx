@@ -114,7 +114,7 @@ export function DuelLobbyPage() {
     mutationFn: duelService.createRoom,
     onSuccess: (room) => {
       showToast(t.duel.lobby.roomCreated, 'success');
-      navigate(`/duel/${room.code}`);
+      navigate(`/duel/${room.id}`);
     },
     onError: (error: Error) => {
       showToast(error.message || t.duel.lobby.failedToCreate, 'error');
@@ -129,7 +129,7 @@ export function DuelLobbyPage() {
     try {
       // First try to get room by code
       const room = await duelService.getRoomByCode(joinCode.trim().toUpperCase());
-      navigate(`/duel/${room.code}`);
+      navigate(`/duel/${room.id}`);
     } catch {
       showToast(t.duel.lobby.roomNotFound, 'error');
     } finally {
@@ -145,7 +145,7 @@ export function DuelLobbyPage() {
 
   // Navigate to existing room
   const handleGoToRoom = (room: DuelRoom) => {
-    navigate(`/duel/${room.code}`);
+    navigate(`/duel/${room.id}`);
   };
 
   // Format status display

@@ -476,7 +476,7 @@ export function DuelOpponentArea({
                   className="relative transition-all duration-200 flex-shrink-0 cursor-pointer hover:scale-105"
                 >
                   <div className={`${shouldRotate ? 'rotate-180' : ''} ${isChosen ? 'ring-2 ring-red-500 rounded-lg' : ''}`}>
-                    <DuelCard card={card} size="medium" />
+                    <DuelCard card={card} size="medium" isLocation={false} />
                   </div>
                   {isChosen && (
                     <div className={`absolute inset-0 flex items-center justify-center bg-red-500/20 rounded ${shouldRotate ? 'rotate-180' : ''}`}>

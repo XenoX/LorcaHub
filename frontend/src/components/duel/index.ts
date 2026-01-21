@@ -7,6 +7,7 @@ export { DuelHistory } from './DuelHistory';
 export { DuelInkSidebar } from './DuelInkSidebar';
 export { DuelMarkerModal } from './DuelMarkerModal';
 export { DuelMulliganModal } from './DuelMulliganModal';
+export { DuelSpectatorMulliganModal } from './DuelSpectatorMulliganModal';
 export { DuelOpponentArea } from './DuelOpponentArea';
 export { DuelPlayerArea } from './DuelPlayerArea';
 export { DuelScryPanel } from './DuelScryPanel';

@@ -81,6 +81,22 @@ export async function leaveRoom(roomId: string): Promise<void> {
   await api.post(`${BASE_URL}/${roomId}/leave`);
 }
 
+/**
+ * Update room options (host only)
+ */
+export async function updateRoomOptions(
+  roomId: string,
+  options: {
+    format?: string;
+    matchFormat?: string;
+    allowSpectators?: boolean;
+    spectatorCanSeeHands?: boolean;
+  }
+): Promise<DuelRoom> {
+  const response = await api.patch<DuelRoom>(`${BASE_URL}/${roomId}/options`, options);
+  return response.data;
+}
+
 // ============================================
 // SPECTATORS
 // ============================================
@@ -104,6 +120,14 @@ export async function leaveAsSpectator(roomId: string): Promise<void> {
  */
 export async function getSpectators(roomId: string): Promise<DuelRoomPlayer[]> {
   const response = await api.get<DuelRoomPlayer[]>(`${BASE_URL}/${roomId}/spectators`);
+  return response.data;
+}
+
+/**
+ * Kick a user from the room (host only)
+ */
+export async function kickUser(roomId: string, userId: string): Promise<{ role: 'guest' | 'spectator' }> {
+  const response = await api.post<{ role: 'guest' | 'spectator' }>(`${BASE_URL}/${roomId}/kick/${userId}`);
   return response.data;
 }
 
@@ -722,6 +746,14 @@ export async function respondToDrawClaim(
  */
 export async function prepareNextGame(roomId: string): Promise<DuelRoom> {
   const response = await api.post<DuelRoom>(`${BASE_URL}/${roomId}/next-game`);
+  return response.data;
+}
+
+/**
+ * Create a rematch with the same options
+ */
+export async function createRematch(roomId: string): Promise<DuelRoom> {
+  const response = await api.post<DuelRoom>(`${BASE_URL}/${roomId}/rematch`);
   return response.data;
 }
 
