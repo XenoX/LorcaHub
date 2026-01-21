@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { CardInGame, ScryState } from '../../types/duel.types';
 import { DuelCard } from './DuelCard';
+import { DuelActionButton } from './DuelActionButton';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardName } from '../../utils/cardImageUtils';
 import {
@@ -287,60 +288,65 @@ export function DuelScryPanel({
                   {getCardName(selectedCard, language)}
                 </span>
                 <span className="text-gray-400">→</span>
-                <button
+                <DuelActionButton
                   onClick={() => handleMoveToZone('hand')}
-                  className="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700 flex items-center gap-1"
-                  title={getShortcutDisplay('scryModalToHand')}
-                >
-                  <Hand className="w-3 h-3" /> {t.duel.scry.hand}
-                </button>
-                <button
+                  icon={<Hand className="w-3 h-3" />}
+                  label={t.duel.scry.hand}
+                  color="green"
+                  size="sm"
+                  shortcut={getShortcutDisplay('scryModalToHand')}
+                />
+                <DuelActionButton
                   onClick={() => handleMoveToZone('top')}
-                  className="px-3 py-1 bg-purple-600 text-white rounded text-sm hover:bg-purple-700 flex items-center gap-1"
-                  title={getShortcutDisplay('scryModalToTop')}
-                >
-                  <ArrowUp className="w-3 h-3" /> {t.duel.scry.top}
-                </button>
-                <button
+                  icon={<ArrowUp className="w-3 h-3" />}
+                  label={t.duel.scry.top}
+                  color="purple"
+                  size="sm"
+                  shortcut={getShortcutDisplay('scryModalToTop')}
+                />
+                <DuelActionButton
                   onClick={() => handleMoveToZone('bottom')}
-                  className="px-3 py-1 bg-purple-600 text-white rounded text-sm hover:bg-purple-700 flex items-center gap-1"
-                  title={getShortcutDisplay('scryModalToBottom')}
-                >
-                  <ArrowDown className="w-3 h-3" /> {t.duel.scry.bottom}
-                </button>
-                <button
+                  icon={<ArrowDown className="w-3 h-3" />}
+                  label={t.duel.scry.bottom}
+                  color="purple"
+                  size="sm"
+                  shortcut={getShortcutDisplay('scryModalToBottom')}
+                />
+                <DuelActionButton
                   onClick={() => handleMoveToZone('ink')}
-                  className="px-3 py-1 bg-cyan-600 text-white rounded text-sm hover:bg-cyan-700 flex items-center gap-1"
-                  title={getShortcutDisplay('scryModalToInk')}
-                >
-                  <Droplet className="w-3 h-3" /> {t.duel.scry.ink}
-                </button>
-                <button
+                  icon={<Droplet className="w-3 h-3" />}
+                  label={t.duel.scry.ink}
+                  color="cyan"
+                  size="sm"
+                  shortcut={getShortcutDisplay('scryModalToInk')}
+                />
+                <DuelActionButton
                   onClick={() => handleMoveToZone('discard')}
-                  className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 flex items-center gap-1"
-                  title={getShortcutDisplay('scryModalToDiscard')}
-                >
-                  <Trash2 className="w-3 h-3" /> {t.duel.scry.discard}
-                </button>
+                  icon={<Trash2 className="w-3 h-3" />}
+                  label={t.duel.scry.discard}
+                  color="red"
+                  size="sm"
+                  shortcut={getShortcutDisplay('scryModalToDiscard')}
+                />
                 {/* Reveal this card button */}
                 {onRevealCard && !isScryRevealed && (
-                  <button
+                  <DuelActionButton
                     onClick={handleRevealCard}
-                    className="px-3 py-1 bg-amber-600 text-white rounded text-sm hover:bg-amber-700 flex items-center gap-1"
-                    title={`${t.duel.scry.revealCard || 'Reveal this card'} (${getShortcutDisplay('scryModalReveal')})`}
-                  >
-                    <Eye className="w-3 h-3" /> {t.duel.scry.revealCard || 'Reveal'}
-                    <kbd className="ml-1 px-1 bg-amber-800 rounded text-xs">{getShortcutDisplay('scryModalReveal')}</kbd>
-                  </button>
+                    icon={<Eye className="w-3 h-3" />}
+                    label={t.duel.scry.revealCard || 'Reveal'}
+                    color="amber"
+                    size="sm"
+                    shortcut={getShortcutDisplay('scryModalReveal')}
+                  />
                 )}
-                <button
+                <DuelActionButton
                   onClick={() => setSelectedCard(null)}
-                  className="px-3 py-1 border border-gray-600 text-gray-300 rounded text-sm hover:bg-gray-700 flex items-center gap-1"
-                  title={getShortcutDisplay('scryModalCancel')}
-                >
-                  {t.duel.scry.cancel}
-                  <kbd className="ml-1 px-1 bg-gray-700 rounded text-xs">{getShortcutDisplay('scryModalCancel')}</kbd>
-                </button>
+                  icon={<X className="w-3 h-3" />}
+                  label={t.duel.scry.cancel}
+                  color="gray"
+                  size="sm"
+                  shortcut={getShortcutDisplay('scryModalCancel')}
+                />
               </>
             ) : (
               <span className="text-gray-400 text-sm py-1">{t.duel.scry.selectCardHint || 'Click a card to select it'}</span>
