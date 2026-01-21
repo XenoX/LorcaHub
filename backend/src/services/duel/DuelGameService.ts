@@ -700,8 +700,9 @@ export class DuelGameService {
   /**
    * Finish mulligan phase for a player
    * Game only starts when both players have finished
+   * @param mulliganCount - Number of cards the player chose to mulligan (optional, for spectator display)
    */
-  static async finishMulligan(roomId: string, userId: string): Promise<{ bothReady: boolean }> {
+  static async finishMulligan(roomId: string, userId: string, mulliganCount?: number): Promise<{ bothReady: boolean }> {
     const room = await prisma.duelRoom.findUnique({
       where: { id: roomId },
       include: { gameState: true },
@@ -724,8 +725,8 @@ export class DuelGameService {
       data: updateData,
     });
 
-    // Emit that this player is ready for mulligan
-    DuelSocketService.emitPlayerReady(roomId, userId, playerNumber);
+    // Emit that this player is ready for mulligan (with mulligan count for spectators)
+    DuelSocketService.emitPlayerReady(roomId, userId, playerNumber, mulliganCount);
 
     // Check if both players are ready
     const bothReady = updatedGameState.player1Ready && updatedGameState.player2Ready;

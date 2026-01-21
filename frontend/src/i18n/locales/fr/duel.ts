@@ -439,6 +439,8 @@ export const duel = {
     confirmReady: 'Prêt',
     gameStarting: 'Début dans',
     bothReady: 'Les deux joueurs sont prêts !',
+    cardChanged: 'carte changée',
+    cardsChanged: 'cartes changées',
   },
 
   // Starting hand modal

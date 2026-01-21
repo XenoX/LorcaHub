@@ -19,7 +19,7 @@ export interface DuelSocketEvents {
   onPlayerJoined?: (player: DuelRoomPlayer, role: 'host' | 'guest') => void;
   onPlayerLeft?: (playerId: string, role: 'host' | 'guest') => void;
   onDeckSelected?: (data: { playerId: string; playerNumber: 1 | 2; deck: { id: string; name: string; colors: string[] } }) => void;
-  onPlayerReady?: (data: { playerId: string; playerNumber: 1 | 2 }) => void;
+  onPlayerReady?: (data: { playerId: string; playerNumber: 1 | 2; mulliganCount?: number }) => void;
   onPlayerUnready?: (data: { playerId: string; playerNumber: 1 | 2 }) => void;
   onTossResult?: (result: TossResult) => void;
   onRoomStatusChanged?: (status: DuelRoomStatus) => void;
@@ -137,7 +137,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       eventsRef.current?.onDeckSelected?.(data);
     });
 
-    newSocket.on('duel:player-ready', (data: { playerId: string; playerNumber: 1 | 2 }) => {
+    newSocket.on('duel:player-ready', (data: { playerId: string; playerNumber: 1 | 2; mulliganCount?: number }) => {
       eventsRef.current?.onPlayerReady?.(data);
     });
 

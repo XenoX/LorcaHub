@@ -267,9 +267,9 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     }
   }, [roomId, fetchGameState, onErrorRef]);
 
-  const finishMulligan = useCallback(async (): Promise<{ bothReady: boolean }> => {
+  const finishMulligan = useCallback(async (mulliganCount?: number): Promise<{ bothReady: boolean }> => {
     try {
-      const result = await duelService.finishMulligan(roomId);
+      const result = await duelService.finishMulligan(roomId, mulliganCount);
       await fetchGameState();
       return result;
     } catch (err: unknown) {
