@@ -50,7 +50,6 @@ import {
   Eye,
   RefreshCw,
   ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
 import * as duelService from '../services/duelService';
 
@@ -502,6 +501,25 @@ export function DuelGamePage() {
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_BOARD') {
           addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
+        }
+        // Notifications for movements from ink
+        if (action.type === 'MOVE_FROM_INK_TO_HAND') {
+          // No card image - hand is secret
+          addDuelNotification('MOVE_FROM_INK_TO_HAND', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toHand, undefined, action.playerNumber);
+        }
+        if (action.type === 'MOVE_FROM_INK_TO_DISCARD') {
+          // Show card image - discard is public
+          addDuelNotification('MOVE_FROM_INK_TO_DISCARD', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toDiscard, cardImage, action.playerNumber);
+        }
+        if (action.type === 'MOVE_FROM_INK_TO_DECK') {
+          const position = action.data?.position as string;
+          const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
+          // No card image - deck is secret
+          addDuelNotification('MOVE_FROM_INK_TO_DECK', `${t.duel.notificationLabels.fromInk} ${arrow} Deck`, undefined, action.playerNumber);
+        }
+        if (action.type === 'MOVE_FROM_INK_TO_BOARD') {
+          // Show card image - board is public
+          addDuelNotification('MOVE_FROM_INK_TO_BOARD', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
         }
 
         // Boost notifications (cardImageUrl is the target card being boosted)

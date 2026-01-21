@@ -220,15 +220,19 @@ function formatAction(
     case 'MOVE_FROM_DISCARD_TO_BOARD':
       return <>{t.playedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_INK_TO_HAND':
-      return <>{t.returnedFromInkToHand.replace('{{card}}', '')} {cardElement} </>;
+      // Don't reveal card name - hand is secret
+      return t.returnedFromInkToHand.replace('{{card}}', t.aCard);
     case 'MOVE_FROM_INK_TO_DISCARD':
+      // Reveal card - discard is public
       return <>{t.movedFromInkToDiscard.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_INK_TO_BOARD':
+      // Reveal card - board is public
       return <>{t.playedFromInk.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_INK_TO_DECK': {
       const inkPosition = data.position as string;
       const inkDest = inkPosition === 'top' ? t.topOfDeck : inkPosition === 'bottom' ? t.bottomOfDeck : t.deck;
-      return <>{t.movedFromInkToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {cardElement} {inkDest}</>;
+      // Don't reveal card name - deck is secret
+      return t.movedFromInkToDeck.replace('{{card}}', t.aCard).replace('{{dest}}', inkDest);
     }
     case 'TAP_CARD': {
       const tapTarget = data.from === 'ink' ? <em className="text-cyan-300">{t.anInk}</em> : cardElement;
@@ -444,7 +448,7 @@ export function DuelHistory({ entries, currentTurn }: DuelHistoryProps) {
                   const Icon = ACTION_ICONS[entry.actionType] || Play;
                   // Use red for damage markers (ADD_MARKER with marker.type === 'damage')
                   const isDamageMarker = entry.actionType === 'ADD_MARKER' &&
-                    (entry.data?.marker as { type?: string } | undefined)?.type === 'damage';
+                    (entry.actionData?.marker as { type?: string } | undefined)?.type === 'damage';
                   const colorClass = isDamageMarker
                     ? 'text-red-400'
                     : (ACTION_COLORS[entry.actionType] || 'text-gray-400');
