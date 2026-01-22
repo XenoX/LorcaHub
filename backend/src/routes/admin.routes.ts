@@ -3,6 +3,7 @@ import { authenticate } from '../middleware/auth';
 import { requireModerator } from '../middleware/admin';
 import { AdminUserService } from '../services/admin/AdminUserService';
 import { AdminDeckService } from '../services/admin/AdminDeckService';
+import { AdminCardService } from '../services/admin/AdminCardService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminReportService } from '../services/admin/AdminReportService';
 import { CardCacheService } from '../services/cards/CardCacheService';
@@ -513,6 +514,53 @@ router.get('/decks/:id', async (req: AuthRequest, res) => {
       return res.status(404).json({ error: 'Deck not found' });
     }
     res.status(500).json({ error: 'Failed to fetch deck' });
+  }
+});
+
+// ============================================
+// CARDS
+// ============================================
+
+/**
+ * GET /api/admin/cards
+ * Get paginated list of cards with optional filters
+ */
+router.get('/cards', async (req: AuthRequest, res) => {
+  try {
+    const { query, setCode, colors, rarity, type, page, limit } = req.query;
+
+    const result = await AdminCardService.searchCards({
+      query: query as string,
+      setCode: setCode as string,
+      colors: colors ? (colors as string).split(',') : undefined,
+      rarity: rarity as string,
+      type: type as string,
+      page: page ? parseInt(page as string) : undefined,
+      limit: limit ? parseInt(limit as string) : undefined,
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error fetching cards:', error);
+    res.status(500).json({ error: 'Failed to fetch cards' });
+  }
+});
+
+/**
+ * GET /api/admin/cards/:id
+ * Get detailed information about a specific card
+ */
+router.get('/cards/:id', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const card = await AdminCardService.getCardById(id);
+    res.json(card);
+  } catch (error: any) {
+    console.error('Error fetching card:', error);
+    if (error.message === 'Card not found') {
+      return res.status(404).json({ error: 'Card not found' });
+    }
+    res.status(500).json({ error: 'Failed to fetch card' });
   }
 });
 

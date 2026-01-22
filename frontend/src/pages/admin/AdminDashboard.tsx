@@ -452,14 +452,17 @@ export function AdminDashboard() {
             <p className="text-xs text-red-400 mt-1">en attente</p>
           </Link>
 
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+          <Link
+            to="/admin/cards"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-amber-500/50 transition-all group"
+          >
             <div className="flex items-center justify-between mb-2">
               <p className="text-gray-400 text-sm">{t.admin.dashboard.cards}</p>
               <CreditCard size={20} className="text-amber-400" />
             </div>
             <p className="text-2xl font-bold text-white">{totalCards.toLocaleString()}</p>
             <p className="text-xs text-amber-400 mt-1">{stats.overview.usersWithCollection.toLocaleString()} collectionneurs</p>
-          </div>
+          </Link>
         </div>
 
         {/* Monthly Growth Chart */}
