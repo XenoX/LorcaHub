@@ -1,8 +1,8 @@
 export const seo = {
   home: {
-    title: 'LorcaHub - Constructeur de Deck & Gestionnaire de Collection pour Disney Lorcana TCG',
-    description: 'Créez et gérez vos decks Disney Lorcana TCG avec notre puissant constructeur de deck. Suivez votre collection, explorez les cartes, simulez des parties, comparez vos decks et participez à des tournois. 100% gratuit pour toujours !',
-    keywords: ['constructeur de deck', 'gestionnaire de collection', 'simulateur de partie', 'comparaison de decks', 'tournois lorcana', 'outil gratuit'],
+    title: 'LorcaHub - Jouez à Disney Lorcana TCG en ligne gratuitement',
+    description: 'Jouez à Disney Lorcana TCG en ligne gratuitement ! Mode duel en temps réel, constructeur de deck, gestion de collection et tournois. La plateforme ultime pour les fans de Lorcana.',
+    keywords: ['jouer lorcana en ligne', 'duel lorcana', 'simulateur lorcana', 'constructeur de deck', 'gestionnaire de collection', 'tournois lorcana', 'gratuit'],
   },
   cards: {
     title: 'Base de Données des Cartes Disney Lorcana',
@@ -23,5 +23,10 @@ export const seo = {
     title: 'Tournois Disney Lorcana',
     description: 'Organisez et participez à des tournois Disney Lorcana TCG. Événements physiques ou en ligne avec système Swiss, gestion des inscriptions et suivi des résultats en temps réel.',
     keywords: ['tournois lorcana', 'compétition lorcana', 'événements lorcana', 'système swiss', 'tournoi tcg'],
+  },
+  duel: {
+    title: 'Jouez à Disney Lorcana en ligne - Mode Duel',
+    description: 'Jouez à Disney Lorcana TCG en ligne avec vos amis ou d\'autres joueurs. Mode duel en temps réel avec toutes les mécaniques de jeu. Défiez vos adversaires et testez vos decks !',
+    keywords: ['jouer lorcana en ligne', 'duel lorcana', 'lorcana multijoueur', 'tcg en ligne', 'jeu lorcana'],
   },
 };

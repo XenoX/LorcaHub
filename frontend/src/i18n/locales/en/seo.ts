@@ -1,8 +1,8 @@
 export const seo = {
   home: {
-    title: 'LorcaHub - Disney Lorcana TCG Deck Builder & Collection Manager',
-    description: 'Create and manage your Disney Lorcana TCG decks with our powerful deck builder. Track your collection, explore cards, simulate games, compare decks, and participate in tournaments. 100% free forever!',
-    keywords: ['deck builder', 'collection tracker', 'game simulator', 'deck comparison', 'lorcana tournaments', 'free tool'],
+    title: 'LorcaHub - Play Disney Lorcana TCG Online Free',
+    description: 'Play Disney Lorcana TCG online for free! Real-time duel mode, deck builder, collection manager, and tournaments. The ultimate platform for Lorcana fans.',
+    keywords: ['play lorcana online', 'lorcana duel', 'lorcana simulator', 'deck builder', 'collection tracker', 'lorcana tournaments', 'free'],
   },
   cards: {
     title: 'Disney Lorcana Card Database',
@@ -23,5 +23,10 @@ export const seo = {
     title: 'Disney Lorcana Tournaments',
     description: 'Organize and participate in Disney Lorcana TCG tournaments. Physical or online events with Swiss system, registration management, and real-time results tracking.',
     keywords: ['lorcana tournaments', 'lorcana competition', 'lorcana events', 'swiss system', 'tcg tournament'],
+  },
+  duel: {
+    title: 'Play Disney Lorcana Online - Duel Mode',
+    description: 'Play Disney Lorcana TCG online with friends or other players. Real-time duel mode with full game mechanics. Challenge opponents and test your decks!',
+    keywords: ['play lorcana online', 'lorcana duel', 'lorcana multiplayer', 'online tcg', 'lorcana game'],
   },
 };
