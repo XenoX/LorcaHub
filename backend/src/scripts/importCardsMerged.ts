@@ -31,6 +31,67 @@ const prisma = new PrismaClient({
 const LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
 
 // ============================================
+// Command Line Arguments
+// ============================================
+
+interface ImportOptions {
+  setFilter: string | null;  // Filter by set code (e.g., "11")
+  uploadToB2: boolean;       // Whether to upload images to B2
+}
+
+function parseArgs(): ImportOptions {
+  const args = process.argv.slice(2);
+  const options: ImportOptions = {
+    setFilter: null,
+    uploadToB2: true,
+  };
+
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--set' && args[i + 1]) {
+      options.setFilter = args[i + 1];
+      i++;
+    } else if (args[i] === '--no-upload') {
+      options.uploadToB2 = false;
+    }
+  }
+
+  return options;
+}
+
+// ============================================
+// Helper: Extract keyword abilities from API
+// ============================================
+
+/**
+ * Extracts keyword abilities from official API search_filters for each language
+ * @param allLanguagesOfficial - Official API data for all languages
+ * @returns Record of language -> array of ability names
+ */
+function extractKeywordAbilitiesByLang(allLanguagesOfficial: Record<string, any>): Record<string, string[]> {
+  const result: Record<string, string[]> = {};
+
+  for (const lang of LANGUAGES) {
+    const searchFilters = allLanguagesOfficial[lang]?.search_filters;
+    if (!searchFilters) {
+      result[lang] = [];
+      continue;
+    }
+
+    const abilities = [
+      ...(searchFilters.character_abilities || []),
+      ...(searchFilters.action_abilities || []),
+      ...(searchFilters.item_abilities || []),
+      ...(searchFilters.location_abilities || []),
+    ].map((term: any) => term.term_in_search_filter);
+
+    // Deduplicate and filter empty
+    result[lang] = [...new Set(abilities)].filter((a: string) => a && a.trim() !== '');
+  }
+
+  return result;
+}
+
+// ============================================
 // Import Sets with Merged Data
 // ============================================
 
@@ -131,7 +192,9 @@ async function importMergedCardsFromCategory(
   officialCards: any[],
   lorcanaCards: any[],
   allLanguagesOfficial: any,
-  allLanguagesLorcana: any
+  allLanguagesLorcana: any,
+  keywordAbilitiesByLang: Record<string, string[]> = {},
+  options: ImportOptions = { setFilter: null, uploadToB2: true }
 ): Promise<{ importedCount: number; modifiedCount: number }> {
   console.log(`\n📦 Importing ${officialCards.length} ${category} with merged data...`);
 
@@ -173,6 +236,11 @@ async function importMergedCardsFromCategory(
           continue;
         }
 
+        // Filter by set if specified
+        if (options.setFilter && setCode !== options.setFilter) {
+          continue;
+        }
+
         // Skip Quest reprints (non-SPECIAL cards from Quest sets)
         // Check if it's a Quest set and if the card is not SPECIAL rarity
         if (setCode.toLowerCase().startsWith('q')) {
@@ -206,7 +274,8 @@ async function importMergedCardsFromCategory(
           lorcanaSet,
           allLanguagesOfficial,
           allLanguagesLorcana,
-          true // uploadToB2 = true
+          options.uploadToB2,
+          keywordAbilitiesByLang
         );
 
         // Override setCode with the current set in the loop
@@ -465,8 +534,19 @@ async function importQuestSpecialCards(allLanguagesLorcana: any): Promise<number
 // ============================================
 
 export async function importMergedData() {
+  const options = parseArgs();
+
   try {
     console.log('🚀 Starting merged import from Official API + LorcanaJSON...\n');
+
+    // Show options
+    if (options.setFilter) {
+      console.log(`📋 Filtering by set: ${options.setFilter}`);
+    }
+    if (!options.uploadToB2) {
+      console.log('📋 Image upload to B2: disabled');
+    }
+    console.log('');
 
     // Fetch all data from both sources
     console.log('📥 Fetching data from all sources...');
@@ -483,8 +563,20 @@ export async function importMergedData() {
 
     console.log('✅ All data fetched successfully\n');
 
-    // Import sets with merged data
-    await importMergedSets(allLanguagesOfficial, allLanguagesLorcana);
+    // Extract keyword abilities from Official API for all languages
+    const keywordAbilitiesByLang = extractKeywordAbilitiesByLang(allLanguagesOfficial);
+    console.log('🔑 Extracted keyword abilities for ability parsing:');
+    for (const lang of LANGUAGES) {
+      console.log(`   ${lang.toUpperCase()}: ${keywordAbilitiesByLang[lang]?.length || 0} abilities`);
+    }
+    console.log('');
+
+    // Import sets with merged data (skip if filtering by specific set)
+    if (!options.setFilter) {
+      await importMergedSets(allLanguagesOfficial, allLanguagesLorcana);
+    } else {
+      console.log('⏭️  Skipping set import (filtering by specific set)');
+    }
 
     // Import cards by category (using Official API as base)
     const enOfficialCatalog = allLanguagesOfficial['en'];
@@ -502,17 +594,23 @@ export async function importMergedData() {
           officialCards,
           enLorcanaCards,
           allLanguagesOfficial,
-          allLanguagesLorcana
+          allLanguagesLorcana,
+          keywordAbilitiesByLang,
+          options
         );
         totalCards += officialCards.length;
         totalModified += result.modifiedCount;
       }
     }
 
-    // Import Quest SPECIAL cards (not in Official API)
-    console.log('\n📦 Importing Quest SPECIAL cards from LorcanaJSON...');
-    const questCreated = await importQuestSpecialCards(allLanguagesLorcana);
-    totalModified += questCreated;
+    // Import Quest SPECIAL cards (not in Official API) - skip if filtering by specific set
+    if (!options.setFilter || options.setFilter.toLowerCase().startsWith('q')) {
+      console.log('\n📦 Importing Quest SPECIAL cards from LorcanaJSON...');
+      const questCreated = await importQuestSpecialCards(allLanguagesLorcana);
+      totalModified += questCreated;
+    } else {
+      console.log('\n⏭️  Skipping Quest SPECIAL cards (filtering by non-Quest set)');
+    }
 
     console.log(`\n🎉 Merged import completed successfully!`);
     console.log(`📊 Total cards processed: ${totalCards}`);

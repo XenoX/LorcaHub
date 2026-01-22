@@ -19,6 +19,8 @@ import {
   extractCardNumber,
   extractCardNumberAndVariant,
   normalizeCardMarketUrl,
+  extractAbilitiesFromRulesText,
+  extractKeywordAbilitiesFromRulesText,
 } from '../../utils/cardDataNormalizers';
 import { selectBestImage } from './ImageSelector';
 
@@ -320,10 +322,12 @@ export interface MergedCardData {
 /**
  * Merges data from Official API card and optional LorcanaJSON card
  * Priority:
- * - Images: LorcanaJSON > Official detail > Official thumbnail
- * - Dates/CardMarket: LorcanaJSON only
+ * - Core data (name, version, colors, artists, stats): Official API > LorcanaJSON
+ * - Images: Official detail > LorcanaJSON > Official thumbnail
+ * - Text/FlavorText: LorcanaJSON > Official (LorcanaJSON has Unicode symbols ⟳, ⬡)
+ * - Abilities/Keywords: LorcanaJSON > parsed from Official rules_text
+ * - Dates/CardMarket/FoilImages: LorcanaJSON only
  * - Format legality: Official API (from set_rotation_state)
- * - Abilities/Keywords: LorcanaJSON only (Official API doesn't provide structured data)
  */
 export async function mergeCardData(
   officialCard: OfficialCard,
@@ -333,22 +337,23 @@ export async function mergeCardData(
   lorcanaSet: LorcanaSet | null,
   allLanguagesOfficial: Record<string, OfficialCatalogResponse>,
   allLanguagesLorcana: Record<string, LorcanaJsonResponse>,
-  uploadToB2: boolean = false
+  uploadToB2: boolean = false,
+  keywordAbilitiesByLang: Record<string, string[]> = {}
 ): Promise<MergedCardData> {
   // Use selectPrimarySetCode to prioritize original sets over quest/gateway reprints
   const setCode = selectPrimarySetCode(officialCard.card_sets);
   const cardType = deriveCardType(category);
   const rarity = deriveCardRarity(officialCard.rarity);
 
-  // Merge colors (prefer LorcanaJSON if available, as it may have better data)
-  const colors = lorcanaCard
-    ? sortColors(normalizeLorcanaColors(lorcanaCard.color))
-    : sortColors(normalizeColors(officialCard.magic_ink_colors.map(normalizeColor)));
+  // Merge colors (prefer Official API, fallback to LorcanaJSON)
+  const colors = officialCard.magic_ink_colors?.length
+    ? sortColors(normalizeColors(officialCard.magic_ink_colors.map(normalizeColor)))
+    : sortColors(normalizeLorcanaColors(lorcanaCard?.color));
 
-  // Merge artists (prefer LorcanaJSON if available)
-  const artists = lorcanaCard
-    ? (lorcanaCard.artists || [])
-    : splitArtists(officialCard.author || '');
+  // Merge artists (prefer Official API, fallback to LorcanaJSON)
+  const artists = officialCard.author
+    ? splitArtists(officialCard.author)
+    : (lorcanaCard?.artists || []);
 
   // Extract card number and variant BEFORE selecting images (needed for B2 upload)
   const cardInfo = extractCardNumberAndVariant(officialCard.card_identifier);
@@ -403,10 +408,11 @@ export async function mergeCardData(
     const lorcanaLangCard = lorcanaLangData?.cards.find(c => c.id === officialCard.culture_invariant_id) || null;
 
     if (officialLangCard) {
-      // Prefer LorcanaJSON translation data if available
-      const name = lorcanaLangCard?.name || officialLangCard.name;
-      const version = lorcanaLangCard?.version || officialLangCard.subtitle || null;
-      const fullName = lorcanaLangCard?.fullName || constructFullName(officialLangCard.name, officialLangCard.subtitle);
+      // Prefer Official API for name/version/fullName (more up-to-date)
+      const name = officialLangCard.name || lorcanaLangCard?.name || '';
+      const version = officialLangCard.subtitle || lorcanaLangCard?.version || null;
+      const fullName = constructFullName(officialLangCard.name, officialLangCard.subtitle) || lorcanaLangCard?.fullName || '';
+      // Prefer LorcanaJSON for text/flavorText (has Unicode symbols like ⟳, ⬡)
       const text = lorcanaLangCard?.fullText || officialLangCard.rules_text || '';
       const flavorText = lorcanaLangCard?.flavorText || officialLangCard.flavor_text || null;
       const story = lorcanaLangCard?.story || extractStory(officialLangCard.searchable_keywords || []);
@@ -424,9 +430,14 @@ export async function mergeCardData(
         variant: variant || null,
       });
 
-      // Abilities and keywords only from LorcanaJSON (Official API doesn't provide structured data)
-      const abilities = lorcanaLangCard ? extractAbilityTexts(lorcanaLangCard.abilities) : [];
-      const keywordAbilities = lorcanaLangCard?.keywordAbilities || [];
+      // Abilities: LorcanaJSON > parsed from Official rules_text
+      const abilities = lorcanaLangCard
+        ? extractAbilityTexts(lorcanaLangCard.abilities)
+        : extractAbilitiesFromRulesText(officialLangCard.rules_text, keywordAbilitiesByLang[lang] || []);
+
+      // Keyword abilities: LorcanaJSON > parsed from Official rules_text
+      const keywordAbilities = lorcanaLangCard?.keywordAbilities
+        || extractKeywordAbilitiesFromRulesText(officialLangCard.rules_text, keywordAbilitiesByLang[lang] || []);
 
       // Subtypes from Official API (translated per language)
       const subtypes = normalizeSubtypes(officialLangCard.subtypes);

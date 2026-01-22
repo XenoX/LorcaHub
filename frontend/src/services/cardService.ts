@@ -192,8 +192,8 @@ export const cardService = {
   /**
    * Get card popularity (how many decks contain this card)
    */
-  async getCardPopularity(cardId: string): Promise<{ deckCount: number; totalDecks: number; percentage: number }> {
-    const response = await api.get<{ deckCount: number; totalDecks: number; percentage: number }>(`/cards/${cardId}/popularity`);
+  async getCardPopularity(cardId: string): Promise<{ deckCount: number; totalDecks: number; percentage: number; format: 'CORE' | 'INFINITY' }> {
+    const response = await api.get<{ deckCount: number; totalDecks: number; percentage: number; format: 'CORE' | 'INFINITY' }>(`/cards/${cardId}/popularity`);
     return response.data;
   },
 
