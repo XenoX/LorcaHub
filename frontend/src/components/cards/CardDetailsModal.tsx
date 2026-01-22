@@ -941,12 +941,17 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
 
                       let parts: (string | JSX.Element)[] = [text];
 
+                      // Unicode-friendly word boundary pattern (works with accented characters like Agilité)
+                      const wordStart = '(?<![a-zA-ZÀ-ÖØ-öø-ÿŒœ])';
+                      const wordEnd = '(?![a-zA-ZÀ-ÖØ-öø-ÿŒœ])';
+
                       keywordAbilities.forEach((keyword) => {
                         const newParts: (string | JSX.Element)[] = [];
                         parts.forEach((part) => {
                           if (typeof part === 'string') {
                             // Créer une regex qui cherche le keyword avec ses variantes (avec ou sans chiffre)
-                            const regex = new RegExp(`\\b(${keyword}(?:\\s+\\d+)?)\\b`, 'gi');
+                            const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                            const regex = new RegExp(`${wordStart}(${escapedKeyword}(?:\\s+\\d+)?)${wordEnd}`, 'gi');
                             const segments = part.split(regex);
 
                             segments.forEach((segment, i) => {

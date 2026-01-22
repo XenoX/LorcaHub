@@ -924,11 +924,16 @@ export function CardDetailPage() {
 
                       let parts: (string | JSX.Element)[] = [text];
 
+                      // Unicode-friendly word boundary pattern (works with accented characters like Agilité)
+                      const wordStart = '(?<![a-zA-ZÀ-ÖØ-öø-ÿŒœ])';
+                      const wordEnd = '(?![a-zA-ZÀ-ÖØ-öø-ÿŒœ])';
+
                       keywordAbilities.forEach((keyword) => {
                         const newParts: (string | JSX.Element)[] = [];
                         parts.forEach((part) => {
                           if (typeof part === 'string') {
-                            const regex = new RegExp(`\\b(${keyword}(?:\\s+\\d+)?)\\b`, 'gi');
+                            const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                            const regex = new RegExp(`${wordStart}(${escapedKeyword}(?:\\s+\\d+)?)${wordEnd}`, 'gi');
                             const segments = part.split(regex);
 
                             segments.forEach((segment, i) => {
