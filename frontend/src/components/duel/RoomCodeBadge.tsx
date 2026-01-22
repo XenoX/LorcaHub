@@ -4,17 +4,19 @@ import { useLanguage } from '../../i18n/LanguageContext';
 
 interface RoomCodeBadgeProps {
   code: string;
+  roomId: string;
   showSharePrompt?: boolean;
 }
 
-export function RoomCodeBadge({ code, showSharePrompt = false }: RoomCodeBadgeProps) {
+export function RoomCodeBadge({ code, roomId, showSharePrompt = false }: RoomCodeBadgeProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [showCode, setShowCode] = useState(false);
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(code);
+      const url = `${window.location.origin}/duel/${roomId}`;
+      await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -23,7 +25,7 @@ export function RoomCodeBadge({ code, showSharePrompt = false }: RoomCodeBadgePr
   };
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/duel/${code}`;
+    const url = `${window.location.origin}/duel/${roomId}`;
     if (navigator.share) {
       try {
         await navigator.share({
