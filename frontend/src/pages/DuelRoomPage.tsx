@@ -780,7 +780,7 @@ export function DuelRoomPage() {
           {/* WAITING: Show room code prominently */}
           {room.status === 'WAITING' && (
             <div className="text-center">
-              <RoomCodeBadge code={room.code} showSharePrompt={isHost && !room.guest} />
+              <RoomCodeBadge code={room.code} roomId={room.id} showSharePrompt={isHost && !room.guest} />
             </div>
           )}
 
@@ -808,7 +808,7 @@ export function DuelRoomPage() {
         {/* Room Code (always visible but smaller when not WAITING) */}
         {room.status !== 'WAITING' && room.status !== 'BETWEEN_GAMES' && (
           <div className="flex justify-center mb-6">
-            <RoomCodeBadge code={room.code} />
+            <RoomCodeBadge code={room.code} roomId={room.id} />
           </div>
         )}
 
