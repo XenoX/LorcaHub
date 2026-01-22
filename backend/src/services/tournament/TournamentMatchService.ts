@@ -1669,7 +1669,7 @@ export class TournamentMatchService {
             status: ParticipantStatus.APPROVED,
             role: ParticipantRole.PLAYER,
           },
-          select: { userId: true },
+          select: { id: true, userId: true },
         },
       },
     });
@@ -1685,30 +1685,44 @@ export class TournamentMatchService {
     // Initialiser les standings pour tous les participants approuvés
     await TournamentStandingsService.initializeStandings(tournamentId);
 
-    // Récupérer les joueurs approuvés (exclure les participants manuels sans userId)
-    const playerIds = tournament.participants
-      .map(p => p.userId)
-      .filter((id): id is string => id !== null);
+    // Récupérer les IDs des participants approuvés (participantId, pas userId)
+    // Note: player1Id/player2Id dans les matchs sont des participantIds
+    const playerIds = tournament.participants.map(p => p.id);
 
     if (playerIds.length < 4) {
       throw new Error('At least 4 players required for Single Elimination');
     }
 
     // Pour les tournois inter-équipes, récupérer les appartenances aux équipes
+    // Note: teamMembershipMap utilise participantId comme clé (pas userId)
     let teamMembershipMap: Map<string, string> | undefined;
     if (tournament.isInterTeam) {
-      const teamMembers = await prisma.teamMember.findMany({
-        where: {
-          userId: { in: playerIds },
-        },
-        select: {
-          userId: true,
-          teamId: true,
-        },
-      });
+      // Créer une map participantId -> userId pour les participants non manuels
+      const participantUserIds = tournament.participants
+        .filter(p => p.userId !== null)
+        .map(p => ({ participantId: p.id, odlUserId: p.userId! }));
 
-      if (teamMembers.length > 0) {
-        teamMembershipMap = new Map(teamMembers.map(tm => [tm.userId, tm.teamId]));
+      if (participantUserIds.length > 0) {
+        const teamMembers = await prisma.teamMember.findMany({
+          where: {
+            userId: { in: participantUserIds.map(p => p.odlUserId) },
+          },
+          select: {
+            userId: true,
+            teamId: true,
+          },
+        });
+
+        if (teamMembers.length > 0) {
+          // Créer une map userId -> teamId
+          const userTeamMap = new Map(teamMembers.map(tm => [tm.userId, tm.teamId]));
+          // Convertir en participantId -> teamId
+          teamMembershipMap = new Map(
+            participantUserIds
+              .filter(p => userTeamMap.has(p.odlUserId))
+              .map(p => [p.participantId, userTeamMap.get(p.odlUserId)!])
+          );
+        }
       }
     }
 
@@ -1802,26 +1816,40 @@ export class TournamentMatchService {
       throw new Error(`Not enough players for Top ${tournament.topCutSize}. Found: ${standings.length}`);
     }
 
-    // Générer le bracket avec seeding basé sur les standings (exclure les participants manuels)
-    const playerIds = standings
-      .map(s => s.participant.userId)
-      .filter((id): id is string => id !== null);
+    // Générer le bracket avec seeding basé sur les standings
+    // Note: on utilise les participantIds (pas userId) car player1Id/player2Id dans les matchs sont des participantIds
+    const playerIds = standings.map(s => s.participant.id);
 
     // Pour les tournois inter-équipes, récupérer les appartenances aux équipes
+    // Note: teamMembershipMap utilise participantId comme clé (pas userId)
     let teamMembershipMap: Map<string, string> | undefined;
     if (tournament.isInterTeam) {
-      const teamMembers = await prisma.teamMember.findMany({
-        where: {
-          userId: { in: playerIds },
-        },
-        select: {
-          userId: true,
-          teamId: true,
-        },
-      });
+      // Créer une map participantId -> userId pour les participants non manuels
+      const participantUserIds = standings
+        .filter(s => s.participant.userId !== null)
+        .map(s => ({ participantId: s.participant.id, odlUserId: s.participant.userId! }));
 
-      if (teamMembers.length > 0) {
-        teamMembershipMap = new Map(teamMembers.map(tm => [tm.userId, tm.teamId]));
+      if (participantUserIds.length > 0) {
+        const teamMembers = await prisma.teamMember.findMany({
+          where: {
+            userId: { in: participantUserIds.map(p => p.odlUserId) },
+          },
+          select: {
+            userId: true,
+            teamId: true,
+          },
+        });
+
+        if (teamMembers.length > 0) {
+          // Créer une map userId -> teamId
+          const userTeamMap = new Map(teamMembers.map(tm => [tm.userId, tm.teamId]));
+          // Convertir en participantId -> teamId
+          teamMembershipMap = new Map(
+            participantUserIds
+              .filter(p => userTeamMap.has(p.odlUserId))
+              .map(p => [p.participantId, userTeamMap.get(p.odlUserId)!])
+          );
+        }
       }
     }
 
