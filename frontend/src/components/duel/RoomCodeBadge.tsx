@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Check, Share2, Eye, EyeOff } from 'lucide-react';
+import { Copy, Check, Link, Eye, EyeOff } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 interface RoomCodeBadgeProps {
@@ -15,8 +15,7 @@ export function RoomCodeBadge({ code, roomId, showSharePrompt = false }: RoomCod
 
   const handleCopy = async () => {
     try {
-      const url = `${window.location.origin}/duel/${roomId}`;
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -88,7 +87,7 @@ export function RoomCodeBadge({ code, roomId, showSharePrompt = false }: RoomCod
             className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors"
             title="Share"
           >
-            <Share2 className="w-4 h-4" />
+            <Link className="w-4 h-4" />
           </button>
         </div>
       </div>
