@@ -277,3 +277,172 @@ export function normalizeCardMarketUrl(url: string | null): string | null {
 
   return normalizedUrl;
 }
+
+/**
+ * Extracts abilities from official API rules_text
+ * Parses text to find ability patterns:
+ * - Keyword abilities (Shift, Rush, etc.) with their translations
+ * - UPPERCASE ability names followed by description
+ *
+ * @param rulesText - Rules text from official API
+ * @param keywordAbilities - Array of keyword ability names for the current language (from Ability table)
+ * @returns Array of ability strings
+ */
+export function extractAbilitiesFromRulesText(
+  rulesText: string | null | undefined,
+  keywordAbilities: string[] = []
+): string[] {
+  if (!rulesText || typeof rulesText !== 'string' || rulesText.trim() === '') {
+    return [];
+  }
+
+  const abilities: string[] = [];
+  const abilityPositions: { start: number; end: number }[] = [];
+
+  // 1. Find keyword abilities (e.g., "Shift 3 (...)", "Rush (...)", "Evasive")
+  if (keywordAbilities.length > 0) {
+    // Sort by length descending to match longer keywords first (e.g., "Garde du corps" before "Garde")
+    const sortedKeywords = [...keywordAbilities].sort((a, b) => b.length - a.length);
+
+    for (const keyword of sortedKeywords) {
+      // Escape special regex characters in keyword
+      const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // Match keyword followed by optional number and optional parentheses
+      const pattern = new RegExp(
+        `\\b(${escapedKeyword})\\s*(\\+?\\d+)?\\s*(\\([^)]+\\))?`,
+        'gi'
+      );
+
+      let match;
+      while ((match = pattern.exec(rulesText)) !== null) {
+        // Check if this position is already covered
+        const isOverlapping = abilityPositions.some(
+          pos => match!.index >= pos.start && match!.index < pos.end
+        );
+        if (!isOverlapping) {
+          abilityPositions.push({
+            start: match.index,
+            end: match.index + match[0].length
+          });
+        }
+      }
+    }
+  }
+
+  // 2. Find UPPERCASE ability names (e.g., "BRING YOUR FRIENDS When...", "LUNCH SPECIAL — Remove...")
+  // Pattern: Multiple uppercase words followed by lowercase or dash
+  // Supports accented characters: À-ÖØ-Þ (uppercase accents)
+  const uppercasePattern = /([A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ\s'',.!?…]+?)(?:\s*[-–—]\s*|\s+)(?=[A-Za-zÀ-öø-ÿ(])/g;
+
+  let match;
+  while ((match = uppercasePattern.exec(rulesText)) !== null) {
+    const abilityName = match[1].trim();
+    // Skip if too short or doesn't look like an ability name (at least 2 uppercase letters)
+    if (abilityName.length >= 3 && /[A-ZÀ-ÖØ-Þ]{2,}/.test(abilityName)) {
+      // Check if this position is already covered by a keyword
+      const isOverlapping = abilityPositions.some(
+        pos => match!.index >= pos.start && match!.index < pos.end
+      );
+      if (!isOverlapping) {
+        abilityPositions.push({
+          start: match.index,
+          end: rulesText.length // Will be adjusted when we find the next ability
+        });
+      }
+    }
+  }
+
+  // 3. Sort positions and extract ability texts
+  if (abilityPositions.length > 0) {
+    // Sort by start position
+    abilityPositions.sort((a, b) => a.start - b.start);
+
+    // Adjust end positions and extract texts
+    for (let i = 0; i < abilityPositions.length; i++) {
+      const current = abilityPositions[i];
+      const next = abilityPositions[i + 1];
+
+      // End at the next ability's start, or at the end of text
+      const endPos = next ? next.start : rulesText.length;
+      const abilityText = rulesText.substring(current.start, endPos).trim();
+
+      if (abilityText) {
+        abilities.push(abilityText);
+      }
+    }
+  } else if (rulesText.trim()) {
+    // No patterns found - check if text starts with uppercase ability name or keyword
+    const startsWithUppercase = /^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ\s'',.]+?\s+[A-Za-zÀ-öø-ÿ(]/.test(rulesText);
+    const startsWithKeyword = keywordAbilities.some(kw =>
+      rulesText.toLowerCase().startsWith(kw.toLowerCase())
+    );
+
+    if (startsWithUppercase || startsWithKeyword) {
+      abilities.push(rulesText.trim());
+    }
+  }
+
+  return abilities;
+}
+
+/**
+ * Extracts keyword abilities present at the START of rules text
+ * Used to populate keywordAbilities field when LorcanaJSON is not available
+ *
+ * Keyword abilities appear ONLY at:
+ * - The very beginning of rules_text: "Shift 3 (...)"
+ * - After closing parenthesis of another keyword: "Shift 5 (...) Bodyguard (...)"
+ * - After a sentence ending (. or !) from a named ability: "OUTSIDER ... Singer 3 (...)"
+ *
+ * NOT detected when mentioned inside ability text or explanations
+ *
+ * @param rulesText - Rules text from official API
+ * @param keywordAbilities - Array of keyword ability names for the current language
+ * @returns Array of keyword abilities found at valid positions
+ */
+export function extractKeywordAbilitiesFromRulesText(
+  rulesText: string | null | undefined,
+  keywordAbilities: string[] = []
+): string[] {
+  if (!rulesText || typeof rulesText !== 'string' || rulesText.trim() === '') {
+    return [];
+  }
+
+  if (keywordAbilities.length === 0) {
+    return [];
+  }
+
+  const foundKeywords: string[] = [];
+
+  // Sort keywords by length descending to match longer ones first
+  const sortedKeywords = [...keywordAbilities].sort((a, b) => b.length - a.length);
+
+  for (const keyword of sortedKeywords) {
+    if (foundKeywords.includes(keyword)) continue;
+
+    const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    // Pattern 1: Keyword at the very beginning of the text
+    const startsWithPattern = new RegExp(`^${escapedKeyword}\\b`, 'i');
+    if (startsWithPattern.test(rulesText)) {
+      foundKeywords.push(keyword);
+      continue;
+    }
+
+    // Pattern 2: Keyword after closing parenthesis (another keyword's explanation)
+    const afterParenPattern = new RegExp(`\\)\\s+${escapedKeyword}\\b`, 'i');
+    if (afterParenPattern.test(rulesText)) {
+      foundKeywords.push(keyword);
+      continue;
+    }
+
+    // Pattern 3: Keyword after sentence ending (named ability ends with . or !)
+    // e.g., "OUTSIDER Jouer ce personnage... premier joueur. Mélomane 3 (...)"
+    const afterSentencePattern = new RegExp(`[.!]\\s+${escapedKeyword}\\b`, 'i');
+    if (afterSentencePattern.test(rulesText)) {
+      foundKeywords.push(keyword);
+    }
+  }
+
+  return foundKeywords;
+}

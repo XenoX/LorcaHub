@@ -611,3 +611,97 @@ export async function broadcastUpdate() {
   );
   return response.data;
 }
+
+// ============================================
+// CARDS
+// ============================================
+
+export interface AdminCard {
+  id: string;
+  setCode: string;
+  number: number;
+  name: string;
+  fullName: string;
+  imageUrl: string;
+  thumbnailUrl: string | null;
+  colors: string[];
+  rarity: string;
+  type: string;
+  cost: number;
+}
+
+export interface AdminCardTranslation {
+  id: string;
+  language: string;
+  name: string;
+  version: string | null;
+  fullName: string;
+  text: string;
+  flavorText: string | null;
+  imageUrl: string;
+  story: string | null;
+  cardIdentifier: string | null;
+  thumbnailUrl: string | null;
+  abilities: string[];
+  keywordAbilities: string[];
+  subtypes: string[];
+}
+
+export interface AdminCardDetail {
+  id: string;
+  globalId: number;
+  setCode: string;
+  setNumber: number;
+  setType: string;
+  number: number;
+  variant: string | null;
+  type: string;
+  cost: number;
+  inkwell: boolean;
+  colors: string[];
+  strength: number | null;
+  willpower: number | null;
+  lore: number | null;
+  moveCost: number | null;
+  rarity: string;
+  imageUrl: string;
+  imageFoilUrl: string | null;
+  hasNonFoil: boolean;
+  hasFoil: boolean;
+  cardMarketUrl: string | null;
+  cardMarketProductId: number | null;
+  coreAllowed: boolean;
+  coreBannedSince: string | null;
+  infinityAllowed: boolean;
+  infinityBannedSince: string | null;
+  artists: string[];
+  createdAt: string;
+  updatedAt: string;
+  translations: Record<string, AdminCardTranslation>;
+}
+
+export async function getAdminCards(params?: {
+  query?: string;
+  setCode?: string;
+  colors?: string[];
+  rarity?: string;
+  type?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const paramsToSend: any = { ...params };
+  if (params?.colors && params.colors.length > 0) {
+    paramsToSend.colors = params.colors.join(',');
+  }
+
+  const response = await axios.get<{ cards: AdminCard[]; pagination: Pagination }>(
+    `${API_URL}/api/admin/cards`,
+    { params: paramsToSend }
+  );
+  return response.data;
+}
+
+export async function getAdminCardById(cardId: string) {
+  const response = await axios.get<AdminCardDetail>(`${API_URL}/api/admin/cards/${cardId}`);
+  return response.data;
+}

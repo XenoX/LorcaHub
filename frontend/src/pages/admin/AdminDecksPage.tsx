@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 import { getDecks, type AdminDeck, type Pagination } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { sortColors } from '../../components/cards/ColorIcon';
+import { ColorIcons, ColorIcon } from '../../components/cards/ColorIcon';
+
+const COLORS = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
 
 export function AdminDecksPage() {
   const { t } = useLanguage();
@@ -18,13 +20,14 @@ export function AdminDecksPage() {
   const [formatFilter, setFormatFilter] = useState<'INFINITY' | 'CORE' | ''>('');
   const [publicFilter, setPublicFilter] = useState<'all' | 'public' | 'private'>('all');
   const [officialFilter, setOfficialFilter] = useState<'all' | 'official' | 'community'>('all');
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<'createdAt' | 'sessions' | 'matches'>('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     loadDecks();
-  }, [search, formatFilter, publicFilter, officialFilter, sortBy, sortOrder, currentPage]);
+  }, [search, formatFilter, publicFilter, officialFilter, selectedColors, sortBy, sortOrder, currentPage]);
 
   const loadDecks = async () => {
     try {
@@ -42,6 +45,7 @@ export function AdminDecksPage() {
       if (formatFilter) params.format = formatFilter;
       if (publicFilter !== 'all') params.isPublic = publicFilter === 'public';
       if (officialFilter !== 'all') params.isOfficial = officialFilter === 'official';
+      if (selectedColors.length > 0) params.colors = selectedColors;
 
       const data = await getDecks(params);
       setDecks(data.decks);
@@ -74,27 +78,15 @@ export function AdminDecksPage() {
     setCurrentPage(1);
   };
 
-  const getColorBadges = (colors: string[]) => {
-    const colorMap: Record<string, string> = {
-      Amber: 'bg-amber-500/20 text-amber-400 border-amber-500/50',
-      Amethyst: 'bg-purple-500/20 text-purple-400 border-purple-500/50',
-      Emerald: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50',
-      Ruby: 'bg-red-500/20 text-red-400 border-red-500/50',
-      Sapphire: 'bg-blue-500/20 text-blue-400 border-blue-500/50',
-      Steel: 'bg-gray-500/20 text-gray-400 border-gray-500/50',
-    };
-
-    return sortColors(colors).map((color) => (
-      <span
-        key={color}
-        className={`px-2 py-0.5 text-xs font-medium rounded border ${
-          colorMap[color] || 'bg-gray-500/20 text-gray-400 border-gray-500/50'
-        }`}
-      >
-        {color}
-      </span>
-    ));
-  };
+  const handleColorToggle = useCallback((color: string) => {
+    setSelectedColors(prev => {
+      if (prev.includes(color)) {
+        return prev.filter(c => c !== color);
+      }
+      return [...prev, color];
+    });
+    setCurrentPage(1);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
@@ -116,7 +108,7 @@ export function AdminDecksPage() {
           </div>
 
           {/* Filters */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-400 mb-2">{t.admin.decks.search}</label>
               <input
@@ -142,6 +134,29 @@ export function AdminDecksPage() {
                 <option value="INFINITY">Infinity</option>
                 <option value="CORE">Core</option>
               </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2">{t.admin.decks.colors}</label>
+              <div className="flex flex-wrap gap-1">
+                {COLORS.map((color) => {
+                  const isSelected = selectedColors.includes(color);
+
+                  return (
+                    <button
+                      key={color}
+                      onClick={() => handleColorToggle(color)}
+                      className={`p-1 rounded transition-all ${
+                        isSelected
+                          ? 'ring-2 ring-purple-500 bg-gray-700'
+                          : 'opacity-50 hover:opacity-100'
+                      }`}
+                    >
+                      <ColorIcon color={color} size="sm" />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div>
@@ -285,7 +300,7 @@ export function AdminDecksPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="flex flex-wrap gap-1">{getColorBadges(deck.colors)}</div>
+                        <ColorIcons colors={deck.colors} size="sm" />
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
                         {deck.stats.sessionsCount}
