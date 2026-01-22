@@ -1172,12 +1172,14 @@ export function TournamentDetailPage() {
            tournament.userParticipation?.role === ParticipantRole.PLAYER &&
            tournament.userParticipation?.status === ParticipantStatus.APPROVED && (
             (() => {
-              const myStanding = standings.find(s => s.participant?.userId === user.id);
+              // Use participantId for match comparisons (player1Id/player2Id are now participantIds)
+              const myParticipantId = tournament.userParticipation?.id;
+              const myStanding = standings.find(s => s.participantId === myParticipantId);
               const isDropped = myStanding?.isDropped || false;
 
               // Find current match for this player (PENDING or IN_PROGRESS in any published round)
               const myCurrentMatch = matches.find(m => {
-                if (m.player1Id !== user.id && m.player2Id !== user.id) return false;
+                if (m.player1Id !== myParticipantId && m.player2Id !== myParticipantId) return false;
                 if (m.status !== 'PENDING' && m.status !== 'IN_PROGRESS') return false;
                 const matchRound = rounds.find(r => r.id === m.roundId);
                 return matchRound?.isPublished;
@@ -1192,7 +1194,7 @@ export function TournamentDetailPage() {
 
               // Check for BYE match to show the BYE message
               const myByeMatch = currentRound ? matches.find(m =>
-                (m.player1Id === user.id || m.player2Id === user.id) &&
+                (m.player1Id === myParticipantId || m.player2Id === myParticipantId) &&
                 m.roundId === currentRound.id &&
                 m.status === 'COMPLETED' &&
                 m.isBye
@@ -1200,14 +1202,14 @@ export function TournamentDetailPage() {
 
               // Check if player has any future matches (in any round, published or not)
               const hasFutureMatch = matches.some(m => {
-                if (m.player1Id !== user.id && m.player2Id !== user.id) return false;
+                if (m.player1Id !== myParticipantId && m.player2Id !== myParticipantId) return false;
                 const matchRound = rounds.find(r => r.id === m.roundId);
                 return matchRound && matchRound.roundNumber > (currentRound?.roundNumber || 0);
               });
 
               // Find completed match in current round that can be contested
               const myCompletedMatch = currentRound ? matches.find(m =>
-                (m.player1Id === user.id || m.player2Id === user.id) &&
+                (m.player1Id === myParticipantId || m.player2Id === myParticipantId) &&
                 m.roundId === currentRound.id &&
                 m.status === 'COMPLETED' &&
                 !m.isBye
@@ -1315,7 +1317,7 @@ export function TournamentDetailPage() {
                           tournamentId={tournament.id}
                           matchId={myCurrentMatch.id}
                           player1Id={myCurrentMatch.player1Id!}
-                          currentUserId={user.id}
+                          currentUserId={myParticipantId!}
                           player1Lore={myCurrentMatch.player1Lore || 0}
                           player2Lore={myCurrentMatch.player2Lore || 0}
                           player1Name={myCurrentMatch.player1.username || myCurrentMatch.player1.discordUsername || 'Player 1'}
@@ -1347,7 +1349,8 @@ export function TournamentDetailPage() {
                         )}
 
                         {/* Chat with opponent - Show here for non-SE tournaments (keep visible after match completion) */}
-                        {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS' || myCurrentMatch.status === 'COMPLETED') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                        {/* Hide chat if either player is a manual participant (they can't respond) */}
+                        {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS' || myCurrentMatch.status === 'COMPLETED') && myCurrentMatch.player1 && myCurrentMatch.player2 && !myCurrentMatch.player1.isManual && !myCurrentMatch.player2.isManual && (
                           <MatchChat
                             tournamentId={tournament.id}
                             matchId={myCurrentMatch.id}
@@ -1359,7 +1362,7 @@ export function TournamentDetailPage() {
 
                     {/* Completed Match with Contest Button - Show when match is completed and can be contested */}
                     {canContestMatch && myCompletedMatch && !isDropped && (() => {
-                      const didWin = myCompletedMatch.winnerId === user.id;
+                      const didWin = myCompletedMatch.winnerId === myParticipantId;
                       return (
                       <div className="space-y-4">
                         <div className={`relative overflow-hidden rounded-xl border shadow-2xl ${
@@ -1431,7 +1434,7 @@ export function TournamentDetailPage() {
                                       <p className="text-sm text-white font-medium truncate">
                                         {myCompletedMatch.player1?.username || myCompletedMatch.player1?.discordUsername}
                                       </p>
-                                      {myCompletedMatch.player1Id === user.id && (
+                                      {myCompletedMatch.player1Id === myParticipantId && (
                                         <p className="text-xs text-cyan-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.you}</p>
                                       )}
                                       {myCompletedMatch.winnerId === myCompletedMatch.player1Id && (
@@ -1529,7 +1532,7 @@ export function TournamentDetailPage() {
                                       <p className="text-sm text-white font-medium truncate">
                                         {myCompletedMatch.player2?.username || myCompletedMatch.player2?.discordUsername}
                                       </p>
-                                      {myCompletedMatch.player2Id === user.id && (
+                                      {myCompletedMatch.player2Id === myParticipantId && (
                                         <p className="text-xs text-cyan-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.you}</p>
                                       )}
                                       {myCompletedMatch.winnerId === myCompletedMatch.player2Id && (
@@ -1559,7 +1562,8 @@ export function TournamentDetailPage() {
                         </div>
 
                         {/* Chat with opponent - Keep visible after match completion */}
-                        {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && myCompletedMatch.player1 && myCompletedMatch.player2 && (
+                        {/* Hide chat if either player is a manual participant (they can't respond) */}
+                        {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && myCompletedMatch.player1 && myCompletedMatch.player2 && !myCompletedMatch.player1.isManual && !myCompletedMatch.player2.isManual && (
                           <MatchChat
                             tournamentId={tournament.id}
                             matchId={myCompletedMatch.id}
@@ -1574,14 +1578,15 @@ export function TournamentDetailPage() {
                     {!isEliminated && (
                       <div className="space-y-4">
                       {/* Chat with opponent - Show here for SE tournaments (above stats, keep visible after match completion) */}
+                      {/* Hide chat if either player is a manual participant (they can't respond) */}
                       {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && !isDropped && (
-                        (myCurrentMatch && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2) ? (
+                        (myCurrentMatch && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && !myCurrentMatch.player1.isManual && !myCurrentMatch.player2.isManual) ? (
                           <MatchChat
                             tournamentId={tournament.id}
                             matchId={myCurrentMatch.id}
                             currentUserId={user.id}
                           />
-                        ) : (myCompletedMatch && myCompletedMatch.player1 && myCompletedMatch.player2) ? (
+                        ) : (myCompletedMatch && myCompletedMatch.player1 && myCompletedMatch.player2 && !myCompletedMatch.player1.isManual && !myCompletedMatch.player2.isManual) ? (
                           <MatchChat
                             tournamentId={tournament.id}
                             matchId={myCompletedMatch.id}
@@ -1683,17 +1688,17 @@ export function TournamentDetailPage() {
 
                             if (tournament.structure === TournamentStructure.SINGLE_ELIMINATION) {
                               const myMatches = matches.filter(m =>
-                                (m.player1Id === user.id || m.player2Id === user.id) &&
+                                (m.player1Id === myParticipantId || m.player2Id === myParticipantId) &&
                                 m.status === 'COMPLETED' &&
                                 !m.isBye
                               );
-                              wins = myMatches.filter(m => m.winnerId === user.id).length;
-                              losses = myMatches.filter(m => m.winnerId && m.winnerId !== user.id).length;
+                              wins = myMatches.filter(m => m.winnerId === myParticipantId).length;
+                              losses = myMatches.filter(m => m.winnerId && m.winnerId !== myParticipantId).length;
 
                               myMatches.forEach(m => {
                                 const result = m.resultType;
                                 if (!result) return;
-                                const isWinner = m.winnerId === user.id;
+                                const isWinner = m.winnerId === myParticipantId;
                                 const match = result.match(/WIN_(\d+)_(\d+)/);
                                 if (match) {
                                   const [, winnerGames, loserGames] = match;
@@ -1997,7 +2002,6 @@ export function TournamentDetailPage() {
                   rounds={rounds}
                   matches={matches}
                   canManage={canManageTournament || false}
-                  currentUserId={user?.id}
                   tournament={tournament}
                 />
               ) : (
@@ -2831,8 +2835,13 @@ export function TournamentDetailPage() {
             const allParticipants = tournament.participants.filter(p => {
               if (!participantSearchQuery.trim()) return true;
               const query = participantSearchQuery.toLowerCase();
-              const username = (p.user.username || '').toLowerCase();
-              const discordUsername = (p.user.discordUsername || '').toLowerCase();
+              // For manual participants, search by pseudo
+              if (p.isManual) {
+                const pseudo = (p.pseudo || '').toLowerCase();
+                return pseudo.includes(query);
+              }
+              const username = (p.user?.username || '').toLowerCase();
+              const discordUsername = (p.user?.discordUsername || '').toLowerCase();
               return username.includes(query) || discordUsername.includes(query);
             });
 
@@ -2878,25 +2887,33 @@ export function TournamentDetailPage() {
                 return 'border-gray-600 hover:border-gray-500';
               };
 
+              // For manual participants, display as a non-clickable badge (no profile)
+              const displayName = participant.isManual
+                ? (participant.pseudo || 'Unknown')
+                : (participant.user?.username || participant.user?.discordUsername || 'Unknown');
+
+              const avatarSrc = participant.isManual ? null : participant.user?.avatar;
+
               return (
                 <button
                   key={participant.id}
-                  onClick={() => navigate(`/profile/${participant.userId}`)}
+                  onClick={() => !participant.isManual && participant.userId && navigate(`/profile/${participant.userId}`)}
+                  disabled={participant.isManual}
                   className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all group ${
                     isDropped
                       ? 'bg-red-900/20 opacity-70 hover:opacity-100'
                       : 'bg-gray-700/50 hover:bg-gray-600/50'
-                  } ${getBorderClass()}`}
+                  } ${getBorderClass()} ${participant.isManual ? 'cursor-default' : ''}`}
                 >
                   <Avatar
-                    src={participant.user.avatar}
-                    username={participant.user.username || participant.user.discordUsername}
+                    src={avatarSrc}
+                    username={displayName}
                     size="sm"
                   />
-                  <span className={`text-sm text-white group-hover:text-indigo-300 transition-colors ${
+                  <span className={`text-sm text-white ${!participant.isManual ? 'group-hover:text-indigo-300' : ''} transition-colors ${
                     isCurrentUser ? 'font-bold' : 'font-medium'
                   }`}>
-                    {participant.user.username || participant.user.discordUsername || 'Unknown'}
+                    {displayName}
                   </span>
                   {/* Role icons */}
                   {participant.role === ParticipantRole.STREAMER && (
@@ -2914,8 +2931,8 @@ export function TournamentDetailPage() {
                         if (participant.tournamentDeckId) {
                           handleViewDecklist(
                             participant.tournamentDeckId,
-                            participant.user.username || participant.user.discordUsername || 'Unknown',
-                            participant.user.avatar
+                            displayName,
+                            avatarSrc
                           );
                         }
                       }}
@@ -3229,7 +3246,7 @@ export function TournamentDetailPage() {
           isOpen={showIncidentModal}
           match={selectedMatch}
           tournament={tournament}
-          currentUserId={user?.id}
+          currentParticipantId={tournament.userParticipation?.id}
           canManage={canManageTournament || false}
           onClose={() => {
             setShowIncidentModal(false);

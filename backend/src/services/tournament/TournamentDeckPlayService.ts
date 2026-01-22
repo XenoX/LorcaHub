@@ -77,7 +77,7 @@ export class TournamentDeckPlayService {
     tournament: { id: string; name: string },
     participant: {
       id: string;
-      userId: string;
+      userId: string | null;
       tournamentDeck: {
         id: string;
         originalDeckId: string | null;
@@ -146,8 +146,6 @@ export class TournamentDeckPlayService {
             },
           },
         },
-        player1: true,
-        player2: true,
       },
     });
 
@@ -166,45 +164,58 @@ export class TournamentDeckPlayService {
       return;
     }
 
-    const { tournament, round, player1, player2 } = match;
+    const { tournament, round } = match;
 
-    if (!player1 || !player2) {
+    // Note: player1Id/player2Id sont maintenant des participantIds
+    if (!match.player1Id || !match.player2Id) {
       return;
     }
 
     // Get participants with their tournament decks
+    // Map by participant ID since player1Id/player2Id are now participantIds
     const participantsMap = new Map(
-      tournament.participants.map((p) => [p.userId, p])
+      tournament.participants.map((p) => [p.id, p])
     );
 
-    const player1Participant = participantsMap.get(player1.id);
-    const player2Participant = participantsMap.get(player2.id);
+    const player1Participant = participantsMap.get(match.player1Id);
+    const player2Participant = participantsMap.get(match.player2Id);
 
-    // Create match for player 1
-    if (player1Participant?.tournamentDeck?.originalDeckId) {
+    if (!player1Participant || !player2Participant) {
+      return;
+    }
+
+    // Get opponent info for display (username or pseudo for manual participants)
+    const getOpponentInfo = (participant: typeof player1Participant) => ({
+      id: participant.id,
+      username: participant.isManual ? participant.pseudo : (participant.user?.username || null),
+      discordUsername: participant.isManual ? null : (participant.user?.discordUsername || null),
+    });
+
+    // Create match for player 1 (only for participants with linked decks)
+    if (player1Participant.tournamentDeck?.originalDeckId) {
       await this.createPlayMatchForPlayer(
         match.tournamentId,
         player1Participant,
-        player2,
-        player2Participant?.tournamentDeck?.colors || [],
+        getOpponentInfo(player2Participant),
+        player2Participant.tournamentDeck?.colors || [],
         match.id,
         match.resultType,
-        match.winnerId === player1.id,
+        match.winnerId === match.player1Id,
         tournament.matchFormat,
         round
       );
     }
 
-    // Create match for player 2
-    if (player2Participant?.tournamentDeck?.originalDeckId) {
+    // Create match for player 2 (only for participants with linked decks)
+    if (player2Participant.tournamentDeck?.originalDeckId) {
       await this.createPlayMatchForPlayer(
         match.tournamentId,
         player2Participant,
-        player1,
-        player1Participant?.tournamentDeck?.colors || [],
+        getOpponentInfo(player1Participant),
+        player1Participant.tournamentDeck?.colors || [],
         match.id,
         match.resultType,
-        match.winnerId === player2.id,
+        match.winnerId === match.player2Id,
         tournament.matchFormat,
         round
       );
@@ -218,7 +229,7 @@ export class TournamentDeckPlayService {
     tournamentId: string,
     participant: {
       id: string;
-      userId: string;
+      userId: string | null;
       tournamentDeck: { originalDeckId: string | null } | null;
     },
     opponent: { id: string; username: string | null; discordUsername: string | null },
@@ -300,8 +311,6 @@ export class TournamentDeckPlayService {
       include: {
         round: true,
         tournament: true,
-        player1: true,
-        player2: true,
         playMatches: {
           include: {
             session: true,
@@ -329,7 +338,7 @@ export class TournamentDeckPlayService {
     for (const playMatch of match.playMatches) {
       // Determine if this player is the winner
       const isWinner = playMatch.session.tournamentParticipantId
-        ? await this.isParticipantWinner(playMatch.session.tournamentParticipantId, match.winnerId)
+        ? this.isParticipantWinner(playMatch.session.tournamentParticipantId, match.winnerId)
         : false;
 
       // Delete existing games
@@ -362,19 +371,14 @@ export class TournamentDeckPlayService {
 
   /**
    * Check if a participant is the winner of a match.
+   * Note: winnerId is now a participantId, not userId
    */
-  private static async isParticipantWinner(
+  private static isParticipantWinner(
     participantId: string,
     winnerId: string | null
-  ): Promise<boolean> {
+  ): boolean {
     if (!winnerId) return false;
-
-    const participant = await prisma.tournamentParticipant.findUnique({
-      where: { id: participantId },
-      select: { userId: true },
-    });
-
-    return participant?.userId === winnerId;
+    return participantId === winnerId;
   }
 
   /**

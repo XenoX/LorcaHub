@@ -238,30 +238,36 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
               {/* Player */}
               <td className="py-3 px-4 whitespace-nowrap">
                 <div className="flex items-center gap-2">
-                  {standing.participant?.user && (
+                  {standing.participant && (
                     <>
                       <Avatar
-                        src={standing.participant.user.avatar}
-                        alt={getPlayerDisplayName(standing.participant.user)}
+                        src={standing.participant.isManual ? null : standing.participant.user?.avatar || null}
+                        alt={standing.participant.isManual ? (standing.participant.pseudo || 'Manual') : getPlayerDisplayName(standing.participant.user)}
                         size="sm"
                       />
                       <div className="flex items-center gap-2">
-                        <span
-                          onClick={() => !isDeletedUser(standing.participant?.user) && navigate(`/profile/${standing.participant?.userId}`)}
-                          className={`font-medium transition-colors whitespace-nowrap ${
-                            isDeletedUser(standing.participant?.user)
-                              ? 'text-gray-500 italic cursor-default'
-                              : 'text-white hover:text-indigo-400 cursor-pointer'
-                          }`}
-                        >
-                          {getPlayerDisplayName(standing.participant.user)}
-                        </span>
+                        {standing.participant.isManual ? (
+                          <span className="font-medium text-white whitespace-nowrap">
+                            {standing.participant.pseudo || 'Unknown'}
+                          </span>
+                        ) : (
+                          <span
+                            onClick={() => !isDeletedUser(standing.participant?.user) && standing.participant?.userId && navigate(`/profile/${standing.participant.userId}`)}
+                            className={`font-medium transition-colors whitespace-nowrap ${
+                              isDeletedUser(standing.participant?.user)
+                                ? 'text-gray-500 italic cursor-default'
+                                : 'text-white hover:text-indigo-400 cursor-pointer'
+                            }`}
+                          >
+                            {getPlayerDisplayName(standing.participant.user)}
+                          </span>
+                        )}
                         {showDecklistButton && standing.participant?.tournamentDeck?.colors && standing.participant?.tournamentDeckId && onViewDecklist && (
                           <button
                             onClick={() => onViewDecklist(
                               standing.participant!.tournamentDeckId!,
-                              getPlayerDisplayName(standing.participant!.user),
-                              standing.participant!.user.avatar
+                              standing.participant!.isManual ? (standing.participant!.pseudo || 'Unknown') : getPlayerDisplayName(standing.participant!.user),
+                              standing.participant!.isManual ? null : standing.participant!.user?.avatar || null
                             )}
                             className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 transition-colors group"
                             title={t.tournaments.admin.viewDecklist}

@@ -12,11 +12,16 @@ interface PodiumProps {
 export function Podium({ standings, tournamentStructure }: PodiumProps) {
   const t = useTranslation();
 
-  // Helper function to get player display name (handles deleted users)
-  const getPlayerDisplayName = (user: { username?: string | null; discordUsername?: string | null } | null | undefined): string => {
-    if (!user) return '-';
-    if (user.username) return user.username;
-    if (user.discordUsername) return user.discordUsername;
+  // Helper function to get player display name (handles manual participants and deleted users)
+  const getPlayerDisplayName = (participant: TournamentStanding['participant']): string => {
+    if (!participant) return '-';
+    // Manual participants use pseudo
+    if (participant.isManual && participant.pseudo) {
+      return participant.pseudo;
+    }
+    // Regular participants use user info
+    if (participant.user?.username) return participant.user.username;
+    if (participant.user?.discordUsername) return participant.user.discordUsername;
     return t.tournaments.matches.deletedUser || '[Deleted user]';
   };
   const [showConfetti, setShowConfetti] = useState(false);
@@ -181,12 +186,12 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
               </div>
               <Avatar
                 src={standing.participant?.user?.avatar || null}
-                alt={getPlayerDisplayName(standing.participant?.user)}
+                alt={getPlayerDisplayName(standing.participant)}
                 size="sm"
               />
               <div className="flex-1">
                 <p className="font-bold text-white">
-                  {getPlayerDisplayName(standing.participant?.user)}
+                  {getPlayerDisplayName(standing.participant)}
                 </p>
                 {tournamentStructure === 'SWISS' && (
                   <p className="text-sm text-gray-400">
@@ -219,12 +224,12 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
                 {position === 2 && <Medal size={24} className={style.iconColor} />}
                 <Avatar
                   src={standing.participant?.user?.avatar || null}
-                  alt={getPlayerDisplayName(standing.participant?.user)}
+                  alt={getPlayerDisplayName(standing.participant)}
                   size={position === 1 ? 'lg' : 'md'}
                 />
                 <div className="text-center">
                   <p className={`font-bold ${position === 1 ? 'text-lg' : 'text-base'} text-white`}>
-                    {getPlayerDisplayName(standing.participant?.user)}
+                    {getPlayerDisplayName(standing.participant)}
                   </p>
                   {tournamentStructure === 'SWISS' && (
                     <p className="text-sm text-gray-400">

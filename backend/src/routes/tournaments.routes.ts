@@ -56,6 +56,15 @@ const ERROR_STATUS_MAP: Record<string, number> = {
   PARTICIPANT_NOT_APPROVED: 400,
   ONLY_PLAYERS_CAN_BE_WAITLISTED: 400,
 
+  // 400 Bad Request - Manual participants
+  MANUAL_PARTICIPANTS_NOT_ALLOWED: 400,
+  PSEUDO_REQUIRED: 400,
+  PSEUDO_TOO_LONG: 400,
+  DUPLICATE_PSEUDO_IN_REQUEST: 400,
+  PSEUDO_ALREADY_EXISTS: 400,
+  TOO_MANY_COLORS: 400,
+  INVALID_COLORS: 400,
+
   // 400 Bad Request - Check-in
   CHECKIN_NOT_ENABLED: 400,
   CHECKIN_NOT_OPEN: 400,
@@ -407,7 +416,9 @@ router.get('/:id/:slug([^/]+\\.json)', async (req: AuthRequest, res: Response) =
         .map((standing, index) => {
           const participant = standing.participant!;
           const deck = participant.tournamentDeck;
-          const playerName = participant.user.username || participant.user.discordUsername || 'Unknown';
+          const playerName = participant.isManual
+            ? (participant.pseudo || 'Unknown')
+            : (participant.user?.username || participant.user?.discordUsername || 'Unknown');
           const rank = standing.finalPlacement || index + 1;
 
           // Format decklist as text (only if deck exists)
@@ -732,6 +743,35 @@ router.get('/:id/participants', authenticate, async (req: AuthRequest, res: Resp
     res.json(sanitizeNestedUsers(participants));
   } catch (error: any) {
     return handleTournamentError(error, res, { UNAUTHORIZED: 'UNAUTHORIZED_VIEW_PARTICIPANTS' });
+  }
+});
+
+// Validation schema for manual participants
+const addManualParticipantsSchema = z.object({
+  participants: z.array(
+    z.object({
+      pseudo: z.string().min(1).max(50),
+      colors: z.array(z.enum(['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'])).optional(),
+    })
+  ).min(1).max(100),
+});
+
+// Protected route: Add manual participants (creator/TO only, when requireDeckRegistration=false)
+router.post('/:id/manual-participants', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const validatedData = addManualParticipantsSchema.parse(req.body);
+
+    const participants = await TournamentService.addManualParticipants(
+      id,
+      userId,
+      validatedData.participants
+    );
+
+    res.status(201).json(participants);
+  } catch (error: any) {
+    return handleTournamentError(error, res);
   }
 });
 
@@ -1191,14 +1231,25 @@ router.get('/:id/my-incidents', authenticate, async (req: AuthRequest, res: Resp
     const { id } = req.params;
     const userId = req.userId!;
 
+    // Get user's participant ID for this tournament
+    // (player1Id and player2Id are participantIds, not userIds)
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: { tournamentId: id, userId },
+    });
+
+    if (!participant) {
+      res.json([]);
+      return;
+    }
+
     // Get all unresolved incidents for matches where user is a player
     const incidents = await prisma.tournamentMatchIncident.findMany({
       where: {
         match: {
           tournamentId: id,
           OR: [
-            { player1Id: userId },
-            { player2Id: userId }
+            { player1Id: participant.id },
+            { player2Id: participant.id }
           ]
         },
         resolved: false

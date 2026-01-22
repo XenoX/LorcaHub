@@ -14,14 +14,20 @@ export class MatchChatService {
     // Verify user is part of the match
     const match = await prisma.tournamentMatch.findUnique({
       where: { id: matchId },
-      select: { player1Id: true, player2Id: true },
+      select: { player1Id: true, player2Id: true, tournamentId: true },
     });
 
     if (!match) {
       throw new Error('MATCH_NOT_FOUND');
     }
 
-    if (match.player1Id !== userId && match.player2Id !== userId) {
+    // Get user's participant ID for this tournament
+    // (player1Id and player2Id are participantIds, not userIds)
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: { tournamentId: match.tournamentId, userId },
+    });
+
+    if (!participant || (match.player1Id !== participant.id && match.player2Id !== participant.id)) {
       throw new Error('NOT_A_PLAYER_IN_MATCH');
     }
 
@@ -78,8 +84,14 @@ export class MatchChatService {
       throw new Error('MATCH_NOT_FOUND');
     }
 
+    // Get user's participant ID for this tournament
+    // (player1Id and player2Id are participantIds, not userIds)
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: { tournamentId: match.tournamentId, userId },
+    });
+
     // Verify user is a player in this match
-    if (match.player1Id !== userId && match.player2Id !== userId) {
+    if (!participant || (match.player1Id !== participant.id && match.player2Id !== participant.id)) {
       throw new Error('NOT_A_PLAYER_IN_MATCH');
     }
 

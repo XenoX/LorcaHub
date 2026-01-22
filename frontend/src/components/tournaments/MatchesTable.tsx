@@ -133,7 +133,7 @@ export function MatchesTable({
       p => p.role === 'PLAYER' && p.status === 'APPROVED'
     ) || [];
 
-    // Get set of players in this round
+    // Get set of players in this round (player1Id/player2Id are now participantIds)
     const playersInRound = new Set<string>();
     matches.forEach(match => {
       if (match.player1Id) playersInRound.add(match.player1Id);
@@ -142,11 +142,11 @@ export function MatchesTable({
 
     // Find players not in round, excluding dropped players
     return approvedPlayers.filter(p => {
-      // Skip if player is in the round
-      if (playersInRound.has(p.userId)) return false;
+      // Skip if player is in the round (compare participant.id with participantId in match)
+      if (playersInRound.has(p.id)) return false;
 
       // Check if player is dropped (only if we have standings data)
-      const playerStanding = standings.find(s => s.participant?.userId === p.userId);
+      const playerStanding = standings.find(s => s.participantId === p.id);
       if (playerStanding?.isDropped) return false;
 
       return true;
@@ -156,10 +156,10 @@ export function MatchesTable({
   const duplicatePlayers = getDuplicatePlayers();
   const missingPlayers = getMissingPlayers();
 
-  // Check if a player is dropped
-  const isPlayerDropped = (playerId: string | null): boolean => {
-    if (!playerId) return false;
-    const playerStanding = standings.find(s => s.participant?.userId === playerId);
+  // Check if a player is dropped (playerId is now participantId)
+  const isPlayerDropped = (participantId: string | null): boolean => {
+    if (!participantId) return false;
+    const playerStanding = standings.find(s => s.participantId === participantId);
     return playerStanding?.isDropped || false;
   };
 
@@ -358,20 +358,21 @@ export function MatchesTable({
     onMatchEdited?.();
   };
 
-  // Get tournament deck ID for a player
-  const getPlayerTournamentDeckId = (playerId: string | null): string | undefined => {
-    if (!playerId) return undefined;
+  // Get tournament deck ID for a player (playerId is now participantId)
+  const getPlayerTournamentDeckId = (participantId: string | null): string | undefined => {
+    if (!participantId) return undefined;
     const participant = tournament.participants?.find(
-      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+      p => p.id === participantId && p.role === ParticipantRole.PLAYER
     );
     return participant?.tournamentDeckId;
   };
 
   // Get tournament deck colors for a player (or participant colors if no deck)
-  const getPlayerDeckColors = (playerId: string | null): string[] | undefined => {
-    if (!playerId) return undefined;
+  // playerId is now participantId
+  const getPlayerDeckColors = (participantId: string | null): string[] | undefined => {
+    if (!participantId) return undefined;
     const participant = tournament.participants?.find(
-      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+      p => p.id === participantId && p.role === ParticipantRole.PLAYER
     );
     // Return deck colors if available, otherwise participant colors
     return participant?.tournamentDeck?.colors || (participant?.colors && participant.colors.length > 0 ? participant.colors : undefined);
@@ -462,12 +463,12 @@ export function MatchesTable({
                     className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-800/30 border border-orange-600 rounded-lg"
                   >
                     <Avatar
-                      src={participant.user.avatar}
-                      alt={participant.user.username || participant.user.discordUsername || 'Player'}
+                      src={participant.isManual ? null : participant.user?.avatar}
+                      alt={participant.isManual ? participant.pseudo : (participant.user?.username || participant.user?.discordUsername || 'Player')}
                       size="sm"
                     />
                     <span className="text-orange-200 text-sm font-medium">
-                      {participant.user.username || participant.user.discordUsername}
+                      {participant.isManual ? participant.pseudo : (participant.user?.username || participant.user?.discordUsername)}
                     </span>
                   </div>
                 ))}
@@ -527,7 +528,7 @@ export function MatchesTable({
                           className={`${
                             isDeletedUser(match.player1)
                               ? 'text-gray-500 italic cursor-default'
-                              : match.player1Id === currentUserId
+                              : match.player1Id === tournament.userParticipation?.id
                               ? 'text-purple-400 font-bold underline decoration-purple-400/50'
                               : match.winnerId === match.player1Id
                               ? 'text-white font-semibold'
@@ -613,7 +614,7 @@ export function MatchesTable({
                         className={`${
                           isDeletedUser(match.player2)
                             ? 'text-gray-500 italic cursor-default'
-                            : match.player2Id === currentUserId
+                            : match.player2Id === tournament.userParticipation?.id
                             ? 'text-purple-400 font-bold underline decoration-purple-400/50'
                             : match.winnerId === match.player2Id
                             ? 'text-white font-semibold'
@@ -802,7 +803,7 @@ export function MatchesTable({
           }}
           match={selectedIncidentMatch}
           tournament={tournament}
-          currentUserId={currentUserId}
+          currentParticipantId={tournament.userParticipation?.id}
           currentUserRole={currentUserRole}
           canManage={canEdit}
         />

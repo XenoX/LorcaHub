@@ -20,7 +20,6 @@
     "import:cardmarket-prices": "tsx src/scripts/importCardMarketPricesFromJSON.ts",
     "import:abilities-subtypes": "tsx src/scripts/importAbilitiesSubtypes.ts",
     "import:all": "tsx src/scripts/importAll.ts",
-    "fixtures": "tsx src/scripts/createFixtures.ts",
     "clean:invites": "tsx src/scripts/cleanExpiredInvites.ts",
     "restore:prod-db": "tsx src/scripts/restoreFromProduction.ts",
     "migrate:images-to-b2": "tsx src/scripts/migrateImagesToB2.ts",

@@ -19,7 +19,9 @@ async function main() {
 
     console.log('\n=== Final Standings ===');
     standings.forEach((standing, index) => {
-      const userName = standing.participant.user.username || standing.participant.user.discordUsername || 'Unknown';
+      const userName = standing.participant.isManual
+        ? (standing.participant.pseudo || 'Unknown')
+        : (standing.participant.user?.username || standing.participant.user?.discordUsername || 'Unknown');
       const placement = standing.finalPlacement ? `#${standing.finalPlacement}` : '-';
       console.log(`${index + 1}. ${userName} (${placement}) - ${standing.matchPoints} pts`);
     });
