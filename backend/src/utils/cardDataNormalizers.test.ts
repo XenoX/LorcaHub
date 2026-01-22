@@ -17,6 +17,7 @@ import {
   sortColors,
   extractCardNumber,
   extractCardNumberAndVariant,
+  extractKeywordAbilitiesFromRulesText,
 } from './cardDataNormalizers';
 
 describe('cardDataNormalizers', () => {
@@ -428,6 +429,78 @@ describe('cardDataNormalizers', () => {
       expect(mapLorcanaToOfficialSetCode('2')).toBe('2');
       expect(mapLorcanaToOfficialSetCode('gateway1')).toBe('gateway1');
       expect(mapLorcanaToOfficialSetCode('10')).toBe('10');
+    });
+  });
+
+  describe('extractKeywordAbilitiesFromRulesText', () => {
+    const keywordAbilities = ['Shift', 'Rush', 'Evasive', 'Bodyguard', 'Ward', 'Resist', 'Support'];
+
+    it('should return empty array for null/undefined input', () => {
+      expect(extractKeywordAbilitiesFromRulesText(null, keywordAbilities)).toEqual([]);
+      expect(extractKeywordAbilitiesFromRulesText(undefined, keywordAbilities)).toEqual([]);
+      expect(extractKeywordAbilitiesFromRulesText('', keywordAbilities)).toEqual([]);
+    });
+
+    it('should return empty array if no keyword abilities provided', () => {
+      expect(extractKeywordAbilitiesFromRulesText('Shift 3 (You may pay 3...)', [])).toEqual([]);
+    });
+
+    it('should detect keyword at the beginning of text', () => {
+      const text = 'Shift 3 (You may pay 3 to play this on top of one of your characters named Pocahontas.)';
+      expect(extractKeywordAbilitiesFromRulesText(text, keywordAbilities)).toEqual(['Shift']);
+    });
+
+    it('should detect multiple keywords at start and after parenthesis', () => {
+      const text = 'Shift 5 (You may pay 5 to play this on top of one of your characters named Pluto.) Bodyguard (This character may enter play exerted. An opposing character who challenges one of your characters must choose one with Bodyguard if able.)';
+      const result = extractKeywordAbilitiesFromRulesText(text, keywordAbilities);
+      expect(result).toContain('Shift');
+      expect(result).toContain('Bodyguard');
+      expect(result).toHaveLength(2);
+    });
+
+    it('should NOT detect keyword mentioned in explanation text', () => {
+      // This text mentions "Bodyguard" but only in the explanation, not as an ability
+      const text = 'SELF-PRESERVATION While you have another exerted character in play, this character can\'t be challenged.';
+      expect(extractKeywordAbilitiesFromRulesText(text, keywordAbilities)).toEqual([]);
+    });
+
+    it('should NOT detect keyword mentioned inside ability description', () => {
+      // "Bodyguard" appears in "must choose one with Bodyguard if able" but not as the card's ability
+      const text = 'PROTECTIVE PRESENCE An opposing character who challenges one of your characters must choose one with Bodyguard if able.';
+      expect(extractKeywordAbilitiesFromRulesText(text, keywordAbilities)).toEqual([]);
+    });
+
+    it('should detect keyword with number value', () => {
+      const text = 'Resist +2 (Damage dealt to this character is reduced by 2.)';
+      expect(extractKeywordAbilitiesFromRulesText(text, keywordAbilities)).toEqual(['Resist']);
+    });
+
+    it('should be case insensitive', () => {
+      const text = 'SHIFT 3 (You may pay 3...)';
+      expect(extractKeywordAbilitiesFromRulesText(text, keywordAbilities)).toEqual(['Shift']);
+    });
+
+    it('should detect Rush ability', () => {
+      const text = 'Rush (This character can challenge the turn they\'re played.)';
+      expect(extractKeywordAbilitiesFromRulesText(text, keywordAbilities)).toEqual(['Rush']);
+    });
+
+    it('should detect Evasive ability', () => {
+      const text = 'Evasive (Only characters with Evasive can challenge this character.)';
+      expect(extractKeywordAbilitiesFromRulesText(text, keywordAbilities)).toEqual(['Evasive']);
+    });
+
+    it('should detect keyword after sentence ending from named ability', () => {
+      // Angel - Siren Singer: keyword comes after a named ability ending with period
+      const enText = "UNDERDOG If this is your first turn and you're not the first player, you pay 1 less to play this character. Singer 3 (This character counts as cost 3 to sing songs.)";
+      const enKeywords = ['Shift', 'Rush', 'Evasive', 'Bodyguard', 'Ward', 'Resist', 'Support', 'Singer'];
+      expect(extractKeywordAbilitiesFromRulesText(enText, enKeywords)).toEqual(['Singer']);
+    });
+
+    it('should detect Mélomane in French after named ability', () => {
+      const frText = "OUTSIDER Jouer ce personnage vous coûte 1 de moins si c'est votre premier tour et que vous n'êtes pas le premier joueur. Mélomane 3 (Ce personnage est considéré comme ayant un coût de 3 pour chanter des chansons.)";
+      const frKeywords = ['Agilité', 'Mélomane', 'Rempart', 'Résistance'];
+      expect(extractKeywordAbilitiesFromRulesText(frText, frKeywords)).toEqual(['Mélomane']);
     });
   });
 });

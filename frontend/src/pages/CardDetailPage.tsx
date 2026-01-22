@@ -425,7 +425,7 @@ export function CardDetailPage() {
   // Fetch card popularity
   const { data: popularity } = useQuery({
     queryKey: ['card-popularity', id],
-    queryFn: () => id ? cardService.getCardPopularity(id) : Promise.resolve({ deckCount: 0, totalDecks: 0, percentage: 0 }),
+    queryFn: () => id ? cardService.getCardPopularity(id) : Promise.resolve({ deckCount: 0, totalDecks: 0, percentage: 0, format: 'CORE' as const }),
     enabled: !!id,
     staleTime: 5 * 60 * 1000,
   });
@@ -882,6 +882,9 @@ export function CardDetailPage() {
                           }
                         </span>
                         <ColorIcons colors={card.colors} size="sm" />
+                        <span className="text-gray-500">
+                          ({popularity.format === 'CORE' ? 'Core' : 'Infinity'})
+                        </span>
                       </div>
                       <div className="mt-2 h-1.5 bg-gray-700 rounded-full overflow-hidden">
                         <div

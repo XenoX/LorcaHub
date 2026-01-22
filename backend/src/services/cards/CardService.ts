@@ -1104,6 +1104,7 @@ export class CardService {
       deckCount,
       totalDecks,
       percentage,
+      format: targetDeckFormat,
     };
   }
 
