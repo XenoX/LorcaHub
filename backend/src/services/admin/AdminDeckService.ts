@@ -44,7 +44,7 @@ export class AdminDeckService {
     }
 
     if (colors && colors.length > 0) {
-      where.colors = { hasSome: colors };
+      where.colors = { hasEvery: colors };
     }
 
     if (isPublic !== undefined) {
