@@ -174,6 +174,11 @@ export class TournamentMatchService {
       ? tournament.rounds[0].roundNumber + 1
       : 1;
 
+    // Initialiser les standings pour tous les participants approuvés si c'est la première ronde
+    if (nextRoundNumber === 1) {
+      await TournamentStandingsService.initializeStandings(tournamentId);
+    }
+
     // Vérifier que la ronde précédente est terminée (sauf pour la première ronde)
     if (nextRoundNumber > 1) {
       const previousRound = await prisma.tournamentRound.findFirst({
@@ -571,6 +576,16 @@ export class TournamentMatchService {
       throw new Error('Tournament not found');
     }
 
+    // Récupérer le participant de l'utilisateur pour ce tournoi
+    // (player1Id et player2Id sont des participantIds, pas des userIds)
+    const userParticipant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId: match.tournamentId,
+        userId,
+      },
+    });
+    const userParticipantId = userParticipant?.id;
+
     // Récupérer le rôle de l'utilisateur pour vérifier s'il est admin
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -626,13 +641,14 @@ export class TournamentMatchService {
         winnerId = providedWinnerId;
       } else {
         // Par convention, si le reporter est player1, player1 gagne, sinon player2 gagne
-        winnerId = userId === match.player1Id ? match.player1Id : match.player2Id;
+        // Note: player1Id et player2Id sont des participantIds
+        winnerId = userParticipantId === match.player1Id ? match.player1Id : match.player2Id;
       }
     }
 
     // Valider le résultat selon les règles Lorcana (seulement pour BO3 et BO5)
     if (matchFormat !== MatchFormat.BO1 && !match.isBye && resultType !== MatchResultType.WIN_BY_FORFEIT) {
-      const isReporterWinner = winnerId === userId || (providedWinnerId && providedWinnerId === match.player1Id);
+      const isReporterWinner = winnerId === userParticipantId || (providedWinnerId && providedWinnerId === match.player1Id);
       const { wins, losses, draws } = this.parseResultType(resultType, !!isReporterWinner);
 
       const validation = this.validateMatchResult(
@@ -699,18 +715,13 @@ export class TournamentMatchService {
       await TournamentStandingsService.calculateFinalPlacements(match.tournamentId);
     }
 
-    // Récupérer les informations des joueurs pour l'historique
-    const matchWithPlayers = await prisma.tournamentMatch.findUnique({
-      where: { id: matchId },
+    // Récupérer les informations des participants pour l'historique
+    // Note: player1Id/player2Id sont maintenant des participantIds
+    const participantIds = [match.player1Id, match.player2Id].filter((id): id is string => id !== null);
+    const participants = await prisma.tournamentParticipant.findMany({
+      where: { id: { in: participantIds } },
       include: {
-        player1: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-          },
-        },
-        player2: {
+        user: {
           select: {
             id: true,
             username: true,
@@ -719,6 +730,10 @@ export class TournamentMatchService {
         },
       },
     });
+
+    const participantMap = new Map(participants.map(p => [p.id, p]));
+    const player1Participant = match.player1Id ? participantMap.get(match.player1Id) : null;
+    const player2Participant = match.player2Id ? participantMap.get(match.player2Id) : null;
 
     // Logger l'action
     await TournamentHistoryService.logAction(
@@ -730,13 +745,17 @@ export class TournamentMatchService {
         roundNumber: match.round.roundNumber,
         resultType,
         winnerId,
-        player1: matchWithPlayers?.player1 ? {
-          id: matchWithPlayers.player1.id,
-          name: matchWithPlayers.player1.username || matchWithPlayers.player1.discordUsername,
+        player1: player1Participant ? {
+          id: player1Participant.id,
+          name: player1Participant.isManual
+            ? player1Participant.pseudo
+            : (player1Participant.user?.username || player1Participant.user?.discordUsername),
         } : null,
-        player2: matchWithPlayers?.player2 ? {
-          id: matchWithPlayers.player2.id,
-          name: matchWithPlayers.player2.username || matchWithPlayers.player2.discordUsername,
+        player2: player2Participant ? {
+          id: player2Participant.id,
+          name: player2Participant.isManual
+            ? player2Participant.pseudo
+            : (player2Participant.user?.username || player2Participant.user?.discordUsername),
         } : null,
       }
     );
@@ -907,18 +926,13 @@ export class TournamentMatchService {
       await TournamentStandingsService.calculateFinalPlacements(match.tournamentId);
     }
 
-    // Récupérer les informations des joueurs pour l'historique
-    const matchWithPlayers = await prisma.tournamentMatch.findUnique({
-      where: { id: matchId },
+    // Récupérer les informations des participants pour l'historique
+    // Note: player1Id/player2Id sont maintenant des participantIds
+    const overrideParticipantIds = [match.player1Id, match.player2Id].filter((id): id is string => id !== null);
+    const overrideParticipants = await prisma.tournamentParticipant.findMany({
+      where: { id: { in: overrideParticipantIds } },
       include: {
-        player1: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-          },
-        },
-        player2: {
+        user: {
           select: {
             id: true,
             username: true,
@@ -927,6 +941,10 @@ export class TournamentMatchService {
         },
       },
     });
+
+    const overrideParticipantMap = new Map(overrideParticipants.map(p => [p.id, p]));
+    const overridePlayer1 = match.player1Id ? overrideParticipantMap.get(match.player1Id) : null;
+    const overridePlayer2 = match.player2Id ? overrideParticipantMap.get(match.player2Id) : null;
 
     // Logger l'action
     await TournamentHistoryService.logAction(
@@ -939,13 +957,17 @@ export class TournamentMatchService {
         previousResult,
         newResult: newResultType,
         reason,
-        player1: matchWithPlayers?.player1 ? {
-          id: matchWithPlayers.player1.id,
-          name: matchWithPlayers.player1.username || matchWithPlayers.player1.discordUsername,
+        player1: overridePlayer1 ? {
+          id: overridePlayer1.id,
+          name: overridePlayer1.isManual
+            ? overridePlayer1.pseudo
+            : (overridePlayer1.user?.username || overridePlayer1.user?.discordUsername),
         } : null,
-        player2: matchWithPlayers?.player2 ? {
-          id: matchWithPlayers.player2.id,
-          name: matchWithPlayers.player2.username || matchWithPlayers.player2.discordUsername,
+        player2: overridePlayer2 ? {
+          id: overridePlayer2.id,
+          name: overridePlayer2.isManual
+            ? overridePlayer2.pseudo
+            : (overridePlayer2.user?.username || overridePlayer2.user?.discordUsername),
         } : null,
       }
     );
@@ -999,7 +1021,9 @@ export class TournamentMatchService {
     }
 
     const droppedPlayerId = participant.userId;
-    const playerName = participant.user.username || participant.user.discordUsername || 'Unknown';
+    const playerName = participant.isManual
+      ? (participant.pseudo || 'Unknown')
+      : (participant.user?.username || participant.user?.discordUsername || 'Unknown');
 
     // Trouver tous les matchs non terminés du joueur qui drop
     // Only in PUBLISHED rounds - we'll handle unpublished rounds separately
@@ -1277,7 +1301,9 @@ export class TournamentMatchService {
       throw new Error('Can only undrop during Swiss rounds');
     }
 
-    const playerName = standing.participant.user.username || standing.participant.user.discordUsername || 'Unknown';
+    const playerName = standing.participant.isManual
+      ? (standing.participant.pseudo || 'Unknown')
+      : (standing.participant.user?.username || standing.participant.user?.discordUsername || 'Unknown');
     const droppedPlayerId = standing.participant.userId;
 
     // Trouver les matchs de la ronde actuelle où ce joueur a perdu par forfait
@@ -1656,8 +1682,13 @@ export class TournamentMatchService {
       throw new Error('This method is only for Single Elimination tournaments');
     }
 
-    // Récupérer les joueurs approuvés
-    const playerIds = tournament.participants.map(p => p.userId);
+    // Initialiser les standings pour tous les participants approuvés
+    await TournamentStandingsService.initializeStandings(tournamentId);
+
+    // Récupérer les joueurs approuvés (exclure les participants manuels sans userId)
+    const playerIds = tournament.participants
+      .map(p => p.userId)
+      .filter((id): id is string => id !== null);
 
     if (playerIds.length < 4) {
       throw new Error('At least 4 players required for Single Elimination');
@@ -1771,8 +1802,10 @@ export class TournamentMatchService {
       throw new Error(`Not enough players for Top ${tournament.topCutSize}. Found: ${standings.length}`);
     }
 
-    // Générer le bracket avec seeding basé sur les standings
-    const playerIds = standings.map(s => s.participant.userId);
+    // Générer le bracket avec seeding basé sur les standings (exclure les participants manuels)
+    const playerIds = standings
+      .map(s => s.participant.userId)
+      .filter((id): id is string => id !== null);
 
     // Pour les tournois inter-équipes, récupérer les appartenances aux équipes
     let teamMembershipMap: Map<string, string> | undefined;
@@ -1862,13 +1895,27 @@ export class TournamentMatchService {
       throw new Error('Match is not in progress');
     }
 
+    // Trouver le participant de l'utilisateur pour ce tournoi
+    // Note: player1Id/player2Id sont maintenant des participantIds
+    const userParticipant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId: match.tournamentId,
+        userId,
+        role: ParticipantRole.PLAYER,
+      },
+    });
+
+    if (!userParticipant) {
+      throw new Error('You are not a participant in this tournament');
+    }
+
     // Vérifier que l'utilisateur est un des joueurs du match
-    if (match.player1Id !== userId && match.player2Id !== userId) {
+    if (match.player1Id !== userParticipant.id && match.player2Id !== userParticipant.id) {
       throw new Error('You are not a player in this match');
     }
 
     // Déterminer quel compteur mettre à jour
-    const isPlayer1 = match.player1Id === userId;
+    const isPlayer1 = match.player1Id === userParticipant.id;
     const updateData = isPlayer1
       ? { player1Lore: loreValue }
       : { player2Lore: loreValue };
@@ -1877,24 +1924,6 @@ export class TournamentMatchService {
     const updatedMatch = await prisma.tournamentMatch.update({
       where: { id: matchId },
       data: updateData,
-      include: {
-        player1: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-            avatar: true,
-          },
-        },
-        player2: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-            avatar: true,
-          },
-        },
-      },
     });
 
     // Émettre un événement Socket.io pour notifier en temps réel
@@ -1977,12 +2006,6 @@ export class TournamentMatchService {
       where: { id: matchId },
       include: {
         round: true,
-        player1: {
-          select: { id: true, username: true, discordUsername: true },
-        },
-        player2: {
-          select: { id: true, username: true, discordUsername: true },
-        },
       },
     });
 
@@ -2010,6 +2033,26 @@ export class TournamentMatchService {
       },
     });
 
+    // Récupérer les informations des participants pour l'historique
+    // Note: player1Id/player2Id sont maintenant des participantIds
+    const timeExtParticipantIds = [match.player1Id, match.player2Id].filter((id): id is string => id !== null);
+    const timeExtParticipants = await prisma.tournamentParticipant.findMany({
+      where: { id: { in: timeExtParticipantIds } },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+      },
+    });
+
+    const timeExtParticipantMap = new Map(timeExtParticipants.map(p => [p.id, p]));
+    const timeExtPlayer1 = match.player1Id ? timeExtParticipantMap.get(match.player1Id) : null;
+    const timeExtPlayer2 = match.player2Id ? timeExtParticipantMap.get(match.player2Id) : null;
+
     // Logger l'action
     await TournamentHistoryService.logAction(
       tournamentId,
@@ -2020,13 +2063,17 @@ export class TournamentMatchService {
         roundNumber: match.round.roundNumber,
         minutes,
         totalExtension: newExtensionMinutes,
-        player1: match.player1 ? {
-          id: match.player1.id,
-          name: match.player1.username || match.player1.discordUsername,
+        player1: timeExtPlayer1 ? {
+          id: timeExtPlayer1.id,
+          name: timeExtPlayer1.isManual
+            ? timeExtPlayer1.pseudo
+            : (timeExtPlayer1.user?.username || timeExtPlayer1.user?.discordUsername),
         } : null,
-        player2: match.player2 ? {
-          id: match.player2.id,
-          name: match.player2.username || match.player2.discordUsername,
+        player2: timeExtPlayer2 ? {
+          id: timeExtPlayer2.id,
+          name: timeExtPlayer2.isManual
+            ? timeExtPlayer2.pseudo
+            : (timeExtPlayer2.user?.username || timeExtPlayer2.user?.discordUsername),
         } : null,
       }
     );

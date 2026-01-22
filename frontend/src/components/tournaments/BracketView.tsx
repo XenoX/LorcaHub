@@ -11,15 +11,14 @@ interface BracketViewProps {
   matches: TournamentMatch[];
   canManage: boolean; // Reserved for future use (editing matches from bracket view)
   dataUpdatedAt?: number; // Timestamp of last data update for displaying "Updated Xs ago"
-  currentUserId?: string; // Current user ID to highlight their name
-  tournament?: Tournament; // Tournament data for accessing participants and publicDecklists
+  tournament?: Tournament; // Tournament data for accessing participants, publicDecklists, and userParticipation
 }
 
 interface BracketMatch extends TournamentMatch {
   round: TournamentRound;
 }
 
-export function BracketView({ rounds, matches, currentUserId, tournament }: BracketViewProps) {
+export function BracketView({ rounds, matches, tournament }: BracketViewProps) {
   const t = useTranslation();
   const bracketRef = useRef<HTMLDivElement>(null);
   const [matchPositions, setMatchPositions] = useState<Map<string, DOMRect>>(new Map());
@@ -41,20 +40,21 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
   };
 
   // Get tournament deck colors for a player (or participant colors if no deck)
-  const getPlayerDeckColors = (playerId: string | null): string[] | undefined => {
-    if (!playerId || !tournament?.participants) return undefined;
+  // playerId is now participantId
+  const getPlayerDeckColors = (participantId: string | null): string[] | undefined => {
+    if (!participantId || !tournament?.participants) return undefined;
     const participant = tournament.participants.find(
-      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+      p => p.id === participantId && p.role === ParticipantRole.PLAYER
     );
     // Return deck colors if available, otherwise participant colors
     return participant?.tournamentDeck?.colors || (participant?.colors && participant.colors.length > 0 ? participant.colors : undefined);
   };
 
-  // Get tournament deck ID for a player
-  const getPlayerTournamentDeckId = (playerId: string | null): string | undefined => {
-    if (!playerId || !tournament?.participants) return undefined;
+  // Get tournament deck ID for a player (playerId is now participantId)
+  const getPlayerTournamentDeckId = (participantId: string | null): string | undefined => {
+    if (!participantId || !tournament?.participants) return undefined;
     const participant = tournament.participants.find(
-      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+      p => p.id === participantId && p.role === ParticipantRole.PLAYER
     );
     return participant?.tournamentDeckId;
   };
@@ -178,7 +178,7 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
                     : isWinner(match.player1Id)
                     ? 'text-white font-semibold'
                     : 'text-gray-300'
-                } ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
+                } ${match.player1Id === tournament?.userParticipation?.id ? 'font-bold' : ''}`}>
                   {getPlayerDisplayName(match.player1)}
                 </span>
                 {/* Deck colors for public decklists or completed tournament, or participant colors */}
@@ -230,7 +230,7 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
                     : isWinner(match.player2Id)
                     ? 'text-white font-semibold'
                     : 'text-gray-300'
-                } ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
+                } ${match.player2Id === tournament?.userParticipation?.id ? 'font-bold' : ''}`}>
                   {getPlayerDisplayName(match.player2)}
                 </span>
                 {/* Deck colors for public decklists or completed tournament, or participant colors */}

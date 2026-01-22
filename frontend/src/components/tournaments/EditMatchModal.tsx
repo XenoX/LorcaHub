@@ -39,9 +39,9 @@ export function EditMatchModal({ match, tournament, matches, onClose, onSuccess 
     }
   });
 
-  // Check if a player is missing from the round
-  const isPlayerMissing = (userId: string) => {
-    return !playersInRound.has(userId);
+  // Check if a player is missing from the round (uses participantId now)
+  const isPlayerMissing = (participantId: string) => {
+    return !playersInRound.has(participantId);
   };
 
   const editMutation = useMutation({
@@ -80,8 +80,11 @@ export function EditMatchModal({ match, tournament, matches, onClose, onSuccess 
   };
 
   const getPlayerDisplay = (participant: TournamentParticipant, showMissingTag: boolean = false) => {
-    const name = participant.user.username || participant.user.discordUsername || t.tournaments.matches.player;
-    if (showMissingTag && isPlayerMissing(participant.userId)) {
+    const name = participant.isManual
+      ? (participant.pseudo || t.tournaments.matches.player)
+      : (participant.user?.username || participant.user?.discordUsername || t.tournaments.matches.player);
+    // Use participant.id for checking (participantId in matches)
+    if (showMissingTag && isPlayerMissing(participant.id)) {
       return `${name} ⚠️ Manquant`;
     }
     return name;
@@ -144,20 +147,20 @@ export function EditMatchModal({ match, tournament, matches, onClose, onSuccess 
             >
               <option value="">{t.tournaments.matches.selectPlayer}</option>
               {approvedPlayers.map((participant) => (
-                <option key={participant.id} value={participant.userId}>
+                <option key={participant.id} value={participant.id}>
                   {getPlayerDisplay(participant, true)}
                 </option>
               ))}
             </select>
-            {player1Id && approvedPlayers.find(p => p.userId === player1Id) && (
+            {player1Id && approvedPlayers.find(p => p.id === player1Id) && (
               <div className="flex items-center gap-2 p-3 bg-gray-800 rounded-lg">
                 <Avatar
-                  src={approvedPlayers.find(p => p.userId === player1Id)?.user.avatar || null}
-                  alt={getPlayerDisplay(approvedPlayers.find(p => p.userId === player1Id)!)}
+                  src={approvedPlayers.find(p => p.id === player1Id)?.user?.avatar || null}
+                  alt={getPlayerDisplay(approvedPlayers.find(p => p.id === player1Id)!)}
                   size="sm"
                 />
                 <span className="text-white">
-                  {getPlayerDisplay(approvedPlayers.find(p => p.userId === player1Id)!)}
+                  {getPlayerDisplay(approvedPlayers.find(p => p.id === player1Id)!)}
                 </span>
               </div>
             )}
@@ -176,22 +179,22 @@ export function EditMatchModal({ match, tournament, matches, onClose, onSuccess 
             >
               <option value="">{t.tournaments.matches.byeOption}</option>
               {approvedPlayers
-                .filter(p => p.userId !== player1Id)
+                .filter(p => p.id !== player1Id)
                 .map((participant) => (
-                  <option key={participant.id} value={participant.userId}>
+                  <option key={participant.id} value={participant.id}>
                     {getPlayerDisplay(participant, true)}
                   </option>
                 ))}
             </select>
-            {player2Id && approvedPlayers.find(p => p.userId === player2Id) && (
+            {player2Id && approvedPlayers.find(p => p.id === player2Id) && (
               <div className="flex items-center gap-2 p-3 bg-gray-800 rounded-lg">
                 <Avatar
-                  src={approvedPlayers.find(p => p.userId === player2Id)?.user.avatar || null}
-                  alt={getPlayerDisplay(approvedPlayers.find(p => p.userId === player2Id)!)}
+                  src={approvedPlayers.find(p => p.id === player2Id)?.user?.avatar || null}
+                  alt={getPlayerDisplay(approvedPlayers.find(p => p.id === player2Id)!)}
                   size="sm"
                 />
                 <span className="text-white">
-                  {getPlayerDisplay(approvedPlayers.find(p => p.userId === player2Id)!)}
+                  {getPlayerDisplay(approvedPlayers.find(p => p.id === player2Id)!)}
                 </span>
               </div>
             )}

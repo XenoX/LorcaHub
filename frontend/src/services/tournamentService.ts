@@ -6,6 +6,7 @@ import type {
   TournamentFilters,
   TournamentsResponse,
   RegisterParticipantData,
+  AddManualParticipantData,
   TournamentParticipant,
   TournamentRound,
   TournamentMatch,
@@ -204,6 +205,21 @@ export const tournamentService = {
    */
   async getParticipants(id: string): Promise<TournamentParticipant[]> {
     const response = await api.get<TournamentParticipant[]>(`/tournaments/${id}/participants`);
+    return response.data;
+  },
+
+  /**
+   * Add manual participants (creator/TO only, when requireDeckRegistration=false)
+   * For participants without Discord/LorcaHub accounts
+   */
+  async addManualParticipants(
+    tournamentId: string,
+    participants: AddManualParticipantData[]
+  ): Promise<TournamentParticipant[]> {
+    const response = await api.post<TournamentParticipant[]>(
+      `/tournaments/${tournamentId}/manual-participants`,
+      { participants }
+    );
     return response.data;
   },
 

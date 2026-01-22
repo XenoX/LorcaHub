@@ -25,6 +25,9 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
   const { user } = useAuth();
   const t = useTranslation();
 
+  // Get user's participant ID for this tournament (player1Id/player2Id are now participantIds)
+  const myParticipantId = tournament.userParticipation?.id;
+
   // Determine match format based on round type
   const getMatchFormat = (): BestOfFormat => {
     const isEliminationRound = match.round?.roundType === RoundType.ELIMINATION;
@@ -479,7 +482,7 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
                 }`}>
                   {truncateName(player1Name)}
                 </span>
-                {match.player1Id === user?.id && (
+                {match.player1Id === myParticipantId && (
                   <span className="text-[10px] text-purple-400">{t.tournaments.resultModal.you}</span>
                 )}
               </button>
@@ -521,7 +524,7 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
                 }`}>
                   {truncateName(player2Name)}
                 </span>
-                {match.player2Id === user?.id && (
+                {match.player2Id === myParticipantId && (
                   <span className="text-[10px] text-purple-400">{t.tournaments.resultModal.you}</span>
                 )}
               </button>
@@ -567,7 +570,7 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
                 <p className="text-white font-medium text-sm">
                   {match.player1?.username || match.player1?.discordUsername}
                 </p>
-                {match.player1Id === user?.id && (
+                {match.player1Id === myParticipantId && (
                   <span className="text-xs text-purple-400">{t.tournaments.resultModal.you}</span>
                 )}
               </div>
@@ -584,7 +587,7 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
                 <p className="text-white font-medium text-sm">
                   {match.player2?.username || match.player2?.discordUsername}
                 </p>
-                {match.player2Id === user?.id && (
+                {match.player2Id === myParticipantId && (
                   <span className="text-xs text-purple-400">{t.tournaments.resultModal.you}</span>
                 )}
               </div>

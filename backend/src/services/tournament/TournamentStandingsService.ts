@@ -356,17 +356,11 @@ export class TournamentStandingsService {
   /**
    * Recalcule les tie-breakers pour tous les joueurs
    * Optimisé pour les grands tournois (200+ joueurs)
+   * Note: player1Id/player2Id dans les matchs sont maintenant des participantId
    */
   private static async recalculateTieBreakers(tournamentId: string) {
     const standings = await prisma.tournamentStanding.findMany({
       where: { tournamentId },
-      include: {
-        participant: {
-          select: {
-            userId: true,
-          },
-        },
-      },
     });
 
     // Récupérer seulement les matchs des rondes suisses
@@ -384,76 +378,78 @@ export class TournamentStandingsService {
       },
     });
 
-    // Créer un Map userId -> standing pour accès O(1)
-    const standingsByUserId = new Map<string, typeof standings[0]>();
+    // Créer un Map participantId -> standing pour accès O(1)
+    const standingsByParticipantId = new Map<string, typeof standings[0]>();
     for (const standing of standings) {
-      standingsByUserId.set(standing.participant.userId, standing);
+      standingsByParticipantId.set(standing.participantId, standing);
     }
 
     // Pré-calculer les adversaires de chaque joueur une seule fois
-    const opponentsByUserId = new Map<string, string[]>();
+    // player1Id/player2Id sont des participantId
+    const opponentsByParticipantId = new Map<string, string[]>();
     for (const match of matches) {
       if (match.isBye) continue;
       if (match.player1Id && match.player2Id) {
         // Ajouter player2 comme adversaire de player1
-        if (!opponentsByUserId.has(match.player1Id)) {
-          opponentsByUserId.set(match.player1Id, []);
+        if (!opponentsByParticipantId.has(match.player1Id)) {
+          opponentsByParticipantId.set(match.player1Id, []);
         }
-        opponentsByUserId.get(match.player1Id)!.push(match.player2Id);
+        opponentsByParticipantId.get(match.player1Id)!.push(match.player2Id);
 
         // Ajouter player1 comme adversaire de player2
-        if (!opponentsByUserId.has(match.player2Id)) {
-          opponentsByUserId.set(match.player2Id, []);
+        if (!opponentsByParticipantId.has(match.player2Id)) {
+          opponentsByParticipantId.set(match.player2Id, []);
         }
-        opponentsByUserId.get(match.player2Id)!.push(match.player1Id);
+        opponentsByParticipantId.get(match.player2Id)!.push(match.player1Id);
       }
     }
 
     // Pré-calculer le MWP (Match Win Percent) et GWP (Game Win Percent) de chaque joueur
-    const mwpByUserId = new Map<string, number>();
-    const gwpByUserId = new Map<string, number>();
+    const mwpByParticipantId = new Map<string, number>();
+    const gwpByParticipantId = new Map<string, number>();
 
     for (const standing of standings) {
-      const userId = standing.participant.userId;
+      const participantId = standing.participantId;
 
       // MWP avec minimum 1/3 (33.33...%)
       // Formule: points / (totalMatches * 3) pour prendre en compte les draws (1 point)
       const totalMatches = standing.matchWins + standing.matchLosses + standing.matchDraws;
       const mwp = totalMatches > 0 ? standing.matchPoints / (totalMatches * 3) : 0;
-      mwpByUserId.set(userId, Math.max(mwp, 1 / 3));
+      mwpByParticipantId.set(participantId, Math.max(mwp, 1 / 3));
 
       // GWP avec minimum 1/3 (33.33...%)
       const totalGames = standing.gameWins + standing.gameLosses;
       const gwp = totalGames > 0 ? standing.gameWins / totalGames : 0;
-      gwpByUserId.set(userId, Math.max(gwp, 1 / 3));
+      gwpByParticipantId.set(participantId, Math.max(gwp, 1 / 3));
     }
 
     // Calculer les tiebreakers pour tous les joueurs en mémoire
     const updates: { id: string; omwPercent: number; gwPercent: number; ogwPercent: number }[] = [];
 
     for (const standing of standings) {
-      const userId = standing.participant.userId;
-      const opponentIds = opponentsByUserId.get(userId) || [];
+      const participantId = standing.participantId;
+
+      const opponentIds = opponentsByParticipantId.get(participantId) || [];
 
       // OMW% - moyenne des MWP des adversaires
       let omw = 0;
       if (opponentIds.length > 0) {
         let totalMwp = 0;
         for (const oppId of opponentIds) {
-          totalMwp += mwpByUserId.get(oppId) || 1 / 3;
+          totalMwp += mwpByParticipantId.get(oppId) || 1 / 3;
         }
         omw = totalMwp / opponentIds.length;
       }
 
       // GW% - déjà calculé
-      const gw = gwpByUserId.get(userId) || 0;
+      const gw = gwpByParticipantId.get(participantId) || 0;
 
       // OGW% - moyenne des GWP des adversaires
       let ogw = 0;
       if (opponentIds.length > 0) {
         let totalGwp = 0;
         for (const oppId of opponentIds) {
-          totalGwp += gwpByUserId.get(oppId) || 1 / 3;
+          totalGwp += gwpByParticipantId.get(oppId) || 1 / 3;
         }
         ogw = totalGwp / opponentIds.length;
       }
@@ -522,16 +518,18 @@ export class TournamentStandingsService {
   }
 
   /**
-   * Récupère ou crée un standing
+   * Récupère ou crée un standing par participantId
+   * Note: player1Id/player2Id dans les matchs sont maintenant des participantId
    */
   private static async getOrCreateStanding(
     tournamentId: string,
-    userId: string
+    participantId: string
   ) {
+    // Vérifier que le participant existe
     const participant = await prisma.tournamentParticipant.findFirst({
       where: {
+        id: participantId,
         tournamentId,
-        userId,
         role: 'PLAYER',
       },
     });
@@ -541,10 +539,10 @@ export class TournamentStandingsService {
     }
 
     return await prisma.tournamentStanding.upsert({
-      where: { participantId: participant.id },
+      where: { participantId },
       create: {
         tournamentId,
-        participantId: participant.id,
+        participantId,
       },
       update: {},
     });
@@ -617,13 +615,7 @@ export class TournamentStandingsService {
         roundType: 'ELIMINATION',
       },
       include: {
-        matches: {
-          include: {
-            player1: true,
-            player2: true,
-            winner: true,
-          },
-        },
+        matches: true,
       },
       orderBy: {
         roundNumber: 'desc', // Commence par les rondes finales
@@ -632,6 +624,7 @@ export class TournamentStandingsService {
 
     if (eliminationRounds.length === 0) return;
 
+    // Note: player1Id, player2Id, winnerId sont maintenant des participantIds
     const placements = new Map<string, number>();
 
     // Check if THIRD_PLACE round exists
@@ -722,66 +715,57 @@ export class TournamentStandingsService {
     }
 
     // Mettre à jour les standings avec les placements finaux et recalculer les wins/losses
-    for (const [userId, placement] of placements.entries()) {
-      const participant = await prisma.tournamentParticipant.findFirst({
+    // Note: les clés du Map sont maintenant des participantIds
+    for (const [participantId, placement] of placements.entries()) {
+      // Count total wins and losses in elimination matches
+      const allMatches = await prisma.tournamentMatch.findMany({
         where: {
           tournamentId,
-          userId,
-          role: 'PLAYER',
+          OR: [
+            { player1Id: participantId },
+            { player2Id: participantId },
+          ],
+          round: {
+            roundType: 'ELIMINATION',
+          },
+          status: 'COMPLETED',
         },
       });
 
-      if (participant) {
-        // Count total wins and losses in elimination matches
-        const allMatches = await prisma.tournamentMatch.findMany({
+      let eliminationWins = 0;
+      let eliminationLosses = 0;
+
+      for (const match of allMatches) {
+        if (match.winnerId === participantId) {
+          eliminationWins++;
+        } else if (match.winnerId && !match.isBye) {
+          // Lost the match (and it's not a bye)
+          eliminationLosses++;
+        }
+      }
+
+      // Get or create standing
+      const currentStanding = await prisma.tournamentStanding.upsert({
+        where: { participantId },
+        create: {
+          tournamentId,
+          participantId,
+        },
+        update: {},
+      });
+
+      if (currentStanding) {
+        // Store elimination stats separately
+        await prisma.tournamentStanding.updateMany({
           where: {
-            tournamentId,
-            OR: [
-              { player1Id: userId },
-              { player2Id: userId },
-            ],
-            round: {
-              roundType: 'ELIMINATION',
-            },
-            status: 'COMPLETED',
+            participantId,
+          },
+          data: {
+            finalPlacement: placement,
+            eliminationWins: eliminationWins,
+            eliminationLosses: eliminationLosses,
           },
         });
-
-        let eliminationWins = 0;
-        let eliminationLosses = 0;
-
-        for (const match of allMatches) {
-          if (match.winnerId === userId) {
-            eliminationWins++;
-          } else if (match.winnerId && !match.isBye) {
-            // Lost the match (and it's not a bye)
-            eliminationLosses++;
-          }
-        }
-
-        // Get or create standing
-        const currentStanding = await prisma.tournamentStanding.upsert({
-          where: { participantId: participant.id },
-          create: {
-            tournamentId,
-            participantId: participant.id,
-          },
-          update: {},
-        });
-
-        if (currentStanding) {
-          // Store elimination stats separately
-          await prisma.tournamentStanding.updateMany({
-            where: {
-              participantId: participant.id,
-            },
-            data: {
-              finalPlacement: placement,
-              eliminationWins: eliminationWins,
-              eliminationLosses: eliminationLosses,
-            },
-          });
-        }
       }
     }
   }
@@ -862,14 +846,18 @@ export class TournamentStandingsService {
       ],
     });
 
-    // Calculer les rangs des joueurs
+    // Calculer les rangs des joueurs (uniquement ceux avec userId)
     const playerRanks = new Map<string, number>();
     standings.forEach((s, index) => {
-      playerRanks.set(s.participant.userId, index + 1);
+      if (s.participant.userId) {
+        playerRanks.set(s.participant.userId, index + 1);
+      }
     });
 
     // Récupérer les appartenances aux équipes pour tous les utilisateurs participants
-    const userIds = standings.map(s => s.participant.userId);
+    const userIds = standings
+      .map(s => s.participant.userId)
+      .filter((id): id is string => id !== null);
     const teamMemberships = await prisma.teamMember.findMany({
       where: {
         userId: { in: userIds },
@@ -900,6 +888,7 @@ export class TournamentStandingsService {
     }>();
 
     standings.forEach(standing => {
+      if (!standing.participant.userId) return; // Skip manual participants
       const team = userTeamMap.get(standing.participant.userId);
       if (!team) return; // Joueur sans équipe
 
@@ -925,7 +914,7 @@ export class TournamentStandingsService {
       bestPlacement: number;
       members: Array<{
         rank: number;
-        userId: string;
+        userId: string | null;
         username: string | null;
         discordUsername: string | null;
         avatar: string | null;
@@ -941,7 +930,7 @@ export class TournamentStandingsService {
     teamDataMap.forEach((data, teamId) => {
       if (data.members.length < 2) return; // Filtrer équipes avec moins de 2 membres
 
-      const ranks = data.members.map(m => playerRanks.get(m.participant.userId) || 999);
+      const ranks = data.members.map(m => m.participant.userId ? playerRanks.get(m.participant.userId) || 999 : 999);
       const avgPlacement = ranks.reduce((a, b) => a + b, 0) / ranks.length;
       const bestPlacement = Math.min(...ranks);
 
@@ -965,11 +954,11 @@ export class TournamentStandingsService {
         averageOgwPercent: avgOgw,
         bestPlacement,
         members: data.members.map(m => ({
-          rank: playerRanks.get(m.participant.userId) || 999,
+          rank: m.participant.userId ? playerRanks.get(m.participant.userId) || 999 : 999,
           userId: m.participant.userId,
-          username: m.participant.user.username,
-          discordUsername: m.participant.user.discordUsername,
-          avatar: m.participant.user.avatar,
+          username: m.participant.user?.username || null,
+          discordUsername: m.participant.user?.discordUsername || null,
+          avatar: m.participant.user?.avatar || null,
           matchPoints: m.matchPoints,
           matchWins: m.matchWins,
           matchLosses: m.matchLosses,

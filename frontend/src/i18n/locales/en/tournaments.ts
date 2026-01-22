@@ -1817,6 +1817,10 @@ export const tournaments = {
           question: 'How long does a typical round last?',
           answer: 'Plan 30-40 minutes for BO1, 50-60 minutes for BO3, and 80-100 minutes for BO5. Add time between rounds for pairings and breaks.',
         },
+        {
+          question: 'Can I add participants without a Discord account?',
+          answer: 'Yes, if deck registration is not required, you can add participants manually from the admin page. This allows you to register players who don\'t have a Discord/LorcaHub account, such as children. If colors are required (but not the full deck), you can specify them when adding.',
+        },
       ],
     },
 
@@ -1890,5 +1894,26 @@ export const tournaments = {
     view: 'View',
     back: 'Back',
     warning: 'Warning',
+  },
+
+  // Manual participants
+  manualParticipants: {
+    title: 'Add Manual Participants',
+    description: 'For players without a Discord/LorcaHub account (e.g. children)',
+    buttonText: 'Add Manually',
+    pseudoPlaceholder: 'Player nickname',
+    addAnother: 'Add another participant',
+    removeParticipant: 'Remove',
+    cancel: 'Cancel',
+    add: 'Add',
+    adding: 'Adding...',
+    badge: 'Manual',
+    successMessage: '{count} participant(s) added',
+    errorNoParticipants: 'Please add at least one participant',
+    errorDuplicatePseudo: 'Duplicate nicknames found',
+    errorColorsRequired: 'Please select colors for all participants',
+    errorPseudoExists: 'A participant with this nickname already exists',
+    errorTournamentFull: 'The tournament is full',
+    errorGeneric: 'An error occurred',
   },
 };

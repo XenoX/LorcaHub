@@ -1554,6 +1554,7 @@ export const tournaments = {
           { question: 'Modificare mazzo durante torneo?', answer: 'No, salvo permesso esplicito.' },
           { question: 'Annullare torneo avviato?', answer: 'Sì, ma solo admin può annullare torneo in corso.' },
           { question: 'Durata turno?', answer: '30-40min per BO1, 50-60min per BO3, 80-100min per BO5.' },
+          { question: 'Posso aggiungere partecipanti senza account Discord?', answer: 'Sì, se la registrazione del mazzo non è richiesta, puoi aggiungere partecipanti manualmente dalla pagina admin. Questo permette di registrare giocatori senza account Discord/LorcaHub, come bambini. Se i colori sono richiesti (ma non il mazzo completo), puoi specificarli durante l\'aggiunta.' },
         ],
       },
       cta: {
@@ -1626,5 +1627,26 @@ export const tournaments = {
       view: 'Visualizza',
       back: 'Indietro',
       warning: 'Attenzione',
+    },
+
+    // Manual participants
+    manualParticipants: {
+      title: 'Aggiungi partecipanti manuali',
+      description: 'Per giocatori senza account Discord/LorcaHub (es. bambini)',
+      buttonText: 'Aggiungi manualmente',
+      pseudoPlaceholder: 'Nome del giocatore',
+      addAnother: 'Aggiungi un altro partecipante',
+      removeParticipant: 'Rimuovi',
+      cancel: 'Annulla',
+      add: 'Aggiungi',
+      adding: 'Aggiunta...',
+      badge: 'Manuale',
+      successMessage: '{count} partecipante/i aggiunto/i',
+      errorNoParticipants: 'Aggiungi almeno un partecipante',
+      errorDuplicatePseudo: 'Nomi duplicati trovati',
+      errorColorsRequired: 'Seleziona i colori per tutti i partecipanti',
+      errorPseudoExists: 'Un partecipante con questo nome esiste già',
+      errorTournamentFull: 'Il torneo è pieno',
+      errorGeneric: 'Si è verificato un errore',
     },
   };

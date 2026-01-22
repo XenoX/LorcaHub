@@ -17,6 +17,7 @@ import { RoundsValidationModal } from '../components/tournaments/RoundsValidatio
 import { TournamentHistory } from '../components/tournaments/TournamentHistory';
 import { PermissionsTable } from '../components/tournaments/PermissionsTable';
 import { BroadcastMessageModal } from '../components/tournaments/BroadcastMessageModal';
+import { AddManualParticipantsModal } from '../components/tournaments/AddManualParticipantsModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation, useLanguage } from '../i18n/LanguageContext';
@@ -63,6 +64,7 @@ import {
   Settings,
   Crown,
   UserX,
+  UserPlus,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -115,6 +117,7 @@ export function TournamentAdminPage() {
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [showExportDecksModal, setShowExportDecksModal] = useState(false);
+  const [showAddManualParticipantsModal, setShowAddManualParticipantsModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('settings');
   const initialTabSetRef = useRef(false);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
@@ -402,6 +405,24 @@ export function TournamentAdminPage() {
     },
   });
 
+  const addManualParticipantsMutation = useMutation({
+    mutationFn: (participants: { pseudo: string; colors?: string[] }[]) =>
+      tournamentService.addManualParticipants(id!, participants),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      queryClient.invalidateQueries({ queryKey: ['standings', id] });
+      showToast(
+        (t.tournaments.manualParticipants?.successMessage || '{count} participant(s) ajouté(s)').replace('{count}', String(data.length)),
+        'success'
+      );
+    },
+    onError: (error: any) => {
+      // Error is handled in the modal
+      throw error;
+    },
+  });
+
   const handleApprove = (participantId: string) => {
     setSelectedParticipantId(participantId);
     setShowApproveDialog(true);
@@ -628,10 +649,18 @@ export function TournamentAdminPage() {
     // Search filter
     if (participantSearchQuery.trim()) {
       const query = participantSearchQuery.toLowerCase();
-      const username = (p.user.username || '').toLowerCase();
-      const discordUsername = (p.user.discordUsername || '').toLowerCase();
-      if (!username.includes(query) && !discordUsername.includes(query)) {
-        return false;
+      // For manual participants, search by pseudo; for regular, search by username/discordUsername
+      if (p.isManual) {
+        const pseudo = (p.pseudo || '').toLowerCase();
+        if (!pseudo.includes(query)) {
+          return false;
+        }
+      } else {
+        const username = (p.user?.username || '').toLowerCase();
+        const discordUsername = (p.user?.discordUsername || '').toLowerCase();
+        if (!username.includes(query) && !discordUsername.includes(query)) {
+          return false;
+        }
       }
     }
 
@@ -895,6 +924,16 @@ export function TournamentAdminPage() {
                   <RefreshCw size={18} className={isRefreshing ? 'animate-spin' : ''} />
                   {t.tournaments.admin.refreshDecklists}
                 </button>
+                {/* Add manual participants button - only for PUBLISHED tournaments without deck registration */}
+                {tournament?.status === TournamentStatus.PUBLISHED && !tournament?.requireDeckRegistration && (
+                  <button
+                    onClick={() => setShowAddManualParticipantsModal(true)}
+                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  >
+                    <UserPlus size={18} />
+                    <span className="hidden sm:inline">{t.tournaments.manualParticipants?.buttonText || 'Ajouter manuellement'}</span>
+                  </button>
+                )}
               </div>
 
               {/* Filter buttons */}
@@ -999,17 +1038,20 @@ export function TournamentAdminPage() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <Avatar
-                              src={participant.user.avatar}
-                              username={participant.user.username || participant.user.discordUsername}
+                              src={participant.isManual ? null : participant.user?.avatar}
+                              username={participant.isManual ? participant.pseudo : (participant.user?.username || participant.user?.discordUsername)}
                               size="md"
                             />
                             <div>
                               <p className="text-white font-semibold">
-                                {participant.user.username || participant.user.discordUsername || 'Unknown'}
+                                {participant.isManual ? participant.pseudo : (participant.user?.username || participant.user?.discordUsername || 'Unknown')}
                               </p>
                               <div className="flex items-center gap-2 text-xs text-gray-400">
                                 <span>R{currentRoundNumber}</span>
-                                {participant.user.username && participant.user.discordUsername && participant.user.username !== participant.user.discordUsername && (
+                                {participant.isManual && (
+                                  <span className="text-purple-400">{t.tournaments.manualParticipants?.badge || 'Manuel'}</span>
+                                )}
+                                {!participant.isManual && participant.user?.username && participant.user?.discordUsername && participant.user?.username !== participant.user?.discordUsername && (
                                   <span className="text-gray-500">({participant.user.discordUsername})</span>
                                 )}
                               </div>
@@ -1058,17 +1100,22 @@ export function TournamentAdminPage() {
                           {/* Row 1: Avatar, name, date */}
                           <div className="flex items-center gap-3">
                             <Avatar
-                              src={participant.user.avatar}
-                              username={participant.user.username || participant.user.discordUsername}
+                              src={participant.isManual ? null : participant.user?.avatar}
+                              username={participant.isManual ? participant.pseudo : (participant.user?.username || participant.user?.discordUsername)}
                               size="md"
                             />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <p className="text-white font-semibold">
-                                  {participant.user.username || participant.user.discordUsername || 'Unknown'}
+                                  {participant.isManual ? participant.pseudo : (participant.user?.username || participant.user?.discordUsername || 'Unknown')}
                                 </p>
-                                {participant.user.username && participant.user.discordUsername && participant.user.username !== participant.user.discordUsername && (
+                                {!participant.isManual && participant.user?.username && participant.user?.discordUsername && participant.user?.username !== participant.user?.discordUsername && (
                                   <span className="text-xs text-gray-500">({participant.user.discordUsername})</span>
+                                )}
+                                {participant.isManual && (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-900/30 text-purple-400">
+                                    {t.tournaments.manualParticipants?.badge || 'Manuel'}
+                                  </span>
                                 )}
                                 {isDropped && (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-900/30 text-red-400">
@@ -1097,7 +1144,7 @@ export function TournamentAdminPage() {
                                     <button
                                       onClick={() => handleViewDecklist(
                                         participant.tournamentDeckId!,
-                                        participant.user.username || participant.user.discordUsername || 'Unknown'
+                                        participant.isManual ? (participant.pseudo || 'Unknown') : (participant.user?.username || participant.user?.discordUsername || 'Unknown')
                                       )}
                                       className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 transition-colors group"
                                       title={t.tournaments.admin.viewDecklist}
@@ -1666,6 +1713,15 @@ export function TournamentAdminPage() {
           onClose={() => setShowExportDecksModal(false)}
           tournament={tournament}
           standings={standings}
+        />
+      )}
+
+      {/* Add Manual Participants Modal */}
+      {showAddManualParticipantsModal && tournament && (
+        <AddManualParticipantsModal
+          requireColors={tournament.requireColors}
+          onAdd={async (participants) => { await addManualParticipantsMutation.mutateAsync(participants); }}
+          onClose={() => setShowAddManualParticipantsModal(false)}
         />
       )}
 
