@@ -66,7 +66,7 @@ export interface TournamentDeck {
 export interface TournamentParticipant {
   id: string;
   tournamentId: string;
-  userId: string;
+  userId: string | null; // Null for manual participants
   role: ParticipantRole;
   status: ParticipantStatus;
   approvalOrder?: number;
@@ -74,18 +74,21 @@ export interface TournamentParticipant {
   colors?: string[]; // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl?: string;
   notes?: string;
+  // Manual participant fields
+  isManual?: boolean; // True for manually added participants without account
+  pseudo?: string; // Display name for manual participants
   checkedIn?: boolean;
   checkedInAt?: Date;
   checkedInById?: string;
   createdAt: Date;
   updatedAt: Date;
-  user: {
+  user?: {
     id: string;
     username: string | null;
     discordUsername?: string | null;
     avatar: string | null;
     email?: string;
-  };
+  } | null; // Optional for manual participants
   tournamentDeck?: TournamentDeck;
 }
 
@@ -228,6 +231,11 @@ export interface RegisterParticipantData {
   notes?: string;
 }
 
+export interface AddManualParticipantData {
+  pseudo: string;
+  colors?: string[];
+}
+
 export interface TournamentFilters {
   query?: string;
   format?: TournamentFormat;
@@ -327,6 +335,12 @@ export interface User {
   avatar: string | null;
 }
 
+// Match player can be a regular user or a manual participant
+export interface MatchPlayer extends User {
+  isManual?: boolean;
+  participantId?: string;
+}
+
 export interface TournamentMatch {
   id: string;
   roundId: string;
@@ -352,9 +366,9 @@ export interface TournamentMatch {
   timeExtensionGrantedById: string | null;
   createdAt: Date;
   updatedAt: Date;
-  player1?: User | null;
-  player2?: User | null;
-  winner?: User | null;
+  player1?: MatchPlayer | null;
+  player2?: MatchPlayer | null;
+  winner?: MatchPlayer | null;
   reportedBy?: User | null;
   round?: TournamentRound;
 }

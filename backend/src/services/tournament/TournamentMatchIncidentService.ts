@@ -23,9 +23,18 @@ export class TournamentMatchIncidentService {
       throw new Error('Match not found');
     }
 
+    // Récupérer le participant de l'utilisateur pour ce tournoi
+    // (player1Id et player2Id sont des participantIds, pas des userIds)
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId,
+        userId,
+      },
+    });
+
     // Vérifier que l'utilisateur est un des deux joueurs du match
-    if (match.player1Id !== userId && match.player2Id !== userId) {
-      throw new Error(`Only match players can report incidents. User ${userId} is not player1 (${match.player1Id}) or player2 (${match.player2Id})`);
+    if (!participant || (match.player1Id !== participant.id && match.player2Id !== participant.id)) {
+      throw new Error('Only match players can report incidents');
     }
 
     // Créer l'incident
@@ -172,24 +181,7 @@ export class TournamentMatchIncidentService {
         resolved: false,
       },
       include: {
-        match: {
-          include: {
-            player1: {
-              select: {
-                id: true,
-                username: true,
-                discordUsername: true,
-              },
-            },
-            player2: {
-              select: {
-                id: true,
-                username: true,
-                discordUsername: true,
-              },
-            },
-          },
-        },
+        match: true,
         reportedBy: {
           select: {
             id: true,
@@ -203,7 +195,51 @@ export class TournamentMatchIncidentService {
       },
     });
 
-    return incidents;
+    // Récupérer les informations des participants pour les matchs
+    // Note: player1Id/player2Id sont maintenant des participantIds
+    const participantIds = new Set<string>();
+    for (const incident of incidents) {
+      if (incident.match.player1Id) participantIds.add(incident.match.player1Id);
+      if (incident.match.player2Id) participantIds.add(incident.match.player2Id);
+    }
+
+    const participants = await prisma.tournamentParticipant.findMany({
+      where: { id: { in: Array.from(participantIds) } },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+      },
+    });
+
+    const participantMap = new Map(participants.map(p => [p.id, p]));
+
+    // Retourner les incidents avec les infos des joueurs
+    return incidents.map(incident => {
+      const player1 = incident.match.player1Id ? participantMap.get(incident.match.player1Id) : null;
+      const player2 = incident.match.player2Id ? participantMap.get(incident.match.player2Id) : null;
+
+      return {
+        ...incident,
+        match: {
+          ...incident.match,
+          player1: player1 ? {
+            id: player1.id,
+            username: player1.isManual ? player1.pseudo : player1.user?.username,
+            discordUsername: player1.isManual ? null : player1.user?.discordUsername,
+          } : null,
+          player2: player2 ? {
+            id: player2.id,
+            username: player2.isManual ? player2.pseudo : player2.user?.username,
+            discordUsername: player2.isManual ? null : player2.user?.discordUsername,
+          } : null,
+        },
+      };
+    });
   }
 
   /**

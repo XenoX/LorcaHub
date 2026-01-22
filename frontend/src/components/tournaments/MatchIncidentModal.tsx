@@ -13,7 +13,7 @@ interface MatchIncidentModalProps {
   onClose: () => void;
   match: TournamentMatch;
   tournament: Tournament;
-  currentUserId: string | undefined;
+  currentParticipantId?: string; // participantId of the current user in this tournament
   currentUserRole?: string;
   canManage: boolean;
 }
@@ -23,7 +23,7 @@ export function MatchIncidentModal({
   onClose,
   match,
   tournament,
-  currentUserId,
+  currentParticipantId,
   canManage,
 }: MatchIncidentModalProps) {
   const queryClient = useQueryClient();
@@ -32,7 +32,8 @@ export function MatchIncidentModal({
   const [message, setMessage] = useState('');
   const [showResolveDialog, setShowResolveDialog] = useState(false);
 
-  const isPlayerInMatch = match.player1Id === currentUserId || match.player2Id === currentUserId;
+  // player1Id and player2Id are participantIds, so compare with currentParticipantId
+  const isPlayerInMatch = currentParticipantId && (match.player1Id === currentParticipantId || match.player2Id === currentParticipantId);
 
   // Fetch incidents for this match (only for admins/judges)
   // WebSocket handles real-time updates via useTournamentSocket
@@ -100,8 +101,14 @@ export function MatchIncidentModal({
   const hasUnresolvedIncidents = unresolvedIncidents.length > 0;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-gray-700">
+    <div
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-gray-700"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-700">
           <div className="flex items-center gap-3">

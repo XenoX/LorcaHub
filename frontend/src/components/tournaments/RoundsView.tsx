@@ -80,13 +80,15 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
   // Detect new matches for the current user and play sound
   useEffect(() => {
-    if (!currentUserId || matches.length === 0) return;
+    // Use participantId for match comparison (player1Id/player2Id are participantIds)
+    const myParticipantId = tournament.userParticipation?.id;
+    if (!myParticipantId || matches.length === 0) return;
 
     // Get current user's matches (only from published rounds)
     const publishedRoundIds = new Set(allRounds.filter(r => r.isPublished).map(r => r.id));
     const userMatches = matches.filter(m =>
       publishedRoundIds.has(m.roundId) &&
-      (m.player1Id === currentUserId || m.player2Id === currentUserId)
+      (m.player1Id === myParticipantId || m.player2Id === myParticipantId)
     );
     const currentUserMatchIds = new Set(userMatches.map(m => m.id));
 
@@ -112,7 +114,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
     // Update previous match IDs
     previousUserMatchIdsRef.current = currentUserMatchIds;
-  }, [matches, currentUserId, allRounds]);
+  }, [matches, tournament.userParticipation?.id, allRounds]);
 
   // Get incidents from the cache (already fetched by MatchesTable)
   // Use the same query key as MatchesTable to avoid duplicate requests

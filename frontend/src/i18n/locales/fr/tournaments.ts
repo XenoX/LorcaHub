@@ -1817,6 +1817,10 @@ export const tournaments = {
           question: 'Combien de temps dure une ronde typique ?',
           answer: 'Prévoyez 30-40 minutes pour un BO1, 50-60 minutes pour un BO3, et 80-100 minutes pour un BO5. Ajoutez du temps entre les rondes pour les appariements et les pauses.',
         },
+        {
+          question: 'Puis-je ajouter des participants sans compte Discord ?',
+          answer: 'Oui, si l\'enregistrement de deck n\'est pas requis, vous pouvez ajouter des participants manuellement depuis la page d\'administration. Cela permet d\'inscrire des joueurs qui n\'ont pas de compte Discord/LorcaHub, comme des enfants. Si les couleurs sont requises (mais pas le deck complet), vous pouvez les renseigner lors de l\'ajout.',
+        },
       ],
     },
 
@@ -1890,5 +1894,26 @@ export const tournaments = {
     view: 'Voir',
     back: 'Retour',
     warning: 'Attention',
+  },
+
+  // Manual participants
+  manualParticipants: {
+    title: 'Ajouter des participants manuels',
+    description: 'Pour les joueurs sans compte Discord/LorcaHub (ex: enfants)',
+    buttonText: 'Ajouter manuellement',
+    pseudoPlaceholder: 'Pseudo du joueur',
+    addAnother: 'Ajouter un participant',
+    removeParticipant: 'Supprimer',
+    cancel: 'Annuler',
+    add: 'Ajouter',
+    adding: 'Ajout en cours...',
+    badge: 'Manuel',
+    successMessage: '{count} participant(s) ajouté(s)',
+    errorNoParticipants: 'Veuillez ajouter au moins un participant',
+    errorDuplicatePseudo: 'Des pseudos en double ont été trouvés',
+    errorColorsRequired: 'Veuillez sélectionner les couleurs pour tous les participants',
+    errorPseudoExists: 'Un participant avec ce pseudo existe déjà',
+    errorTournamentFull: 'Le tournoi est complet',
+    errorGeneric: 'Une erreur est survenue',
   },
 };

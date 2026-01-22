@@ -231,14 +231,11 @@ model User {
   participantCheckIns      TournamentParticipant[] @relation("ParticipantCheckedInBy")
 
   // Tournament matches
-  player1TournamentMatches TournamentMatch[] @relation("Player1Matches")
-  player2TournamentMatches TournamentMatch[] @relation("Player2Matches")
-  wonTournamentMatches     TournamentMatch[] @relation("WonMatches")
+  // Note: player1Id, player2Id, winnerId are now participantIds, not userIds
+  // Only reportedById is still a userId
   reportedTournamentMatches TournamentMatch[] @relation("ReportedMatches")
   timeExtensionGrantedMatches TournamentMatch[] @relation("TimeExtensionGrantedMatches")
   tournamentMatchOverrides TournamentMatchResultOverride[]
-  previousWinnerOverrides  TournamentMatchResultOverride[] @relation("PreviousWinnerOverrides")
-  newWinnerOverrides       TournamentMatchResultOverride[] @relation("NewWinnerOverrides")
   tournamentActionHistory  TournamentActionHistory[]
   reportedMatchIncidents   TournamentMatchIncident[]
   resolvedMatchIncidents   TournamentMatchIncident[] @relation("ResolvedIncidents")
@@ -936,7 +933,7 @@ model Tournament {
 model TournamentParticipant {
   id              String              @id @default(cuid())
   tournamentId    String
-  userId          String
+  userId          String?             // Optional for manual participants
   role            ParticipantRole
   status          ParticipantStatus   @default(PENDING)
   approvalOrder   Int?                // Order in which participant was approved (for priority tracking)
@@ -945,6 +942,10 @@ model TournamentParticipant {
   streamUrl       String?             // Pour streamers uniquement
   notes           String?             @db.Text
 
+  // Manual participant fields
+  isManual        Boolean             @default(false)  // True for manually added participants without account
+  pseudo          String?             // Display name for manual participants (required when isManual=true)
+
   // Check-in status
   checkedIn       Boolean             @default(false)
   checkedInAt     DateTime?
@@ -952,7 +953,7 @@ model TournamentParticipant {
 
   // Relations
   tournament      Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User? @relation(fields: [userId], references: [id], onDelete: Cascade)
   tournamentDeck  TournamentDeck? @relation(fields: [tournamentDeckId], references: [id])
   standing        TournamentStanding?
   checkedInBy     User? @relation("ParticipantCheckedInBy", fields: [checkedInById], references: [id])
@@ -960,7 +961,7 @@ model TournamentParticipant {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  @@unique([tournamentId, userId, role]) // Un user peut être joueur ET arbitre
+  @@unique([tournamentId, userId, role]) // Constraint for real users; manual participants (userId=null) use pseudo uniqueness at application level
   @@index([tournamentId, role, status])
   @@index([userId])
   @@index([tournamentDeckId])
@@ -1025,9 +1026,8 @@ model TournamentMatch {
   // Relations
   round           TournamentRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
   tournament      Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  player1         User?           @relation("Player1Matches", fields: [player1Id], references: [id])
-  player2         User?           @relation("Player2Matches", fields: [player2Id], references: [id])
-  winner          User?           @relation("WonMatches", fields: [winnerId], references: [id])
+  // Note: player1Id, player2Id, winnerId are now participantIds (not userIds)
+  // No foreign key relations for these fields to allow storing participantIds
   reportedBy      User?           @relation("ReportedMatches", fields: [reportedById], references: [id])
   resultOverrides TournamentMatchResultOverride[]
   incidents       TournamentMatchIncident[]
@@ -1046,9 +1046,9 @@ model TournamentMatchResultOverride {
   id                String          @id @default(cuid())
   matchId           String
   overriddenById    String          // Arbitre/TO/Créateur qui a fait l'override
-  previousWinnerId  String?         // Ancien vainqueur (si existant)
+  previousWinnerId  String?         // Ancien vainqueur - participantId (pas de FK car peut être null ou participant supprimé)
   previousResult    MatchResultType?
-  newWinnerId       String?         // Nouveau vainqueur
+  newWinnerId       String?         // Nouveau vainqueur - participantId (pas de FK car peut être null ou participant supprimé)
   newResult         MatchResultType
   reason            String?         @db.Text
   createdAt         DateTime        @default(now())
@@ -1056,8 +1056,8 @@ model TournamentMatchResultOverride {
   // Relations
   match             TournamentMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
   overriddenBy      User            @relation(fields: [overriddenById], references: [id])
-  previousWinner    User?           @relation("PreviousWinnerOverrides", fields: [previousWinnerId], references: [id])
-  newWinner         User?           @relation("NewWinnerOverrides", fields: [newWinnerId], references: [id])
+  // Note: previousWinnerId et newWinnerId sont des participantIds, pas des userIds
+  // Pas de relation FK car les participants peuvent être manuels ou supprimés
 
   @@index([matchId])
   @@index([overriddenById])

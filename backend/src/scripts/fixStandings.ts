@@ -52,8 +52,11 @@ async function main() {
   });
 
   for (const standing of standings) {
+    const playerName = standing.participant.isManual
+      ? (standing.participant.pseudo || 'Unknown')
+      : (standing.participant.user?.username || 'Unknown');
     console.log(
-      `${standing.participant.user.username}: placement=${standing.finalPlacement}, W-L=${standing.matchWins}-${standing.matchLosses}`
+      `${playerName}: placement=${standing.finalPlacement}, W-L=${standing.matchWins}-${standing.matchLosses}`
     );
   }
 }

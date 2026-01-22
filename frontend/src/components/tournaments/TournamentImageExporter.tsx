@@ -29,6 +29,17 @@ function sortColors(colors: string[]): string[] {
   return [...colors].sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b));
 }
 
+// Helper function to get participant display name (handles manual participants)
+function getParticipantDisplayName(participant: TournamentStanding['participant'] | undefined): string {
+  if (!participant) return 'Player';
+  // Manual participants use pseudo
+  if (participant.isManual && participant.pseudo) {
+    return participant.pseudo;
+  }
+  // Regular participants use user info
+  return participant.user?.username || participant.user?.discordUsername || 'Player';
+}
+
 // Deck colors component for image export
 function DeckColors({ colors, size = 20 }: { colors: string[]; size?: number }) {
   if (!colors || colors.length === 0) return null;
@@ -690,14 +701,17 @@ export function TournamentImageExporter({
                                     style={{
                                       width: 36,
                                       height: 36,
-                                      lineHeight: '32px',
                                       textAlign: 'center',
                                       color: '#FFFFFF',
                                       fontSize: 16,
                                       fontWeight: 700,
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      marginTop: -8,
                                     }}
                                   >
-                                    {(user?.username || user?.discordUsername || '?')[0].toUpperCase()}
+                                    {getParticipantDisplayName(standing.participant)[0].toUpperCase()}
                                   </div>
                                 )}
                               </div>
@@ -713,7 +727,7 @@ export function TournamentImageExporter({
                                   top: -8,
                                 }}
                               >
-                                {user?.username || user?.discordUsername || 'Player'}
+                                {getParticipantDisplayName(standing.participant)}
                                 {tournament.requireDeckRegistration && standing.participant?.tournamentDeck?.colors && (
                                   <DeckColors colors={standing.participant.tournamentDeck.colors} size={32} />
                                 )}

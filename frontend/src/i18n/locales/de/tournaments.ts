@@ -1553,7 +1553,8 @@ export const tournaments = {
         { question: 'Wann Top Cut starten?', answer: 'Nach allen Schweizer Runden.' },
         { question: 'Deck während Turnier ändern?', answer: 'Nein, es sei denn explizit erlaubt.' },
         { question: 'Gestartetes Turnier abbrechen?', answer: 'Ja, aber nur Admin kann laufendes Turnier abbrechen.' },
-        { question: 'Rundendauer?', answer: '30-40min für BO1, 50-60min für BO3, 80-100min für BO5.' }
+        { question: 'Rundendauer?', answer: '30-40min für BO1, 50-60min für BO3, 80-100min für BO5.' },
+        { question: 'Kann ich Teilnehmer ohne Discord-Konto hinzufügen?', answer: 'Ja, wenn keine Deck-Registrierung erforderlich ist, können Sie Teilnehmer manuell von der Admin-Seite hinzufügen. Dies ermöglicht die Anmeldung von Spielern ohne Discord/LorcaHub-Konto, z.B. Kinder. Wenn Farben erforderlich sind (aber nicht das vollständige Deck), können Sie diese beim Hinzufügen angeben.' },
       ],
     },
     cta: {
@@ -1626,5 +1627,26 @@ export const tournaments = {
     view: 'Ansehen',
     back: 'Zurück',
     warning: 'Warnung',
-  }
+  },
+
+  // Manual participants
+  manualParticipants: {
+    title: 'Manuelle Teilnehmer hinzufügen',
+    description: 'Für Spieler ohne Discord/LorcaHub-Konto (z.B. Kinder)',
+    buttonText: 'Manuell hinzufügen',
+    pseudoPlaceholder: 'Spielername',
+    addAnother: 'Weiteren Teilnehmer hinzufügen',
+    removeParticipant: 'Entfernen',
+    cancel: 'Abbrechen',
+    add: 'Hinzufügen',
+    adding: 'Hinzufügen...',
+    badge: 'Manuell',
+    successMessage: '{count} Teilnehmer hinzugefügt',
+    errorNoParticipants: 'Bitte fügen Sie mindestens einen Teilnehmer hinzu',
+    errorDuplicatePseudo: 'Doppelte Spielernamen gefunden',
+    errorColorsRequired: 'Bitte wählen Sie Farben für alle Teilnehmer',
+    errorPseudoExists: 'Ein Teilnehmer mit diesem Namen existiert bereits',
+    errorTournamentFull: 'Das Turnier ist voll',
+    errorGeneric: 'Ein Fehler ist aufgetreten',
+  },
 };

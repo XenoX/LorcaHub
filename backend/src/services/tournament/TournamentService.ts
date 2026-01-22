@@ -1195,7 +1195,9 @@ export class TournamentService {
 
     return nonCheckedInPlayers.map(p => ({
       id: p.id,
-      username: p.user.username || p.user.discordUsername || 'Unknown',
+      username: p.isManual
+        ? (p.pseudo || 'Unknown')
+        : (p.user?.username || p.user?.discordUsername || 'Unknown'),
     }));
   }
 
@@ -1248,7 +1250,11 @@ export class TournamentService {
           where: { id: participant.id },
           data: { status: ParticipantStatus.WITHDRAWN },
         });
-        excludedPlayers.push(participant.user.username || participant.user.discordUsername || 'Unknown');
+        excludedPlayers.push(
+          participant.isManual
+            ? (participant.pseudo || 'Unknown')
+            : (participant.user?.username || participant.user?.discordUsername || 'Unknown')
+        );
       }
     }
 
@@ -1764,36 +1770,12 @@ export class TournamentService {
    * Récupère toutes les rondes d'un tournoi
    */
   static async getRounds(tournamentId: string) {
-    return await prisma.tournamentRound.findMany({
+    const rounds = await prisma.tournamentRound.findMany({
       where: { tournamentId },
       orderBy: { roundNumber: 'asc' },
       include: {
         matches: {
           include: {
-            player1: {
-              select: {
-                id: true,
-                username: true,
-                discordUsername: true,
-                avatar: true,
-              },
-            },
-            player2: {
-              select: {
-                id: true,
-                username: true,
-                discordUsername: true,
-                avatar: true,
-              },
-            },
-            winner: {
-              select: {
-                id: true,
-                username: true,
-                discordUsername: true,
-                avatar: true,
-              },
-            },
             round: {
               select: {
                 id: true,
@@ -1810,42 +1792,82 @@ export class TournamentService {
         },
       },
     });
+
+    // Collect all participantIds from matches
+    // Note: player1Id/player2Id/winnerId are now participantIds
+    const participantIds = new Set<string>();
+    for (const round of rounds) {
+      for (const match of round.matches) {
+        if (match.player1Id) participantIds.add(match.player1Id);
+        if (match.player2Id) participantIds.add(match.player2Id);
+        if (match.winnerId) participantIds.add(match.winnerId);
+      }
+    }
+
+    // Fetch participants with user info
+    const participants = await prisma.tournamentParticipant.findMany({
+      where: { id: { in: Array.from(participantIds) } },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    const participantMap = new Map(participants.map(p => [p.id, p]));
+
+    // Helper to get player info from participantId
+    const getPlayerInfo = (participantId: string | null) => {
+      if (!participantId) return null;
+      const participant = participantMap.get(participantId);
+      if (!participant) return null;
+
+      if (participant.isManual) {
+        return {
+          id: participant.id,
+          username: participant.pseudo,
+          discordUsername: null,
+          avatar: null,
+          isManual: true,
+        };
+      }
+
+      return participant.user ? {
+        id: participant.user.id,
+        username: participant.user.username,
+        discordUsername: participant.user.discordUsername,
+        avatar: participant.user.avatar,
+        participantId: participant.id,
+      } : null;
+    };
+
+    // Transform rounds to include player info in matches
+    return rounds.map(round => ({
+      ...round,
+      matches: round.matches.map(match => ({
+        ...match,
+        player1: getPlayerInfo(match.player1Id),
+        player2: getPlayerInfo(match.player2Id),
+        winner: getPlayerInfo(match.winnerId),
+      })),
+    }));
   }
 
   /**
    * Récupère une ronde spécifique avec tous ses matchs
    */
   static async getRoundWithMatches(roundId: string) {
-    return await prisma.tournamentRound.findUnique({
+    const round = await prisma.tournamentRound.findUnique({
       where: { id: roundId },
       include: {
         tournament: true,
         matches: {
           include: {
-            player1: {
-              select: {
-                id: true,
-                username: true,
-                discordUsername: true,
-                avatar: true,
-              },
-            },
-            player2: {
-              select: {
-                id: true,
-                username: true,
-                discordUsername: true,
-                avatar: true,
-              },
-            },
-            winner: {
-              select: {
-                id: true,
-                username: true,
-                discordUsername: true,
-                avatar: true,
-              },
-            },
             reportedBy: {
               select: {
                 id: true,
@@ -1859,6 +1881,70 @@ export class TournamentService {
         },
       },
     });
+
+    if (!round) return null;
+
+    // Collect all participantIds from matches
+    // Note: player1Id/player2Id/winnerId are now participantIds
+    const participantIds = new Set<string>();
+    for (const match of round.matches) {
+      if (match.player1Id) participantIds.add(match.player1Id);
+      if (match.player2Id) participantIds.add(match.player2Id);
+      if (match.winnerId) participantIds.add(match.winnerId);
+    }
+
+    // Fetch participants with user info
+    const participants = await prisma.tournamentParticipant.findMany({
+      where: { id: { in: Array.from(participantIds) } },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    const participantMap = new Map(participants.map(p => [p.id, p]));
+
+    // Helper to get player info from participantId
+    const getPlayerInfo = (participantId: string | null) => {
+      if (!participantId) return null;
+      const participant = participantMap.get(participantId);
+      if (!participant) return null;
+
+      if (participant.isManual) {
+        return {
+          id: participant.id,
+          username: participant.pseudo,
+          discordUsername: null,
+          avatar: null,
+          isManual: true,
+        };
+      }
+
+      return participant.user ? {
+        id: participant.user.id,
+        username: participant.user.username,
+        discordUsername: participant.user.discordUsername,
+        avatar: participant.user.avatar,
+        participantId: participant.id,
+      } : null;
+    };
+
+    // Transform round to include player info in matches
+    return {
+      ...round,
+      matches: round.matches.map(match => ({
+        ...match,
+        player1: getPlayerInfo(match.player1Id),
+        player2: getPlayerInfo(match.player2Id),
+        winner: getPlayerInfo(match.winnerId),
+      })),
+    };
   }
 
   /**
@@ -1903,8 +1989,19 @@ export class TournamentService {
       }
     }
 
+    // Get user's participantId for this tournament (to check their own matches)
+    let userParticipantId: string | undefined;
+    if (userId) {
+      const userParticipant = await prisma.tournamentParticipant.findFirst({
+        where: { tournamentId, userId },
+        select: { id: true },
+      });
+      userParticipantId = userParticipant?.id;
+    }
+
     // If user cannot access unpublished rounds, filter by isPublished: true
     // EXCEPT for matches where the user is a participant (player1 or player2)
+    // Note: player1Id/player2Id are now participantIds
     const matches = await prisma.tournamentMatch.findMany({
       where: {
         tournamentId,
@@ -1917,39 +2014,15 @@ export class TournamentService {
               },
             },
             // Allow users to see their own matches even in unpublished rounds
-            ...(userId ? [
-              { player1Id: userId },
-              { player2Id: userId },
+            ...(userParticipantId ? [
+              { player1Id: userParticipantId },
+              { player2Id: userParticipantId },
             ] : []),
           ],
         }),
       },
       include: {
         round: true,
-        player1: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-            avatar: true,
-          },
-        },
-        player2: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-            avatar: true,
-          },
-        },
-        winner: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-            avatar: true,
-          },
-        },
         reportedBy: {
           select: {
             id: true,
@@ -1962,7 +2035,66 @@ export class TournamentService {
       orderBy: [{ round: { roundNumber: 'asc' } }, { tableNumber: 'asc' }],
     });
 
-    return matches;
+    // Get all unique participantIds from matches
+    const participantIds = new Set<string>();
+    for (const match of matches) {
+      if (match.player1Id) participantIds.add(match.player1Id);
+      if (match.player2Id) participantIds.add(match.player2Id);
+      if (match.winnerId) participantIds.add(match.winnerId);
+    }
+
+    // Fetch participants with user info
+    const participants = await prisma.tournamentParticipant.findMany({
+      where: { id: { in: Array.from(participantIds) } },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    // Create a map for quick lookup
+    const participantMap = new Map(participants.map(p => [p.id, p]));
+
+    // Helper to get player info from participantId
+    const getPlayerInfo = (participantId: string | null) => {
+      if (!participantId) return null;
+      const participant = participantMap.get(participantId);
+      if (!participant) return null;
+
+      if (participant.isManual) {
+        return {
+          id: participant.id,
+          username: participant.pseudo,
+          discordUsername: null,
+          avatar: null,
+          isManual: true,
+        };
+      }
+
+      return participant.user ? {
+        id: participant.user.id,
+        username: participant.user.username,
+        discordUsername: participant.user.discordUsername,
+        avatar: participant.user.avatar,
+        participantId: participant.id,
+      } : null;
+    };
+
+    // Transform matches to include player info
+    const matchesWithPlayers = matches.map(match => ({
+      ...match,
+      player1: getPlayerInfo(match.player1Id),
+      player2: getPlayerInfo(match.player2Id),
+      winner: getPlayerInfo(match.winnerId),
+    }));
+
+    return matchesWithPlayers;
   }
 
   static async updateBroadcastMessage(tournamentId: string, broadcastMessage: string | null): Promise<void> {
@@ -2605,5 +2737,154 @@ export class TournamentService {
     });
 
     return updatedParticipant;
+  }
+
+  /**
+   * Add manual participants (for tournaments without deck registration requirement)
+   * Manual participants don't have a Discord/LorcaHub account
+   * Only available for PUBLISHED tournaments with requireDeckRegistration=false
+   */
+  static async addManualParticipants(
+    tournamentId: string,
+    organizerId: string,
+    participants: { pseudo: string; colors?: string[] }[]
+  ) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Check permissions (creator, staff ADMIN, or LH ADMIN)
+    const canManage = await this.canManageTournament(tournamentId, organizerId);
+    if (!canManage) {
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Tournament must be published
+    if (tournament.status !== TournamentStatus.PUBLISHED) {
+      throw new Error('TOURNAMENT_NOT_PUBLISHED');
+    }
+
+    // Manual participants only allowed when deck registration is NOT required
+    if (tournament.requireDeckRegistration) {
+      throw new Error('MANUAL_PARTICIPANTS_NOT_ALLOWED');
+    }
+
+    // Validate that all pseudos are provided and not empty
+    for (const participant of participants) {
+      if (!participant.pseudo || participant.pseudo.trim().length === 0) {
+        throw new Error('PSEUDO_REQUIRED');
+      }
+      if (participant.pseudo.trim().length > 50) {
+        throw new Error('PSEUDO_TOO_LONG');
+      }
+    }
+
+    // Check for duplicate pseudos in the request
+    const pseudos = participants.map(p => p.pseudo.trim().toLowerCase());
+    const uniquePseudos = new Set(pseudos);
+    if (uniquePseudos.size !== pseudos.length) {
+      throw new Error('DUPLICATE_PSEUDO_IN_REQUEST');
+    }
+
+    // Check for existing manual participants with same pseudo in this tournament
+    const existingManualParticipants = await prisma.tournamentParticipant.findMany({
+      where: {
+        tournamentId,
+        isManual: true,
+        status: {
+          notIn: [ParticipantStatus.WITHDRAWN, ParticipantStatus.REJECTED],
+        },
+      },
+      select: { pseudo: true },
+    });
+
+    const existingPseudos = new Set(
+      existingManualParticipants
+        .filter(p => p.pseudo)
+        .map(p => p.pseudo!.toLowerCase())
+    );
+
+    for (const pseudo of pseudos) {
+      if (existingPseudos.has(pseudo)) {
+        throw new Error('PSEUDO_ALREADY_EXISTS');
+      }
+    }
+
+    // Check tournament capacity
+    const approvedPlayerCount = await this.getApprovedPlayerCount(tournamentId);
+    const spotsRemaining = tournament.maxPlayers - approvedPlayerCount;
+
+    if (participants.length > spotsRemaining) {
+      throw new Error('TOURNAMENT_FULL');
+    }
+
+    // Validate colors if required
+    if (tournament.requireColors) {
+      const validColors = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+      for (const participant of participants) {
+        if (!participant.colors || participant.colors.length === 0) {
+          throw new Error('COLORS_REQUIRED');
+        }
+        for (const color of participant.colors) {
+          if (!validColors.includes(color)) {
+            throw new Error('INVALID_COLORS');
+          }
+        }
+      }
+    }
+
+    // Calculate approval order (max approvalOrder + 1)
+    const maxOrderParticipant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: { not: null },
+      },
+      orderBy: { approvalOrder: 'desc' },
+    });
+
+    let nextApprovalOrder = (maxOrderParticipant?.approvalOrder ?? 0) + 1;
+
+    // Create all manual participants in a transaction
+    const createdParticipants = await prisma.$transaction(
+      participants.map((participant, index) =>
+        prisma.tournamentParticipant.create({
+          data: {
+            tournamentId,
+            userId: null, // Manual participant has no user account
+            role: ParticipantRole.PLAYER,
+            status: ParticipantStatus.APPROVED, // Auto-approved
+            isManual: true,
+            pseudo: participant.pseudo.trim(),
+            colors: participant.colors || [],
+            approvalOrder: nextApprovalOrder + index,
+            checkedIn: true, // Manual participants are auto-checked-in
+            checkedInAt: new Date(),
+            checkedInById: organizerId,
+          },
+        })
+      )
+    );
+
+    // Create standings for manual participants (so they appear in rankings)
+    await prisma.$transaction(
+      createdParticipants.map(participant =>
+        prisma.tournamentStanding.upsert({
+          where: { participantId: participant.id },
+          create: {
+            tournamentId,
+            participantId: participant.id,
+          },
+          update: {},
+        })
+      )
+    );
+
+    return createdParticipants;
   }
 }
