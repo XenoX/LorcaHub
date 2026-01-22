@@ -2464,11 +2464,15 @@ export function TournamentDetailPage() {
 
                     {/* Deck Registration */}
                     <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
-                      <FileCheck size={20} className="text-orange-400" />
+                      <FileCheck size={20} className={tournament.requireDeckRegistration || tournament.requireColors ? "text-orange-400" : "text-gray-400"} />
                       <div>
                         <p className="text-sm text-gray-400">{t.tournaments.detail.deckRegistration || 'Enregistrement deck'}</p>
-                        <p className={`font-semibold ${tournament.requireDeckRegistration ? 'text-orange-400' : 'text-gray-400'}`}>
-                          {tournament.requireDeckRegistration ? (t.tournaments.detail.required || 'Requis') : (t.tournaments.detail.notRequired || 'Non requis')}
+                        <p className={`font-semibold ${tournament.requireDeckRegistration || tournament.requireColors ? 'text-orange-400' : 'text-gray-400'}`}>
+                          {tournament.requireDeckRegistration
+                            ? (t.tournaments.detail.required || 'Requis')
+                            : tournament.requireColors
+                              ? (t.tournaments.detail.colorsRequired || 'Couleurs requises')
+                              : (t.tournaments.detail.notRequired || 'Non requis')}
                         </p>
                       </div>
                     </div>
