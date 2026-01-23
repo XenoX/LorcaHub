@@ -55,6 +55,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   REVEAL_TOP_CARD: Eye,
   REVEAL_HAND_CARD: Eye,
   REVEAL_INK_CARDS: Eye,
+  REVEAL_FULL_HAND: Eye,
   SHUFFLE_DECK: Shuffle,
   NEXT_TURN: ChevronRight,
   UPDATE_LORE: Target,
@@ -107,6 +108,7 @@ const ACTION_COLORS: Record<string, string> = {
   REVEAL_TOP_CARD: 'text-yellow-400',
   REVEAL_HAND_CARD: 'text-yellow-400',
   REVEAL_INK_CARDS: 'text-cyan-400',
+  REVEAL_FULL_HAND: 'text-yellow-400',
   SHUFFLE_DECK: 'text-gray-400',
   NEXT_TURN: 'text-white',
   UPDATE_LORE: 'text-amber-400',
@@ -281,6 +283,8 @@ function formatAction(
       return <>{t.revealedCard.replace('{{card}}', '')} {cardInfo.name ? cardElement : t.topCard}</>;
     case 'REVEAL_HAND_CARD':
       return <>{t.revealedCard.replace('{{card}}', '')} {cardElement}</>;
+    case 'REVEAL_FULL_HAND':
+      return t.revealedFullHand;
     case 'SHUFFLE_DECK':
       return t.shuffledDeck;
     case 'REVEAL_INK_CARDS':

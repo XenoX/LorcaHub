@@ -259,6 +259,7 @@ export type DuelActionType =
   | 'REVEAL_TOP_CARD'
   | 'REVEAL_HAND_CARD'
   | 'REVEAL_INK_CARDS'
+  | 'REVEAL_FULL_HAND'
   | 'SHUFFLE_DECK'
   // Lore
   | 'UPDATE_LORE'
