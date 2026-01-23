@@ -2202,7 +2202,10 @@ export function DuelGamePage() {
   }
 
   return (
-    <div className="h-screen bg-gray-900 flex overflow-hidden">
+    <div
+      className="h-screen flex overflow-hidden"
+      style={{ backgroundColor: '#0f172a' }}
+    >
       <SEO title={`Duel - ${room?.code}`} description="Playing duel" path={`/duel/${roomId}/game`} />
 
       {/* Left Sidebar */}
@@ -2243,7 +2246,17 @@ export function DuelGamePage() {
       />
 
       {/* Main content area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden relative">
+        {/* Background pattern with logo */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: `url("/lorcahub_gold_logo.png")`,
+            backgroundSize: '180px 180px',
+            backgroundPosition: 'center',
+            opacity: 0.008,
+          }}
+        />
         {/* Main game area */}
         <main className="flex-1 flex overflow-hidden">
         {/* Game board */}
