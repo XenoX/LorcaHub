@@ -624,9 +624,10 @@ export function DuelGamePage() {
             const lastNotif = prev[0];
             const lastNotifPlayer = lastNotif?.id?.startsWith('ink-action-') ? parseInt(lastNotif.id.split('-')[2], 10) : null;
             const isInkNotif = lastNotif?.actionType === 'TAP_CARD' || lastNotif?.actionType === 'UNTAP_CARD';
+            const isRecentNotif = lastNotif?.timestamp && (Date.now() - lastNotif.timestamp) < 2000; // 2 second window
 
-            // If last notification is an ink action from the same player
-            if (isInkNotif && lastNotifPlayer === action.playerNumber) {
+            // If last notification is a recent ink action from the same player
+            if (isInkNotif && lastNotifPlayer === action.playerNumber && isRecentNotif) {
               const currentCount = parseInt(lastNotif.label, 10) || 1;
               const isSameAction = lastNotif.actionType === action.type;
 

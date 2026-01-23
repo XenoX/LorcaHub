@@ -29,6 +29,7 @@ import {
   Eraser,
   MapPin,
   Target,
+  SkipForward,
 } from 'lucide-react';
 
 interface DuelPlayerAreaProps {
@@ -471,7 +472,7 @@ export function DuelPlayerArea({
             {/* Cards on board - Main zone for Characters only */}
             <div
               ref={boardRef}
-              className="flex-1 bg-gray-800/50 rounded-lg p-2 border border-green-900/50 overflow-auto min-h-0 relative select-none"
+              className="flex-1 rounded-lg p-2 overflow-auto min-h-0 relative select-none"
               onMouseDown={handleBoardMouseDown}
               onMouseMove={handleBoardMouseMove}
               onMouseUp={handleBoardMouseUp}
@@ -878,22 +879,18 @@ export function DuelPlayerArea({
         </div>
 
         {/* Right sidebar - End Turn & Ink */}
-        <div className="w-28 flex flex-col gap-2">
+        <div className="w-36 flex flex-col gap-2">
           {/* End turn button - at the top */}
           {!isSpectator && (
-            <button
+            <DuelActionButton
               onClick={onNextTurn}
               disabled={!isMyTurn}
-              className={`w-full py-2 rounded text-sm font-medium flex items-center justify-center gap-1.5 ${
-                isMyTurn
-                  ? 'bg-green-600 text-white hover:bg-green-700'
-                  : 'bg-gray-700 text-gray-500 cursor-not-allowed'
-              }`}
-              title={t.duel.playerArea.endTurnTooltip}
-            >
-              {t.duel.playerArea.endTurn}
-              <kbd className={`text-[10px] px-1.5 py-0.5 rounded ${isMyTurn ? 'bg-green-700/50' : 'bg-gray-600/50'}`}>E</kbd>
-            </button>
+              icon={<SkipForward className="w-5 h-5" />}
+              label={t.duel.playerArea.endTurn}
+              color="green"
+              shortcut="E"
+              className="w-full justify-center"
+            />
           )}
 
           {/* Ink Zone */}

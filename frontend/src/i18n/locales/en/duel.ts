@@ -321,6 +321,9 @@ export const duel = {
     revealInkConfirm: 'Reveal ink cards?',
     revealInkDesc: 'This will reveal all your ink cards to your opponent and spectators.',
     revealInkConfirmBtn: 'Reveal',
+    viewDetails: 'Details',
+    clickToTap: 'Click to tap an ink',
+    clickToUntap: 'Click to untap an ink',
   },
 
   // Chat
