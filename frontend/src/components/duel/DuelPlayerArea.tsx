@@ -159,6 +159,7 @@ export function DuelPlayerArea({
   const [lassoStart, setLassoStart] = useState<{ x: number; y: number } | null>(null);
   const [lassoEnd, setLassoEnd] = useState<{ x: number; y: number } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const allZonesRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const rootRef = useRef<HTMLDivElement>(null);
   const justFinishedLasso = useRef(false);
@@ -255,9 +256,14 @@ export function DuelPlayerArea({
 
   // Lasso selection handlers
   const handleBoardMouseDown = useCallback((e: React.MouseEvent) => {
-    // Only start lasso if clicking directly on the board background (not on a card)
-    if (e.target === boardRef.current || (e.target as HTMLElement).classList.contains('board-bg')) {
-      const rect = boardRef.current?.getBoundingClientRect();
+    // Only start lasso if clicking directly on a zone background (not on a card)
+    const target = e.target as HTMLElement;
+    const isZoneBackground = target === allZonesRef.current ||
+      target.classList.contains('board-bg') ||
+      target.closest('[data-zone-bg]') !== null ||
+      (target.tagName === 'DIV' && !target.closest('[data-card]'));
+    if (isZoneBackground) {
+      const rect = allZonesRef.current?.getBoundingClientRect();
       if (rect) {
         setIsLassoing(true);
         setLassoStart({ x: e.clientX - rect.left, y: e.clientY - rect.top });
@@ -267,8 +273,8 @@ export function DuelPlayerArea({
   }, []);
 
   const handleBoardMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!isLassoing || !boardRef.current || !lassoStart) return;
-    const rect = boardRef.current.getBoundingClientRect();
+    if (!isLassoing || !allZonesRef.current || !lassoStart) return;
+    const rect = allZonesRef.current.getBoundingClientRect();
     const newLassoEnd = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     setLassoEnd(newLassoEnd);
 
@@ -282,7 +288,7 @@ export function DuelPlayerArea({
 
     // Only select if lasso has some size
     if (lassoRect.right - lassoRect.left > 5 && lassoRect.bottom - lassoRect.top > 5) {
-      const boardRect = boardRef.current.getBoundingClientRect();
+      const boardRect = allZonesRef.current.getBoundingClientRect();
       const newSelectedCards = new Set<string>();
 
       // Check each card if it intersects with the lasso
@@ -466,22 +472,18 @@ export function DuelPlayerArea({
         {/* Board - Center */}
         <div className="flex-1 flex flex-col gap-4">
           {/* Board zones container - always column, locations always at bottom */}
-          <div className="flex-1 flex flex-col min-h-0 gap-2">
-            {/* Main board and items row */}
-            <div className={`flex-1 flex min-h-0 gap-2 ${itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'} ${locationCards.length > 0 ? 'xl:max-h-[65%]' : ''}`}>
-            {/* Cards on board - Main zone for Characters only */}
-            <div
-              ref={boardRef}
-              className="flex-1 rounded-lg p-2 overflow-auto min-h-0 relative select-none"
-              onMouseDown={handleBoardMouseDown}
-              onMouseMove={handleBoardMouseMove}
-              onMouseUp={handleBoardMouseUp}
-              onMouseLeave={handleBoardMouseUp}
-            >
+          <div
+            ref={allZonesRef}
+            className="flex-1 flex flex-col min-h-0 gap-2 relative select-none"
+            onMouseDown={handleBoardMouseDown}
+            onMouseMove={handleBoardMouseMove}
+            onMouseUp={handleBoardMouseUp}
+            onMouseLeave={handleBoardMouseUp}
+          >
             {/* Lasso selection rectangle */}
             {isLassoing && lassoRect && (
               <div
-                className="absolute border-2 border-purple-500 bg-purple-500/20 pointer-events-none z-20"
+                className="absolute border-2 border-purple-500 bg-purple-500/20 pointer-events-none z-[100]"
                 style={{
                   left: lassoRect.left,
                   top: lassoRect.top,
@@ -490,7 +492,13 @@ export function DuelPlayerArea({
                 }}
               />
             )}
-
+            {/* Main board and items row */}
+            <div className={`flex-1 flex min-h-0 gap-2 ${itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'} ${locationCards.length > 0 ? 'xl:max-h-[65%]' : ''}`}>
+            {/* Cards on board - Main zone for Characters only */}
+            <div
+              ref={boardRef}
+              className="flex-1 rounded-lg p-2 overflow-auto min-h-0 relative select-none"
+            >
             <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full board-bg`}>
               {mainBoardCards.map((card) => {
                 const isSelected = selectedCards.has(card.instanceId);
