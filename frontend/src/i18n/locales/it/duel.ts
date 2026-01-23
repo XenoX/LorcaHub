@@ -526,6 +526,7 @@ export const duel = {
     scryToInk: '{{count}} nell\'inchiostro',
     scryToDiscard: '{{count}} scartate',
     revealedCard: 'ha rivelato {{card}}',
+    revealedFullHand: 'ha rivelato tutta la mano',
     shuffledDeck: 'ha mischiato il mazzo',
     revealedInk: 'ha rivelato le carte inchiostro ({{count}})',
     startedTurn: 'ha iniziato il turno {{turn}}',

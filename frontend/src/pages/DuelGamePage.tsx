@@ -1159,6 +1159,20 @@ export function DuelGamePage() {
           setOpponentRevealedHandCards(data.cards);
           addDuelNotification('REVEAL_HAND', t.duel.notificationLabels.revealHand, undefined, data.playerNumber);
         }
+        // Add to history
+        const player = data.playerNumber === 1 ? room?.host : room?.guest;
+        if (player) {
+          addHistoryEntry({
+            id: `REVEAL_FULL_HAND-${Date.now()}-${Math.random()}`,
+            roomId: room?.id || '',
+            playerId: player.id,
+            turn: gameState?.currentTurn || 1,
+            actionType: 'REVEAL_FULL_HAND',
+            actionData: { cardCount: data.cards.length },
+            timestamp: new Date().toISOString(),
+            player: { id: player.id, username: player.username, discordUsername: player.discordUsername },
+          });
+        }
       },
       onInkCardsRevealed: (data) => {
         // Show ink cards revealed (either by opponent or by self for confirmation)
