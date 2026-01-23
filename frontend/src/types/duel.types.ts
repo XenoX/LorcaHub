@@ -284,7 +284,10 @@ export type DuelActionType =
   | 'ALTER_FROM_HAND'
   // Location (move characters to/from locations)
   | 'MOVE_TO_LOCATION'
-  | 'LEAVE_LOCATION';
+  | 'LEAVE_LOCATION'
+  // Targeting
+  | 'CHOOSE_OPPONENT_BOARD_CARDS'
+  | 'CHOOSE_OWN_BOARD_CARDS';
 
 export interface DuelAction {
   type: DuelActionType;

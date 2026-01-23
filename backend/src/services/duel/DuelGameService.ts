@@ -2779,20 +2779,104 @@ export class DuelGameService {
     const opponentNumber = playerNumber === 1 ? 2 : 1;
     const opponentState = this.getPlayerState(gameState, opponentNumber);
 
-    // Validate instanceIds - make sure they exist on opponent's board
-    const validInstanceIds = cardInstanceIds.filter(id =>
-      opponentState.board.some(c => c.instanceId === id)
-    );
-    if (validInstanceIds.length === 0) {
+    // Validate instanceIds and get card info
+    const targetedCards = cardInstanceIds
+      .map(id => opponentState.board.find(c => c.instanceId === id))
+      .filter((c): c is NonNullable<typeof c> => c !== undefined);
+
+    if (targetedCards.length === 0) {
       throw new Error('No valid card instance IDs provided');
     }
+
+    const validInstanceIds = targetedCards.map(c => c.instanceId);
+
+    // Build card names for history
+    const cardNames = targetedCards.map(c => c.card.fullName).join(', ');
+    const firstCard = targetedCards[0];
 
     await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.CHOOSE_OPPONENT_BOARD_CARDS, {
       cardInstanceIds: validInstanceIds,
       count: validInstanceIds.length,
+      cardId: firstCard.cardId,
+      cardName: cardNames,
+      cardImageUrl: firstCard.card.imageUrl,
+      cardImageUrls: firstCard.card.imageUrls,
+    });
+
+    // Emit for real-time history update
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.CHOOSE_OPPONENT_BOARD_CARDS,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: {
+        cardInstanceIds: validInstanceIds,
+        count: validInstanceIds.length,
+        cardId: firstCard.cardId,
+        cardName: cardNames,
+        cardImageUrl: firstCard.card.imageUrl,
+        cardImageUrls: firstCard.card.imageUrls,
+      },
+      timestamp: new Date(),
     });
 
     DuelSocketService.emitBoardCardsChosen(roomId, playerNumber, opponentNumber, validInstanceIds);
+  }
+
+  /**
+   * Choose cards from own board (by instanceId) - for self-targeting
+   */
+  static async chooseOwnBoardCards(
+    roomId: string,
+    userId: string,
+    cardInstanceIds: string[]
+  ): Promise<void> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+    const myState = this.getPlayerState(gameState, playerNumber);
+
+    // Validate instanceIds and get card info
+    const targetedCards = cardInstanceIds
+      .map(id => myState.board.find(c => c.instanceId === id))
+      .filter((c): c is NonNullable<typeof c> => c !== undefined);
+
+    if (targetedCards.length === 0) {
+      throw new Error('No valid card instance IDs provided');
+    }
+
+    const validInstanceIds = targetedCards.map(c => c.instanceId);
+
+    // Build card names for history
+    const cardNames = targetedCards.map(c => c.card.fullName).join(', ');
+    const firstCard = targetedCards[0];
+
+    await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.CHOOSE_OWN_BOARD_CARDS, {
+      cardInstanceIds: validInstanceIds,
+      count: validInstanceIds.length,
+      cardId: firstCard.cardId,
+      cardName: cardNames,
+      cardImageUrl: firstCard.card.imageUrl,
+      cardImageUrls: firstCard.card.imageUrls,
+    });
+
+    // Emit for real-time history update
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.CHOOSE_OWN_BOARD_CARDS,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: {
+        cardInstanceIds: validInstanceIds,
+        count: validInstanceIds.length,
+        cardId: firstCard.cardId,
+        cardName: cardNames,
+        cardImageUrl: firstCard.card.imageUrl,
+        cardImageUrls: firstCard.card.imageUrls,
+      },
+      timestamp: new Date(),
+    });
+
+    // Emit to show targeting on own board (targetPlayerNumber is same as chooserPlayerNumber)
+    DuelSocketService.emitBoardCardsChosen(roomId, playerNumber, playerNumber, validInstanceIds);
   }
 
   /**

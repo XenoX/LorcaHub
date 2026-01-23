@@ -81,8 +81,15 @@ export function DuelGamePage() {
   const [chosenHandCardInstanceIds, setChosenHandCardInstanceIds] = useState<string[]>([]); // Track by instanceId for verification
   const [chosenBoardCardIds, setChosenBoardCardIds] = useState<string[]>([]);
   const [targetedBoardCardIds, setTargetedBoardCardIds] = useState<string[]>([]);
+  // Track when I target my own cards (for different color effect)
+  const [selfTargetedBoardCardIds, setSelfTargetedBoardCardIds] = useState<string[]>([]);
+  // Track when opponent targets their own cards (for cyan pulse on opponent's board)
+  const [opponentSelfTargetedBoardCardIds, setOpponentSelfTargetedBoardCardIds] = useState<string[]>([]);
   // For spectators: track targeted cards on player 2's board
   const [player2TargetedBoardCardIds, setPlayer2TargetedBoardCardIds] = useState<string[]>([]);
+  // For spectators: track self-targeted cards (different color)
+  const [player1SelfTargetedBoardCardIds, setPlayer1SelfTargetedBoardCardIds] = useState<string[]>([]);
+  const [player2SelfTargetedBoardCardIds, setPlayer2SelfTargetedBoardCardIds] = useState<string[]>([]);
   // For spectators: track chosen hand cards for player 1 and player 2
   const [player1ChosenHandCardIndices, setPlayer1ChosenHandCardIndices] = useState<number[]>([]);
   const [player2ChosenHandCardIndices, setPlayer2ChosenHandCardIndices] = useState<number[]>([]);
@@ -270,6 +277,7 @@ export function DuelGamePage() {
     revealFullHand,
     chooseOpponentHandCards,
     chooseOpponentBoardCards,
+    chooseOwnBoardCards,
     shuffleDeck,
     revealInkCards,
     nextTurn,
@@ -986,39 +994,74 @@ export function DuelGamePage() {
             ? spectatorGameState?.player1State?.board
             : spectatorGameState?.player2State?.board;
 
+          // Check if this is self-targeting (chooser targets their own board)
+          const isSelfTarget = data.chooserPlayerNumber === data.targetPlayerNumber;
+
           // Add one notification per card
           data.cardInstanceIds.forEach(instanceId => {
             const cardImage = getCardImageFromBoard(targetBoard, instanceId);
-            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber);
+            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber, undefined, undefined, isSelfTarget);
           });
 
           if (data.targetPlayerNumber === 1) {
             // Player 1's board is targeted (shown in top DuelOpponentArea)
-            setChosenBoardCardIds(data.cardInstanceIds);
-            setTimeout(() => setChosenBoardCardIds([]), 5000);
+            if (isSelfTarget) {
+              setPlayer1SelfTargetedBoardCardIds(data.cardInstanceIds);
+              setTimeout(() => setPlayer1SelfTargetedBoardCardIds([]), 5000);
+            } else {
+              setChosenBoardCardIds(data.cardInstanceIds);
+              setTimeout(() => setChosenBoardCardIds([]), 5000);
+            }
           } else {
             // Player 2's board is targeted (shown in bottom DuelOpponentArea)
-            setPlayer2TargetedBoardCardIds(data.cardInstanceIds);
-            setTimeout(() => setPlayer2TargetedBoardCardIds([]), 5000);
+            if (isSelfTarget) {
+              setPlayer2SelfTargetedBoardCardIds(data.cardInstanceIds);
+              setTimeout(() => setPlayer2SelfTargetedBoardCardIds([]), 5000);
+            } else {
+              setPlayer2TargetedBoardCardIds(data.cardInstanceIds);
+              setTimeout(() => setPlayer2TargetedBoardCardIds([]), 5000);
+            }
           }
           return;
         }
 
+        // Check if this is self-targeting (chooser targets their own board)
+        const isSelfTarget = data.chooserPlayerNumber === data.targetPlayerNumber;
+
         // If I'm the target player, show which of my board cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
-          setTargetedBoardCardIds(data.cardInstanceIds);
-          // Add one notification per card with image from my board
+          if (isSelfTarget) {
+            // Self-targeting: use cyan/blue color
+            setSelfTargetedBoardCardIds(data.cardInstanceIds);
+            setTimeout(() => setSelfTargetedBoardCardIds([]), 5000);
+          } else {
+            // Opponent targeting my cards: use orange color
+            setTargetedBoardCardIds(data.cardInstanceIds);
+            setTimeout(() => setTargetedBoardCardIds([]), 5000);
+          }
+          // Add notification with image from my board
           data.cardInstanceIds.forEach(instanceId => {
             const cardImage = getCardImageFromBoard(myState?.board, instanceId);
-            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber);
+            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber, undefined, undefined, isSelfTarget);
           });
-          // Clear after 5 seconds
-          setTimeout(() => setTargetedBoardCardIds([]), 5000);
         }
-        // If I'm the chooser, update the chosen IDs for visual feedback
-        if (data.chooserPlayerNumber === myPlayerNumber) {
+        // If I'm NOT the target but something happened on opponent's board
+        else if (data.targetPlayerNumber !== myPlayerNumber) {
+          // If opponent targets their own cards, show cyan pulse on their board
+          if (isSelfTarget) {
+            setOpponentSelfTargetedBoardCardIds(data.cardInstanceIds);
+            setTimeout(() => setOpponentSelfTargetedBoardCardIds([]), 5000);
+          }
+          // Get opponent's board to find card image
+          const opponentBoard = opponentState?.board;
+          data.cardInstanceIds.forEach(instanceId => {
+            const cardImage = getCardImageFromBoard(opponentBoard, instanceId);
+            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber, undefined, undefined, isSelfTarget);
+          });
+        }
+        // If I'm the chooser (and not self-targeting), update the chosen IDs for visual feedback
+        if (data.chooserPlayerNumber === myPlayerNumber && !isSelfTarget) {
           setChosenBoardCardIds(data.cardInstanceIds);
-          // Clear after 5 seconds
           setTimeout(() => setChosenBoardCardIds([]), 5000);
         }
       },
@@ -1231,7 +1274,8 @@ export function DuelGamePage() {
     imageUrl?: string,
     playerNumber?: 1 | 2,
     replaceActionType?: string,
-    scryDestinations?: { toHand: number; toTop: number; toBottom: number; toInk: number; toDiscard: number }
+    scryDestinations?: { toHand: number; toTop: number; toBottom: number; toInk: number; toDiscard: number },
+    isSelfTarget?: boolean
   ) => {
     // Get player name - always show for all users
     const playerName = playerNumber
@@ -1247,6 +1291,7 @@ export function DuelGamePage() {
       playerName,
       timestamp: Date.now(),
       scryDestinations,
+      isSelfTarget,
     };
     setDuelNotifications(prev => {
       // If replaceActionType is provided, replace the most recent notification of that type from same player
@@ -1421,16 +1466,20 @@ export function DuelGamePage() {
   const handleChooseOpponentBoardCards = useCallback(async (cardInstanceIds: string[]) => {
     try {
       await chooseOpponentBoardCards(cardInstanceIds);
-      // Add one notification per card with image from opponent's board
-      cardInstanceIds.forEach(instanceId => {
-        const card = opponentState?.board?.find(c => c.instanceId === instanceId);
-        const cardImage = card ? getLocalizedImageUrl(card.card, language) : undefined;
-        addDuelNotification('TARGET_BOARD', '', cardImage, myPlayerNumber ?? undefined);
-      });
+      // Notification is handled by onBoardCardsChosen socket event
     } catch {
       // Error handled by hook
     }
-  }, [chooseOpponentBoardCards, addDuelNotification, myPlayerNumber, opponentState?.board, language]);
+  }, [chooseOpponentBoardCards]);
+
+  const handleChooseOwnBoardCards = useCallback(async (cardInstanceIds: string[]) => {
+    try {
+      await chooseOwnBoardCards(cardInstanceIds);
+      // Notification is handled by onBoardCardsChosen socket event
+    } catch {
+      // Error handled by hook
+    }
+  }, [chooseOwnBoardCards]);
 
   const handleMoveToDiscard = useCallback(async (card: CardInGame) => {
     try {
@@ -2106,6 +2155,7 @@ export function DuelGamePage() {
             onChooseBoardCards={handleChooseOpponentBoardCards}
             chosenCardIndices={isSpectator ? player1ChosenHandCardIndices : undefined}
             chosenBoardCardIds={chosenBoardCardIds}
+            selfTargetedBoardCardIds={isSpectator ? player1SelfTargetedBoardCardIds : opponentSelfTargetedBoardCardIds}
             revealedHandCards={opponentRevealedHandCards}
             opponentJustDrew={opponentJustDrew}
             onViewStackedCards={handleViewOpponentStackedCards}
@@ -2156,6 +2206,8 @@ export function DuelGamePage() {
               onRevealInk={revealInkCards}
               onNextTurn={nextTurn}
               targetedBoardCardIds={targetedBoardCardIds}
+              selfTargetedBoardCardIds={selfTargetedBoardCardIds}
+              onTargetOwnBoardCards={handleChooseOwnBoardCards}
               inkedThisTurn={myInkedThisTurn}
               showLoreOnCards={duelOptions.showLoreOnCards}
               croppedCards={duelOptions.croppedCards}
@@ -2175,6 +2227,7 @@ export function DuelGamePage() {
               revealedHandCards={player2RevealedHandCards}
               chosenCardIndices={player2ChosenHandCardIndices}
               chosenBoardCardIds={player2TargetedBoardCardIds}
+              selfTargetedBoardCardIds={player2SelfTargetedBoardCardIds}
               showLoreOnCards={duelOptions.showLoreOnCards}
               croppedCards={duelOptions.croppedCards}
               opponentJustDrew={player2JustDrew}
@@ -2280,6 +2333,8 @@ export function DuelGamePage() {
           onComplete={handleMulligan}
           onGameStart={handleGameStart}
           originalCardIds={originalMulliganCardIds || undefined}
+          firstPlayer={room?.firstPlayer}
+          myPlayerNumber={myPlayerNumber}
         />
       )}
 
@@ -2300,6 +2355,7 @@ export function DuelGamePage() {
           player2HandCount={'handCount' in (gameState as SpectatorGameState).player2State ? ((gameState as SpectatorGameState).player2State as any).handCount : 0}
           player1MulliganCount={player1MulliganCount}
           player2MulliganCount={player2MulliganCount}
+          firstPlayer={room?.firstPlayer}
         />
       )}
 
@@ -2343,8 +2399,9 @@ export function DuelGamePage() {
         />
       )}
 
-      {/* Spectator scry panels (read-only, when spectatorCanSeeHands is true) */}
-      {isSpectator && room?.spectatorCanSeeHands && gameState && 'player1State' in gameState && (() => {
+      {/* Spectator scry panels (read-only) */}
+      {/* Show when: spectatorCanSeeHands is true OR the scry has been revealed by the player */}
+      {isSpectator && gameState && 'player1State' in gameState && (() => {
         const spectatorState = gameState as SpectatorGameState;
         const player1ScryFromState = 'scryState' in spectatorState.player1State ? (spectatorState.player1State as any).scryState : null;
         const player2ScryFromState = 'scryState' in spectatorState.player2State ? (spectatorState.player2State as any).scryState : null;
@@ -2353,8 +2410,8 @@ export function DuelGamePage() {
         const player1Scry = opponentScryState?.playerNumber === 1 ? opponentScryState.scryState : player1ScryFromState;
         const player2Scry = opponentScryState?.playerNumber === 2 ? opponentScryState.scryState : player2ScryFromState;
 
-        // Show player 1's scry if active
-        if (player1Scry?.isActive) {
+        // Show player 1's scry if active AND (spectatorCanSeeHands OR scry is revealed)
+        if (player1Scry?.isActive && (room?.spectatorCanSeeHands || player1Scry?.revealed)) {
           return (
             <DuelScryPanel
               scryState={player1Scry}
@@ -2367,8 +2424,8 @@ export function DuelGamePage() {
             />
           );
         }
-        // Show player 2's scry if active
-        if (player2Scry?.isActive) {
+        // Show player 2's scry if active AND (spectatorCanSeeHands OR scry is revealed)
+        if (player2Scry?.isActive && (room?.spectatorCanSeeHands || player2Scry?.revealed)) {
           return (
             <DuelScryPanel
               scryState={player2Scry}

@@ -765,6 +765,20 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     }
   }, [roomId, onErrorRef]);
 
+  const chooseOwnBoardCards = useCallback(async (cardInstanceIds: string[]) => {
+    if (!roomId) {
+      onErrorRef('Room not loaded');
+      return;
+    }
+    try {
+      await duelService.chooseOwnBoardCards(roomId, cardInstanceIds);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to choose own board cards';
+      onErrorRef(errorMessage);
+      throw err;
+    }
+  }, [roomId, onErrorRef]);
+
   const shuffleDeck = useCallback(async () => {
     try {
       await duelService.shuffleDeck(roomId);
@@ -1046,6 +1060,7 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     revealFullHand,
     chooseOpponentHandCards,
     chooseOpponentBoardCards,
+    chooseOwnBoardCards,
     shuffleDeck,
     revealInkCards,
     nextTurn,

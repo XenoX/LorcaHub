@@ -1324,6 +1324,28 @@ router.post('/:roomId/choose-opponent-board', async (req: AuthRequest, res) => {
 });
 
 /**
+ * POST /api/duels/:roomId/choose-own-board
+ * Choose cards from own board (by instanceId) - for self-targeting
+ */
+router.post('/:roomId/choose-own-board', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const { cardInstanceIds } = req.body;
+    const userId = req.user!.id;
+
+    if (!Array.isArray(cardInstanceIds) || cardInstanceIds.length === 0) {
+      return res.status(400).json({ error: 'CARD_INSTANCE_IDS_REQUIRED' });
+    }
+
+    await DuelGameService.chooseOwnBoardCards(roomId, userId, cardInstanceIds);
+    res.status(204).send();
+  } catch (error: any) {
+    console.error('Error choosing own board cards:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
  * POST /api/duels/:roomId/shuffle
  * Shuffle deck
  */
