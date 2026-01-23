@@ -25,6 +25,8 @@ import {
 interface DuelHistoryProps {
   entries: DuelHistoryEntry[];
   currentTurn?: number;
+  hostId?: string;
+  guestId?: string;
 }
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
@@ -427,7 +429,7 @@ function formatAction(
   }
 }
 
-export function DuelHistory({ entries, currentTurn }: DuelHistoryProps) {
+export function DuelHistory({ entries, currentTurn, hostId, guestId }: DuelHistoryProps) {
   const { t } = useLanguage();
 
   // Group entries by turn, keeping newest first within each turn
@@ -476,7 +478,9 @@ export function DuelHistory({ entries, currentTurn }: DuelHistoryProps) {
                     <div key={entry.id} className="flex items-start gap-2 text-sm">
                       <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${colorClass}`} />
                       <div className="flex-1 min-w-0">
-                        <span className={`text-purple-400 font-medium ${isDeletedUser(entry.player) ? 'italic' : ''}`}>
+                        <span className={`font-medium ${isDeletedUser(entry.player) ? 'italic' : ''} ${
+                        entry.player.id === hostId ? 'text-amber' : entry.player.id === guestId ? 'text-blue-400' : 'text-purple-400'
+                      }`}>
                           {getPlayerDisplayName(entry.player, t.duel.history.player, t.duel.lobby.deletedUser)}
                         </span>
                         <span className="text-gray-400 ml-1">
