@@ -215,6 +215,20 @@ export default {
           '75%': { transform: 'scale(1) translateX(0)', opacity: '1' },
           '100%': { transform: 'scale(0.9) translateX(30px)', opacity: '0' },
         },
+        // Floating inked card animation (shorter, 3 seconds)
+        'inked-card-float': {
+          '0%': { transform: 'scale(0.5) translateX(50px)', opacity: '0' },
+          '20%': { transform: 'scale(1.05) translateX(0)', opacity: '1' },
+          '70%': { transform: 'scale(1) translateX(0)', opacity: '1' },
+          '100%': { transform: 'scale(0.9) translateX(30px)', opacity: '0' },
+        },
+        // Floating played card animation (very short, 2 seconds)
+        'played-card-float': {
+          '0%': { transform: 'scale(0.5) translateX(50px)', opacity: '0' },
+          '25%': { transform: 'scale(1.05) translateX(0)', opacity: '1' },
+          '65%': { transform: 'scale(1) translateX(0)', opacity: '1' },
+          '100%': { transform: 'scale(0.9) translateX(30px)', opacity: '0' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 1s ease-out both',
@@ -259,6 +273,10 @@ export default {
         'carousel-scroll': 'carousel-scroll 30s linear infinite',
         // Floating action card
         'action-card-float': 'action-card-float 5s ease-out forwards',
+        // Floating inked card (2 seconds)
+        'inked-card-float': 'inked-card-float 2s ease-out forwards',
+        // Floating played card (2 seconds)
+        'played-card-float': 'played-card-float 2s ease-out forwards',
       },
     },
   },

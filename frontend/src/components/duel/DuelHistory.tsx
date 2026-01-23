@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Eye,
   Shuffle,
+  Layers,
   ChevronRight,
   Target,
   Tag,
@@ -24,6 +25,8 @@ import {
 interface DuelHistoryProps {
   entries: DuelHistoryEntry[];
   currentTurn?: number;
+  hostId?: string;
+  guestId?: string;
 }
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
@@ -35,16 +38,16 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   DISCARD_CARD: Trash2,
   MOVE_TO_DISCARD: Trash2,
   MOVE_TO_HAND: Hand,
-  MOVE_TO_DECK: Shuffle,
-  MOVE_FROM_HAND_TO_DECK: Shuffle,
+  MOVE_TO_DECK: Layers,
+  MOVE_FROM_HAND_TO_DECK: Layers,
   MOVE_FROM_DISCARD_TO_HAND: Hand,
   MOVE_FROM_DISCARD_TO_INK: Droplet,
-  MOVE_FROM_DISCARD_TO_DECK: Shuffle,
+  MOVE_FROM_DISCARD_TO_DECK: Layers,
   MOVE_FROM_DISCARD_TO_BOARD: Play,
   MOVE_FROM_INK_TO_HAND: Hand,
   MOVE_FROM_INK_TO_DISCARD: Trash2,
   MOVE_FROM_INK_TO_BOARD: Play,
-  MOVE_FROM_INK_TO_DECK: Shuffle,
+  MOVE_FROM_INK_TO_DECK: Layers,
   TAP_CARD: RotateCw,
   UNTAP_CARD: RotateCcw,
   SCRY_START: Eye,
@@ -52,6 +55,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   REVEAL_TOP_CARD: Eye,
   REVEAL_HAND_CARD: Eye,
   REVEAL_INK_CARDS: Eye,
+  REVEAL_FULL_HAND: Eye,
   SHUFFLE_DECK: Shuffle,
   NEXT_TURN: ChevronRight,
   UPDATE_LORE: Target,
@@ -68,7 +72,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   REVEAL_STACKED_CARD: Eye,
   MOVE_STACKED_TO_HAND: Hand,
   MOVE_STACKED_TO_DISCARD: Trash2,
-  MOVE_STACKED_TO_DECK: Shuffle,
+  MOVE_STACKED_TO_DECK: Layers,
   MOVE_STACKED_TO_BOARD: Play,
   MOVE_STACKED_TO_INK: Droplet,
   ALTER_FROM_HAND: ArrowUpCircle,
@@ -104,6 +108,7 @@ const ACTION_COLORS: Record<string, string> = {
   REVEAL_TOP_CARD: 'text-yellow-400',
   REVEAL_HAND_CARD: 'text-yellow-400',
   REVEAL_INK_CARDS: 'text-cyan-400',
+  REVEAL_FULL_HAND: 'text-yellow-400',
   SHUFFLE_DECK: 'text-gray-400',
   NEXT_TURN: 'text-white',
   UPDATE_LORE: 'text-amber-400',
@@ -221,8 +226,12 @@ function formatAction(
       return <>{t.recoveredFromDiscard.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_DISCARD_TO_INK':
       return <>{t.inkedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
-    case 'MOVE_FROM_DISCARD_TO_DECK':
-      return <>{t.returnedToDeck.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_DISCARD_TO_DECK': {
+      const discardPosition = data.position as string;
+      // Only show position for top/bottom, not for shuffle (already says "to deck")
+      const discardDest = discardPosition === 'top' ? t.topOfDeck : discardPosition === 'bottom' ? t.bottomOfDeck : '';
+      return <>{t.returnedToDeck.replace('{{card}}', '')} {cardElement} {discardDest}</>;
+    }
     case 'MOVE_FROM_DISCARD_TO_BOARD':
       return <>{t.playedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_INK_TO_HAND':
@@ -274,6 +283,8 @@ function formatAction(
       return <>{t.revealedCard.replace('{{card}}', '')} {cardInfo.name ? cardElement : t.topCard}</>;
     case 'REVEAL_HAND_CARD':
       return <>{t.revealedCard.replace('{{card}}', '')} {cardElement}</>;
+    case 'REVEAL_FULL_HAND':
+      return t.revealedFullHand;
     case 'SHUFFLE_DECK':
       return t.shuffledDeck;
     case 'REVEAL_INK_CARDS':
@@ -422,7 +433,7 @@ function formatAction(
   }
 }
 
-export function DuelHistory({ entries, currentTurn }: DuelHistoryProps) {
+export function DuelHistory({ entries, currentTurn, hostId, guestId }: DuelHistoryProps) {
   const { t } = useLanguage();
 
   // Group entries by turn, keeping newest first within each turn
@@ -471,7 +482,9 @@ export function DuelHistory({ entries, currentTurn }: DuelHistoryProps) {
                     <div key={entry.id} className="flex items-start gap-2 text-sm">
                       <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${colorClass}`} />
                       <div className="flex-1 min-w-0">
-                        <span className={`text-purple-400 font-medium ${isDeletedUser(entry.player) ? 'italic' : ''}`}>
+                        <span className={`font-medium ${isDeletedUser(entry.player) ? 'italic' : ''} ${
+                        entry.player.id === hostId ? 'text-amber' : entry.player.id === guestId ? 'text-blue-400' : 'text-purple-400'
+                      }`}>
                           {getPlayerDisplayName(entry.player, t.duel.history.player, t.duel.lobby.deletedUser)}
                         </span>
                         <span className="text-gray-400 ml-1">
