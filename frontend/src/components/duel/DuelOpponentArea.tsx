@@ -39,6 +39,7 @@ interface DuelOpponentAreaProps {
   chosenCardIndices?: number[];
   onChooseBoardCards?: (cardInstanceIds: string[]) => void;
   chosenBoardCardIds?: string[];
+  selfTargetedBoardCardIds?: string[];
   revealedHandCards?: RevealedHandCard[];
   opponentJustDrew?: boolean;
   onViewStackedCards?: (card: CardInGame) => void;
@@ -58,6 +59,7 @@ export function DuelOpponentArea({
   chosenCardIndices,
   onChooseBoardCards,
   chosenBoardCardIds,
+  selfTargetedBoardCardIds,
   revealedHandCards,
   opponentJustDrew = false,
   onViewStackedCards,
@@ -695,14 +697,14 @@ export function DuelOpponentArea({
                           <Check className="w-3 h-3 text-white" />
                         </div>
                       )}
-                      {/* Sonar targeting effect */}
-                      {chosenBoardCardIds?.includes(card.instanceId) && !selectedBoardIds.includes(card.instanceId) && (
+                      {/* Sonar targeting effect - orange for opponent targeting, cyan for self-targeting */}
+                      {(chosenBoardCardIds?.includes(card.instanceId) || selfTargetedBoardCardIds?.includes(card.instanceId)) && !selectedBoardIds.includes(card.instanceId) && (
                         <>
-                          <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                          <div className={`absolute inset-0 rounded-lg animate-pulse pointer-events-none ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'bg-cyan-500/30' : 'bg-orange-500/30'}`} />
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.4s] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.8s] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
                           </div>
                         </>
                       )}
@@ -764,14 +766,14 @@ export function DuelOpponentArea({
                             <Check className="w-3 h-3 text-white" />
                           </div>
                         )}
-                        {/* Sonar targeting effect */}
-                        {chosenBoardCardIds?.includes(card.instanceId) && !selectedBoardIds.includes(card.instanceId) && (
+                        {/* Sonar targeting effect - orange for opponent targeting, cyan for self-targeting */}
+                        {(chosenBoardCardIds?.includes(card.instanceId) || selfTargetedBoardCardIds?.includes(card.instanceId)) && !selectedBoardIds.includes(card.instanceId) && (
                           <>
-                            <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                            <div className={`absolute inset-0 rounded-lg animate-pulse pointer-events-none ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'bg-cyan-500/30' : 'bg-orange-500/30'}`} />
                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
-                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
-                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
-                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                              <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
+                              <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.4s] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
+                              <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.8s] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
                             </div>
                           </>
                         )}
@@ -822,14 +824,14 @@ export function DuelOpponentArea({
                           <Check className="w-3 h-3 text-white" />
                         </div>
                       )}
-                      {/* Sonar targeting effect */}
-                      {chosenBoardCardIds?.includes(card.instanceId) && !selectedBoardIds.includes(card.instanceId) && (
+                      {/* Sonar targeting effect - orange for opponent targeting, cyan for self-targeting */}
+                      {(chosenBoardCardIds?.includes(card.instanceId) || selfTargetedBoardCardIds?.includes(card.instanceId)) && !selectedBoardIds.includes(card.instanceId) && (
                         <>
-                          <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                          <div className={`absolute inset-0 rounded-lg animate-pulse pointer-events-none ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'bg-cyan-500/30' : 'bg-orange-500/30'}`} />
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.4s] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.8s] ${selfTargetedBoardCardIds?.includes(card.instanceId) ? 'border-cyan-400' : 'border-orange-400'}`} />
                           </div>
                         </>
                       )}

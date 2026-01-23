@@ -11,7 +11,7 @@ import {
   RotateCw,
   RotateCcw,
   Target,
-  CircleDot,
+  Tag,
   Layers2,
   MapPin,
   MessageSquare,
@@ -40,6 +40,7 @@ export interface DuelNotification {
   playerName?: string;
   timestamp: number;
   scryDestinations?: ScryDestinations;
+  isSelfTarget?: boolean;
 }
 
 interface DuelNotificationBarProps {
@@ -92,9 +93,9 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   // Lore
   UPDATE_LORE: Target,
   // Markers
-  ADD_MARKER: CircleDot,
-  REMOVE_MARKER: CircleDot,
-  MODIFY_DAMAGE: CircleDot,
+  ADD_MARKER: Tag,
+  REMOVE_MARKER: Tag,
+  MODIFY_DAMAGE: Tag,
   // Boost
   BOOST: Layers2,
   BOOST_FROM_DECK: Layers2,
@@ -378,8 +379,11 @@ export function DuelNotificationBar({
         visibleNotifications.map((notification, index) => {
           const Icon = ACTION_ICONS[notification.actionType] || MessageSquare;
           // Use red for damage markers (ADD_MARKER with label starting with "+")
+          // Use cyan for self-targeting
           const iconColor = notification.actionType === 'ADD_MARKER' && notification.label.startsWith('+')
             ? 'text-red-400'
+            : notification.actionType === 'TARGET_BOARD' && notification.isSelfTarget
+            ? 'text-cyan-400'
             : (ACTION_COLORS[notification.actionType] || 'text-gray-400');
 
           // Check if this is the "exiting" notification (beyond maxVisible)

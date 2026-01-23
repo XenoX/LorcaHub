@@ -669,6 +669,16 @@ export async function chooseOpponentBoardCards(
 }
 
 /**
+ * Choose cards from own board (by instance ID) - for self-targeting
+ */
+export async function chooseOwnBoardCards(
+  roomId: string,
+  cardInstanceIds: string[]
+): Promise<void> {
+  await api.post(`${BASE_URL}/${roomId}/choose-own-board`, { cardInstanceIds });
+}
+
+/**
  * Shuffle deck
  */
 export async function shuffleDeck(roomId: string): Promise<void> {

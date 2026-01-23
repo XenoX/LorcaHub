@@ -133,7 +133,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
         },
         _count: {
           select: { spectators: true },
@@ -161,7 +161,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
         },
         spectators: {
           select: {
@@ -197,7 +197,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
         },
         spectators: {
           select: {
@@ -268,7 +268,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
         },
         _count: {
           select: { spectators: true },
@@ -585,7 +585,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
         },
         _count: {
           select: { spectators: true },
@@ -914,7 +914,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
         },
         _count: {
           select: { spectators: true },

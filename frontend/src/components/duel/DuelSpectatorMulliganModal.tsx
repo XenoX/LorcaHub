@@ -19,6 +19,7 @@ interface DuelSpectatorMulliganModalProps {
   player2HandCount?: number;
   player1MulliganCount?: number;
   player2MulliganCount?: number;
+  firstPlayer?: 1 | 2 | null; // Which player goes first
 }
 
 export function DuelSpectatorMulliganModal({
@@ -36,6 +37,7 @@ export function DuelSpectatorMulliganModal({
   player2HandCount = 0,
   player1MulliganCount,
   player2MulliganCount,
+  firstPlayer,
 }: DuelSpectatorMulliganModalProps) {
   const { t } = useLanguage();
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -200,9 +202,16 @@ export function DuelSpectatorMulliganModal({
         <h2 className="text-xl font-bold text-white text-center mb-1 flex-shrink-0">
           {t.duel.mulligan.title}
         </h2>
-        <p className="text-gray-400 text-center mb-2 text-sm flex-shrink-0">
+        <p className="text-gray-400 text-center mb-1 text-sm flex-shrink-0">
           {t.duel.header.spectating}
         </p>
+
+        {/* Who goes first indicator */}
+        {firstPlayer && (
+          <p className="text-center text-sm font-medium mb-2 text-green-400 flex-shrink-0">
+            {firstPlayer === 1 ? player1Name : player2Name} {t.duel.mulligan.startsFirst || 'goes first'}
+          </p>
+        )}
 
         {/* Player 1 (Host) - Top */}
         <div className="flex-1 min-h-0 flex flex-col">

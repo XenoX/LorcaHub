@@ -25,14 +25,14 @@ interface ActionZone {
 
 // Action zone definitions
 const ACTION_ZONES = {
-  play: { id: 'play', labelKey: 'play', icon: <Play className="w-4 h-4" />, accentColor: 'border-green-500', hoverAccentColor: 'border-green-400 bg-green-500/20' },
-  inkRevealed: { id: 'ink-revealed', labelKey: 'inkRevealed', icon: <Droplet className="w-4 h-4" />, accentColor: 'border-cyan-500', hoverAccentColor: 'border-cyan-400 bg-cyan-500/20' },
-  inkHidden: { id: 'ink-hidden', labelKey: 'inkHidden', icon: <EyeOff className="w-4 h-4" />, accentColor: 'border-orange-500', hoverAccentColor: 'border-orange-400 bg-orange-500/20' },
-  reveal: { id: 'reveal', labelKey: 'reveal', icon: <Eye className="w-4 h-4" />, accentColor: 'border-yellow-500', hoverAccentColor: 'border-yellow-400 bg-yellow-500/20' },
-  discard: { id: 'discard', labelKey: 'discard', icon: <Trash2 className="w-4 h-4" />, accentColor: 'border-red-500', hoverAccentColor: 'border-red-400 bg-red-500/20' },
-  deckTop: { id: 'deck-top', labelKey: 'deckTop', icon: <ArrowUp className="w-4 h-4" />, accentColor: 'border-purple-500', hoverAccentColor: 'border-purple-400 bg-purple-500/20' },
-  deckBottom: { id: 'deck-bottom', labelKey: 'deckBottom', icon: <ArrowDown className="w-4 h-4" />, accentColor: 'border-purple-500', hoverAccentColor: 'border-purple-400 bg-purple-500/20' },
-  deckShuffle: { id: 'deck-shuffle', labelKey: 'deckShuffle', icon: <Shuffle className="w-4 h-4" />, accentColor: 'border-purple-500', hoverAccentColor: 'border-purple-400 bg-purple-500/20' },
+  play: { id: 'play', labelKey: 'play', icon: <Play className="w-5 h-5" />, accentColor: 'border-green-500', hoverAccentColor: 'border-green-400 bg-green-500/20' },
+  inkRevealed: { id: 'ink-revealed', labelKey: 'inkRevealed', icon: <Droplet className="w-5 h-5" />, accentColor: 'border-cyan-500', hoverAccentColor: 'border-cyan-400 bg-cyan-500/20' },
+  inkHidden: { id: 'ink-hidden', labelKey: 'inkHidden', icon: <EyeOff className="w-5 h-5" />, accentColor: 'border-orange-500', hoverAccentColor: 'border-orange-400 bg-orange-500/20' },
+  reveal: { id: 'reveal', labelKey: 'reveal', icon: <Eye className="w-5 h-5" />, accentColor: 'border-yellow-500', hoverAccentColor: 'border-yellow-400 bg-yellow-500/20' },
+  discard: { id: 'discard', labelKey: 'discard', icon: <Trash2 className="w-5 h-5" />, accentColor: 'border-red-500', hoverAccentColor: 'border-red-400 bg-red-500/20' },
+  deckTop: { id: 'deck-top', labelKey: 'deckTop', icon: <ArrowUp className="w-5 h-5" />, accentColor: 'border-purple-500', hoverAccentColor: 'border-purple-400 bg-purple-500/20' },
+  deckBottom: { id: 'deck-bottom', labelKey: 'deckBottom', icon: <ArrowDown className="w-5 h-5" />, accentColor: 'border-purple-500', hoverAccentColor: 'border-purple-400 bg-purple-500/20' },
+  deckShuffle: { id: 'deck-shuffle', labelKey: 'deckShuffle', icon: <Shuffle className="w-5 h-5" />, accentColor: 'border-purple-500', hoverAccentColor: 'border-purple-400 bg-purple-500/20' },
 };
 
 interface ActionButtonProps {
@@ -72,7 +72,7 @@ export function ActionButton({
       onClick={onClick}
       onMouseEnter={() => setIsMouseHovered(true)}
       onMouseLeave={() => setIsMouseHovered(false)}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-md border-2 backdrop-blur-sm transition-all duration-150 ${
+      className={`flex items-center gap-2.5 px-4 py-2 rounded-lg border-2 backdrop-blur-sm transition-all duration-150 ${
         onClick ? 'cursor-pointer' : ''
       } ${
         isActive
@@ -83,7 +83,7 @@ export function ActionButton({
       <div className="text-white">
         {icon}
       </div>
-      <span className="text-sm text-white font-medium whitespace-nowrap">
+      <span className="text-base text-white font-medium whitespace-nowrap">
         {label}
       </span>
       {shortcut && (

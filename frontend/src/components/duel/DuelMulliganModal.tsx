@@ -38,9 +38,11 @@ interface DuelMulliganModalProps {
   onComplete: (decision: 'keep_all' | 'mulligan_all' | 'mulligan_partial', cardIds?: string[]) => void;
   onGameStart?: () => void;
   originalCardIds?: Set<string>; // Original card IDs from parent to survive remounts
+  firstPlayer?: 1 | 2 | null; // Which player goes first (from room)
+  myPlayerNumber?: 1 | 2 | null; // This player's number
 }
 
-export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, onComplete, onGameStart, originalCardIds: originalCardIdsProp }: DuelMulliganModalProps) {
+export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, onComplete, onGameStart, originalCardIds: originalCardIdsProp, firstPlayer, myPlayerNumber }: DuelMulliganModalProps) {
   const { t } = useLanguage();
   const [selectedCards, setSelectedCards] = useState<string[]>([]);
   // Use prop from parent if provided (survives remounts), otherwise fallback to local state
@@ -99,6 +101,13 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
         <h2 className="text-xl md:text-3xl font-bold text-white text-center mb-1 md:mb-2">
           {t.duel.mulligan.title}
         </h2>
+
+        {/* Who goes first indicator */}
+        {firstPlayer && myPlayerNumber && (
+          <p className={`text-center text-sm md:text-base font-medium mb-2 ${firstPlayer === myPlayerNumber ? 'text-green-400' : 'text-amber-400'}`}>
+            {firstPlayer === myPlayerNumber ? (t.duel.mulligan.youStart || 'You go first') : (t.duel.mulligan.opponentStarts || 'Your opponent goes first')}
+          </p>
+        )}
 
         {/* Status indicators */}
         <div className="flex justify-center gap-4 md:gap-6 mb-2 md:mb-4">

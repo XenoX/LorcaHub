@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CardInGame } from '../../types/duel.types';
-import { CircleDot, Minus, Plus, X } from 'lucide-react';
+import { Tag, Minus, Plus, X } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { DuelCardReference } from './DuelCardReference';
 
@@ -50,7 +50,7 @@ export function DuelMarkerModal({ card, cardCount = 1, editMode = false, initial
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold text-white flex items-center gap-2">
-            <CircleDot className="w-5 h-5 text-purple-400" />
+            <Tag className="w-5 h-5 text-purple-400" />
             {editMode ? t.duel.marker.editTitle : t.duel.marker.title}
           </h3>
           <button
