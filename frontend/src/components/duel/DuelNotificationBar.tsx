@@ -7,6 +7,7 @@ import {
   Droplet,
   Trash2,
   Shuffle,
+  Layers,
   Eye,
   RotateCw,
   RotateCcw,
@@ -77,9 +78,9 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   MOVE_TO_DISCARD: Trash2,
   MOVE_FROM_INK_TO_DISCARD: Trash2,
   // Deck
-  MOVE_TO_DECK: Shuffle,
-  MOVE_FROM_DISCARD_TO_DECK: Shuffle,
-  MOVE_FROM_INK_TO_DECK: Shuffle,
+  MOVE_TO_DECK: Layers,
+  MOVE_FROM_DISCARD_TO_DECK: Layers,
+  MOVE_FROM_INK_TO_DECK: Layers,
   SHUFFLE_DECK: Shuffle,
   // Reveal / Scry
   REVEAL_CARD: Eye,

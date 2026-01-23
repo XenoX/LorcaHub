@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Eye,
   Shuffle,
+  Layers,
   ChevronRight,
   Target,
   Tag,
@@ -35,16 +36,16 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   DISCARD_CARD: Trash2,
   MOVE_TO_DISCARD: Trash2,
   MOVE_TO_HAND: Hand,
-  MOVE_TO_DECK: Shuffle,
-  MOVE_FROM_HAND_TO_DECK: Shuffle,
+  MOVE_TO_DECK: Layers,
+  MOVE_FROM_HAND_TO_DECK: Layers,
   MOVE_FROM_DISCARD_TO_HAND: Hand,
   MOVE_FROM_DISCARD_TO_INK: Droplet,
-  MOVE_FROM_DISCARD_TO_DECK: Shuffle,
+  MOVE_FROM_DISCARD_TO_DECK: Layers,
   MOVE_FROM_DISCARD_TO_BOARD: Play,
   MOVE_FROM_INK_TO_HAND: Hand,
   MOVE_FROM_INK_TO_DISCARD: Trash2,
   MOVE_FROM_INK_TO_BOARD: Play,
-  MOVE_FROM_INK_TO_DECK: Shuffle,
+  MOVE_FROM_INK_TO_DECK: Layers,
   TAP_CARD: RotateCw,
   UNTAP_CARD: RotateCcw,
   SCRY_START: Eye,
@@ -68,7 +69,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   REVEAL_STACKED_CARD: Eye,
   MOVE_STACKED_TO_HAND: Hand,
   MOVE_STACKED_TO_DISCARD: Trash2,
-  MOVE_STACKED_TO_DECK: Shuffle,
+  MOVE_STACKED_TO_DECK: Layers,
   MOVE_STACKED_TO_BOARD: Play,
   MOVE_STACKED_TO_INK: Droplet,
   ALTER_FROM_HAND: ArrowUpCircle,
@@ -221,8 +222,12 @@ function formatAction(
       return <>{t.recoveredFromDiscard.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_DISCARD_TO_INK':
       return <>{t.inkedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
-    case 'MOVE_FROM_DISCARD_TO_DECK':
-      return <>{t.returnedToDeck.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_DISCARD_TO_DECK': {
+      const discardPosition = data.position as string;
+      // Only show position for top/bottom, not for shuffle (already says "to deck")
+      const discardDest = discardPosition === 'top' ? t.topOfDeck : discardPosition === 'bottom' ? t.bottomOfDeck : '';
+      return <>{t.returnedToDeck.replace('{{card}}', '')} {cardElement} {discardDest}</>;
+    }
     case 'MOVE_FROM_DISCARD_TO_BOARD':
       return <>{t.playedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_INK_TO_HAND':

@@ -142,6 +142,8 @@ export function DuelGamePage() {
     id: string;
     imageUrl: string;
     position: 'top' | 'bottom';
+    variant?: 'action' | 'played' | 'inked' | 'reveal';
+    label?: string;
   }
   const [floatingActionCards, setFloatingActionCards] = useState<FloatingActionCardData[]>([]);
   // Rematch state
@@ -439,20 +441,24 @@ export function DuelGamePage() {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
 
-          // Show floating card if it's an ACTION card (goesToDiscard)
+          // Show floating card for all played cards
           const goesToDiscard = action.data?.goesToDiscard as boolean;
-          if (goesToDiscard && cardImage) {
+          if (cardImage) {
             const isMyAction = action.playerNumber === myPlayerNumber;
             const position = isSpectator
               ? (action.playerNumber === 1 ? 'top' : 'bottom')
               : (isMyAction ? 'bottom' : 'top');
 
-            const cardId = `action-${Date.now()}`;
-            setFloatingActionCards(prev => [...prev, { id: cardId, imageUrl: cardImage, position }]);
+            // ACTION cards (goesToDiscard): 5s, other cards: 2s
+            const variant = goesToDiscard ? 'action' : 'played';
+            const duration = goesToDiscard ? 5000 : 2000;
+
+            const cardId = `${variant}-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, { id: cardId, imageUrl: cardImage, position, variant }]);
 
             setTimeout(() => {
               setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
-            }, 5000);
+            }, duration);
           }
         }
         if (action.type === 'DISCARD_CARD' && card) {
@@ -462,10 +468,29 @@ export function DuelGamePage() {
           }
         }
         if (action.type === 'INK_CARD_FROM_HAND') {
-          addDuelNotification('INK_CARD', t.duel.notificationLabels.ink, cardImage, action.playerNumber);
+          addDuelNotification('INK_CARD', '', cardImage, action.playerNumber);
           if (isOpponentAction && card && wasChosenByMe) {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
+
+          // Show floating card for ink (revealed or hidden)
+          const wasRevealed = action.data?.revealed as boolean;
+          const isMyAction = action.playerNumber === myPlayerNumber;
+          const position = isSpectator
+            ? (action.playerNumber === 1 ? 'top' : 'bottom')
+            : (isMyAction ? 'bottom' : 'top');
+
+          const cardId = `inked-${Date.now()}`;
+          setFloatingActionCards(prev => [...prev, {
+            id: cardId,
+            imageUrl: wasRevealed && cardImage ? cardImage : '/card-back.png',
+            position,
+            variant: 'inked'
+          }]);
+
+          setTimeout(() => {
+            setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+          }, 2000);
         }
         if (action.type === 'INK_CARD_FROM_DECK') {
           addDuelNotification('INK_CARD', 'Top deck', undefined, action.playerNumber);
@@ -490,44 +515,86 @@ export function DuelGamePage() {
           const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
           // Only show image if card was revealed (use wasRevealed from action data)
           const wasRevealed = action.data?.wasRevealed;
-          addDuelNotification('MOVE_TO_DECK', `${arrow} Deck`, wasRevealed ? cardImage : undefined, action.playerNumber);
+          addDuelNotification('MOVE_TO_DECK', `${arrow} ${t.duel.notificationLabels.revealFromHand}`, wasRevealed ? cardImage : undefined, action.playerNumber);
         }
         if (action.type === 'INK_CARD_FROM_BOARD') {
           addDuelNotification('INK_CARD', t.duel.notificationLabels.toInk, cardImage, action.playerNumber);
         }
         // Notifications for movements from discard
         if (action.type === 'MOVE_FROM_DISCARD_TO_HAND') {
-          addDuelNotification('MOVE_FROM_DISCARD_TO_HAND', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toHand, cardImage, action.playerNumber);
+          addDuelNotification('MOVE_FROM_DISCARD_TO_HAND', '← ' + t.duel.notificationLabels.fromDiscard, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_INK') {
-          addDuelNotification('MOVE_FROM_DISCARD_TO_INK', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toInk, cardImage, action.playerNumber);
+          addDuelNotification('MOVE_FROM_DISCARD_TO_INK', '← ' + t.duel.notificationLabels.fromDiscard, cardImage, action.playerNumber);
+
+          // Show floating card for ink from discard
+          if (cardImage) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `inked-discard-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: cardImage,
+              position,
+              variant: 'inked',
+              label: t.duel.notificationLabels.fromDiscard
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 2000);
+          }
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_DECK') {
           const position = action.data?.position as string;
           const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
-          addDuelNotification('MOVE_FROM_DISCARD_TO_DECK', `${t.duel.notificationLabels.fromDiscard} ${arrow} Deck`, cardImage, action.playerNumber);
+          addDuelNotification('MOVE_FROM_DISCARD_TO_DECK', `${arrow} ${t.duel.notificationLabels.fromDiscard}`, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_BOARD') {
-          addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
+          addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', '← ' + t.duel.notificationLabels.fromDiscard, cardImage, action.playerNumber);
+
+          // Show floating card for play from discard
+          if (cardImage) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `played-discard-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: cardImage,
+              position,
+              variant: 'played',
+              label: t.duel.notificationLabels.fromDiscard
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 2000);
+          }
         }
         // Notifications for movements from ink
         if (action.type === 'MOVE_FROM_INK_TO_HAND') {
           // No card image - hand is secret
-          addDuelNotification('MOVE_FROM_INK_TO_HAND', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toHand, undefined, action.playerNumber);
+          addDuelNotification('MOVE_FROM_INK_TO_HAND', '← ' + t.duel.notificationLabels.fromInk, undefined, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_INK_TO_DISCARD') {
           // Show card image - discard is public
-          addDuelNotification('MOVE_FROM_INK_TO_DISCARD', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toDiscard, cardImage, action.playerNumber);
+          addDuelNotification('MOVE_FROM_INK_TO_DISCARD', '← ' + t.duel.notificationLabels.fromInk, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_INK_TO_DECK') {
           const position = action.data?.position as string;
           const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
           // No card image - deck is secret
-          addDuelNotification('MOVE_FROM_INK_TO_DECK', `${t.duel.notificationLabels.fromInk} ${arrow} Deck`, undefined, action.playerNumber);
+          addDuelNotification('MOVE_FROM_INK_TO_DECK', `${arrow} ${t.duel.notificationLabels.fromInk}`, undefined, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_INK_TO_BOARD') {
           // Show card image - board is public
-          addDuelNotification('MOVE_FROM_INK_TO_BOARD', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
+          addDuelNotification('MOVE_FROM_INK_TO_BOARD', '← ' + t.duel.notificationLabels.fromInk, cardImage, action.playerNumber);
         }
 
         // Boost notifications (cardImageUrl is the target card being boosted)
@@ -755,13 +822,34 @@ export function DuelGamePage() {
           // Determine the label based on context
           let contextLabel = '';
           if (data.context.includes('deck')) {
-            contextLabel = 'Top deck';
+            contextLabel = t.duel.notificationLabels.revealFromDeck;
           } else if (data.context.includes('hand')) {
             contextLabel = t.duel.notificationLabels.revealFromHand;
           } else if (data.context === 'scry') {
             contextLabel = t.duel.notificationLabels.revealFromScry;
           }
           addDuelNotification('REVEAL_CARD', contextLabel, localizedCardImage, data.playerNumber);
+
+          // Show floating card for reveal (except full hand reveal which is handled separately)
+          if (localizedCardImage) {
+            const isMyReveal = data.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (data.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyReveal ? 'bottom' : 'top');
+
+            const cardId = `reveal-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: localizedCardImage,
+              position,
+              variant: 'reveal',
+              label: contextLabel
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 2000);
+          }
         }
 
         // If a player revealed a card from their hand (but not inked), add it to the revealed hand cards list
@@ -2985,6 +3073,8 @@ export function DuelGamePage() {
           key={ac.id}
           imageUrl={ac.imageUrl}
           position={ac.position}
+          variant={ac.variant}
+          label={ac.label}
           onComplete={() => setFloatingActionCards(prev => prev.filter(c => c.id !== ac.id))}
         />
       ))}

@@ -752,6 +752,7 @@ export const duel = {
     draw: 'Draw',
     play: 'Play',
     ink: 'Ink',
+    inked: 'Inked',
     discard: 'Discard',
     reveal: 'Reveal',
     shuffle: 'Shuffle',

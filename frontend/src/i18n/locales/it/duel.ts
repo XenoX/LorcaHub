@@ -759,6 +759,7 @@ export const duel = {
     draw: 'Pesca',
     play: 'Gioca',
     ink: 'Inchiostro',
+    inked: 'Inchiostrato',
     discard: 'Scarta',
     reveal: 'Rivela',
     shuffle: 'Mischia',

@@ -752,6 +752,7 @@ export const duel = {
     draw: 'Pioche',
     play: 'Joue',
     ink: 'Encre',
+    inked: 'Encré',
     discard: 'Défausse',
     reveal: 'Révèle',
     shuffle: 'Mélange',
