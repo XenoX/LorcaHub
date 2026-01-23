@@ -13,7 +13,7 @@ import {
   Shuffle,
   ChevronRight,
   Target,
-  CircleDot,
+  Tag,
   Flag,
   Trophy,
   Layers2,
@@ -55,9 +55,9 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   SHUFFLE_DECK: Shuffle,
   NEXT_TURN: ChevronRight,
   UPDATE_LORE: Target,
-  ADD_MARKER: CircleDot,
-  REMOVE_MARKER: CircleDot,
-  MODIFY_DAMAGE: CircleDot,
+  ADD_MARKER: Tag,
+  REMOVE_MARKER: Tag,
+  MODIFY_DAMAGE: Tag,
   SURRENDER: Flag,
   DECLARE_VICTORY: Trophy,
   CONFIRM_VICTORY: Trophy,
@@ -74,6 +74,8 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   ALTER_FROM_HAND: ArrowUpCircle,
   MOVE_TO_LOCATION: MapPin,
   LEAVE_LOCATION: MapPin,
+  CHOOSE_OPPONENT_BOARD_CARDS: Target,
+  CHOOSE_OWN_BOARD_CARDS: Target,
 };
 
 const ACTION_COLORS: Record<string, string> = {
@@ -124,6 +126,8 @@ const ACTION_COLORS: Record<string, string> = {
   ALTER_FROM_HAND: 'text-amber-400',
   MOVE_TO_LOCATION: 'text-purple-400',
   LEAVE_LOCATION: 'text-purple-400',
+  CHOOSE_OPPONENT_BOARD_CARDS: 'text-orange-400',
+  CHOOSE_OWN_BOARD_CARDS: 'text-cyan-400',
 };
 
 interface CardInfo {
@@ -406,6 +410,12 @@ function formatAction(
       const leftParts = t.leftLocation.split('{{card}}');
       const afterLeftCard = leftParts[1]?.split('{{location}}') || ['', ''];
       return <>{leftParts[0]}{cardElement}{afterLeftCard[0]}{leftLocationElement}{afterLeftCard[1] || ''}</>;
+    }
+    case 'CHOOSE_OPPONENT_BOARD_CARDS': {
+      return <>{t.targetedOpponentCard.replace('{{card}}', '')} {cardElement}</>;
+    }
+    case 'CHOOSE_OWN_BOARD_CARDS': {
+      return <>{t.targetedOwnCard.replace('{{card}}', '')} {cardElement}</>;
     }
     default:
       return entry.actionType.toLowerCase().replace(/_/g, ' ');

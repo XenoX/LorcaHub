@@ -27,8 +27,8 @@ import {
   X,
   Tag,
   Eraser,
-  CircleDot,
   MapPin,
+  Target,
 } from 'lucide-react';
 
 interface DuelPlayerAreaProps {
@@ -66,6 +66,10 @@ interface DuelPlayerAreaProps {
   onLeaveLocation?: (card: CardInGame) => void;
   // Board cards targeted by opponent
   targetedBoardCardIds?: string[];
+  // Board cards targeted by self (different color)
+  selfTargetedBoardCardIds?: string[];
+  // Target own board cards
+  onTargetOwnBoardCards?: (cardInstanceIds: string[]) => void;
   // Ink tracking
   inkedThisTurn?: number;
   // Display options
@@ -109,6 +113,8 @@ export function DuelPlayerArea({
   onMoveToLocation,
   onLeaveLocation,
   targetedBoardCardIds,
+  selfTargetedBoardCardIds,
+  onTargetOwnBoardCards,
   inkedThisTurn = 0,
   showLoreOnCards = false,
   croppedCards = false,
@@ -488,6 +494,7 @@ export function DuelPlayerArea({
               {mainBoardCards.map((card) => {
                 const isSelected = selectedCards.has(card.instanceId);
                 const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
+                const isSelfTargeted = selfTargetedBoardCardIds?.includes(card.instanceId);
                 const hasMarkers = card.markers && card.markers.length > 0;
                 // Find location marker if the card is at a location
                 const locationMarker = card.markers?.find(m => m.type === 'location');
@@ -564,14 +571,23 @@ export function DuelPlayerArea({
                       </div>
                     )}
                     {/* Quick action buttons on hover */}
-                    {selectedCards.size === 0 && !isTargeted && (
+                    {selectedCards.size === 0 && (
                       <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
+                        {onTargetOwnBoardCards && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onTargetOwnBoardCards([card.instanceId]); }}
+                            className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1 shadow-lg transition-colors"
+                            title={t.duel.opponentArea.target}
+                          >
+                            <Target className="w-3 h-3 text-white" />
+                          </button>
+                        )}
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
                           className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
                           title={t.duel.playerArea.addMarker}
                         >
-                          <CircleDot className="w-3 h-3 text-white" />
+                          <Tag className="w-3 h-3 text-white" />
                         </button>
                         {hasMarkers && (
                           <button
@@ -600,14 +616,14 @@ export function DuelPlayerArea({
                         </button>
                       </div>
                     )}
-                    {/* Sonar targeting effect */}
-                    {isTargeted && (
+                    {/* Sonar targeting effect - orange for opponent targeting, cyan for self-targeting */}
+                    {(isTargeted || isSelfTargeted) && (
                       <>
-                        <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                        <div className={`absolute inset-0 rounded-lg animate-pulse pointer-events-none ${isSelfTargeted ? 'bg-cyan-500/30' : 'bg-orange-500/30'}`} />
                         <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
-                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
-                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
-                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                          <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
+                          <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.4s] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
+                          <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.8s] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
                         </div>
                       </>
                     )}
@@ -634,6 +650,7 @@ export function DuelPlayerArea({
                   {itemCards.map((card) => {
                     const isSelected = selectedCards.has(card.instanceId);
                     const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
+                    const isSelfTargeted = selfTargetedBoardCardIds?.includes(card.instanceId);
                     const hasMarkers = card.markers && card.markers.length > 0;
                     const itemCropped = isSmallScreen || croppedCards;
                     const itemTapRotation = itemCropped ? 90 : 33;
@@ -684,14 +701,23 @@ export function DuelPlayerArea({
                           onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
                         />
                         {/* Quick action buttons on hover */}
-                        {selectedCards.size === 0 && !isTargeted && (
+                        {selectedCards.size === 0 && (
                           <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
+                            {onTargetOwnBoardCards && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); onTargetOwnBoardCards([card.instanceId]); }}
+                                className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1 shadow-lg transition-colors"
+                                title={t.duel.opponentArea.target}
+                              >
+                                <Target className="w-3 h-3 text-white" />
+                              </button>
+                            )}
                             <button
                               onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
                               className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
                               title={t.duel.playerArea.addMarker}
                             >
-                              <CircleDot className="w-3 h-3 text-white" />
+                              <Tag className="w-3 h-3 text-white" />
                             </button>
                             {hasMarkers && (
                               <button
@@ -719,14 +745,14 @@ export function DuelPlayerArea({
                             </button>
                           </div>
                         )}
-                        {/* Sonar targeting effect */}
-                        {isTargeted && (
+                        {/* Sonar targeting effect - orange for opponent targeting, cyan for self-targeting */}
+                        {(isTargeted || isSelfTargeted) && (
                           <>
-                            <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                            <div className={`absolute inset-0 rounded-lg animate-pulse pointer-events-none ${isSelfTargeted ? 'bg-cyan-500/30' : 'bg-orange-500/30'}`} />
                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
-                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
-                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
-                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                              <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
+                              <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.4s] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
+                              <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.8s] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
                             </div>
                           </>
                         )}
@@ -750,6 +776,7 @@ export function DuelPlayerArea({
                 {locationCards.map((card) => {
                   const isSelected = selectedCards.has(card.instanceId);
                   const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
+                  const isSelfTargeted = selfTargetedBoardCardIds?.includes(card.instanceId);
 
                   return (
                     <div
@@ -785,14 +812,23 @@ export function DuelPlayerArea({
                         onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
                       />
                       {/* Quick action buttons on hover - using CSS group hover, z-[60] to be above hand */}
-                      {selectedCards.size === 0 && !isTargeted && (
+                      {selectedCards.size === 0 && (
                         <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover/location:opacity-100 transition-opacity z-[60]">
+                          {onTargetOwnBoardCards && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); onTargetOwnBoardCards([card.instanceId]); }}
+                              className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1 shadow-lg transition-colors"
+                              title={t.duel.opponentArea.target}
+                            >
+                              <Target className="w-3 h-3 text-white" />
+                            </button>
+                          )}
                           <button
                             onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
                             className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
                             title={t.duel.playerArea.addMarker}
                           >
-                            <CircleDot className="w-3 h-3 text-white" />
+                            <Tag className="w-3 h-3 text-white" />
                           </button>
                           {card.markers && card.markers.length > 0 && (
                             <button
@@ -820,14 +856,14 @@ export function DuelPlayerArea({
                           </button>
                         </div>
                       )}
-                      {/* Sonar targeting effect */}
-                      {isTargeted && (
+                      {/* Sonar targeting effect - orange for opponent targeting, cyan for self-targeting */}
+                      {(isTargeted || isSelfTargeted) && (
                         <>
-                          <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
+                          <div className={`absolute inset-0 rounded-lg animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''} ${isSelfTargeted ? 'bg-cyan-500/30' : 'bg-orange-500/30'}`} />
                           <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
-                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.4s] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
+                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.8s] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
                           </div>
                         </>
                       )}

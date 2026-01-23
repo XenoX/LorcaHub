@@ -1334,6 +1334,7 @@ enum DuelActionType {
   REVEAL_INK_CARDS
   CHOOSE_OPPONENT_HAND_CARDS
   CHOOSE_OPPONENT_BOARD_CARDS
+  CHOOSE_OWN_BOARD_CARDS
   SHUFFLE_DECK
 
   // Boost (cartes empilées sous une carte)

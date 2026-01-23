@@ -441,6 +441,9 @@ export const duel = {
     bothReady: 'Entrambi i giocatori sono pronti!',
     cardChanged: 'carta cambiata',
     cardsChanged: 'carte cambiate',
+    youStart: 'Tu inizi per primo',
+    opponentStarts: 'Il tuo avversario inizia per primo',
+    startsFirst: 'inizia per primo',
   },
 
   // Starting hand modal
@@ -552,6 +555,8 @@ export const duel = {
     altered: 'ha alterato {{oldCard}} con {{newCard}}',
     movedToLocation: 'ha spostato {{card}} verso {{location}}',
     leftLocation: '{{card}} ha lasciato {{location}}',
+    targetedOpponentCard: 'ha preso di mira {{card}}',
+    targetedOwnCard: 'ha preso di mira {{card}}',
     aCard: 'una carta',
     anInk: 'un inchiostro',
     topOfDeck: 'sopra il mazzo',

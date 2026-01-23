@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "DuelActionType" ADD VALUE 'CHOOSE_OWN_BOARD_CARDS';

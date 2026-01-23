@@ -323,9 +323,14 @@ export function DuelScryPanel({
 
   const allCardsPlaced = scryState.viewedCards.length === 0;
 
+  // Check if scry is revealed (for player or spectators)
+  const isRevealed = isScryRevealed || scryState.revealed;
+
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-900 rounded-xl p-6 max-w-6xl w-full max-h-[90vh] overflow-y-auto border border-gray-700">
+      <div className={`bg-gray-900 rounded-xl p-6 max-w-7xl w-full max-h-[90vh] overflow-y-auto border-2 ${
+        isRevealed ? 'border-amber-500' : 'border-gray-700'
+      }`}>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <Eye className="w-6 h-6 text-purple-400" />
@@ -343,29 +348,23 @@ export function DuelScryPanel({
           <div className="flex items-center gap-2">
             {/* Button to minimize scry and view board */}
             {!readOnly && onMinimize && (
-              <button
+              <DuelActionButton
                 onClick={onMinimize}
-                className="flex items-center gap-2 px-3 py-2 bg-gray-700 text-gray-300 hover:bg-gray-600 rounded-lg text-sm transition-colors"
-                title={t.duel.scry.viewBoard || 'View board'}
-              >
-                <Monitor className="w-4 h-4" />
-                {t.duel.scry.viewBoard || 'View board'}
-              </button>
+                icon={<Monitor className="w-4 h-4" />}
+                label={t.duel.scry.viewBoard || 'View board'}
+                color="gray"
+                size="md"
+              />
             )}
             {/* Toggle to reveal/hide scry to opponents */}
             {!readOnly && onToggleRevealScry && (
-              <button
+              <DuelActionButton
                 onClick={onToggleRevealScry}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
-                  isScryRevealed
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                }`}
-                title={isScryRevealed ? (t.duel.scry.hideScry || 'Hide scry') : (t.duel.scry.revealAll || 'Reveal scry')}
-              >
-                {isScryRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                {isScryRevealed ? (t.duel.scry.hideScry || 'Hide') : (t.duel.scry.revealAll || 'Reveal')}
-              </button>
+                icon={isScryRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                label={isScryRevealed ? (t.duel.scry.hideScry || 'Hide') : (t.duel.scry.revealAll || 'Reveal')}
+                color={isScryRevealed ? 'purple' : 'amber'}
+                size="md"
+              />
             )}
             <button
               onClick={onCancel}

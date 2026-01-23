@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Trash2,
   Minus,
-  CircleDot,
+  Tag,
   ZoomIn,
   Droplet,
   Hand,
@@ -400,7 +400,7 @@ export function DuelCard({
               onClick={() => { onAddMarker?.(); setShowMenu(false); }}
               className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
             >
-              <CircleDot className="w-4 h-4 text-orange-400" />
+              <Tag className="w-4 h-4 text-orange-400" />
               {t.duel.card.addMarker}
             </button>
             <button
