@@ -321,6 +321,9 @@ export const duel = {
     revealInkConfirm: 'Rivelare le carte inchiostro?',
     revealInkDesc: 'Questo rivelerà tutte le tue carte inchiostro al tuo avversario e agli spettatori.',
     revealInkConfirmBtn: 'Rivela',
+    viewDetails: 'Dettagli',
+    clickToTap: 'Clicca per tappare un inchiostro',
+    clickToUntap: 'Clicca per stappare un inchiostro',
   },
 
   // Chat

@@ -642,7 +642,7 @@ export function DuelOpponentArea({
               {/* Main board and items row */}
               <div className={`flex-1 flex min-h-0 gap-2 ${itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
               {/* Cards on board - Main zone for Characters only */}
-              <div className="flex-1 bg-gray-800/50 rounded-lg p-2 border border-gray-700/50 overflow-auto min-h-[120px] relative">
+              <div className="flex-1 rounded-lg p-2 overflow-auto min-h-[120px] relative">
               <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full`}>
                 {mainBoardCards.map((card) => {
                   const locationMarker = card.markers?.find(m => m.type === 'location');

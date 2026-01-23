@@ -321,6 +321,9 @@ export const duel = {
     revealInkConfirm: 'Tintenkarten aufdecken?',
     revealInkDesc: 'Dadurch werden alle deine Tintenkarten deinem Gegner und den Zuschauern gezeigt.',
     revealInkConfirmBtn: 'Aufdecken',
+    viewDetails: 'Details',
+    clickToTap: 'Klicken zum Tappen einer Tinte',
+    clickToUntap: 'Klicken zum Enttappen einer Tinte',
   },
 
   // Chat

@@ -321,6 +321,9 @@ export const duel = {
     revealInkConfirm: 'Révéler les cartes d\'encre ?',
     revealInkDesc: 'Cela révélera toutes vos cartes d\'encre à votre adversaire et aux spectateurs.',
     revealInkConfirmBtn: 'Révéler',
+    viewDetails: 'Détails',
+    clickToTap: 'Cliquer pour taper une encre',
+    clickToUntap: 'Cliquer pour détaper une encre',
   },
 
   // Chat
