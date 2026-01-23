@@ -2376,7 +2376,7 @@ export function DuelGamePage() {
                 />
               )}
               {showHistory && (
-                <DuelHistory entries={history} currentTurn={gameState?.currentTurn} />
+                <DuelHistory entries={history} currentTurn={gameState?.currentTurn} hostId={room?.host?.id} guestId={room?.guest?.id} />
               )}
             </div>
           </div>
@@ -2465,13 +2465,14 @@ export function DuelGamePage() {
 
       {/* Floating button to return to scry when minimized */}
       {localScryState?.isActive && isScryMinimized && (
-        <button
-          onClick={() => setIsScryMinimized(false)}
-          className="fixed top-[35%] left-1/2 -translate-x-1/2 z-50 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 transition-colors"
-        >
-          <Eye className="w-4 h-4" />
-          {t.duel.scry.returnToScry || 'Return to Scry'}
-        </button>
+        <div className="fixed top-[35%] left-1/2 -translate-x-1/2 z-50">
+          <DuelActionButton
+            onClick={() => setIsScryMinimized(false)}
+            icon={<Eye className="w-5 h-5" />}
+            label={t.duel.scry.returnToScry || 'Return to Scry'}
+            color="purple"
+          />
+        </div>
       )}
 
       {/* Opponent scry panel (read-only, when they reveal their scry) */}
