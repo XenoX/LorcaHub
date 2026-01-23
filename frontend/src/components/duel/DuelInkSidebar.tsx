@@ -6,7 +6,6 @@ import {
   Droplet,
   RotateCw,
   RotateCcw,
-  RefreshCcw,
   Eye,
   Hand,
   Trash2,
@@ -17,6 +16,7 @@ import {
   Shuffle,
   X,
   ChevronDown,
+  Search,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -41,7 +41,6 @@ export function DuelInkSidebar({
   onTapCard,
   onQuickTap,
   onQuickUntap,
-  onUntapAll,
   onRevealInk,
   onMoveToHand,
   onMoveToDiscard,
@@ -94,97 +93,154 @@ export function DuelInkSidebar({
     setShowContextDeckSubmenu(false);
   };
 
-  // Progress bar percentage
-  const progressPercentage = inkCards.length > 0 ? (untappedCount / inkCards.length) * 100 : 0;
+  // State for hover zones
+  const [hoverZone, setHoverZone] = useState<'left' | 'right' | null>(null);
 
   return (
     <>
       {/* Compact sidebar component */}
-      <div
-        onClick={() => !isOpponent && setShowInkModal(true)}
-        className={`w-full bg-cyan-900/30 rounded border-2 border-cyan-800/50 hover:border-cyan-600 transition-colors flex flex-col items-center p-2 gap-1 ${
-          isOpponent ? 'cursor-default' : 'cursor-pointer'
-        }`}
-        role="button"
-        tabIndex={isOpponent ? -1 : 0}
-        onKeyDown={(e) => {
-          if (!isOpponent && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            setShowInkModal(true);
-          }
-        }}
-      >
-        {/* Header with icon */}
-        <div className="flex items-center gap-1">
-          <Droplet className="w-4 h-4 text-cyan-400" />
-          <span className="text-xs text-cyan-300 font-medium">{t.duel.inkZone.ink || 'Ink'}</span>
+      <div className="w-full flex flex-col items-center gap-1">
+        {/* Counter row: [Details] [Counter] [+X] [Reveal] */}
+        <div className="flex items-center gap-1.5">
+          {/* Details button (magnifying glass) */}
+          {!isOpponent && (
+            <button
+              onClick={() => setShowInkModal(true)}
+              className="p-1 hover:bg-cyan-700/30 rounded transition-colors"
+              title={t.duel.inkZone.viewDetails || 'Details'}
+            >
+              <Search className="w-4 h-4 text-cyan-400" />
+            </button>
+          )}
+
+          {/* Counter */}
+          <div className="text-lg font-bold">
+            <span className="text-cyan-300">{untappedCount}</span>
+            <span className="text-gray-500">/</span>
+            <span className="text-gray-400">{inkCards.length}</span>
+          </div>
+
+          {/* Inked this turn badge */}
+          {inkedThisTurn > 0 && (
+            <span className="text-xs font-medium text-green-400">
+              (+{inkedThisTurn})
+            </span>
+          )}
+
+          {/* Reveal ink button */}
           {!isOpponent && onRevealInk && (
             <button
               onClick={(e) => { e.stopPropagation(); setShowRevealInkConfirm(true); }}
-              className="ml-auto p-0.5 hover:bg-yellow-600/30 rounded transition-colors"
+              className="p-1 hover:bg-yellow-600/30 rounded transition-colors"
               title={t.duel.inkZone.revealInk}
             >
-              <Eye className="w-3.5 h-3.5 text-yellow-400" />
+              <Eye className="w-4 h-4 text-yellow-400" />
             </button>
           )}
         </div>
 
-        {/* Counter */}
-        <div className="text-lg font-bold">
-          <span className="text-cyan-300">{untappedCount}</span>
-          <span className="text-gray-500">/</span>
-          <span className="text-gray-400">{inkCards.length}</span>
-        </div>
+        {/* Visual Stack of Card Backs - Deck effect */}
+        {inkCards.length > 0 && (() => {
+          const stackOffset = 7; // px between cards
+          const cardWidth = 88; // px
+          const cardHeight = cardWidth * (3.5 / 2.5); // aspect ratio 2.5:3.5
+          const untappedCards = inkCards.filter(c => !c.isTapped);
+          const tappedCards = inkCards.filter(c => c.isTapped);
+          // Height = card height + stack offsets + padding
+          const containerHeight = Math.max(120, cardHeight + (inkCards.length - 1) * stackOffset + 16);
 
-        {/* Progress bar */}
-        {inkCards.length > 0 && (
-          <div className="w-full h-1.5 bg-gray-700 rounded-full overflow-hidden">
+          return (
             <div
-              className="h-full bg-cyan-400 transition-all duration-300"
-              style={{ width: `${progressPercentage}%` }}
-            />
-          </div>
-        )}
+              className="relative w-full mt-1 overflow-hidden"
+              style={{ height: `${containerHeight}px` }}
+              onMouseLeave={() => setHoverZone(null)}
+            >
+              {/* Card stack - inverted deck effect (top to bottom) */}
+              <div className="absolute inset-0 pointer-events-none flex items-start justify-center">
+                {/* Untapped cards - vertical stack */}
+                {untappedCards.map((card, idx) => (
+                  <div
+                    key={card.instanceId}
+                    className="absolute transition-all duration-200 rounded overflow-hidden border border-cyan-500/50"
+                    style={{
+                      width: `${cardWidth}px`,
+                      aspectRatio: '2.5 / 3.5',
+                      top: '4px',
+                      transform: `translateY(${idx * stackOffset}px)`,
+                      zIndex: idx,
+                    }}
+                  >
+                    <img
+                      src="/card-back.png"
+                      alt="Ink"
+                      className="w-full h-full object-cover rounded"
+                      style={{ filter: 'brightness(0.35) sepia(1) hue-rotate(180deg) saturate(3)' }}
+                    />
+                  </div>
+                ))}
+                {/* Tapped cards - rotated 90° on top */}
+                {tappedCards.map((card, idx) => {
+                  const baseOffset = untappedCards.length;
+                  return (
+                    <div
+                      key={card.instanceId}
+                      className="absolute transition-all duration-200 rounded overflow-hidden border border-cyan-500/50"
+                      style={{
+                        width: `${cardWidth}px`,
+                        aspectRatio: '2.5 / 3.5',
+                        top: '4px',
+                        transform: `translateY(${(baseOffset + idx) * stackOffset}px) rotate(90deg)`,
+                        zIndex: baseOffset + idx,
+                      }}
+                    >
+                      <img
+                        src="/card-back.png"
+                        alt="Tapped Ink"
+                        className="w-full h-full object-cover rounded"
+                      style={{ filter: 'brightness(0.35) sepia(1) hue-rotate(180deg) saturate(3)' }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
 
-        {/* Inked this turn badge */}
-        {inkedThisTurn > 0 && (
-          <span className="text-xs font-medium text-green-400">
-            (+{inkedThisTurn})
-          </span>
-        )}
+              {/* Click zones for tap/untap - only for player */}
+              {!isOpponent && (
+                <>
+                  {/* Left zone - Untap (40%) */}
+                  <div
+                    className={`absolute left-0 bottom-0 w-[40%] h-full cursor-pointer rounded-l transition-colors z-50 flex items-center justify-center ${
+                      hoverZone === 'left' && tappedCount > 0 ? 'bg-cyan-400/20' : ''
+                    } ${tappedCount === 0 ? 'cursor-not-allowed opacity-30' : ''}`}
+                    onMouseEnter={() => setHoverZone('left')}
+                    onClick={() => tappedCount > 0 && onQuickUntap?.()}
+                    title={t.duel.inkZone.clickToUntap || t.duel.inkZone.untapOne}
+                  >
+                    <div className="relative">
+                      <RotateCcw className="w-8 h-8 text-cyan-300" />
+                      <span className="absolute -top-2 -right-2 w-6 h-6 bg-gray-800 border border-cyan-600 rounded text-xs text-cyan-300 flex items-center justify-center font-mono font-bold">U</span>
+                    </div>
+                  </div>
+                  {/* Right zone - Tap (60%) */}
+                  <div
+                    className={`absolute right-0 bottom-0 w-[60%] h-full cursor-pointer rounded-r transition-colors z-50 flex items-center justify-center ${
+                      hoverZone === 'right' && untappedCount > 0 ? 'bg-cyan-400/20' : ''
+                    } ${untappedCount === 0 ? 'cursor-not-allowed opacity-30' : ''}`}
+                    onMouseEnter={() => setHoverZone('right')}
+                    onClick={() => untappedCount > 0 && onQuickTap?.()}
+                    title={t.duel.inkZone.clickToTap || t.duel.inkZone.tapOne}
+                  >
+                    <div className="relative">
+                      <RotateCw className="w-8 h-8 text-cyan-300" />
+                      <span className="absolute -top-2 -left-2 w-6 h-6 bg-gray-800 border border-cyan-600 rounded text-xs text-cyan-300 flex items-center justify-center font-mono font-bold">I</span>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })()}
       </div>
-
-      {/* Quick action buttons - Only shown for player */}
-      {!isOpponent && inkCards.length > 0 && (
-        <div className="flex flex-wrap gap-1 justify-center">
-          <button
-            onClick={(e) => { e.stopPropagation(); onUntapAll?.(); }}
-            disabled={tappedCount === 0}
-            className="w-8 h-8 rounded bg-cyan-700/50 border border-cyan-600 hover:bg-cyan-600/50 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
-            title={t.duel.inkZone.untapAll}
-          >
-            <RefreshCcw className="w-3.5 h-3.5 text-cyan-300" />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onQuickUntap?.(); }}
-            disabled={tappedCount === 0}
-            className="w-8 h-8 rounded bg-cyan-700/50 border border-cyan-600 hover:bg-cyan-600/50 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors relative"
-            title={t.duel.inkZone.untapOne}
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-cyan-300" />
-            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-gray-700 border border-gray-600 rounded text-[8px] text-gray-300 flex items-center justify-center font-mono">U</span>
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onQuickTap?.(); }}
-            disabled={untappedCount === 0}
-            className="w-8 h-8 rounded bg-cyan-700/50 border border-cyan-600 hover:bg-cyan-600/50 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors relative"
-            title={t.duel.inkZone.tapOne}
-          >
-            <RotateCw className="w-3.5 h-3.5 text-cyan-300" />
-            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-gray-700 border border-gray-600 rounded text-[8px] text-gray-300 flex items-center justify-center font-mono">I</span>
-          </button>
-        </div>
-      )}
 
       {/* Ink Modal */}
       {showInkModal && createPortal(

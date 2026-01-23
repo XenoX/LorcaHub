@@ -454,7 +454,7 @@ export function DuelNotificationBar({
                 <>
                   <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 ${iconColor}`} />
                   {/* Label */}
-                  <span className="text-white">{notification.label}</span>
+                  {notification.label && <span className="text-white">{notification.label}</span>}
                 </>
               )}
 
