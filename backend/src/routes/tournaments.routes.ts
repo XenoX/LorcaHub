@@ -1392,6 +1392,7 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
       select: {
         status: true,
         publicDecklists: true,
+        publicColors: true,
         staff: userId ? {
           where: { userId },
         } : false,
@@ -1404,29 +1405,42 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
 
     const standings = await TournamentStandingsService.getStandings(id);
 
-    // Check if user can view decks
+    // Check if user is a staff judge
+    const staffArray = tournament.staff as any[];
+    const isStaffJudge = userId && staffArray && staffArray.some(
+      (s: any) => s.roles?.includes('HEAD_JUDGE') || s.roles?.includes('JUDGE')
+    );
+
     // Decks are visible if: tournament is completed, publicDecklists is enabled, or user is a staff judge
-    let canViewDecks = tournament.status === 'COMPLETED' || tournament.publicDecklists;
+    const canViewDecks = tournament.status === 'COMPLETED' || tournament.publicDecklists || isStaffJudge;
 
-    if (userId && !canViewDecks) {
-      // Staff judges (HEAD_JUDGE or JUDGE) can view decks
-      const staffArray = tournament.staff as any[];
-      const isStaffJudge = staffArray && staffArray.some(
-        (s: any) => s.role === 'HEAD_JUDGE' || s.role === 'JUDGE'
-      );
-      if (isStaffJudge) {
-        canViewDecks = true;
-      }
-    }
+    // Colors are visible if: tournament is completed, publicColors is enabled, or user is a staff judge
+    const canViewColors = tournament.status === 'COMPLETED' || tournament.publicColors || isStaffJudge;
 
-    // If user cannot view decks, remove tournamentDeck from standings
-    if (!canViewDecks) {
+    // If user cannot view decks or colors, sanitize the standings
+    if (!canViewDecks || !canViewColors) {
       const sanitizedStandings = standings.map(standing => {
         if (!standing.participant) return standing;
 
+        // Sanitize tournamentDeck if needed (remove colors if not authorized)
+        let sanitizedDeck = undefined;
+        if (canViewDecks && standing.participant.tournamentDeck) {
+          if (canViewColors) {
+            sanitizedDeck = standing.participant.tournamentDeck;
+          } else {
+            // Remove colors from deck
+            const { colors: deckColors, ...deckRest } = standing.participant.tournamentDeck;
+            sanitizedDeck = deckRest;
+          }
+        }
+
         return {
           ...standing,
-          participant: { ...standing.participant, tournamentDeck: undefined },
+          participant: {
+            ...standing.participant,
+            tournamentDeck: sanitizedDeck,
+            colors: canViewColors ? standing.participant.colors : undefined,
+          },
         };
       });
       return res.json(sanitizeNestedUsers(sanitizedStandings));
@@ -1439,15 +1453,20 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
 });
 
 // Get team standings for tournaments (teams with 2+ participants)
-router.get('/:id/team-standings', async (req: AuthRequest, res: Response) => {
+router.get('/:id/team-standings', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
+    const userId = req.userId;
 
     const tournament = await prisma.tournament.findUnique({
       where: { id },
       select: {
         structure: true,
         status: true,
+        publicColors: true,
+        staff: userId ? {
+          where: { userId },
+        } : false,
       },
     });
 
@@ -1459,6 +1478,27 @@ router.get('/:id/team-standings', async (req: AuthRequest, res: Response) => {
       id,
       tournament.structure
     );
+
+    // Check if user is a staff judge
+    const staffArray = tournament.staff as any[];
+    const isStaffJudge = userId && staffArray && staffArray.some(
+      (s: any) => s.roles?.includes('HEAD_JUDGE') || s.roles?.includes('JUDGE')
+    );
+
+    // Colors are visible if: tournament is completed, publicColors is enabled, or user is a staff judge
+    const canViewColors = tournament.status === 'COMPLETED' || tournament.publicColors || isStaffJudge;
+
+    // If user cannot view colors, remove deckColors from team standings
+    if (!canViewColors) {
+      const sanitizedTeamStandings = teamStandings.map(team => ({
+        ...team,
+        members: team.members.map(member => ({
+          ...member,
+          deckColors: null,
+        })),
+      }));
+      return res.json(sanitizedTeamStandings);
+    }
 
     res.json(teamStandings);
   } catch (error: any) {
@@ -1821,11 +1861,6 @@ router.delete('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res:
 
     if (!existingStaff || existingStaff.tournamentId !== id) {
       return res.status(404).json({ error: 'Staff member not found' });
-    }
-
-    // Prevent removing the tournament creator (they're not in staff but let's be safe)
-    if (existingStaff.userId === tournament.creatorId) {
-      return res.status(400).json({ error: 'Cannot remove the tournament creator from staff' });
     }
 
     // Delete staff entry

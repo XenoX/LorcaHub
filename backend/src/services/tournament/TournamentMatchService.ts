@@ -1020,7 +1020,7 @@ export class TournamentMatchService {
       throw new Error('Participant not found');
     }
 
-    const droppedPlayerId = participant.userId;
+    const droppedPlayerId = participantId;
     const playerName = participant.isManual
       ? (participant.pseudo || 'Unknown')
       : (participant.user?.username || participant.user?.discordUsername || 'Unknown');

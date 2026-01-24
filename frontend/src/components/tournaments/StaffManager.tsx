@@ -27,12 +27,18 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
   const [isSearching, setIsSearching] = useState(false);
   const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
   const [editingRoles, setEditingRoles] = useState<TournamentRole[]>([]);
+  const [editingCreatorRoles, setEditingCreatorRoles] = useState(false);
+  const [creatorRoles, setCreatorRoles] = useState<TournamentRole[]>([]);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const staff = tournament.staff || [];
+  const allStaff = tournament.staff || [];
+  // Find if creator has a staff entry
+  const creatorStaffEntry = allStaff.find(s => s.userId === tournament.creatorId);
+  // Filter out creator from staff list to avoid duplicates
+  const staff = allStaff.filter(s => s.userId !== tournament.creatorId);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -110,6 +116,51 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
       return [...prev, role];
     });
   };
+
+  const toggleCreatorRole = (role: TournamentRole) => {
+    setCreatorRoles(prev => {
+      if (prev.includes(role)) {
+        // Allow removing all roles (creator can have no additional roles)
+        return prev.filter(r => r !== role);
+      }
+      return [...prev, role];
+    });
+  };
+
+  const startEditingCreatorRoles = () => {
+    setEditingCreatorRoles(true);
+    setCreatorRoles(creatorStaffEntry?.roles || []);
+  };
+
+  const saveCreatorRoles = () => {
+    if (creatorRoles.length === 0 && creatorStaffEntry) {
+      // Remove creator from staff if no roles selected
+      removeStaffMutation.mutate(creatorStaffEntry.id);
+    } else if (creatorRoles.length > 0) {
+      if (creatorStaffEntry) {
+        // Update existing staff entry
+        updateRolesMutation.mutate({ staffId: creatorStaffEntry.id, roles: creatorRoles });
+      } else {
+        // Add creator as staff
+        addCreatorAsStaffMutation.mutate();
+      }
+    }
+    setEditingCreatorRoles(false);
+  };
+
+  // Add creator as staff mutation
+  const addCreatorAsStaffMutation = useMutation({
+    mutationFn: () => tournamentService.addStaff(tournament.id, tournament.creatorId, creatorRoles),
+    onSuccess: () => {
+      showToast(t.tournaments.staffManager?.updateSuccess || 'Roles updated successfully', 'success');
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+      setEditingCreatorRoles(false);
+      setCreatorRoles([]);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.staffManager?.updateError || 'Failed to update roles', 'error');
+    },
+  });
 
   // Add staff mutation
   const addStaffMutation = useMutation({
@@ -341,12 +392,84 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
               <p className="text-white font-medium">
                 {tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
               </p>
-              <div className="flex items-center gap-1 text-sm text-purple-300">
-                <Crown size={14} />
-                <span>{t.tournaments.staffManager?.creatorRole || 'Tournament Creator'}</span>
+              <div className="flex items-center gap-2 text-sm">
+                <span className="flex items-center gap-1 text-purple-300">
+                  <Crown size={14} />
+                  <span>{t.tournaments.staffManager?.creatorRole || 'Tournament Creator'}</span>
+                </span>
+                {/* Show creator's additional roles */}
+                {creatorStaffEntry && creatorStaffEntry.roles.length > 0 && !editingCreatorRoles && (
+                  <>
+                    <span className="text-gray-500">•</span>
+                    {creatorStaffEntry.roles.map(role => (
+                      <span key={role} className="flex items-center gap-1 text-gray-400">
+                        {getRoleIcon(role)}
+                        <span>{getRoleLabel(role)}</span>
+                      </span>
+                    ))}
+                  </>
+                )}
               </div>
             </div>
           </div>
+
+          {/* Edit creator roles button */}
+          {canEdit && (
+            <div className="flex items-center gap-2">
+              {editingCreatorRoles ? (
+                <div className="flex items-center gap-2">
+                  <div className="flex flex-col gap-1 bg-gray-800 rounded-lg p-2 border border-gray-600">
+                    {[TournamentRole.HEAD_JUDGE, TournamentRole.JUDGE].map((role) => (
+                      <label
+                        key={role}
+                        className="flex items-center gap-2 px-2 py-1 hover:bg-gray-700 rounded cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={creatorRoles.includes(role)}
+                          onChange={() => toggleCreatorRole(role)}
+                          className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500"
+                        />
+                        <span className="flex items-center gap-1 text-sm text-white">
+                          {getRoleIcon(role)}
+                          {getRoleLabel(role)}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={saveCreatorRoles}
+                    disabled={updateRolesMutation.isPending || addCreatorAsStaffMutation.isPending}
+                    className="p-1.5 text-green-400 hover:text-green-300 hover:bg-green-900/30 rounded transition"
+                    title={t.common?.confirm || 'Save'}
+                  >
+                    <Check size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCreatorRoles(false);
+                      setCreatorRoles([]);
+                    }}
+                    className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition"
+                    title={t.common?.cancel || 'Cancel'}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startEditingCreatorRoles}
+                  className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition"
+                  title={t.tournaments.staffManager?.changeRole || 'Change roles'}
+                >
+                  <ChevronDown size={16} />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Staff members */}
