@@ -1084,6 +1084,10 @@ export class TournamentService {
         colors: data.colors || [],
         streamUrl: data.streamUrl,
         notes: data.notes,
+        // Reset createdAt on re-registration so player goes to end of waitlist
+        createdAt: new Date(),
+        // Reset approval order on re-registration
+        approvalOrder: null,
         // Auto check-in if registering during check-in period
         ...(shouldAutoCheckIn && {
           checkedIn: true,
@@ -1131,6 +1135,7 @@ export class TournamentService {
 
   /**
    * Withdraw from tournament (withdraws all participations: player, judge, streamer)
+   * If an approved player withdraws and there are waitlisted players, the first one is promoted
    */
   static async withdrawParticipant(tournamentId: string, userId: string) {
     const tournament = await prisma.tournament.findUnique({
@@ -1161,6 +1166,11 @@ export class TournamentService {
       throw new Error('NOT_REGISTERED');
     }
 
+    // Check if an approved player is withdrawing
+    const wasApprovedPlayer = activeParticipations.some(
+      p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
+    );
+
     // Update ALL participations to WITHDRAWN (player, judge, streamer, etc.)
     await prisma.tournamentParticipant.updateMany({
       where: {
@@ -1172,6 +1182,67 @@ export class TournamentService {
       },
       data: { status: ParticipantStatus.WITHDRAWN },
     });
+
+    // If an approved player withdrew, promote the first waitlisted player
+    if (wasApprovedPlayer) {
+      await this.promoteFirstWaitlistedPlayer(tournamentId);
+    }
+  }
+
+  /**
+   * Promote the first waitlisted player to approved status
+   */
+  private static async promoteFirstWaitlistedPlayer(tournamentId: string) {
+    // Find the first waitlisted player (by createdAt order)
+    const firstWaitlisted = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.WAITLISTED,
+      },
+      orderBy: {
+        createdAt: 'asc',
+      },
+    });
+
+    if (!firstWaitlisted) {
+      return null; // No one in waitlist
+    }
+
+    // Get the next approval order
+    const lastApproved = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: { not: null },
+      },
+      orderBy: {
+        approvalOrder: 'desc',
+      },
+    });
+
+    const nextApprovalOrder = (lastApproved?.approvalOrder ?? 0) + 1;
+
+    // Promote the waitlisted player
+    const promoted = await prisma.tournamentParticipant.update({
+      where: { id: firstWaitlisted.id },
+      data: {
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: nextApprovalOrder,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+      },
+    });
+
+    return promoted;
   }
 
   /**
