@@ -525,27 +525,43 @@ export class TournamentService {
       });
     }
 
-    // Check if user can view decks
-    // Decks are visible if: tournament is completed, publicDecklists is enabled, user is head judge, or user is judge
-    let canViewDecks = tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists;
-    if (userId && !canViewDecks) {
-      // Staff judges (HEAD_JUDGE or JUDGE) can view decks
-      const isStaffJudge = tournament.staff.some(
-        (s: { userId: string; roles: TournamentRole[] }) => s.userId === userId && (s.roles.includes(TournamentRole.HEAD_JUDGE) || s.roles.includes(TournamentRole.JUDGE))
-      );
-      if (isStaffJudge) {
-        canViewDecks = true;
-      }
-    }
+    // Check if user is a staff judge
+    const isStaffJudge = userId && tournament.staff.some(
+      (s: { userId: string; roles: TournamentRole[] }) => s.userId === userId && (s.roles.includes(TournamentRole.HEAD_JUDGE) || s.roles.includes(TournamentRole.JUDGE))
+    );
 
-    // Filter deck information from participants if user is not authorized
+    // Decks are visible if: tournament is completed, publicDecklists is enabled, or user is a staff judge
+    const canViewDecks = tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists || isStaffJudge;
+
+    // Colors are visible if: tournament is completed, publicColors is enabled, or user is a staff judge
+    const canViewColors = tournament.status === TournamentStatus.COMPLETED || tournament.publicColors || isStaffJudge;
+
+    // Filter deck and color information from participants if user is not authorized
     const sanitizedParticipants = tournament.participants.map(participant => {
-      if (canViewDecks) {
+      if (canViewDecks && canViewColors) {
         return participant;
       }
-      // Remove tournamentDeck for unauthorized users
-      const { tournamentDeck, ...rest } = participant;
-      return rest;
+
+      // Build sanitized participant
+      const { tournamentDeck, colors, ...rest } = participant;
+
+      // Sanitize tournamentDeck if needed (remove colors if not authorized)
+      let sanitizedDeck = undefined;
+      if (canViewDecks && tournamentDeck) {
+        if (canViewColors) {
+          sanitizedDeck = tournamentDeck;
+        } else {
+          // Remove colors from deck
+          const { colors: deckColors, ...deckRest } = tournamentDeck;
+          sanitizedDeck = deckRest;
+        }
+      }
+
+      return {
+        ...rest,
+        colors: canViewColors ? colors : null,
+        tournamentDeck: sanitizedDeck,
+      };
     });
 
     return {
@@ -1506,12 +1522,13 @@ export class TournamentService {
       throw new Error('UNAUTHORIZED');
     }
 
-    // Check if user can see tournament decks
-    // Visible if: staff judge (HEAD_JUDGE or JUDGE), or publicDecklists is enabled
+    // Check if user can see tournament decks and colors
+    // Visible if: staff judge (HEAD_JUDGE or JUDGE), or publicDecklists/publicColors is enabled
     const isStaffJudge = userStaffEntry &&
       (userStaffEntry.roles.includes(TournamentRole.HEAD_JUDGE) || userStaffEntry.roles.includes(TournamentRole.JUDGE));
 
     const canViewDecks = isStaffJudge || tournament.publicDecklists;
+    const canViewColors = isStaffJudge || tournament.publicColors;
 
     const participants = await prisma.tournamentParticipant.findMany({
       where: { tournamentId },
@@ -1542,6 +1559,23 @@ export class TournamentService {
         { createdAt: 'asc' }, // Fallback to registration time
       ],
     });
+
+    // Filter out colors if user cannot view them
+    if (!canViewColors) {
+      return participants.map(p => {
+        // Also remove colors from tournamentDeck if present
+        let sanitizedDeck: typeof p.tournamentDeck | Omit<NonNullable<typeof p.tournamentDeck>, 'colors'> | null = p.tournamentDeck;
+        if (p.tournamentDeck && 'colors' in p.tournamentDeck) {
+          const { colors: deckColors, ...deckRest } = p.tournamentDeck;
+          sanitizedDeck = deckRest as any;
+        }
+        return {
+          ...p,
+          colors: null,
+          tournamentDeck: sanitizedDeck,
+        };
+      });
+    }
 
     return participants;
   }
