@@ -1823,11 +1823,6 @@ router.delete('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res:
       return res.status(404).json({ error: 'Staff member not found' });
     }
 
-    // Prevent removing the tournament creator (they're not in staff but let's be safe)
-    if (existingStaff.userId === tournament.creatorId) {
-      return res.status(400).json({ error: 'Cannot remove the tournament creator from staff' });
-    }
-
     // Delete staff entry
     await prisma.tournamentStaff.delete({
       where: { id: staffId },
