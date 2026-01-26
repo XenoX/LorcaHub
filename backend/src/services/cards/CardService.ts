@@ -308,7 +308,7 @@ export class CardService {
         filteredCards = filteredCards.filter(card => card.colors.length === 2);
       }
 
-      // Post-filter: text search in translations AND subtypes
+      // Post-filter: text search in translations AND subtypes AND artists
       if (searchQuery) {
         const queryLower = searchQuery.toLowerCase();
         // Split query into words for better matching
@@ -322,11 +322,12 @@ export class CardService {
               return queryWords.every(word => nameText.includes(word));
             });
           } else {
-            // Full search: search in name, fullName, text, and subtypes
+            // Full search: search in name, fullName, text, subtypes, and artists
+            const artistsText = card.artists?.join(' ').toLowerCase() || '';
             const matchesTranslation = card.translations.some((trans: any) => {
               const fullText = `${trans.name} ${trans.fullName} ${trans.text}`.toLowerCase();
               const subtypesText = trans.subtypes?.join(' ').toLowerCase() || '';
-              return queryWords.every(word => fullText.includes(word) || subtypesText.includes(word));
+              return queryWords.every(word => fullText.includes(word) || subtypesText.includes(word) || artistsText.includes(word));
             });
             return matchesTranslation;
           }
@@ -704,9 +705,10 @@ export class CardService {
         if (loreOperator === 'equal' && card.lore !== loreValue) return false;
       }
 
-      // Text search in translations
+      // Text search in translations and artists
       if (searchQuery) {
         const queryWords = searchQuery.split(/\s+/).filter(word => word.length > 0);
+        const artistsText = card.artists?.join(' ').toLowerCase() || '';
         const matchesSearch = Object.values(card.translations).some((trans) => {
           if (searchMode === 'name') {
             const nameText = `${trans.name} ${trans.fullName}`.toLowerCase();
@@ -714,7 +716,7 @@ export class CardService {
           } else {
             const fullText = `${trans.name} ${trans.fullName} ${trans.text}`.toLowerCase();
             const subtypesText = trans.subtypes?.join(' ').toLowerCase() || '';
-            return queryWords.every(word => fullText.includes(word) || subtypesText.includes(word));
+            return queryWords.every(word => fullText.includes(word) || subtypesText.includes(word) || artistsText.includes(word));
           }
         });
         if (!matchesSearch) return false;
