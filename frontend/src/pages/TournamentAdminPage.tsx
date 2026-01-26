@@ -65,6 +65,7 @@ import {
   Crown,
   UserX,
   UserPlus,
+  Copy,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -1383,6 +1384,48 @@ export function TournamentAdminPage() {
                         {t.tournaments.admin.edit}
                       </button>
                     )}
+
+                    {/* Duplicate Button */}
+                    <button
+                      onClick={() => navigate('/tournaments/new', {
+                        state: {
+                          duplicate: {
+                            name: tournament.name,
+                            playType: tournament.playType,
+                            location: tournament.location,
+                            description: tournament.description,
+                            maxPlayers: tournament.maxPlayers,
+                            entryFee: tournament.entryFee,
+                            format: tournament.format,
+                            proxiesAllowed: tournament.proxiesAllowed,
+                            allowedProxySets: tournament.allowedProxySets,
+                            streamUrl: tournament.streamUrl,
+                            isPublic: tournament.isPublic,
+                            organizedBy: tournament.organizedBy,
+                            timezone: tournament.timezone,
+                            structure: tournament.structure,
+                            topCutSize: tournament.topCutSize,
+                            topCutMatchFormat: tournament.topCutMatchFormat,
+                            topCutRoundDurationMinutes: tournament.topCutRoundDurationMinutes,
+                            thirdPlaceMatch: tournament.thirdPlaceMatch,
+                            isInterTeam: tournament.isInterTeam,
+                            numberOfRounds: tournament.numberOfRounds,
+                            matchFormat: tournament.matchFormat,
+                            roundDurationMinutes: tournament.roundDurationMinutes,
+                            requireDeckRegistration: tournament.requireDeckRegistration,
+                            requireColors: tournament.requireColors,
+                            requireApproval: tournament.requireApproval,
+                            checkInEnabled: tournament.checkInEnabled,
+                            checkInStartMinutes: tournament.checkInStartMinutes,
+                            checkInEndMinutes: tournament.checkInEndMinutes,
+                          }
+                        }
+                      })}
+                      className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                    >
+                      <Copy size={18} />
+                      {t.tournaments.admin.duplicate || 'Dupliquer'}
+                    </button>
 
                     {/* Broadcast Message Button */}
                     <button

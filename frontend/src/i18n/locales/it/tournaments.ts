@@ -973,6 +973,7 @@ export const tournaments = {
       actions: 'Azioni',
       view: 'Visualizza',
       edit: 'Modifica',
+      duplicate: 'Duplica',
       publish: 'Apri iscrizioni',
       start: 'Inizia',
       cancelStart: 'Annulla avvio',
