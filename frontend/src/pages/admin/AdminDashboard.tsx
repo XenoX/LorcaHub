@@ -17,6 +17,7 @@ import {
   getPopularCardsCacheStats,
   getPriceCacheStats,
   reloadCache,
+  reloadRefDataCache,
   reloadPriceCache,
   reloadPopularCardsCache,
   getRoomStats,
@@ -159,8 +160,12 @@ export function AdminDashboard() {
   const handleReloadCache = async () => {
     try {
       setCacheReloading(true);
-      const result = await reloadCache();
-      setCacheStats(result.stats);
+      // Reload reference data first (sets, abilities, subtypes)
+      const refDataResult = await reloadRefDataCache();
+      setRefDataCacheStats(refDataResult.stats);
+      // Then reload cards cache
+      const cardsResult = await reloadCache();
+      setCacheStats(cardsResult.stats);
     } catch (err: any) {
       console.error('Error reloading cache:', err);
     } finally {
