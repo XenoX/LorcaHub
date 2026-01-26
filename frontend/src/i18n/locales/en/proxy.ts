@@ -11,6 +11,7 @@ export const proxy = {
   cardsTotal: 'cards total',
   errorGenerating: 'Error generating PDF',
   pdfReady: 'PDF generated successfully!',
+  printOnlyMissing: 'Print only missing cards',
   instructionsTitle: 'Printing instructions',
   instruction1: 'Download the generated PDF file',
   instruction2: 'Print the document on A4 paper (210x297mm)',

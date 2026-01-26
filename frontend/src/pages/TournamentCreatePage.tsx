@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import DatePicker, { registerLocale } from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { fr, enUS, de, it } from 'date-fns/locale';
@@ -39,14 +39,49 @@ const parseLocalDate = (dateStr: string): Date => {
   return new Date(year, month - 1, day);
 };
 
+interface DuplicateState {
+  name: string;
+  playType: TournamentPlayType;
+  location?: string;
+  description?: string;
+  maxPlayers: number;
+  entryFee?: number;
+  format: TournamentFormat;
+  proxiesAllowed: boolean;
+  allowedProxySets?: string[];
+  streamUrl?: string;
+  isPublic: boolean;
+  organizedBy?: string;
+  timezone: string;
+  structure: TournamentStructure;
+  topCutSize?: number | null;
+  topCutMatchFormat?: MatchFormat | null;
+  topCutRoundDurationMinutes?: number | null;
+  thirdPlaceMatch: boolean;
+  isInterTeam: boolean;
+  numberOfRounds?: number | null;
+  matchFormat: MatchFormat;
+  roundDurationMinutes?: number | null;
+  requireDeckRegistration: boolean;
+  requireColors: boolean;
+  requireApproval: boolean;
+  checkInEnabled?: boolean;
+  checkInStartMinutes?: number;
+  checkInEndMinutes?: number;
+}
+
 export function TournamentCreatePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
   const { language } = useLanguage();
   const isAdmin = user?.role === 'ADMIN';
+
+  // Check if we're duplicating from an existing tournament
+  const duplicateData = location.state?.duplicate as DuplicateState | undefined;
 
   const [formData, setFormData] = useState({
     name: '',
@@ -86,6 +121,47 @@ export function TournamentCreatePage() {
 
   const [_fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pendingBanner, setPendingBanner] = useState<Blob | null>(null);
+
+  // Initialize form with duplicate data if present
+  useEffect(() => {
+    if (duplicateData) {
+      setFormData({
+        name: `${duplicateData.name} (copie)`,
+        startDate: '', // Clear dates
+        startTime: '19:00',
+        endDate: '',
+        endTime: '23:00',
+        playType: duplicateData.playType,
+        location: duplicateData.location || '',
+        description: duplicateData.description || '',
+        maxPlayers: duplicateData.maxPlayers,
+        entryFee: duplicateData.entryFee || 0,
+        format: duplicateData.format,
+        proxiesAllowed: duplicateData.proxiesAllowed,
+        allowedProxySets: duplicateData.allowedProxySets || [],
+        streamUrl: duplicateData.streamUrl || '',
+        isPublic: duplicateData.isPublic,
+        organizedBy: duplicateData.organizedBy || '',
+        timezone: duplicateData.timezone,
+        imageUrl: '', // Don't copy banner - user can upload a new one
+        structure: duplicateData.structure,
+        topCutSize: duplicateData.topCutSize || null,
+        topCutMatchFormat: duplicateData.topCutMatchFormat || null,
+        topCutRoundDurationMinutes: duplicateData.topCutRoundDurationMinutes || null,
+        thirdPlaceMatch: duplicateData.thirdPlaceMatch,
+        isInterTeam: duplicateData.isInterTeam,
+        numberOfRounds: duplicateData.numberOfRounds || null,
+        matchFormat: duplicateData.matchFormat,
+        roundDurationMinutes: duplicateData.roundDurationMinutes || null,
+        requireDeckRegistration: duplicateData.requireDeckRegistration,
+        requireColors: duplicateData.requireColors,
+        requireApproval: duplicateData.requireApproval,
+        checkInEnabled: duplicateData.checkInEnabled ?? true,
+        checkInStartMinutes: duplicateData.checkInStartMinutes ?? 60,
+        checkInEndMinutes: duplicateData.checkInEndMinutes ?? 0,
+      });
+    }
+  }, [duplicateData]);
 
   const createMutation = useMutation({
     mutationFn: () => {

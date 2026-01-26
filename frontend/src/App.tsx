@@ -58,6 +58,7 @@ import { AdminTournamentsPage } from './pages/admin/AdminTournamentsPage'
 import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { AdminCardsPage } from './pages/admin/AdminCardsPage'
 import { AdminCardDetailPage } from './pages/admin/AdminCardDetailPage'
+import { AdminDataPage } from './pages/admin/AdminDataPage'
 import { DevImpersonatePage } from './pages/DevImpersonatePage'
 import { BrandKitPage } from './pages/BrandKitPage'
 import { CardDetailPage } from './pages/CardDetailPage'
@@ -283,6 +284,14 @@ function App() {
                   element={
                     <AdminRoute>
                       <AdminCardDetailPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/data"
+                  element={
+                    <AdminRoute>
+                      <AdminDataPage />
                     </AdminRoute>
                   }
                 />

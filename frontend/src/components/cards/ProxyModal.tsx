@@ -1,22 +1,66 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useProxy } from '../../contexts/ProxyContext';
+import { useProxy, type ProxyCard } from '../../contexts/ProxyContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { cardService } from '../../services/cardService';
 import { generateProxyPDF } from '../../utils/pdfGenerator';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 
+interface DeckModeConfig {
+  deckName: string;
+  allCards: ProxyCard[];
+  missingCards: ProxyCard[];
+  hasMissingCards: boolean;
+}
+
 interface ProxyModalProps {
   isOpen: boolean;
   onClose: () => void;
+  deckMode?: DeckModeConfig;
 }
 
-export function ProxyModal({ isOpen, onClose }: ProxyModalProps) {
-  const { selectedCards, updateQuantity, removeCard, getTotalCards } = useProxy();
+export function ProxyModal({ isOpen, onClose, deckMode }: ProxyModalProps) {
+  const { selectedCards, updateQuantity, removeCard, getTotalCards, setCards } = useProxy();
   const { t, language } = useLanguage();
   const [isGenerating, setIsGenerating] = useState(false);
   const [pdfGenerated, setPdfGenerated] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const previousCardsRef = useRef<ProxyCard[] | null>(null);
+  const wasOpenRef = useRef(false);
+  const lastOnlyMissingRef = useRef(false);
+
+  // Initialize cards when in deck mode
+  useEffect(() => {
+    if (isOpen && deckMode) {
+      // Store previous cards only when first opening
+      if (!wasOpenRef.current) {
+        previousCardsRef.current = [...selectedCards];
+        wasOpenRef.current = true;
+        // Set initial cards
+        const cardsToSet = onlyMissing ? deckMode.missingCards : deckMode.allCards;
+        setCards(cardsToSet);
+        lastOnlyMissingRef.current = onlyMissing;
+      } else if (onlyMissing !== lastOnlyMissingRef.current) {
+        // Only update cards when onlyMissing checkbox changes
+        const cardsToSet = onlyMissing ? deckMode.missingCards : deckMode.allCards;
+        setCards(cardsToSet);
+        lastOnlyMissingRef.current = onlyMissing;
+      }
+    }
+  }, [isOpen, deckMode, onlyMissing, setCards, selectedCards]);
+
+  // Reset state when modal closes
+  useEffect(() => {
+    if (!isOpen && wasOpenRef.current && previousCardsRef.current !== null) {
+      // Restore previous cards when closing deck mode
+      setCards(previousCardsRef.current);
+      previousCardsRef.current = null;
+      wasOpenRef.current = false;
+      lastOnlyMissingRef.current = false;
+      setOnlyMissing(false);
+    }
+  }, [isOpen, setCards]);
 
   // Fetch card details for all selected cards
   const cardIds = selectedCards.map((sc) => sc.cardId);
@@ -113,6 +157,28 @@ export function ProxyModal({ isOpen, onClose }: ProxyModalProps) {
             </div>
           ) : !pdfGenerated ? (
             <>
+              {/* Deck mode checkbox for missing cards only */}
+              {deckMode && deckMode.hasMissingCards && (
+                <div className="mb-4 p-4 bg-amber-900/30 border border-amber-500/50 rounded-lg">
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={onlyMissing}
+                      onChange={(e) => setOnlyMissing(e.target.checked)}
+                      className="w-5 h-5 text-amber-600 bg-gray-700 border-gray-600 rounded focus:ring-amber-500 focus:ring-2"
+                    />
+                    <div>
+                      <span className="text-amber-100 font-medium">
+                        {t.proxy?.printOnlyMissing || 'Imprimer uniquement les cartes manquantes'}
+                      </span>
+                      <span className="ml-2 px-2 py-0.5 bg-amber-600 text-white text-xs font-bold rounded">
+                        {deckMode.missingCards.reduce((sum, c) => sum + c.quantity, 0)} {t.proxy?.cardsTotal || 'cartes'}
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              )}
+
               {/* Card list with quantity controls */}
               <div className="space-y-4 mb-6">
                 {cards?.map((card) => {

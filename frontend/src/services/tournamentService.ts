@@ -209,8 +209,24 @@ export const tournamentService = {
   },
 
   /**
+   * Check if pseudos match existing users (creator/TO only)
+   * Returns matches for each pseudo that has a potential user match
+   */
+  async checkPseudos(
+    tournamentId: string,
+    pseudos: string[]
+  ): Promise<import('../types/tournament.types').PseudoCheckResult[]> {
+    const response = await api.post<import('../types/tournament.types').PseudoCheckResult[]>(
+      `/tournaments/${tournamentId}/check-pseudos`,
+      { pseudos }
+    );
+    return response.data;
+  },
+
+  /**
    * Add manual participants (creator/TO only, when requireDeckRegistration=false)
    * For participants without Discord/LorcaHub accounts
+   * Can also link existing users by providing userId
    */
   async addManualParticipants(
     tournamentId: string,
