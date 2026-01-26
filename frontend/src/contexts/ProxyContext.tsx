@@ -14,6 +14,7 @@ interface ProxyContextType {
   getCards: () => ProxyCard[];
   isSelected: (cardId: string) => boolean;
   getTotalCards: () => number;
+  setCards: (cards: ProxyCard[]) => void;
 }
 
 const ProxyContext = createContext<ProxyContextType | undefined>(undefined);
@@ -82,6 +83,10 @@ export function ProxyProvider({ children }: { children: ReactNode }) {
     return selectedCards.reduce((total, card) => total + card.quantity, 0);
   };
 
+  const setCards = (cards: ProxyCard[]) => {
+    setSelectedCards(cards);
+  };
+
   return (
     <ProxyContext.Provider
       value={{
@@ -93,6 +98,7 @@ export function ProxyProvider({ children }: { children: ReactNode }) {
         getCards,
         isSelected,
         getTotalCards,
+        setCards,
       }}
     >
       {children}
