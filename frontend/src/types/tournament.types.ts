@@ -234,6 +234,19 @@ export interface RegisterParticipantData {
 export interface AddManualParticipantData {
   pseudo: string;
   colors?: string[];
+  userId?: string; // Link to existing user instead of creating manual participant
+}
+
+export interface PseudoCheckResult {
+  pseudo: string;
+  matchedUser: {
+    id: string;
+    displayName: string;
+    username: string | null;
+    discordUsername: string | null;
+    avatar: string | null;
+  } | null;
+  alreadyInTournament: boolean;
 }
 
 export interface TournamentFilters {

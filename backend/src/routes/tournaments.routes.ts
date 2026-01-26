@@ -746,12 +746,37 @@ router.get('/:id/participants', authenticate, async (req: AuthRequest, res: Resp
   }
 });
 
+// Validation schema for checking pseudos against existing users
+const checkPseudosSchema = z.object({
+  pseudos: z.array(z.string().min(1).max(50)).min(1).max(100),
+});
+
+// Protected route: Check if pseudos match existing users (creator/TO only)
+router.post('/:id/check-pseudos', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const validatedData = checkPseudosSchema.parse(req.body);
+
+    const matches = await TournamentService.checkPseudosAgainstUsers(
+      id,
+      userId,
+      validatedData.pseudos
+    );
+
+    res.json(matches);
+  } catch (error: any) {
+    return handleTournamentError(error, res);
+  }
+});
+
 // Validation schema for manual participants
 const addManualParticipantsSchema = z.object({
   participants: z.array(
     z.object({
       pseudo: z.string().min(1).max(50),
       colors: z.array(z.enum(['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'])).optional(),
+      userId: z.string().optional(), // Link to existing user instead of creating manual participant
     })
   ).min(1).max(100),
 });
