@@ -144,12 +144,14 @@ export class DuelGameService {
     const playerNumber = room.hostId === userId ? 1 : room.guestId === userId ? 2 : null;
     if (!playerNumber) throw new Error('NOT_A_PLAYER');
 
-    // Verify deck belongs to user and matches format
+    // Verify deck belongs to user OR is a team deck shared with user, and matches format
     // INFINITY rooms accept both CORE and INFINITY decks (CORE is a subset of INFINITY)
     const allowedFormats: DeckFormat[] = room.format === DeckFormat.INFINITY
       ? [DeckFormat.CORE, DeckFormat.INFINITY]
       : [room.format];
-    const deck = await prisma.deck.findFirst({
+
+    // First, try to find deck owned by user
+    let deck = await prisma.deck.findFirst({
       where: {
         id: deckId,
         userId,
@@ -165,6 +167,48 @@ export class DuelGameService {
         },
       },
     });
+
+    // If not found, check if it's a team deck shared with the user
+    if (!deck) {
+      // First fetch the deck to check if it's a shared team deck
+      const teamDeck = await prisma.deck.findFirst({
+        where: {
+          id: deckId,
+          format: { in: allowedFormats },
+          sharedWithTeam: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          colors: true,
+          userId: true,
+          deckCards: {
+            where: { isSideboard: false },
+            select: { quantity: true },
+          },
+        },
+      });
+
+      // If found, verify user is in the same team as the deck owner
+      if (teamDeck) {
+        const isTeammate = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: teamDeck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (isTeammate) {
+          deck = teamDeck;
+        }
+      }
+    }
 
     if (!deck) throw new Error('INVALID_DECK');
 
