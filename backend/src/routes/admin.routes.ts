@@ -1101,6 +1101,52 @@ router.post('/cache/prices/reload', async (req: AuthRequest, res) => {
 });
 
 // ============================================
+// REFERENCE DATA
+// ============================================
+
+/**
+ * GET /api/admin/refdata/sets
+ * Get all sets with all translations
+ */
+router.get('/refdata/sets', async (req: AuthRequest, res) => {
+  try {
+    const sets = await ReferenceDataCacheService.getAllSetsWithAllTranslations();
+    res.json(sets);
+  } catch (error) {
+    console.error('Error fetching sets reference data:', error);
+    res.status(500).json({ error: 'Failed to fetch sets reference data' });
+  }
+});
+
+/**
+ * GET /api/admin/refdata/abilities
+ * Get all abilities with all translations
+ */
+router.get('/refdata/abilities', async (req: AuthRequest, res) => {
+  try {
+    const abilities = await ReferenceDataCacheService.getAllAbilities();
+    res.json(abilities);
+  } catch (error) {
+    console.error('Error fetching abilities reference data:', error);
+    res.status(500).json({ error: 'Failed to fetch abilities reference data' });
+  }
+});
+
+/**
+ * GET /api/admin/refdata/subtypes
+ * Get all subtypes with all translations
+ */
+router.get('/refdata/subtypes', async (req: AuthRequest, res) => {
+  try {
+    const subtypes = await ReferenceDataCacheService.getAllSubtypes();
+    res.json(subtypes);
+  } catch (error) {
+    console.error('Error fetching subtypes reference data:', error);
+    res.status(500).json({ error: 'Failed to fetch subtypes reference data' });
+  }
+});
+
+// ============================================
 // APP UPDATE BROADCAST
 // ============================================
 

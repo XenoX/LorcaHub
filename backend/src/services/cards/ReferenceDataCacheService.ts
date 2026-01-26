@@ -328,6 +328,48 @@ export class ReferenceDataCacheService {
   // ============================================
 
   /**
+   * Get all sets with all translations (for admin data page)
+   */
+  static async getAllSetsWithAllTranslations(): Promise<CachedSet[]> {
+    try {
+      const cached = await redisClient.get(KEYS.SETS_ALL);
+      if (cached) {
+        return JSON.parse(cached);
+      }
+    } catch (error) {
+      console.error('[RefDataCache] Error reading sets from cache:', error);
+    }
+
+    // Fallback to database
+    const sets = await prisma.set.findMany({
+      include: { translations: true },
+      orderBy: { number: 'asc' },
+    });
+
+    return sets.map((set) => {
+      const translations: Record<string, CachedSetTranslation> = {};
+      for (const t of set.translations) {
+        translations[t.language] = {
+          language: t.language,
+          name: t.name,
+        };
+      }
+      return {
+        id: set.id,
+        number: set.number,
+        setCode: set.setCode,
+        type: set.type,
+        releaseDate: set.releaseDate?.toISOString() || null,
+        prereleaseDate: set.prereleaseDate?.toISOString() || null,
+        hasAllCards: set.hasAllCards,
+        coreAllowed: set.coreAllowed,
+        infinityAllowed: set.infinityAllowed,
+        translations,
+      };
+    });
+  }
+
+  /**
    * Get all sets from cache
    */
   static async getAllSets(language: string = 'en'): Promise<{

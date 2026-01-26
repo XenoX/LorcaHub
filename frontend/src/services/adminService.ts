@@ -705,3 +705,52 @@ export async function getAdminCardById(cardId: string) {
   const response = await axios.get<AdminCardDetail>(`${API_URL}/api/admin/cards/${cardId}`);
   return response.data;
 }
+
+// ============================================
+// REFERENCE DATA
+// ============================================
+
+export interface AdminSetTranslation {
+  language: string;
+  name: string;
+}
+
+export interface AdminSet {
+  id: string;
+  number: number;
+  setCode: string;
+  type: string;
+  releaseDate: string | null;
+  prereleaseDate: string | null;
+  hasAllCards: boolean;
+  coreAllowed: boolean;
+  infinityAllowed: boolean;
+  translations: Record<string, AdminSetTranslation>;
+}
+
+export interface AdminAbility {
+  id: string;
+  keyEn: string;
+  translations: Record<string, string>;
+}
+
+export interface AdminSubtype {
+  id: string;
+  keyEn: string;
+  translations: Record<string, string>;
+}
+
+export async function getRefDataSets() {
+  const response = await axios.get<AdminSet[]>(`${API_URL}/api/admin/refdata/sets`);
+  return response.data;
+}
+
+export async function getRefDataAbilities() {
+  const response = await axios.get<AdminAbility[]>(`${API_URL}/api/admin/refdata/abilities`);
+  return response.data;
+}
+
+export async function getRefDataSubtypes() {
+  const response = await axios.get<AdminSubtype[]>(`${API_URL}/api/admin/refdata/subtypes`);
+  return response.data;
+}
