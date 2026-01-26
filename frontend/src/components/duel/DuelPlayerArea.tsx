@@ -6,6 +6,7 @@ import { DuelCard } from './DuelCard';
 import { DuelCardReference } from './DuelCardReference';
 import { DuelInkSidebar } from './DuelInkSidebar';
 import { DuelActionButton } from './DuelActionButton';
+import { DuelDropZone } from './DuelDropZone';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 // Tailwind xl breakpoint
@@ -30,6 +31,8 @@ import {
   MapPin,
   Target,
   SkipForward,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 interface DuelPlayerAreaProps {
@@ -83,6 +86,8 @@ interface DuelPlayerAreaProps {
   onDiscardPileClose?: () => void;
   // Spectator mode - hides end turn button
   isSpectator?: boolean;
+  // Drag state from hand - shows drop zones when true
+  isDraggingFromHand?: boolean;
 }
 
 export function DuelPlayerArea({
@@ -123,6 +128,7 @@ export function DuelPlayerArea({
   showDiscardPileExternal,
   onDiscardPileClose,
   isSpectator = false,
+  isDraggingFromHand = false,
 }: DuelPlayerAreaProps) {
   const { t, language } = useLanguage();
 
@@ -480,6 +486,47 @@ export function DuelPlayerArea({
             onMouseUp={handleBoardMouseUp}
             onMouseLeave={handleBoardMouseUp}
           >
+            {/* Drop zones overlay - shown when dragging from hand */}
+            {isDraggingFromHand && (
+              <div className="absolute inset-0 z-50 flex gap-2 p-2">
+                {/* Play zone - 80% width */}
+                <DuelDropZone
+                  id="play"
+                  label={t.duel.hand.play}
+                  icon={<Play className="w-8 h-8" />}
+                  color="green"
+                  isVisible={true}
+                  className="flex-[4] !relative !inset-auto"
+                />
+                {/* Ink zone - 20% width, with header and two stacked sub-zones */}
+                <div className="flex-1 flex flex-col rounded-lg border-2 border-dashed border-cyan-500 bg-cyan-500/10 overflow-hidden">
+                  {/* Header with droplet icon */}
+                  <div className="flex items-center justify-center gap-2 py-2 bg-cyan-500/20 border-b border-dashed border-cyan-500/50">
+                    <Droplet className="w-5 h-5 text-white" />
+                    <span className="text-sm font-medium text-white">{t.duel.hand.ink}</span>
+                  </div>
+                  {/* Two stacked drop zones - revealed larger than hidden */}
+                  <div className="flex-1 flex flex-col">
+                    <DuelDropZone
+                      id="ink-revealed"
+                      label={t.duel.hand.revealed}
+                      icon={<Eye className="w-5 h-5" />}
+                      color="cyan"
+                      isVisible={true}
+                      className="flex-[2] !relative !inset-auto !rounded-none !border-0 !border-b !border-dashed !border-cyan-500/50"
+                    />
+                    <DuelDropZone
+                      id="ink-hidden"
+                      label={t.duel.hand.hidden}
+                      icon={<EyeOff className="w-5 h-5" />}
+                      color="orange"
+                      isVisible={true}
+                      className="flex-1 !relative !inset-auto !rounded-none !border-0"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
             {/* Lasso selection rectangle */}
             {isLassoing && lassoRect && (
               <div
