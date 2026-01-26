@@ -10,6 +10,7 @@ export const admin = {
       cards: 'Carte',
       tournaments: 'Tornei',
       reports: 'Segnalazioni',
+      data: 'Dati',
       newUsersLast7Days: 'Nuovi utenti (7 giorni)',
       newDecksLast7Days: 'Nuovi mazzi (7 giorni)',
       newTeamsLast7Days: 'Nuove squadre (7 giorni)',
@@ -267,6 +268,28 @@ export const admin = {
       cardMarket: 'CardMarket',
       timestamps: 'Date',
       urls: 'URL',
+    },
+
+    // Reference Data
+    data: {
+      title: 'Dati di Riferimento',
+      subtitle: 'Visualizza set, abilità e classificazioni con tutte le traduzioni',
+      backToDashboard: 'Torna alla Dashboard',
+      tabSets: 'Set',
+      tabAbilities: 'Abilità',
+      tabSubtypes: 'Classificazioni',
+      search: 'Cerca',
+      searchPlaceholder: 'Cerca per nome o chiave...',
+      showingOf: 'Visualizzazione di {count} su {total}',
+      setCode: 'Codice Set',
+      type: 'Tipo',
+      releaseDate: 'Uscita',
+      prereleaseDate: 'Prerelease',
+      key: 'Chiave',
+      noDataFound: 'Nessun dato trovato',
+      loading: 'Caricamento dati...',
+      loadError: 'Errore nel caricamento dei dati',
+      missing: 'Mancante',
     },
 
     // Common

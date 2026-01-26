@@ -10,6 +10,7 @@ export const admin = {
     cards: 'Karten',
     tournaments: 'Turniere',
     reports: 'Meldungen',
+    data: 'Daten',
     newUsersLast7Days: 'Neue Benutzer (7 Tage)',
     newDecksLast7Days: 'Neue Decks (7 Tage)',
     newTeamsLast7Days: 'Neue Teams (7 Tage)',
@@ -267,6 +268,28 @@ export const admin = {
     cardMarket: 'CardMarket',
     timestamps: 'Zeitstempel',
     urls: 'URLs',
+  },
+
+  // Reference Data
+  data: {
+    title: 'Referenzdaten',
+    subtitle: 'Sets, Fähigkeiten und Klassifikationen mit allen Übersetzungen anzeigen',
+    backToDashboard: 'Zurück zum Dashboard',
+    tabSets: 'Sets',
+    tabAbilities: 'Fähigkeiten',
+    tabSubtypes: 'Klassifikationen',
+    search: 'Suchen',
+    searchPlaceholder: 'Nach Name oder Schlüssel suchen...',
+    showingOf: '{count} von {total} angezeigt',
+    setCode: 'Set-Code',
+    type: 'Typ',
+    releaseDate: 'Erscheinung',
+    prereleaseDate: 'Vorverkauf',
+    key: 'Schlüssel',
+    noDataFound: 'Keine Daten gefunden',
+    loading: 'Daten werden geladen...',
+    loadError: 'Fehler beim Laden der Daten',
+    missing: 'Fehlt',
   },
 
   // Common

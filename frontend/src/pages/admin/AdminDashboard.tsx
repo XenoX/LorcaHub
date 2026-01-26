@@ -48,7 +48,7 @@ import {
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star, Radio, TrendingUp } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star, Radio, TrendingUp, BookOpen } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -391,7 +391,7 @@ export function AdminDashboard() {
       <Header />
       <main className="flex-grow container mx-auto py-8">
         {/* Stats Grid - Merged navigation + recent activity */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-8">
           <Link
             to="/admin/users"
             className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-blue-500/50 transition-all group"
@@ -462,6 +462,18 @@ export function AdminDashboard() {
             </div>
             <p className="text-2xl font-bold text-white">{totalCards.toLocaleString()}</p>
             <p className="text-xs text-amber-400 mt-1">{stats.overview.usersWithCollection.toLocaleString()} collectionneurs</p>
+          </Link>
+
+          <Link
+            to="/admin/data"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-cyan-500/50 transition-all group"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-gray-400 text-sm">{t.admin.dashboard.data || 'Données'}</p>
+              <BookOpen size={20} className="text-cyan-400" />
+            </div>
+            <p className="text-2xl font-bold text-white">{refDataCacheStats?.setCount ?? '-'}</p>
+            <p className="text-xs text-cyan-400 mt-1">{refDataCacheStats?.abilityCount ?? '-'} abilities, {refDataCacheStats?.subtypeCount ?? '-'} classif.</p>
           </Link>
         </div>
 
