@@ -35,11 +35,10 @@ import { ColorIcons, ColorIcon, sortColors } from '../components/cards/ColorIcon
 import { CardStackIcon } from '../components/cards/CardStackIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckStatistics } from '../components/decks/DeckStatistics';
-import { ShareModal } from '../components/decks/ShareModal';
 import { SessionsTab } from '../components/deckPlay/SessionsTab';
 import { ShareSessionsModal } from '../components/deckPlay/ShareSessionsModal';
 import { DeckImageExporter } from '../components/decks/DeckImageExporter';
-import ExportDeckModal from '../components/decks/ExportDeckModal';
+import { DeckShareExportModal } from '../components/decks/DeckShareExportModal';
 import { MissingCardsModal } from '../components/decks/MissingCardsModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
@@ -282,13 +281,10 @@ export function DeckBuilderPage() {
   // State for duplicate confirmation dialog
   const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
 
-  // State for share modal
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  // State for unified share/export modal
+  const [isShareExportModalOpen, setIsShareExportModalOpen] = useState(false);
   const [exportOnlyMissing, setExportOnlyMissing] = useState(false);
   const [exportIncludeSideboard, setExportIncludeSideboard] = useState(false);
-
-  // State for export modal
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // State for missing cards modal
   const [isMissingCardsModalOpen, setIsMissingCardsModalOpen] = useState(false);
@@ -310,12 +306,12 @@ export function DeckBuilderPage() {
   // State for export columns
   const [exportColumns, setExportColumns] = useState<number>(6);
 
-  // Synchronize export view mode with deck view mode when opening share modal
+  // Synchronize export view mode with deck view mode when opening share/export modal
   useEffect(() => {
-    if (isShareModalOpen) {
+    if (isShareExportModalOpen) {
       setExportViewMode(viewMode);
     }
-  }, [isShareModalOpen, viewMode]);
+  }, [isShareExportModalOpen, viewMode]);
 
   // Fetch deck details
   const { data: deck, isLoading: deckLoading } = useQuery({
@@ -1684,28 +1680,16 @@ export function DeckBuilderPage() {
 
               {/* Desktop buttons - hidden on mobile/tablet, shown on lg+ */}
               <div className="hidden lg:flex items-center gap-3">
-                {/* Export button */}
+                {/* Share & Export button */}
                 <button
-                  onClick={() => setIsExportModalOpen(true)}
-                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                  title={t.decks.actionsMenu.export}
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                  {t.decks.actionsMenu.export}
-                </button>
-
-                {/* Share button */}
-                <button
-                  onClick={() => setIsShareModalOpen(true)}
-                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                  title={t.decks.actionsMenu.share}
+                  onClick={() => setIsShareExportModalOpen(true)}
+                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  title={t.decks.shareExport?.title || 'Partager & Exporter'}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                   </svg>
-                  {t.decks.actionsMenu.share}
+                  {t.decks.shareExport?.title || 'Partager & Exporter'}
                 </button>
 
                 {/* Simulate button */}
@@ -1824,32 +1808,18 @@ export function DeckBuilderPage() {
                 {isActionsMenuOpen && (
                   <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-lg border border-gray-700 z-50">
                     <div className="py-1">
-                    {/* Export - always visible */}
+                    {/* Share & Export - always visible */}
                     <button
                       onClick={() => {
                         setIsActionsMenuOpen(false);
-                        setIsExportModalOpen(true);
-                      }}
-                      className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                      </svg>
-                      {t.decks.actionsMenu.export}
-                    </button>
-
-                    {/* Share - always visible */}
-                    <button
-                      onClick={() => {
-                        setIsActionsMenuOpen(false);
-                        setIsShareModalOpen(true);
+                        setIsShareExportModalOpen(true);
                       }}
                       className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                       </svg>
-                      {t.decks.actionsMenu.share}
+                      {t.decks.shareExport?.title || 'Partager & Exporter'}
                     </button>
 
                     {/* Simulate - always visible */}
@@ -3811,16 +3781,11 @@ export function DeckBuilderPage() {
         />
       )}
 
-      {/* Share modal */}
-      <ShareModal
-        isOpen={isShareModalOpen}
-        onClose={() => setIsShareModalOpen(false)}
+      {/* Unified Share & Export modal */}
+      <DeckShareExportModal
+        isOpen={isShareExportModalOpen}
+        onClose={() => setIsShareExportModalOpen(false)}
         deck={deck}
-        onDownloadImage={() => {
-          const trigger = document.getElementById('deck-export-trigger');
-          trigger?.click();
-          setIsShareModalOpen(false);
-        }}
         exportViewMode={exportViewMode}
         onExportViewModeChange={setExportViewMode}
         exportSortMode={exportSortMode}
@@ -3836,8 +3801,8 @@ export function DeckBuilderPage() {
         onExportCropCardsChange={setShowCroppedCards}
       />
 
-      {/* Deck image exporter (only render when export or share modal is open to avoid loading all images) */}
-      {(isExportModalOpen || isShareModalOpen) && (
+      {/* Deck image exporter (only render when share/export modal is open to avoid loading all images) */}
+      {isShareExportModalOpen && (
         <DeckImageExporter
           deck={deck}
           language={language}
@@ -3850,26 +3815,6 @@ export function DeckBuilderPage() {
           cropCards={showCroppedCards}
         />
       )}
-
-      {/* Export modal */}
-      <ExportDeckModal
-        isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
-        deck={deck}
-        exportViewMode={exportViewMode}
-        onExportViewModeChange={setExportViewMode}
-        exportSortMode={exportSortMode}
-        onExportSortModeChange={setExportSortMode}
-        exportColumns={exportColumns}
-        onExportColumnsChange={setExportColumns}
-        collectionStats={collectionStats}
-        exportOnlyMissing={exportOnlyMissing}
-        onExportOnlyMissingChange={setExportOnlyMissing}
-        exportIncludeSideboard={exportIncludeSideboard}
-        onExportIncludeSideboardChange={setExportIncludeSideboard}
-        exportCropCards={showCroppedCards}
-        onExportCropCardsChange={setShowCroppedCards}
-      />
 
       {/* Missing cards modal */}
       {collectionStats && missingCardsPrice !== null && missingCardsPrice > 0 && (
