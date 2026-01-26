@@ -2845,14 +2845,133 @@ export class TournamentService {
   }
 
   /**
+   * Check if pseudos match existing users (by username or discordUsername)
+   * Returns matches for each pseudo that has a potential user match
+   */
+  static async checkPseudosAgainstUsers(
+    tournamentId: string,
+    organizerId: string,
+    pseudos: string[]
+  ): Promise<{
+    pseudo: string;
+    matchedUser: {
+      id: string;
+      displayName: string;
+      username: string | null;
+      discordUsername: string | null;
+      avatar: string | null;
+    } | null;
+    alreadyInTournament: boolean;
+  }[]> {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Check permissions (creator, staff ADMIN, or LH ADMIN)
+    const canManage = await this.canManageTournament(tournamentId, organizerId);
+    if (!canManage) {
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Get existing participants in this tournament
+    const existingParticipants = await prisma.tournamentParticipant.findMany({
+      where: {
+        tournamentId,
+        status: {
+          notIn: [ParticipantStatus.WITHDRAWN, ParticipantStatus.REJECTED],
+        },
+      },
+      select: { userId: true, pseudo: true },
+    });
+
+    const existingUserIds = new Set(
+      existingParticipants.filter(p => p.userId).map(p => p.userId!)
+    );
+    const existingPseudos = new Set(
+      existingParticipants.filter(p => p.pseudo).map(p => p.pseudo!.toLowerCase())
+    );
+
+    const results: {
+      pseudo: string;
+      matchedUser: {
+        id: string;
+        displayName: string;
+        username: string | null;
+        discordUsername: string | null;
+        avatar: string | null;
+      } | null;
+      alreadyInTournament: boolean;
+    }[] = [];
+
+    for (const pseudo of pseudos) {
+      const pseudoLower = pseudo.trim().toLowerCase();
+
+      // Check if pseudo already exists as manual participant
+      if (existingPseudos.has(pseudoLower)) {
+        results.push({
+          pseudo,
+          matchedUser: null,
+          alreadyInTournament: true,
+        });
+        continue;
+      }
+
+      // Search for user by username or discordUsername (exact match, case-insensitive)
+      const matchedUser = await prisma.user.findFirst({
+        where: {
+          isDeleted: false,
+          OR: [
+            { username: { equals: pseudo.trim(), mode: 'insensitive' } },
+            { discordUsername: { equals: pseudo.trim(), mode: 'insensitive' } },
+          ],
+        },
+        select: {
+          id: true,
+          username: true,
+          discordUsername: true,
+          avatar: true,
+        },
+      });
+
+      if (matchedUser) {
+        const alreadyInTournament = existingUserIds.has(matchedUser.id);
+        results.push({
+          pseudo,
+          matchedUser: {
+            id: matchedUser.id,
+            displayName: matchedUser.username || matchedUser.discordUsername || pseudo,
+            username: matchedUser.username,
+            discordUsername: matchedUser.discordUsername,
+            avatar: matchedUser.avatar,
+          },
+          alreadyInTournament,
+        });
+      } else {
+        results.push({
+          pseudo,
+          matchedUser: null,
+          alreadyInTournament: false,
+        });
+      }
+    }
+
+    return results;
+  }
+
+  /**
    * Add manual participants (for tournaments without deck registration requirement)
    * Manual participants don't have a Discord/LorcaHub account
    * Only available for PUBLISHED tournaments with requireDeckRegistration=false
+   * If userId is provided, links to existing user instead of creating manual participant
    */
   static async addManualParticipants(
     tournamentId: string,
     organizerId: string,
-    participants: { pseudo: string; colors?: string[] }[]
+    participants: { pseudo: string; colors?: string[]; userId?: string }[]
   ) {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
@@ -2878,8 +2997,12 @@ export class TournamentService {
       throw new Error('MANUAL_PARTICIPANTS_NOT_ALLOWED');
     }
 
-    // Validate that all pseudos are provided and not empty
-    for (const participant of participants) {
+    // Separate participants: linked users vs manual participants
+    const linkedUserParticipants = participants.filter(p => p.userId);
+    const manualParticipants = participants.filter(p => !p.userId);
+
+    // Validate manual participants (pseudo required and not empty)
+    for (const participant of manualParticipants) {
       if (!participant.pseudo || participant.pseudo.trim().length === 0) {
         throw new Error('PSEUDO_REQUIRED');
       }
@@ -2888,32 +3011,47 @@ export class TournamentService {
       }
     }
 
-    // Check for duplicate pseudos in the request
-    const pseudos = participants.map(p => p.pseudo.trim().toLowerCase());
-    const uniquePseudos = new Set(pseudos);
-    if (uniquePseudos.size !== pseudos.length) {
+    // Check for duplicate pseudos in manual participants
+    const manualPseudos = manualParticipants.map(p => p.pseudo.trim().toLowerCase());
+    const uniqueManualPseudos = new Set(manualPseudos);
+    if (uniqueManualPseudos.size !== manualPseudos.length) {
       throw new Error('DUPLICATE_PSEUDO_IN_REQUEST');
     }
 
-    // Check for existing manual participants with same pseudo in this tournament
-    const existingManualParticipants = await prisma.tournamentParticipant.findMany({
+    // Check for duplicate userIds in linked participants
+    const linkedUserIds = linkedUserParticipants.map(p => p.userId!);
+    const uniqueUserIds = new Set(linkedUserIds);
+    if (uniqueUserIds.size !== linkedUserIds.length) {
+      throw new Error('DUPLICATE_USER_IN_REQUEST');
+    }
+
+    // Get existing participants in this tournament
+    const existingParticipants = await prisma.tournamentParticipant.findMany({
       where: {
         tournamentId,
-        isManual: true,
         status: {
           notIn: [ParticipantStatus.WITHDRAWN, ParticipantStatus.REJECTED],
         },
       },
-      select: { pseudo: true },
+      select: { userId: true, pseudo: true, isManual: true },
     });
 
+    const existingUserIds = new Set(
+      existingParticipants.filter(p => p.userId).map(p => p.userId!)
+    );
     const existingPseudos = new Set(
-      existingManualParticipants
-        .filter(p => p.pseudo)
-        .map(p => p.pseudo!.toLowerCase())
+      existingParticipants.filter(p => p.pseudo && p.isManual).map(p => p.pseudo!.toLowerCase())
     );
 
-    for (const pseudo of pseudos) {
+    // Check for existing linked users
+    for (const userId of linkedUserIds) {
+      if (existingUserIds.has(userId)) {
+        throw new Error('USER_ALREADY_IN_TOURNAMENT');
+      }
+    }
+
+    // Check for existing manual participants with same pseudo
+    for (const pseudo of manualPseudos) {
       if (existingPseudos.has(pseudo)) {
         throw new Error('PSEUDO_ALREADY_EXISTS');
       }
@@ -2955,20 +3093,20 @@ export class TournamentService {
 
     let nextApprovalOrder = (maxOrderParticipant?.approvalOrder ?? 0) + 1;
 
-    // Create all manual participants in a transaction
+    // Create all participants in a transaction
     const createdParticipants = await prisma.$transaction(
       participants.map((participant, index) =>
         prisma.tournamentParticipant.create({
           data: {
             tournamentId,
-            userId: null, // Manual participant has no user account
+            userId: participant.userId || null,
             role: ParticipantRole.PLAYER,
             status: ParticipantStatus.APPROVED, // Auto-approved
-            isManual: true,
-            pseudo: participant.pseudo.trim(),
+            isManual: !participant.userId, // Manual only if no userId
+            pseudo: participant.userId ? null : participant.pseudo.trim(), // Pseudo only for manual
             colors: participant.colors || [],
             approvalOrder: nextApprovalOrder + index,
-            checkedIn: true, // Manual participants are auto-checked-in
+            checkedIn: true, // Auto-checked-in
             checkedInAt: new Date(),
             checkedInById: organizerId,
           },
@@ -2976,7 +3114,7 @@ export class TournamentService {
       )
     );
 
-    // Create standings for manual participants (so they appear in rankings)
+    // Create standings for all participants (so they appear in rankings)
     await prisma.$transaction(
       createdParticipants.map(participant =>
         prisma.tournamentStanding.upsert({

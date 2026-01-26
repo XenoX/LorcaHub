@@ -1719,6 +1719,7 @@ export function TournamentAdminPage() {
       {/* Add Manual Participants Modal */}
       {showAddManualParticipantsModal && tournament && (
         <AddManualParticipantsModal
+          tournamentId={tournament.id}
           requireColors={tournament.requireColors}
           onAdd={async (participants) => { await addManualParticipantsMutation.mutateAsync(participants); }}
           onClose={() => setShowAddManualParticipantsModal(false)}
