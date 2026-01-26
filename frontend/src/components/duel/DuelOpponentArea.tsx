@@ -4,9 +4,11 @@ import type { OpponentState, PlayerState, SpectatorGameState, CardInGame } from 
 import { CardType } from '../../types/card.types';
 import { DuelCard } from './DuelCard';
 import { DuelActionButton } from './DuelActionButton';
+import { DuelDropZone } from './DuelDropZone';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
+  Eye,
   Hand,
   Check,
   X,
@@ -47,6 +49,8 @@ interface DuelOpponentAreaProps {
   croppedCards?: boolean;
   quickTargetModifier?: ClickModifier;
   multiSelectModifier?: ClickModifier;
+  // Drag state from hand - shows drop zones when true
+  isDraggingFromHand?: boolean;
 }
 
 export function DuelOpponentArea({
@@ -67,6 +71,7 @@ export function DuelOpponentArea({
   croppedCards = false,
   quickTargetModifier = 'alt',
   multiSelectModifier = 'ctrl',
+  isDraggingFromHand = false,
 }: DuelOpponentAreaProps) {
   const { t, language } = useLanguage();
   const [showDiscardPile, setShowDiscardPile] = useState(false);
@@ -638,7 +643,17 @@ export function DuelOpponentArea({
           {/* Board - Center (no sidebar, full width) */}
           <div className="flex-1 flex flex-col gap-2">
             {/* Board zones container - always column, locations always at bottom */}
-            <div className="flex-1 flex flex-col min-h-0 gap-2">
+            <div className="flex-1 flex flex-col min-h-0 gap-2 relative">
+              {/* Reveal drop zone - shown when dragging from hand (player's own board) */}
+              {!isSpectator && isDraggingFromHand && (
+                <DuelDropZone
+                  id="reveal"
+                  label={t.duel.hand.revealed}
+                  icon={<Eye className="w-8 h-8" />}
+                  color="yellow"
+                  isVisible={true}
+                />
+              )}
               {/* Main board and items row */}
               <div className={`flex-1 flex min-h-0 gap-2 ${itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
               {/* Cards on board - Main zone for Characters only */}

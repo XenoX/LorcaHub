@@ -29,7 +29,19 @@ import { DuelCardReference } from '../components/duel/DuelCardReference';
 import { DuelActionButton } from '../components/duel/DuelActionButton';
 import { DuelNotificationBar, type DuelNotification } from '../components/duel/DuelNotificationBar';
 import { FloatingActionCard } from '../components/duel/FloatingActionCard';
+import { DuelHandDraggedCard } from '../components/duel/DuelHandDragOverlay';
 import { Confetti } from '../components/ui/Confetti';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  pointerWithin,
+  type DragStartEvent,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { useIsTouchDevice } from '../hooks/useIsTouchDevice';
 import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
 import type { DuelShortcutAction } from '../config/duelKeyboardShortcuts';
@@ -137,6 +149,36 @@ export function DuelGamePage() {
   // Discard pile modal state
   const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
+  // Drag state from hand - passed to child components for contextual drop zones
+  const [isDraggingFromHand, setIsDraggingFromHand] = useState(false);
+  const [draggedCard, setDraggedCard] = useState<CardInGame | null>(null);
+  const [dragPointerPosition, setDragPointerPosition] = useState<{ x: number; y: number } | null>(null);
+  const isTouchDevice = useIsTouchDevice();
+
+  // DnD sensors - only activate after small movement to differentiate from click
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    })
+  );
+
+  // Track pointer position during drag for DragOverlay positioning
+  useEffect(() => {
+    if (!draggedCard) {
+      setDragPointerPosition(null);
+      return;
+    }
+
+    const handlePointerMove = (e: PointerEvent) => {
+      setDragPointerPosition({ x: e.clientX, y: e.clientY });
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    return () => window.removeEventListener('pointermove', handlePointerMove);
+  }, [draggedCard]);
+
   // Floating action cards state
   interface FloatingActionCardData {
     id: string;
@@ -2201,7 +2243,57 @@ export function DuelGamePage() {
     );
   }
 
-  return (
+  // Drag & drop handlers for hand cards
+  const handleDragStart = (event: DragStartEvent) => {
+    const card = myState?.hand.find(c => c.instanceId === event.active.id);
+    if (card) {
+      const pointerEvent = event.activatorEvent as PointerEvent;
+      if (pointerEvent) {
+        setDragPointerPosition({ x: pointerEvent.clientX, y: pointerEvent.clientY });
+      }
+      setDraggedCard(card);
+      setIsDraggingFromHand(true);
+    }
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const actionId = event.over?.id as string;
+    if (draggedCard && actionId) {
+      // Execute the action based on drop zone
+      switch (actionId) {
+        case 'play':
+          handlePlayCard(draggedCard);
+          break;
+        case 'ink-revealed':
+          handleInkCard(draggedCard, true);
+          break;
+        case 'ink-hidden':
+          handleInkCard(draggedCard, false);
+          break;
+        case 'reveal':
+          handleRevealCard(draggedCard);
+          break;
+        case 'discard':
+          handleDiscardCard(draggedCard);
+          break;
+        case 'deck-top':
+          handleMoveFromHandToDeck(draggedCard, 'top');
+          break;
+        case 'deck-bottom':
+          handleMoveFromHandToDeck(draggedCard, 'bottom');
+          break;
+        case 'deck-shuffle':
+          handleMoveFromHandToDeck(draggedCard, 'shuffle');
+          break;
+      }
+    }
+    setDraggedCard(null);
+    setDragPointerPosition(null);
+    setIsDraggingFromHand(false);
+  };
+
+  // Wrap content with DndContext for drag & drop (non-touch devices only)
+  const gameContent = (
     <div
       className="h-screen flex overflow-hidden"
       style={{ backgroundColor: '#0f172a' }}
@@ -2279,6 +2371,7 @@ export function DuelGamePage() {
             croppedCards={duelOptions.croppedCards}
             quickTargetModifier={duelOptions.quickTargetModifier}
             multiSelectModifier={duelOptions.multiSelectModifier}
+            isDraggingFromHand={isDraggingFromHand}
           />
 
           {/* Notification bar - replaces separator */}
@@ -2330,6 +2423,7 @@ export function DuelGamePage() {
               multiSelectModifier={duelOptions.multiSelectModifier}
               showDiscardPileExternal={showDiscardPile}
               onDiscardPileClose={() => setShowDiscardPile(false)}
+              isDraggingFromHand={isDraggingFromHand}
             />
           )}
 
@@ -2437,6 +2531,7 @@ export function DuelGamePage() {
           onRevealTop={revealTopCard}
           onStartScry={startScry}
           onShuffle={shuffleDeck}
+          isDraggingFromHand={isDraggingFromHand}
         />
       )}
 
@@ -3145,5 +3240,36 @@ export function DuelGamePage() {
       )}
       </div>
     </div>
+  );
+
+  // For touch devices, return content without DndContext (use touch action bar instead)
+  if (isTouchDevice) {
+    return gameContent;
+  }
+
+  // For non-touch devices, wrap with DndContext for drag-and-drop
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+    >
+      {gameContent}
+
+      {/* Dragged card visual - follows cursor */}
+      <DragOverlay
+        dropAnimation={null}
+        style={dragPointerPosition ? {
+          position: 'fixed',
+          left: dragPointerPosition.x - 60,
+          top: dragPointerPosition.y - 138,
+          zIndex: 9998,
+          transform: 'none',
+        } : undefined}
+      >
+        {draggedCard && <DuelHandDraggedCard card={draggedCard} />}
+      </DragOverlay>
+    </DndContext>
   );
 }

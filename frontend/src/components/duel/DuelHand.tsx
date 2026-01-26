@@ -19,20 +19,10 @@ import {
 } from 'lucide-react';
 import type { ShortcutConfig, DuelShortcutAction } from '../../config/duelKeyboardShortcuts';
 import { matchesShortcut, formatShortcut } from '../../config/duelKeyboardShortcuts';
-import {
-  DndContext,
-  DragOverlay,
-  useDraggable,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  pointerWithin,
-  type DragStartEvent,
-  type DragOverEvent,
-  type DragEndEvent,
-} from '@dnd-kit/core';
+import { useDraggable } from '@dnd-kit/core';
 import { useIsTouchDevice } from '../../hooks/useIsTouchDevice';
-import { DuelHandActionZones, DuelHandDraggedCard, ActionButton, ACTION_BUTTON_STYLES } from './DuelHandDragOverlay';
+import { ActionButton, ACTION_BUTTON_STYLES } from './DuelHandDragOverlay';
+import { DuelDropZoneCompact } from './DuelDropZone';
 
 interface DuelHandProps {
   hand: CardInGame[];
@@ -60,6 +50,8 @@ interface DuelHandProps {
   onRevealTop?: () => void;
   onStartScry?: (count: number) => void;
   onShuffle?: () => void;
+  // Drag state from parent - shows drop zones when true
+  isDraggingFromHand?: boolean;
 }
 
 export function DuelHand({
@@ -86,6 +78,7 @@ export function DuelHand({
   onRevealTop,
   onStartScry,
   onShuffle,
+  isDraggingFromHand = false,
 }: DuelHandProps) {
   const { t, language } = useLanguage();
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
@@ -93,44 +86,18 @@ export function DuelHand({
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  // Drag-and-drop state (for non-touch devices)
+  // Detect touch device for different interaction modes
   const isTouchDevice = useIsTouchDevice();
-  const [draggedCard, setDraggedCard] = useState<CardInGame | null>(null);
-  const [hoveredAction, setHoveredAction] = useState<string | null>(null);
-  const [pointerPosition, setPointerPosition] = useState<{ x: number; y: number } | null>(null);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8, // Small movement required to differentiate from click
-      },
-    })
-  );
-
-  // Track pointer position during drag
-  useEffect(() => {
-    if (!draggedCard) {
-      setPointerPosition(null);
-      return;
-    }
-
-    const handlePointerMove = (e: PointerEvent) => {
-      setPointerPosition({ x: e.clientX, y: e.clientY });
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    return () => window.removeEventListener('pointermove', handlePointerMove);
-  }, [draggedCard]);
 
   // Set grabbing cursor on body when dragging a card
   useEffect(() => {
-    if (draggedCard) {
+    if (isDraggingFromHand) {
       document.body.style.cursor = 'grabbing';
       return () => {
         document.body.style.cursor = '';
       };
     }
-  }, [draggedCard]);
+  }, [isDraggingFromHand]);
 
   // Deck menu state
   const [showDeckMenu, setShowDeckMenu] = useState(false);
@@ -303,63 +270,6 @@ export function DuelHand({
         url: getLocalizedImageUrl(selectedCard.card, language),
         isLocation: false,
       });
-    }
-  };
-
-  // Drag-and-drop handlers (for non-touch devices)
-  const handleDragStart = (event: DragStartEvent) => {
-    const card = hand.find(c => c.instanceId === event.active.id);
-    if (card) {
-      // Set initial pointer position
-      const pointerEvent = event.activatorEvent as PointerEvent;
-      if (pointerEvent) {
-        setPointerPosition({ x: pointerEvent.clientX, y: pointerEvent.clientY });
-      }
-
-      setDraggedCard(card);
-      setSelectedCard(null); // Hide action bar during drag
-    }
-  };
-
-  const handleDragOver = (event: DragOverEvent) => {
-    setHoveredAction((event.over?.id as string) || null);
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const actionId = event.over?.id as string;
-    if (draggedCard && actionId) {
-      executeAction(actionId, draggedCard);
-    }
-    setDraggedCard(null);
-    setHoveredAction(null);
-  };
-
-  const executeAction = (actionId: string, card: CardInGame) => {
-    switch (actionId) {
-      case 'play':
-        onPlayCard(card);
-        break;
-      case 'ink-revealed':
-        onInkCard(card, true);
-        break;
-      case 'ink-hidden':
-        onInkCard(card, false);
-        break;
-      case 'reveal':
-        onRevealCard(card);
-        break;
-      case 'discard':
-        onDiscardCard(card);
-        break;
-      case 'deck-top':
-        onMoveToDeck?.(card, 'top');
-        break;
-      case 'deck-bottom':
-        onMoveToDeck?.(card, 'bottom');
-        break;
-      case 'deck-shuffle':
-        onMoveToDeck?.(card, 'shuffle');
-        break;
     }
   };
 
@@ -791,31 +701,48 @@ export function DuelHand({
         {/* Deck & Discard - absolute right */}
         {showDeckDiscard && (
           <div
-            className="absolute right-4 bottom-4 flex items-end gap-1 pointer-events-auto"
+            className="absolute right-4 bottom-4 flex items-end gap-2 pointer-events-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Discard pile */}
-            <button
-              onClick={onOpenDiscardModal}
-              className="w-20 aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 hover:border-purple-500 transition-colors relative overflow-hidden flex-shrink-0"
-            >
-              {discardTopCard && (
-                <img
-                  src={getCardImageUrl(discardTopCard, language)}
-                  alt="Top of discard"
-                  className="absolute inset-0 w-full h-full object-cover object-top opacity-70 rounded-lg"
+            {/* Discard pile with drop zone */}
+            <div className="relative">
+              <button
+                onClick={!isDraggingFromHand ? onOpenDiscardModal : undefined}
+                className={`w-28 aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 transition-colors relative overflow-hidden flex-shrink-0 ${
+                  !isDraggingFromHand ? 'hover:border-purple-500' : ''
+                }`}
+              >
+                {discardTopCard && (
+                  <img
+                    src={getCardImageUrl(discardTopCard, language)}
+                    alt="Top of discard"
+                    className="absolute inset-0 w-full h-full object-cover object-top opacity-70 rounded-lg"
+                  />
+                )}
+                <div className="absolute inset-0 flex items-end pb-1 justify-center z-10">
+                  <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{discardPile?.length || 0}</span>
+                </div>
+              </button>
+              {/* Discard drop zone overlay - covers entire discard pile */}
+              {isDraggingFromHand && (
+                <DuelDropZoneCompact
+                  id="discard"
+                  label={t.duel.hand.discard}
+                  icon={<Trash2 className="w-5 h-5" />}
+                  color="red"
+                  isVisible={true}
+                  className="absolute inset-0 !rounded-lg"
                 />
               )}
-              <div className="absolute inset-0 flex items-end pb-1 justify-center z-10">
-                <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{discardPile?.length || 0}</span>
-              </div>
-            </button>
+            </div>
 
-            {/* Deck with dropdown menu */}
+            {/* Deck with dropdown menu or drop zones */}
             <div className="relative" ref={deckMenuRef}>
               <button
-                onClick={() => setShowDeckMenu(!showDeckMenu)}
-                className="w-20 aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 hover:border-purple-500 transition-colors relative overflow-hidden flex-shrink-0"
+                onClick={!isDraggingFromHand ? () => setShowDeckMenu(!showDeckMenu) : undefined}
+                className={`w-28 aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 transition-colors relative overflow-hidden flex-shrink-0 ${
+                  !isDraggingFromHand ? 'hover:border-purple-500' : ''
+                }`}
               >
                 <img
                   src="/card-back.png"
@@ -826,6 +753,35 @@ export function DuelHand({
                   <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{deckCount}</span>
                 </div>
               </button>
+              {/* Deck drop zones overlay - 3 stacked zones covering the deck */}
+              {isDraggingFromHand && onMoveToDeck && (
+                <div className="absolute inset-0 flex flex-col rounded-lg overflow-hidden">
+                  <DuelDropZoneCompact
+                    id="deck-top"
+                    label={t.duel.hand.top}
+                    icon={<ArrowUp className="w-4 h-4" />}
+                    color="purple"
+                    isVisible={true}
+                    className="flex-1 !rounded-none !rounded-t-lg"
+                  />
+                  <DuelDropZoneCompact
+                    id="deck-shuffle"
+                    label={t.duel.hand.shuffleIn}
+                    icon={<Shuffle className="w-4 h-4" />}
+                    color="purple"
+                    isVisible={true}
+                    className="flex-1 !rounded-none"
+                  />
+                  <DuelDropZoneCompact
+                    id="deck-bottom"
+                    label={t.duel.hand.bottom}
+                    icon={<ArrowDown className="w-4 h-4" />}
+                    color="purple"
+                    isVisible={true}
+                    className="flex-1 !rounded-none !rounded-b-lg"
+                  />
+                </div>
+              )}
 
               {/* Deck dropdown menu - rendered via portal to escape stacking context */}
               {showDeckMenu && deckMenuRef.current && createPortal(
@@ -956,43 +912,6 @@ export function DuelHand({
     </>
   );
 
-  // If touch device, return content without DndContext
-  if (isTouchDevice) {
-    return handContent;
-  }
-
-  // For non-touch devices, wrap with DndContext for drag-and-drop
-  return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={pointerWithin}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-    >
-      {handContent}
-
-      {/* Action zones - fixed overlay, rendered when dragging */}
-      {draggedCard && (
-        <DuelHandActionZones
-          hoveredAction={hoveredAction}
-          showDeckActions={!!onMoveToDeck}
-        />
-      )}
-
-      {/* Dragged card visual - uses DragOverlay for collision detection */}
-      <DragOverlay
-        dropAnimation={null}
-        style={pointerPosition ? {
-          position: 'fixed',
-          left: pointerPosition.x - 60,  // Center horizontally (card is 120px wide)
-          top: pointerPosition.y - 138,   // Position above cursor (card is 168px tall, 30px overlap)
-          zIndex: 9998,  // Below action zones (z-[10000])
-          transform: 'none', // Override dnd-kit's transform
-        } : undefined}
-      >
-        {draggedCard && <DuelHandDraggedCard card={draggedCard} />}
-      </DragOverlay>
-    </DndContext>
-  );
+  // DndContext is now at the page level (DuelGamePage), so just return content
+  return handContent;
 }
