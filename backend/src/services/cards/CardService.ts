@@ -1342,19 +1342,29 @@ export class CardService {
 
     const translation = cachedCard.translations[language] || cachedCard.translations['en'];
     const baseName = translation?.name;
-    if (!baseName) {
+    const fullName = translation?.fullName;
+    if (!baseName || !fullName) {
       return { coreCards: [], otherCards: [] };
     }
 
     const baseNameLower = baseName.toLowerCase();
+    const fullNameLower = fullName.toLowerCase();
 
     // 2. Find all CHARACTER cards with the same base name from cache
+    // Exclude reprints (cards with the same fullName - those are the same card with different rarity)
     const allCards = await CardCacheService.getAllCards();
     const alterTargets = allCards
       .filter((card) => {
         // Must be CHARACTER type and not the requesting card
         if (card.type !== 'CHARACTER' || card.id === cardId) return false;
-        // Check if any translation has matching base name
+
+        // Check if this card is a reprint (same fullName) - exclude reprints
+        const isReprint = Object.values(card.translations).some(
+          (t) => t.fullName.toLowerCase() === fullNameLower
+        );
+        if (isReprint) return false;
+
+        // Check if any translation has matching base name (character name)
         return Object.values(card.translations).some(
           (t) => t.name.toLowerCase() === baseNameLower
         );
