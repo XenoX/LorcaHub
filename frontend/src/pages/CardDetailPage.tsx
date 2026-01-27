@@ -42,7 +42,11 @@ const CARDMARKET_LANGUAGE_CODES: Record<CardLanguage, number> = {
 
 function getCardMarketUrlWithLanguage(url: string, language: CardLanguage): string {
   const langCode = CARDMARKET_LANGUAGE_CODES[language];
-  const urlObj = new URL(url);
+  // Replace /en/ path with the appropriate language for fr, de, it
+  const urlPath = ['fr', 'de', 'it'].includes(language)
+    ? url.replace('/en/', `/${language}/`)
+    : url;
+  const urlObj = new URL(urlPath);
   urlObj.searchParams.set('language', langCode.toString());
   return urlObj.toString();
 }
