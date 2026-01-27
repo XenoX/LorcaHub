@@ -2704,9 +2704,9 @@ export function DeckBuilderPage() {
                                                     onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
                                                     onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId))}
                                                     onMouseLeave={handleHoldCancel}
-                                                    className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#E0115F] hover:bg-[#B30E4D] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                    className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-black/70 border-2 border-[#E0115F] hover:bg-[#E0115F]/30 text-[#E0115F] rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
                                                   >
-                                                    -
+                                                    <span className="-mt-2">-</span>
                                                   </button>
                                                   {/* Right: Plus */}
                                                   <button
@@ -2714,14 +2714,14 @@ export function DeckBuilderPage() {
                                                     onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
                                                     onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId))}
                                                     onMouseLeave={handleHoldCancel}
-                                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#00B050] hover:bg-[#008C3E] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-black/70 border-2 border-[#00B050] hover:bg-[#00B050]/30 text-[#00B050] rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
                                                   >
                                                     +
                                                   </button>
                                                   {/* Top: View details */}
                                                   <button
                                                     onClick={() => setSelectedCard(deckCard.card)}
-                                                    className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-[#0066CC] hover:bg-[#0052A3] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                    className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#0066CC] hover:bg-[#0066CC]/30 text-[#0066CC] rounded-full flex items-center justify-center transition shadow-lg"
                                                     title={t.cardList?.viewCard || 'View card'}
                                                   >
                                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2731,7 +2731,7 @@ export function DeckBuilderPage() {
                                                   {/* Bottom: Move to sideboard */}
                                                   <button
                                                     onClick={() => handleMoveToSideboard(deckCard.cardId)}
-                                                    className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                    className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#9D5CD0] hover:bg-[#9D5CD0]/30 text-[#9D5CD0] rounded-full flex items-center justify-center transition shadow-lg"
                                                     title={t.decks?.addToSideboard || 'Add to sideboard'}
                                                   >
                                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2819,9 +2819,9 @@ export function DeckBuilderPage() {
                                                     onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
                                                     onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId))}
                                                     onMouseLeave={handleHoldCancel}
-                                                    className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#E0115F] hover:bg-[#B30E4D] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                    className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-black/70 border-2 border-[#E0115F] hover:bg-[#E0115F]/30 text-[#E0115F] rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
                                                   >
-                                                    -
+                                                    <span className="-mt-2">-</span>
                                                   </button>
                                                   {/* Right: Plus */}
                                                   <button
@@ -2829,14 +2829,14 @@ export function DeckBuilderPage() {
                                                     onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
                                                     onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId))}
                                                     onMouseLeave={handleHoldCancel}
-                                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#00B050] hover:bg-[#008C3E] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-black/70 border-2 border-[#00B050] hover:bg-[#00B050]/30 text-[#00B050] rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
                                                   >
                                                     +
                                                   </button>
                                                   {/* Top: View details */}
                                                   <button
                                                     onClick={() => setSelectedCard(deckCard.card)}
-                                                    className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-[#0066CC] hover:bg-[#0052A3] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                    className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#0066CC] hover:bg-[#0066CC]/30 text-[#0066CC] rounded-full flex items-center justify-center transition shadow-lg"
                                                     title={t.cardList?.viewCard || 'View card'}
                                                   >
                                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2846,7 +2846,7 @@ export function DeckBuilderPage() {
                                                   {/* Bottom: Move to sideboard */}
                                                   <button
                                                     onClick={() => handleMoveToSideboard(deckCard.cardId)}
-                                                    className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                    className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#9D5CD0] hover:bg-[#9D5CD0]/30 text-[#9D5CD0] rounded-full flex items-center justify-center transition shadow-lg"
                                                     title={t.decks?.addToSideboard || 'Add to sideboard'}
                                                   >
                                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3174,9 +3174,9 @@ export function DeckBuilderPage() {
                                                 onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
                                                 onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId, false, true))}
                                                 onMouseLeave={handleHoldCancel}
-                                                className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#E0115F] hover:bg-[#B30E4D] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-black/70 border-2 border-[#E0115F] hover:bg-[#E0115F]/30 text-[#E0115F] rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
                                               >
-                                                -
+                                                <span className="-mt-2">-</span>
                                               </button>
                                               {/* Right: Plus */}
                                               <button
@@ -3184,14 +3184,14 @@ export function DeckBuilderPage() {
                                                 onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
                                                 onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId, true))}
                                                 onMouseLeave={handleHoldCancel}
-                                                className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#00B050] hover:bg-[#008C3E] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-black/70 border-2 border-[#00B050] hover:bg-[#00B050]/30 text-[#00B050] rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
                                               >
                                                 +
                                               </button>
                                               {/* Top: Move to deck (arrow up) */}
                                               <button
                                                 onClick={() => handleMoveToDeck(deckCard.cardId)}
-                                                className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#9D5CD0] hover:bg-[#9D5CD0]/30 text-[#9D5CD0] rounded-full flex items-center justify-center transition shadow-lg"
                                                 title={t.decks?.moveToDeck || 'Move to deck'}
                                               >
                                                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3201,7 +3201,7 @@ export function DeckBuilderPage() {
                                               {/* Bottom: View details */}
                                               <button
                                                 onClick={() => setSelectedCard(deckCard.card)}
-                                                className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-[#0066CC] hover:bg-[#0052A3] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#0066CC] hover:bg-[#0066CC]/30 text-[#0066CC] rounded-full flex items-center justify-center transition shadow-lg"
                                                 title={t.cardList?.viewCard || 'View card'}
                                               >
                                                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3278,9 +3278,9 @@ export function DeckBuilderPage() {
                                               onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
                                               onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId, false, true))}
                                               onMouseLeave={handleHoldCancel}
-                                              className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#E0115F] hover:bg-[#B30E4D] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                              className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-black/70 border-2 border-[#E0115F] hover:bg-[#E0115F]/30 text-[#E0115F] rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
                                             >
-                                              -
+                                              <span className="-mt-2">-</span>
                                             </button>
                                             {/* Right: Plus */}
                                             <button
@@ -3288,14 +3288,14 @@ export function DeckBuilderPage() {
                                               onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
                                               onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId, true))}
                                               onMouseLeave={handleHoldCancel}
-                                              className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#00B050] hover:bg-[#008C3E] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                              className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-black/70 border-2 border-[#00B050] hover:bg-[#00B050]/30 text-[#00B050] rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
                                             >
                                               +
                                             </button>
                                             {/* Top: Move to deck (arrow up) */}
                                             <button
                                               onClick={() => handleMoveToDeck(deckCard.cardId)}
-                                              className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                              className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#9D5CD0] hover:bg-[#9D5CD0]/30 text-[#9D5CD0] rounded-full flex items-center justify-center transition shadow-lg"
                                               title={t.decks?.moveToDeck || 'Move to deck'}
                                             >
                                               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3305,7 +3305,7 @@ export function DeckBuilderPage() {
                                             {/* Bottom: View details */}
                                             <button
                                               onClick={() => setSelectedCard(deckCard.card)}
-                                              className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-[#0066CC] hover:bg-[#0052A3] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                              className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#0066CC] hover:bg-[#0066CC]/30 text-[#0066CC] rounded-full flex items-center justify-center transition shadow-lg"
                                               title={t.cardList?.viewCard || 'View card'}
                                             >
                                               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
