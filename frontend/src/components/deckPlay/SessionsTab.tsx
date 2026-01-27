@@ -32,6 +32,7 @@ export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
     archetypes: [],
     formats: [],
     turnOrder: null,
+    author: null,
   });
 
   // Global stats match/game editing modals
@@ -134,11 +135,22 @@ export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
 
   // Clear all filters
   const clearFilters = () => {
-    setFilters({ colors: [], archetypes: [], formats: [], turnOrder: null });
+    setFilters({ colors: [], archetypes: [], formats: [], turnOrder: null, author: null });
+  };
+
+  // Filter by author
+  const handleFilterByAuthor = (authorId: string, authorName: string) => {
+    setFilters((prev) => {
+      // Toggle off if same author
+      if (prev.author?.id === authorId) {
+        return { ...prev, author: null };
+      }
+      return { ...prev, author: { id: authorId, name: authorName } };
+    });
   };
 
   // Check if any filter is active
-  const hasActiveFilters = filters.colors.length > 0 || filters.archetypes.length > 0 || filters.formats.length > 0 || filters.turnOrder;
+  const hasActiveFilters = filters.colors.length > 0 || filters.archetypes.length > 0 || filters.formats.length > 0 || filters.turnOrder || filters.author;
 
   // Filter matches based on active filters
   const filteredMatches = useMemo(() => {
@@ -168,6 +180,11 @@ export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
         if (!firstGame) return false;
         if (filters.turnOrder === 'first' && firstGame.wentFirst !== true) return false;
         if (filters.turnOrder === 'second' && firstGame.wentFirst !== false) return false;
+      }
+
+      // Filter by author
+      if (filters.author) {
+        if (match.createdBy?.id !== filters.author.id) return false;
       }
 
       return true;
@@ -374,6 +391,7 @@ export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
                         }}
                         onAddGame={() => setAddingGameToMatch({ match, sessionId })}
                         onEditGame={(game) => setEditingGame({ game, sessionId })}
+                        onFilterByAuthor={handleFilterByAuthor}
                         readOnly={readOnly}
                       />
                     </div>
@@ -437,6 +455,15 @@ export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
                     className="px-2 py-1 bg-purple-600/30 border border-purple-500/50 rounded text-xs text-purple-300 hover:bg-purple-600/50 transition flex items-center gap-1"
                   >
                     {filters.turnOrder === 'first' ? (t.deckPlay?.wentFirst || 'Went first') : (t.deckPlay?.wentSecond || 'Went second')}
+                    <span className="text-purple-400">×</span>
+                  </button>
+                )}
+                {filters.author && (
+                  <button
+                    onClick={() => setFilters((prev) => ({ ...prev, author: null }))}
+                    className="px-2 py-1 bg-purple-600/30 border border-purple-500/50 rounded text-xs text-purple-300 hover:bg-purple-600/50 transition flex items-center gap-1"
+                  >
+                    {filters.author.name}
                     <span className="text-purple-400">×</span>
                   </button>
                 )}

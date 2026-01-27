@@ -14,3 +14,4 @@ export { DuelPlayerArea } from './DuelPlayerArea';
 export { DuelScryPanel } from './DuelScryPanel';
 export { DuelStartingHandModal } from './DuelStartingHandModal';
 export { DuelVictoryModal } from './DuelVictoryModal';
+export { SessionSelectorInline } from './SessionSelectorInline';

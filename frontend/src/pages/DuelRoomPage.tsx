@@ -33,6 +33,7 @@ import { PhaseProgressBar } from '../components/duel/PhaseProgressBar';
 import { RoomCodeBadge } from '../components/duel/RoomCodeBadge';
 import { PlayerBattleCard } from '../components/duel/PlayerBattleCard';
 import { DeckSelectorInline } from '../components/duel/DeckSelectorInline';
+import { SessionSelectorInline } from '../components/duel/SessionSelectorInline';
 import { TossPanel } from '../components/duel/TossPanel';
 
 export function DuelRoomPage() {
@@ -54,6 +55,9 @@ export function DuelRoomPage() {
   const [isReady, setIsReady] = useState(false);
   const [hostReady, setHostReady] = useState(false);
   const [guestReady, setGuestReady] = useState(false);
+
+  // Tracking session state
+  const [trackingSessionId, setTrackingSessionId] = useState<string | null>(null);
 
   // Toss state
   const [tossResult, setTossResult] = useState<TossResult | null>(null);
@@ -155,6 +159,10 @@ export function DuelRoomPage() {
           setHostReady(false);
         } else {
           setGuestReady(false);
+        }
+        // Also reset local isReady if this is the current user
+        if (data.playerId === user?.id) {
+          setIsReady(false);
         }
       },
       onTossResult: (result) => {
@@ -358,7 +366,8 @@ export function DuelRoomPage() {
 
   // Select deck
   const selectDeckMutation = useMutation({
-    mutationFn: (deckId: string) => duelService.selectDeck(currentRoomId!, deckId),
+    mutationFn: ({ deckId, sessionId }: { deckId: string; sessionId?: string | null }) =>
+      duelService.selectDeck(currentRoomId!, deckId, sessionId),
     onSuccess: (result) => {
       setSelectedDeckInfo({ id: result.deckInfo.id, name: result.deckInfo.name, colors: result.deckInfo.colors });
       setRoom((prev) => {
@@ -503,7 +512,21 @@ export function DuelRoomPage() {
   // Handle deck selection
   const handleSelectDeck = (deckId: string) => {
     setSelectedDeckId(deckId);
-    selectDeckMutation.mutate(deckId);
+    // If trackingSessionId is already set, send it; otherwise it will be updated when SessionSelectorInline loads
+    selectDeckMutation.mutate({ deckId, sessionId: trackingSessionId });
+  };
+
+  // Handle tracking session change - update tracking session directly via dedicated endpoint
+  const handleTrackingSessionChange = async (sessionId: string | null) => {
+    setTrackingSessionId(sessionId);
+    // If deck is already selected and game state exists, update tracking session via dedicated endpoint
+    if (currentRoomId && (selectedDeckId || hasDeckSelected) && !isReady) {
+      try {
+        await duelService.updateTrackingSession(currentRoomId, sessionId);
+      } catch (error) {
+        console.error('Error updating tracking session:', error);
+      }
+    }
   };
 
   // Handle toss
@@ -712,6 +735,16 @@ export function DuelRoomPage() {
                 disabled={isReady}
                 format={room.format}
               />
+
+              {/* Session selector for deck play tracking - only show when deck is selected and it's the first game */}
+              {(selectedDeckId || hasDeckSelected) && room.currentGameNumber === 1 && (
+                <SessionSelectorInline
+                  deckId={selectedDeckId || (isHost ? room.hostDeckId! : room.guestDeckId!)}
+                  selectedSessionId={trackingSessionId}
+                  onSelectSession={handleTrackingSessionChange}
+                  disabled={isReady}
+                />
+              )}
 
               {/* Ready button when deck is selected */}
               {hasDeckSelected && (

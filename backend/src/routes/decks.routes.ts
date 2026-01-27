@@ -5,6 +5,7 @@ import { DeckValidator } from '../services/deck/DeckValidator';
 import { DeckCollectionService } from '../services/deck/DeckCollectionService';
 import { DeckPlaySessionService } from '../services/deckPlay/DeckPlaySessionService';
 import { DeckPlayStatsService } from '../services/deckPlay/DeckPlayStatsService';
+import { DuelTrackingService } from '../services/deckPlay/DuelTrackingService';
 import { RateLimitService } from '../services/RateLimitService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { isValidYoutubeUrl } from '../utils/youtubeValidator';
@@ -806,6 +807,29 @@ router.get('/:deckId/sessions', async (req: AuthRequest, res: Response) => {
     res.json(sessions);
   } catch (error: any) {
     console.error('Error fetching sessions:', error);
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
+    if (error.message === 'You do not own this deck') {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * POST /api/decks/:deckId/sessions/duel-auto
+ * Get or create a duel session for today (auto-created session)
+ */
+router.post('/:deckId/sessions/duel-auto', async (req: AuthRequest, res: Response) => {
+  try {
+    const { deckId } = req.params;
+    const userId = req.user!.id;
+
+    const session = await DuelTrackingService.getOrCreateDuelSession(deckId, userId);
+    res.status(session.isNew ? 201 : 200).json(session);
+  } catch (error: any) {
+    console.error('Error getting/creating duel session:', error);
     if (error.message === 'Deck not found') {
       return res.status(404).json({ error: 'Deck not found' });
     }
