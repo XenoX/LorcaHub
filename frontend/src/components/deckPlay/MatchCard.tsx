@@ -15,10 +15,11 @@ interface MatchCardProps {
   onEdit: () => void;
   onAddGame?: () => void;
   onEditGame?: (game: DeckPlayGame) => void;
+  onFilterByAuthor?: (authorId: string, authorName: string) => void;
   readOnly?: boolean;
 }
 
-export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, readOnly = false }: MatchCardProps) {
+export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, onFilterByAuthor, readOnly = false }: MatchCardProps) {
   const { t, language } = useLanguage();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -265,17 +266,38 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
             </div>
           )}
 
-          {/* Date */}
-          <div className="flex items-center justify-end gap-1 text-xs text-gray-500 mt-auto pt-2">
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            {new Date(match.createdAt).toLocaleDateString(language, {
-              month: 'short',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit'
-            })}
+          {/* Footer: Author + Date */}
+          <div className="flex items-center justify-between gap-2 text-xs text-gray-500 mt-auto pt-2">
+            {/* Author */}
+            {match.createdBy && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const authorName = match.createdBy!.username || match.createdBy!.discordUsername || '';
+                  onFilterByAuthor?.(match.createdBy!.id, authorName);
+                }}
+                className="flex items-center gap-1 truncate hover:text-purple-400 transition-colors"
+                title={(t.deckPlay as Record<string, string>)?.filterByAuthor ?? 'Filter by author'}
+              >
+                <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span className="truncate">{match.createdBy.username || match.createdBy.discordUsername}</span>
+              </button>
+            )}
+            {!match.createdBy && <div />}
+            {/* Date */}
+            <div className="flex items-center gap-1 flex-shrink-0">
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              {new Date(match.createdAt).toLocaleDateString(language, {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })}
+            </div>
           </div>
         </div>
       </div>

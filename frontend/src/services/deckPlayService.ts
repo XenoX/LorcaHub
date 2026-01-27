@@ -44,6 +44,17 @@ export const deckPlayService = {
   },
 
   /**
+   * Get or create a duel session for today
+   * Creates "LorcaHub Duel DD/MM/YY" session if it doesn't exist
+   */
+  async getOrCreateDuelSession(deckId: string): Promise<{ id: string; name: string; isNew: boolean }> {
+    const response = await api.post<{ id: string; name: string; isNew: boolean }>(
+      `/decks/${deckId}/sessions/duel-auto`
+    );
+    return response.data;
+  },
+
+  /**
    * Update a session
    */
   async updateSession(sessionId: string, data: UpdateSessionRequest): Promise<SessionWithMatches> {

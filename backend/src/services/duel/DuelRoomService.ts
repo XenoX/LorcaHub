@@ -2,6 +2,7 @@ import { prisma } from '../../config/database';
 import { DuelRoomStatus, DeckFormat, DuelActionType, MatchFormat } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { DuelSocketService } from './DuelSocketService';
+import { DuelTrackingService } from '../deckPlay/DuelTrackingService';
 
 export interface CreateRoomDto {
   format: DeckFormat;
@@ -982,6 +983,19 @@ export class DuelRoomService {
         reason,
       },
     });
+
+    // Record in deck play tracking system
+    try {
+      await DuelTrackingService.recordDuelGame(
+        roomId,
+        winnerId,
+        reason,
+        room.currentGameNumber
+      );
+    } catch (error) {
+      // Don't fail the game result if tracking fails
+      console.error('Error recording duel game in tracking system:', error);
+    }
 
     // Update scores
     const updatedRoom = await prisma.duelRoom.update({

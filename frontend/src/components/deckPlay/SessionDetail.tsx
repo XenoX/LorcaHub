@@ -16,6 +16,7 @@ export interface MatchFilters {
   archetypes: string[];
   formats: ('BO1' | 'BO3' | 'BO5')[];
   turnOrder: 'first' | 'second' | null;
+  author: { id: string; name: string } | null;
 }
 
 interface SessionDetailProps {
@@ -38,6 +39,7 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
     archetypes: [],
     formats: [],
     turnOrder: null,
+    author: null,
   });
 
   // Fetch session with latest data
@@ -102,11 +104,22 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
 
   // Clear all filters
   const clearFilters = () => {
-    setFilters({ colors: [], archetypes: [], formats: [], turnOrder: null });
+    setFilters({ colors: [], archetypes: [], formats: [], turnOrder: null, author: null });
+  };
+
+  // Filter by author
+  const handleFilterByAuthor = (authorId: string, authorName: string) => {
+    setFilters((prev) => {
+      // Toggle off if same author
+      if (prev.author?.id === authorId) {
+        return { ...prev, author: null };
+      }
+      return { ...prev, author: { id: authorId, name: authorName } };
+    });
   };
 
   // Check if any filter is active
-  const hasActiveFilters = filters.colors.length > 0 || filters.archetypes.length > 0 || filters.formats.length > 0 || filters.turnOrder;
+  const hasActiveFilters = filters.colors.length > 0 || filters.archetypes.length > 0 || filters.formats.length > 0 || filters.turnOrder || filters.author;
 
   // Filter matches based on active filters
   const filteredMatches = sessionData.matches.filter((match) => {
@@ -135,6 +148,11 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
       if (!firstGame) return false;
       if (filters.turnOrder === 'first' && firstGame.wentFirst !== true) return false;
       if (filters.turnOrder === 'second' && firstGame.wentFirst !== false) return false;
+    }
+
+    // Filter by author
+    if (filters.author) {
+      if (match.createdBy?.id !== filters.author.id) return false;
     }
 
     return true;
@@ -292,6 +310,15 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
                 <span className="text-purple-400">×</span>
               </button>
             )}
+            {filters.author && (
+              <button
+                onClick={() => setFilters((prev) => ({ ...prev, author: null }))}
+                className="px-2 py-1 bg-purple-600/30 border border-purple-500/50 rounded text-xs text-purple-300 hover:bg-purple-600/50 transition flex items-center gap-1"
+              >
+                {filters.author.name}
+                <span className="text-purple-400">×</span>
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -357,6 +384,7 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
                 onEdit={() => handleEditMatch(match)}
                 onAddGame={() => setAddingGameToMatch(match)}
                 onEditGame={(game) => setEditingGame(game)}
+                onFilterByAuthor={handleFilterByAuthor}
                 readOnly={readOnly}
               />
             ))}

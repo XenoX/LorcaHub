@@ -254,6 +254,9 @@ model User {
   duelChatMessages         DuelChatMessage[]         @relation("DuelChatMessages")
   spectatedDuels           DuelSpectator[]           @relation("SpectatedDuels")
 
+  // Deck play tracking
+  createdDeckPlayMatches   DeckPlayMatch[]           @relation("CreatedDeckPlayMatches")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -527,6 +530,13 @@ model DeckPlayMatch {
   // Lien optionnel vers un match de tournoi (si généré depuis un tournoi)
   tournamentMatchId String?
 
+  // Créateur du match (pour le tracking des duels)
+  createdById String?
+  createdBy   User?   @relation("CreatedDeckPlayMatches", fields: [createdById], references: [id], onDelete: SetNull)
+
+  // Lien vers la room de duel (optionnel)
+  duelRoomId String?
+
   // Relations
   session         DeckPlaySession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   tournamentMatch TournamentMatch? @relation("TournamentPlayMatches", fields: [tournamentMatchId], references: [id], onDelete: SetNull)
@@ -538,6 +548,8 @@ model DeckPlayMatch {
   @@index([sessionId])
   @@index([createdAt])
   @@index([tournamentMatchId])
+  @@index([createdById])
+  @@index([duelRoomId])
 }
 
 model DeckPlayGame {
@@ -1467,6 +1479,14 @@ model DuelGameState {
   tossMethod      String?   // 'random' | 'manual'
   firstPlayer     Int?      // 1 ou 2 - Qui commence la partie
   tossCompletedAt DateTime?
+
+  // Session de tracking pour chaque joueur (deck play tracking)
+  player1TrackingSessionId String?
+  player2TrackingSessionId String?
+
+  // Match de tracking (créé au premier game du match)
+  player1TrackingMatchId   String?
+  player2TrackingMatchId   String?
 
   updatedAt       DateTime @updatedAt
 

@@ -4,7 +4,9 @@ import { DuelRoomService } from '../services/duel/DuelRoomService';
 import { DuelGameService } from '../services/duel/DuelGameService';
 import { DuelChatService } from '../services/duel/DuelChatService';
 import { DuelSocketService } from '../services/duel/DuelSocketService';
+import { DuelTrackingService } from '../services/deckPlay/DuelTrackingService';
 import { DeckFormat, MatchFormat } from '@prisma/client';
+import { prisma } from '../config/database';
 
 const router = express.Router();
 
@@ -313,18 +315,19 @@ router.post('/:roomId/kick/:userId', async (req: AuthRequest, res) => {
 /**
  * POST /api/duels/:roomId/deck
  * Select deck for the duel
+ * Body: { deckId: string, trackingSessionId?: string | null }
  */
 router.post('/:roomId/deck', async (req: AuthRequest, res) => {
   try {
     const { roomId } = req.params;
-    const { deckId } = req.body;
+    const { deckId, trackingSessionId } = req.body;
     const userId = req.user!.id;
 
     if (!deckId) {
       return res.status(400).json({ error: 'DECK_ID_REQUIRED' });
     }
 
-    const result = await DuelGameService.selectDeck(roomId, userId, deckId);
+    const result = await DuelGameService.selectDeck(roomId, userId, deckId, trackingSessionId);
     res.json(result);
   } catch (error: any) {
     console.error('Error selecting deck:', error);
@@ -1501,6 +1504,101 @@ router.post('/:roomId/draw-response', async (req: AuthRequest, res) => {
     res.status(204).send();
   } catch (error: any) {
     console.error('Error responding to draw:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/duels/:roomId/tracking/session
+ * Update tracking session ID for the current player
+ * Body: { trackingSessionId: string | null }
+ */
+router.patch('/:roomId/tracking/session', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const { trackingSessionId } = req.body;
+    const userId = req.user!.id;
+
+    // Get room to determine player number
+    const room = await prisma.duelRoom.findUnique({
+      where: { id: roomId },
+      include: { gameState: true },
+    });
+
+    if (!room) {
+      return res.status(404).json({ error: 'Room not found' });
+    }
+
+    if (!room.gameState) {
+      return res.status(400).json({ error: 'Game state not found' });
+    }
+
+    const isHost = room.hostId === userId;
+    const isGuest = room.guestId === userId;
+
+    if (!isHost && !isGuest) {
+      return res.status(403).json({ error: 'Not a player in this room' });
+    }
+
+    // Update tracking session ID for the appropriate player
+    await prisma.duelGameState.update({
+      where: { roomId },
+      data: isHost
+        ? { player1TrackingSessionId: trackingSessionId }
+        : { player2TrackingSessionId: trackingSessionId },
+    });
+
+    res.status(204).send();
+  } catch (error: any) {
+    console.error('Error updating tracking session:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/duels/:roomId/tracking/notes
+ * Update notes for a game in the tracking system
+ * Body: { gameNumber: number, notes: string }
+ */
+router.patch('/:roomId/tracking/notes', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const { gameNumber, notes } = req.body;
+    const userId = req.user!.id;
+
+    if (typeof gameNumber !== 'number' || gameNumber < 1) {
+      return res.status(400).json({ error: 'INVALID_GAME_NUMBER' });
+    }
+
+    if (typeof notes !== 'string') {
+      return res.status(400).json({ error: 'INVALID_NOTES' });
+    }
+
+    if (notes.length > 500) {
+      return res.status(400).json({ error: 'NOTES_TOO_LONG' });
+    }
+
+    await DuelTrackingService.updateGameNotes(roomId, userId, gameNumber, notes);
+    res.status(204).send();
+  } catch (error: any) {
+    console.error('Error updating tracking notes:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * GET /api/duels/:roomId/tracking
+ * Get tracking info for the current player
+ */
+router.get('/:roomId/tracking', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.user!.id;
+
+    const info = await DuelTrackingService.getPlayerTrackingInfo(roomId, userId);
+    res.json(info || { sessionId: null, matchId: null });
+  } catch (error: any) {
+    console.error('Error getting tracking info:', error);
     res.status(400).json({ error: error.message });
   }
 });

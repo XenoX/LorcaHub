@@ -89,6 +89,10 @@ export function DuelGamePage() {
   const [gameEnded, setGameEnded] = useState(false);
   const [winner, setWinner] = useState<{ id: string; reason: string } | null>(null);
   const [matchInfo, setMatchInfo] = useState<{ matchComplete: boolean; matchScore: { player1Wins: number; player2Wins: number; draws: number } } | null>(null);
+  // Game notes for deck play tracking
+  const [gameNotes, setGameNotes] = useState('');
+  const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const [notesSaved, setNotesSaved] = useState(false);
   const [chosenHandCardIndices, setChosenHandCardIndices] = useState<number[]>([]);
   const [chosenHandCardInstanceIds, setChosenHandCardInstanceIds] = useState<string[]>([]); // Track by instanceId for verification
   const [chosenBoardCardIds, setChosenBoardCardIds] = useState<string[]>([]);
@@ -2187,6 +2191,60 @@ export function DuelGamePage() {
           )}
 
           {!isBO && <div className="mb-4" />}
+
+          {/* Game notes input for players (not spectators) */}
+          {!isSpectator && (
+            <div className="mb-6 max-w-md mx-auto">
+              <label className="block text-sm text-gray-400 mb-2 text-left">
+                {t.duel.gameEnd.addNotes || 'Add notes about this game (optional)'}
+              </label>
+              <textarea
+                value={gameNotes}
+                onChange={(e) => {
+                  setGameNotes(e.target.value);
+                  setNotesSaved(false);
+                }}
+                placeholder={t.duel.gameEnd.notesPlaceholder || 'What happened? Any key moments?'}
+                maxLength={500}
+                rows={3}
+                className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 text-sm resize-none focus:outline-none focus:border-purple-500"
+                disabled={isSavingNotes}
+              />
+              <div className="flex items-center justify-between mt-2">
+                <span className="text-xs text-gray-500">{gameNotes.length}/500</span>
+                {gameNotes.trim() && (
+                  <button
+                    onClick={async () => {
+                      if (!roomId || !room?.currentGameNumber) return;
+                      setIsSavingNotes(true);
+                      try {
+                        await duelService.updateTrackingNotes(roomId, room.currentGameNumber, gameNotes);
+                        setNotesSaved(true);
+                        showToast(t.duel.gameEnd.saveNotes || 'Notes saved', 'success');
+                      } catch {
+                        showToast(t.duel.notifications?.errorOccurred || 'Error saving notes', 'error');
+                      } finally {
+                        setIsSavingNotes(false);
+                      }
+                    }}
+                    disabled={isSavingNotes || notesSaved}
+                    className={`px-3 py-1 text-sm rounded-lg transition-colors flex items-center gap-1 ${
+                      notesSaved
+                        ? 'bg-green-600/20 text-green-400'
+                        : 'bg-purple-600 text-white hover:bg-purple-700'
+                    } disabled:opacity-50`}
+                  >
+                    {isSavingNotes ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : notesSaved ? (
+                      '✓'
+                    ) : null}
+                    {notesSaved ? 'Saved' : (t.duel.gameEnd.saveNotes || 'Save notes')}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="flex gap-4 justify-center">
             <button
