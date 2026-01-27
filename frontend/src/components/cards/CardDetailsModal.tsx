@@ -423,30 +423,42 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
   // Use the card in current language (wait for full data to load)
   const displayCard = cardInCurrentLanguage;
 
+  // Primary translation is always the first one (in the requested language)
+  // This is used for name and image display
+  const primaryTranslation = displayCard?.translations?.[0] || null;
+
   // Get the best translation for abilities and keywords
-  // If the first translation has empty abilities, try to find another translation with data
+  // Only use another translation if the primary one has NO text at all
   const getTranslationWithAbilities = () => {
     if (!displayCard?.translations) return null;
 
     // First, try the primary translation (translations[0])
-    if (displayCard.translations[0]?.abilities?.length > 0 || displayCard.translations[0]?.keywordAbilities?.length > 0) {
-      return displayCard.translations[0];
+    const hasAbilities = (primaryTranslation?.abilities?.length ?? 0) > 0;
+    const hasKeywords = (primaryTranslation?.keywordAbilities?.length ?? 0) > 0;
+    const hasText = !!primaryTranslation?.text;
+
+    // If primary translation has abilities/keywords, or has text (which includes the content), use it
+    // Don't mix abilities from another language with text from the primary language
+    if (hasAbilities || hasKeywords || hasText) {
+      return primaryTranslation;
     }
 
-    // If primary translation has empty abilities, try to find another one with data
+    // Only if primary translation has no abilities AND no text, try to find another one
     const translationWithData = displayCard.translations.find(
-      t => t.abilities?.length > 0 || t.keywordAbilities?.length > 0
+      t => (t.abilities?.length ?? 0) > 0 || (t.keywordAbilities?.length ?? 0) > 0
     );
 
-    return translationWithData || displayCard.translations[0];
+    return translationWithData || primaryTranslation;
   };
 
+  // activeTranslation is used for abilities (may differ from primaryTranslation only if primary has no text)
   const activeTranslation = getTranslationWithAbilities();
 
   // Fetch reprints for selected card - always use English as the base language to find all versions
+  // Fetch reprints - search is done in English, but images are returned in the current language
   const { data: reprints } = useQuery({
-    queryKey: ['card-reprints', card?.id, 'en'],
-    queryFn: () => card ? cardService.getCardReprints(card.id, 'en') : Promise.resolve([]),
+    queryKey: ['card-reprints', card?.id, language],
+    queryFn: () => card ? cardService.getCardReprints(card.id, language) : Promise.resolve([]),
     enabled: !!card,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -463,7 +475,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
 
   // Copy image to clipboard
   const handleCopyImage = async () => {
-    if (!activeTranslation?.imageUrl) return;
+    if (!primaryTranslation?.imageUrl) return;
 
     setIsCopying(true);
     setCopySuccess(false);
@@ -474,7 +486,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
         throw new Error('Clipboard API not available');
       }
 
-      const imageUrl = activeTranslation.imageUrl;
+      const imageUrl = primaryTranslation.imageUrl;
 
       // Use backend proxy to bypass CORS issues (same as PDF generation)
       const proxyUrl = getProxiedImageUrl(imageUrl);
@@ -616,7 +628,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               title={t.cardDetails.viewFullPage}
             >
               <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
-                {activeTranslation?.fullName}
+                {primaryTranslation?.fullName}
               </h2>
               <ExternalLink size={18} className="text-amber-400/60 group-hover:text-amber-400 transition-colors flex-shrink-0" />
             </Link>
@@ -664,8 +676,8 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                 }}
               >
                 <img
-                  src={activeTranslation?.imageUrl}
-                  alt={activeTranslation?.fullName}
+                  src={primaryTranslation?.imageUrl}
+                  alt={primaryTranslation?.fullName}
                   className="w-full rounded-lg transition-shadow duration-300"
                   style={{
                     boxShadow: isHovering
@@ -734,8 +746,8 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
             {/* Mobile: Simple image display */}
             <div className="md:hidden">
               <img
-                src={activeTranslation?.imageUrl}
-                alt={activeTranslation?.fullName}
+                src={primaryTranslation?.imageUrl}
+                alt={primaryTranslation?.fullName}
                 className="w-full rounded-lg"
               />
             </div>
@@ -918,13 +930,13 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               )}
             </div>
 
-            {((activeTranslation?.abilities && activeTranslation.abilities.length > 0) || activeTranslation?.text) && (
+            {((activeTranslation?.abilities && activeTranslation.abilities.length > 0) || primaryTranslation?.text) && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.text}</h3>
                 <div className="space-y-2">
-                  {activeTranslation.abilities && activeTranslation.abilities.length > 0 ? (() => {
+                  {activeTranslation?.abilities && activeTranslation.abilities.length > 0 ? (() => {
                     // Check if text contains more than just the abilities (e.g., for songs)
-                    let remainingText = activeTranslation.text || '';
+                    let remainingText = primaryTranslation?.text || '';
                     activeTranslation.abilities.forEach(ability => {
                       remainingText = remainingText.replace(ability, '').trim();
                     });
@@ -1044,19 +1056,19 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                     );
                   })() : (
                     // Fallback: display simple text if no abilities array
-                    activeTranslation?.text && (
-                      <p className="text-sm">{activeTranslation.text}</p>
+                    primaryTranslation?.text && (
+                      <p className="text-sm">{primaryTranslation.text}</p>
                     )
                   )}
                 </div>
 
                 {/* Flavor Text - displayed below abilities with separator */}
-                {activeTranslation?.flavorText && (
+                {primaryTranslation?.flavorText && (
                   <>
                     <div className="mt-3 pt-3">
                       <div className="w-[70%] mb-3 h-px bg-gradient-to-r from-gray-600 to-transparent"></div>
                       <p className="text-sm italic text-gray-400">
-                        {activeTranslation.flavorText}
+                        {primaryTranslation.flavorText}
                       </p>
                     </div>
                   </>
@@ -1328,24 +1340,24 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               </div>
             </div>
 
-            {activeTranslation?.cardIdentifier && (
+            {primaryTranslation?.cardIdentifier && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cardIdentifier || 'Card Identifier'}</h3>
-                <p className="font-mono text-sm">{activeTranslation.cardIdentifier}</p>
+                <p className="font-mono text-sm">{primaryTranslation.cardIdentifier}</p>
               </div>
             )}
 
-            {activeTranslation?.subtypes && activeTranslation.subtypes.length > 0 && (
+            {primaryTranslation?.subtypes && primaryTranslation.subtypes.length > 0 && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.subtypes}</h3>
-                <p>{activeTranslation.subtypes.join(', ')}</p>
+                <p>{primaryTranslation.subtypes.join(', ')}</p>
               </div>
             )}
 
-            {activeTranslation?.story && (
+            {primaryTranslation?.story && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.story}</h3>
-                <p>{activeTranslation.story}</p>
+                <p>{primaryTranslation.story}</p>
               </div>
             )}
 

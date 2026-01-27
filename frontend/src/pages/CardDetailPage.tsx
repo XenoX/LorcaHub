@@ -418,10 +418,11 @@ export function CardDetailPage() {
     }
   }, [currentImageUrl]);
 
-  // Fetch reprints with full data (id, imageUrl, etc.) - always use English to find all versions
+  // Fetch reprints with full data (id, imageUrl, etc.)
+  // Search is done in English to find all versions, but images are returned in the selected language
   const { data: reprints } = useQuery({
-    queryKey: ['card-reprints', id, 'en'],
-    queryFn: () => id ? cardService.getCardReprints(id, 'en') : Promise.resolve([]),
+    queryKey: ['card-reprints', id, selectedCardLanguage],
+    queryFn: () => id ? cardService.getCardReprints(id, selectedCardLanguage) : Promise.resolve([]),
     enabled: !!id,
     staleTime: 5 * 60 * 1000,
   });
@@ -547,23 +548,30 @@ export function CardDetailPage() {
   }
 
   // Get the best translation for abilities and keywords
-  // If the first translation has empty abilities, try to find another translation with data
+  // Only use another translation if the primary one has NO text at all
   const getTranslationWithAbilities = () => {
     if (!card.translations) return translation;
 
     // First, try the primary translation
-    if (translation.abilities?.length > 0 || translation.keywordAbilities?.length > 0) {
+    const hasAbilities = (translation.abilities?.length ?? 0) > 0;
+    const hasKeywords = (translation.keywordAbilities?.length ?? 0) > 0;
+    const hasText = !!translation.text;
+
+    // If primary translation has abilities/keywords, or has text (which includes the content), use it
+    // Don't mix abilities from another language with text from the primary language
+    if (hasAbilities || hasKeywords || hasText) {
       return translation;
     }
 
-    // If primary translation has empty abilities, try to find another one with data
+    // Only if primary translation has no abilities AND no text, try to find another one
     const translationWithData = card.translations.find(
-      t => t.abilities?.length > 0 || t.keywordAbilities?.length > 0
+      t => (t.abilities?.length ?? 0) > 0 || (t.keywordAbilities?.length ?? 0) > 0
     );
 
     return translationWithData || translation;
   };
 
+  // activeTranslation is used for abilities (may differ from translation only if primary has no text)
   const activeTranslation = getTranslationWithAbilities();
 
   const typeColors: Record<string, string> = {
@@ -909,13 +917,13 @@ export function CardDetailPage() {
             </div>
 
             {/* Abilities text and Flavor text */}
-            {((activeTranslation.abilities && activeTranslation.abilities.length > 0) || activeTranslation.text || activeTranslation.flavorText) && (
+            {((activeTranslation.abilities && activeTranslation.abilities.length > 0) || translation.text || translation.flavorText) && (
               <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
                 <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.text}</h3>
                 <div className="space-y-2">
                   {activeTranslation.abilities && activeTranslation.abilities.length > 0 ? (() => {
                     // Check if text contains more than just the abilities (e.g., for songs)
-                    let remainingText = activeTranslation.text || '';
+                    let remainingText = translation.text || '';
                     activeTranslation.abilities.forEach(ability => {
                       remainingText = remainingText.replace(ability, '').trim();
                     });
@@ -1017,18 +1025,18 @@ export function CardDetailPage() {
                     );
                   })() : (
                     // Fallback: display simple text if no abilities array
-                    activeTranslation.text && (
-                      <p className="text-sm text-white">{activeTranslation.text}</p>
+                    translation.text && (
+                      <p className="text-sm text-white">{translation.text}</p>
                     )
                   )}
                 </div>
 
                 {/* Flavor Text - displayed below abilities with separator */}
-                {activeTranslation.flavorText && (
+                {translation.flavorText && (
                   <div className="mt-3 pt-3">
                     <div className="w-[70%] mb-3 h-px bg-gradient-to-r from-gray-600 to-transparent"></div>
                     <p className="text-sm italic text-gray-400">
-                      {activeTranslation.flavorText}
+                      {translation.flavorText}
                     </p>
                   </div>
                 )}

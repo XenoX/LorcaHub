@@ -996,8 +996,9 @@ export class CardService {
       return [];
     }
 
-    const translation = cachedCard.translations[language] || cachedCard.translations['en'];
-    const fullName = translation?.fullName;
+    // Always use English fullName for searching to find all versions
+    const englishTranslation = cachedCard.translations['en'];
+    const fullName = englishTranslation?.fullName;
     if (!fullName) {
       return [];
     }
