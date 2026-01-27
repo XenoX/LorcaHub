@@ -129,4 +129,14 @@ export const deckPlay = {
   useCase2: 'Suivre votre progression au fil du temps',
   useCase3: 'Préparer un tournoi en analysant vos statistiques',
   useCase4: 'Partager vos résultats avec votre équipe',
+
+  // Automatic tracking
+  autoTrackingTitle: 'Tracking automatique',
+  autoTrackingDesc: 'Vos matchs peuvent être trackés automatiquement sans aucune saisie manuelle !',
+  autoTrackingDuelTitle: 'Duels LorcaHub',
+  autoTrackingDuelDesc: 'Lorsque vous jouez un duel sur LorcaHub, vos matchs sont automatiquement enregistrés dans vos sessions de deck. Il suffit de sélectionner le tracking lors du choix de votre deck.',
+  autoTrackingTournamentTitle: 'Tournois LorcaHub',
+  autoTrackingTournamentDesc: 'Lorsque vous participez à un tournoi avec un deck enregistré, tous vos matchs de tournoi sont automatiquement trackés.',
+  goToDuel: 'Jouer un Duel',
+  goToTournaments: 'Voir les Tournois',
 };
