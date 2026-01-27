@@ -438,6 +438,8 @@ export const duel = {
     disabled: 'Suivi désactivé',
     dontTrack: 'Ne pas suivre',
     today: "Aujourd'hui",
+    auto: 'Auto',
+    matches: 'matchs',
     sessionNamePlaceholder: 'Nom de la session...',
     createNew: 'Créer une nouvelle session',
     trackingDisabledInfo: 'Les parties ne seront pas enregistrées dans les statistiques du deck.',

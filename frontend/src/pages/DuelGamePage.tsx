@@ -2192,8 +2192,8 @@ export function DuelGamePage() {
 
           {!isBO && <div className="mb-4" />}
 
-          {/* Game notes input for players (not spectators) */}
-          {!isSpectator && (
+          {/* Game notes input for players (not spectators) with tracking enabled */}
+          {!isSpectator && (myPlayerNumber === 1 ? room?.hostTrackingSessionId : room?.guestTrackingSessionId) && (
             <div className="mb-6 max-w-md mx-auto">
               <label className="block text-sm text-gray-400 mb-2 text-left">
                 {t.duel.gameEnd.addNotes || 'Add notes about this game (optional)'}
@@ -2248,7 +2248,16 @@ export function DuelGamePage() {
 
           <div className="flex gap-4 justify-center">
             <button
-              onClick={() => navigate(matchComplete ? '/duel' : `/duel/${roomId}`)}
+              onClick={() => {
+                if (matchComplete) {
+                  // Invalidate lobby cache before navigating
+                  queryClient.invalidateQueries({ queryKey: ['duel-room-history'] });
+                  queryClient.invalidateQueries({ queryKey: ['duel-active-rooms'] });
+                  navigate('/duel');
+                } else {
+                  navigate(`/duel/${roomId}`);
+                }
+              }}
               className="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
             >
               {matchComplete ? t.duel.gameEnd.backToLobby : t.duel.gameEnd.nextGame}

@@ -1,6 +1,9 @@
 import { prisma } from '../../config/database';
 import { DeckPlayGameResult, MatchFormat } from '@prisma/client';
 
+// Special ID to indicate auto-creation at match recording time
+export const AUTO_SESSION_ID = '__auto__';
+
 interface DeckSnapshot {
   deckCards: Array<{
     cardId: string;
@@ -54,18 +57,38 @@ export class DuelTrackingService {
     deckId: string,
     userId: string
   ): Promise<{ id: string; name: string; isNew: boolean }> {
-    // Verify deck ownership
+    // Verify deck ownership or team membership
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, sharedWithTeam: true },
     });
 
     if (!deck) {
       throw new Error('Deck not found');
     }
 
+    // Check if user is owner or team member with access
     if (deck.userId !== userId) {
-      throw new Error('You do not own this deck');
+      if (deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this deck');
+        }
+      } else {
+        throw new Error('You do not have access to this deck');
+      }
     }
 
     // Generate today's session name
@@ -97,7 +120,6 @@ export class DuelTrackingService {
         data: {
           deckId,
           name: sessionName,
-          description: 'Session automatique créée par LorcaHub Duel',
           deckSnapshot: snapshot as any,
         },
         select: { id: true, name: true },
@@ -199,6 +221,30 @@ export class DuelTrackingService {
     opponentDeckId: string
   ): Promise<void> {
     let matchId = existingMatchId;
+    let actualSessionId = sessionId;
+
+    // If session is "__auto__", create it now (on first game only)
+    if (sessionId === AUTO_SESSION_ID && gameNumber === 1) {
+      const autoSession = await this.getOrCreateDuelSession(deckId, playerId);
+      actualSessionId = autoSession.id;
+
+      // Update the game state with the real session ID
+      await prisma.duelGameState.update({
+        where: { roomId },
+        data: playerNumber === 1
+          ? { player1TrackingSessionId: actualSessionId }
+          : { player2TrackingSessionId: actualSessionId },
+      });
+    } else if (sessionId === AUTO_SESSION_ID) {
+      // For subsequent games, we need to get the real session ID from gameState
+      const gameState = await prisma.duelGameState.findUnique({
+        where: { roomId },
+        select: { player1TrackingSessionId: true, player2TrackingSessionId: true },
+      });
+      actualSessionId = playerNumber === 1
+        ? gameState?.player1TrackingSessionId || sessionId
+        : gameState?.player2TrackingSessionId || sessionId;
+    }
 
     // If first game, create the match
     if (gameNumber === 1 || !matchId) {
@@ -210,7 +256,7 @@ export class DuelTrackingService {
 
       const match = await prisma.deckPlayMatch.create({
         data: {
-          sessionId,
+          sessionId: actualSessionId,
           opponentName,
           opponentColors: opponentDeck?.colors || [],
           opponentArchetypes: opponentDeck?.archetypes || [],

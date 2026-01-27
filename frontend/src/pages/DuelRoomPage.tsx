@@ -57,7 +57,8 @@ export function DuelRoomPage() {
   const [guestReady, setGuestReady] = useState(false);
 
   // Tracking session state
-  const [trackingSessionId, setTrackingSessionId] = useState<string | null>(null);
+  // Initialize with AUTO_SESSION_ID by default (will be updated by SessionSelectorInline)
+  const [trackingSessionId, setTrackingSessionId] = useState<string | null>('__auto__');
 
   // Toss state
   const [tossResult, setTossResult] = useState<TossResult | null>(null);
@@ -350,7 +351,10 @@ export function DuelRoomPage() {
 
   // Filter decks by room format and minimum card count
   const eligibleDecks = filterEligibleDecks(userDecksResponse?.decks);
-  const eligibleTeamDecks = filterEligibleDecks(teamDecksResponse?.decks);
+  // Filter team decks: exclude user's own decks (already shown in "My Decks")
+  const eligibleTeamDecks = filterEligibleDecks(teamDecksResponse?.decks)?.filter(
+    (deck) => deck.user?.id !== user?.id
+  );
 
   // Join room as guest
   const joinMutation = useMutation({
