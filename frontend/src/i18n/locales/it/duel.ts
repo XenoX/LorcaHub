@@ -580,6 +580,8 @@ export const duel = {
     leftLocation: '{{card}} ha lasciato {{location}}',
     targetedOpponentCard: 'ha preso di mira {{card}}',
     targetedOwnCard: 'ha preso di mira {{card}}',
+    mulliganed: 'ha mulligato {{count}} carta/e',
+    keptHand: 'ha tenuto la mano',
     aCard: 'una carta',
     anInk: 'un inchiostro',
     topOfDeck: 'sopra il mazzo',

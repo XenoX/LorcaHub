@@ -7,7 +7,7 @@ import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   RotateCw,
   RotateCcw,
-  Trash2,
+  Trash,
   Minus,
   Tag,
   ZoomIn,
@@ -15,8 +15,8 @@ import {
   Hand,
   Layers,
   Layers2,
+  LayersPlus,
   Eye,
-  ArrowUpCircle,
   ArrowUp,
   ArrowDown,
   Shuffle,
@@ -236,7 +236,7 @@ export function DuelCard({
           className="absolute top-1 left-1/2 -translate-x-1/2 bg-cyan-600 hover:bg-cyan-500 rounded-full w-6 h-6 flex items-center justify-center text-white font-bold text-xs shadow-lg z-10 cursor-pointer transition-colors"
           title={t.duel.card.stackedCardsCount.replace('{{count}}', stackedCount.toString())}
         >
-          <Layers2 className="w-3 h-3 mr-0.5" />
+          <LayersPlus className="w-3 h-3 mr-0.5" />
           {stackedCount}
         </button>
       )}
@@ -407,7 +407,7 @@ export function DuelCard({
               onClick={() => { onAlter?.(); setShowMenu(false); }}
               className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
             >
-              <ArrowUpCircle className="w-4 h-4 text-amber-400" />
+              <Layers2 className="w-4 h-4 text-green-400" />
               {t.duel.card.alter}
             </button>
             <div className="relative">
@@ -415,7 +415,7 @@ export function DuelCard({
                 onClick={() => setShowBoostSubmenu(!showBoostSubmenu)}
                 className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
               >
-                <Layers2 className="w-4 h-4 text-cyan-400" />
+                <LayersPlus className="w-4 h-4 text-green-400" />
                 {t.duel.card.boost}
                 <span className="ml-auto text-gray-500">▶</span>
               </button>
@@ -425,21 +425,21 @@ export function DuelCard({
                     onClick={() => { onBoostFromDeck?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
                     className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
                   >
-                    <Layers className="w-4 h-4 text-purple-400" />
+                    <LayersPlus className="w-4 h-4 text-green-400" />
                     {t.duel.card.boostFromDeck}
                   </button>
                   <button
                     onClick={() => { onBoostFromHand?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
                     className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
                   >
-                    <Hand className="w-4 h-4 text-blue-400" />
+                    <LayersPlus className="w-4 h-4 text-green-400" />
                     {t.duel.card.boostFromHand}
                   </button>
                   <button
                     onClick={() => { onBoostFromDiscard?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
                     className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-b-lg"
                   >
-                    <Trash2 className="w-4 h-4 text-red-400" />
+                    <LayersPlus className="w-4 h-4 text-green-400" />
                     {t.duel.card.boostFromDiscard}
                   </button>
                 </div>
@@ -527,7 +527,7 @@ export function DuelCard({
               onClick={() => { onDiscard?.(); setShowMenu(false); }}
               className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-gray-700 flex items-center gap-2 border-t border-gray-700 rounded-b-lg"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash className="w-4 h-4" />
               {t.duel.card.discard}
             </button>
           </div>

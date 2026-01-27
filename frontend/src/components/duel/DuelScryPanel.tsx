@@ -15,7 +15,7 @@ import {
   ArrowDown,
   Hand,
   Droplet,
-  Trash2,
+  Trash,
   Eye,
   EyeOff,
   Check,
@@ -418,7 +418,7 @@ export function DuelScryPanel({
                 />
                 <DuelActionButton
                   onClick={() => handleMoveToZone('discard')}
-                  icon={<Trash2 className="w-3 h-3" />}
+                  icon={<Trash className="w-3 h-3" />}
                   label={t.duel.scry.discard}
                   color="red"
                   size="sm"
@@ -535,7 +535,7 @@ export function DuelScryPanel({
           {/* To Discard */}
           <Zone
             title={t.duel.scry.toDiscard}
-            icon={Trash2}
+            icon={Trash}
             cards={scryState.toDiscard}
             color="border-red-700"
             zoneType="discard"
