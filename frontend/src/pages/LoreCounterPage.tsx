@@ -1173,15 +1173,6 @@ export function LoreCounterPage() {
         {/* Confetti for winner */}
         {isWinner && showConfetti && <Confetti />}
 
-        {/* Winner text */}
-        {isWinner && showConfetti && (
-          <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
-            <div className="text-4xl md:text-6xl font-black text-white animate-winner-bounce px-8 py-4 rounded-2xl backdrop-blur-sm bg-black/40 border-2 border-white/30 shadow-2xl">
-              {t.loreCounter.tossResult.replace('{player}', displayName)}
-            </div>
-          </div>
-        )}
-
         {/* Center - Score (below buttons) */}
         <div className={`absolute inset-0 flex items-center justify-center z-30 pointer-events-none`}>
           <div className={`flex flex-col items-center justify-center ${isHorizontal ? 'px-4 py-6' : 'px-2 py-2 sm:px-4 sm:py-6'}`}>
@@ -1755,6 +1746,15 @@ export function LoreCounterPage() {
             </button>
           )}
         </div>
+
+        {/* Toss Winner Banner - displayed above the counters */}
+        {tossWinner && showConfetti && (
+          <div className="fixed inset-0 flex items-center justify-center z-30 pointer-events-none">
+            <div className="text-4xl md:text-6xl font-black text-white animate-winner-bounce px-8 py-4 rounded-2xl backdrop-blur-sm bg-black/40 border-2 border-white/30 shadow-2xl">
+              {t.loreCounter.tossResult.replace('{player}', tossWinner === 1 ? (effectiveState.player1.name || t.loreCounter.player1Default) : (effectiveState.player2.name || t.loreCounter.player2Default))}
+            </div>
+          </div>
+        )}
 
         {/* Reset Confirmation Modal */}
         {showResetConfirm && (
