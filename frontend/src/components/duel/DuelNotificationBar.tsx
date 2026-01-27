@@ -5,7 +5,7 @@ import {
   Hand,
   Play,
   Droplet,
-  Trash2,
+  Trash,
   Shuffle,
   Layers,
   Eye,
@@ -14,6 +14,7 @@ import {
   Target,
   Tag,
   Layers2,
+  LayersPlus,
   MapPin,
   MessageSquare,
   Trophy,
@@ -74,9 +75,9 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   MOVE_FROM_DISCARD_TO_INK: Droplet,
   REVEAL_INK: Droplet,
   // Discard
-  DISCARD_CARD: Trash2,
-  MOVE_TO_DISCARD: Trash2,
-  MOVE_FROM_INK_TO_DISCARD: Trash2,
+  DISCARD_CARD: Trash,
+  MOVE_TO_DISCARD: Trash,
+  MOVE_FROM_INK_TO_DISCARD: Trash,
   // Deck
   MOVE_TO_DECK: Layers,
   MOVE_FROM_DISCARD_TO_DECK: Layers,
@@ -98,10 +99,10 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   REMOVE_MARKER: Tag,
   MODIFY_DAMAGE: Tag,
   // Boost
-  BOOST: Layers2,
-  BOOST_FROM_DECK: Layers2,
-  BOOST_FROM_HAND: Layers2,
-  BOOST_FROM_DISCARD: Layers2,
+  BOOST: LayersPlus,
+  BOOST_FROM_DECK: LayersPlus,
+  BOOST_FROM_HAND: LayersPlus,
+  BOOST_FROM_DISCARD: LayersPlus,
   // Alter
   ALTER: Layers2,
   ALTER_FROM_HAND: Layers2,
@@ -166,10 +167,14 @@ const ACTION_COLORS: Record<string, string> = {
   ADD_MARKER: 'text-orange-400',
   REMOVE_MARKER: 'text-orange-400',
   MODIFY_DAMAGE: 'text-red-400',
-  // Boost - Cyan
-  BOOST: 'text-cyan-400',
-  // Alter - Amber
-  ALTER: 'text-amber-400',
+  // Boost - Green
+  BOOST: 'text-green-400',
+  BOOST_FROM_DECK: 'text-green-400',
+  BOOST_FROM_HAND: 'text-green-400',
+  BOOST_FROM_DISCARD: 'text-green-400',
+  // Alter - Green
+  ALTER: 'text-green-400',
+  ALTER_FROM_HAND: 'text-green-400',
   // Location - Purple
   MOVE_TO_LOCATION: 'text-purple-400',
   LEAVE_LOCATION: 'text-purple-400',
@@ -445,7 +450,7 @@ export function DuelNotificationBar({
                   )}
                   {notification.scryDestinations.toDiscard > 0 && (
                     <span className="flex items-center gap-0.5 text-red-400">
-                      <Trash2 className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                      <Trash className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
                       <span className="text-white">{notification.scryDestinations.toDiscard}</span>
                     </span>
                   )}

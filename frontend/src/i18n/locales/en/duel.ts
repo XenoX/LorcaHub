@@ -520,6 +520,8 @@ export const duel = {
     turn: 'Turn {{turn}}',
     player: 'Player',
     // Actions
+    mulliganed: 'mulliganed {{count}} card(s)',
+    keptHand: 'kept their hand',
     drewCard: 'drew a card',
     played: 'played {{card}}',
     inkedFromHand: 'inked {{card}} from hand',
