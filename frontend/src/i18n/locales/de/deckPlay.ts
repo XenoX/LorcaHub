@@ -129,4 +129,14 @@ export const deckPlay = {
   useCase2: 'Verfolgen Sie Ihren Fortschritt über die Zeit',
   useCase3: 'Bereiten Sie sich auf Turniere vor, indem Sie Ihre Statistiken analysieren',
   useCase4: 'Teilen Sie Ihre Ergebnisse mit Ihrem Team',
+
+  // Automatic tracking
+  autoTrackingTitle: 'Automatisches Tracking',
+  autoTrackingDesc: 'Ihre Spiele können automatisch ohne manuelle Eingabe verfolgt werden!',
+  autoTrackingDuelTitle: 'LorcaHub Duelle',
+  autoTrackingDuelDesc: 'Wenn Sie ein Duell auf LorcaHub spielen, werden Ihre Spiele automatisch in Ihren Deck-Sitzungen aufgezeichnet. Wählen Sie einfach das Tracking bei der Deck-Auswahl.',
+  autoTrackingTournamentTitle: 'LorcaHub Turniere',
+  autoTrackingTournamentDesc: 'Wenn Sie an einem Turnier mit einem registrierten Deck teilnehmen, werden alle Ihre Turnierspiele automatisch verfolgt.',
+  goToDuel: 'Ein Duell spielen',
+  goToTournaments: 'Turniere ansehen',
 };
