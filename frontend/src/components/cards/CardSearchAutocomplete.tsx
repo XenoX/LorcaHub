@@ -293,7 +293,7 @@ export function CardSearchAutocomplete({
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={selectedFilters.length === 0 ? (placeholder || t.filters.search.placeholder) : ''}
-          className="flex-1 min-w-[200px] bg-transparent border-none outline-none text-gray-100 placeholder-gray-500"
+          className="flex-1 min-w-[80px] bg-transparent border-none outline-none text-gray-100 placeholder-gray-500"
         />
       </div>
 
