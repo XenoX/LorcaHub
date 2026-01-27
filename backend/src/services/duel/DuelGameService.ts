@@ -129,7 +129,8 @@ export class DuelGameService {
   static async selectDeck(
     roomId: string,
     userId: string,
-    deckId: string
+    deckId: string,
+    trackingSessionId?: string | null
   ): Promise<{ playerNumber: 1 | 2; deckInfo: { id: string; name: string; colors: string[] } }> {
     const room = await prisma.duelRoom.findUnique({
       where: { id: roomId },
@@ -221,9 +222,19 @@ export class DuelGameService {
     // Create or update game state
     if (room.gameState) {
       // Update existing game state
+      const updateData = playerNumber === 1
+        ? {
+            player1DeckId: deckId,
+            ...(trackingSessionId !== undefined && { player1TrackingSessionId: trackingSessionId }),
+          }
+        : {
+            player2DeckId: deckId,
+            ...(trackingSessionId !== undefined && { player2TrackingSessionId: trackingSessionId }),
+          };
+
       await prisma.duelGameState.update({
         where: { roomId },
-        data: playerNumber === 1 ? { player1DeckId: deckId } : { player2DeckId: deckId },
+        data: updateData,
       });
     } else {
       // Create initial game state (first player selecting deck)
@@ -247,6 +258,8 @@ export class DuelGameService {
           currentTurn: 1,
           activePlayer: 1,
           phase: 'starting',
+          ...(playerNumber === 1 && trackingSessionId !== undefined && { player1TrackingSessionId: trackingSessionId }),
+          ...(playerNumber === 2 && trackingSessionId !== undefined && { player2TrackingSessionId: trackingSessionId }),
         },
       });
     }

@@ -150,6 +150,9 @@ export class DeckPlaySessionService {
             games: {
               orderBy: { gameNumber: 'asc' },
             },
+            createdBy: {
+              select: { id: true, username: true, discordUsername: true },
+            },
           },
         },
         _count: {
@@ -212,6 +215,9 @@ export class DeckPlaySessionService {
             games: {
               orderBy: { gameNumber: 'asc' },
             },
+            createdBy: {
+              select: { id: true, username: true, discordUsername: true },
+            },
           },
         },
         _count: {
@@ -242,6 +248,9 @@ export class DeckPlaySessionService {
           include: {
             games: {
               orderBy: { gameNumber: 'asc' },
+            },
+            createdBy: {
+              select: { id: true, username: true, discordUsername: true },
             },
           },
         },
@@ -309,6 +318,9 @@ export class DeckPlaySessionService {
           include: {
             games: {
               orderBy: { gameNumber: 'asc' },
+            },
+            createdBy: {
+              select: { id: true, username: true, discordUsername: true },
             },
           },
         },
@@ -480,6 +492,9 @@ export class DeckPlaySessionService {
             games: {
               orderBy: { gameNumber: 'asc' },
             },
+            createdBy: {
+              select: { id: true, username: true, discordUsername: true },
+            },
           },
         },
         _count: {
@@ -517,6 +532,9 @@ export class DeckPlaySessionService {
           include: {
             games: {
               orderBy: { gameNumber: 'asc' },
+            },
+            createdBy: {
+              select: { id: true, username: true, discordUsername: true },
             },
           },
         },

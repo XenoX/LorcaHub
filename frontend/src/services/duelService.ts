@@ -137,9 +137,17 @@ export async function kickUser(roomId: string, userId: string): Promise<{ role: 
 
 /**
  * Select deck for the duel
+ * @param trackingSessionId - Optional session ID for deck play tracking (null = don't track)
  */
-export async function selectDeck(roomId: string, deckId: string): Promise<SelectDeckResponse> {
-  const response = await api.post<SelectDeckResponse>(`${BASE_URL}/${roomId}/deck`, { deckId });
+export async function selectDeck(
+  roomId: string,
+  deckId: string,
+  trackingSessionId?: string | null
+): Promise<SelectDeckResponse> {
+  const response = await api.post<SelectDeckResponse>(`${BASE_URL}/${roomId}/deck`, {
+    deckId,
+    trackingSessionId,
+  });
   return response.data;
 }
 
@@ -884,6 +892,44 @@ export async function getChatMessages(
     params: { cursor, limit },
   });
   return response.data;
+}
+
+// ============================================
+// DECK PLAY TRACKING
+// ============================================
+
+export interface DuelTrackingInfo {
+  sessionId: string | null;
+  matchId: string | null;
+}
+
+/**
+ * Get tracking info for the current player
+ */
+export async function getTrackingInfo(roomId: string): Promise<DuelTrackingInfo> {
+  const response = await api.get<DuelTrackingInfo>(`${BASE_URL}/${roomId}/tracking`);
+  return response.data;
+}
+
+/**
+ * Update tracking session ID for the current player
+ */
+export async function updateTrackingSession(
+  roomId: string,
+  trackingSessionId: string | null
+): Promise<void> {
+  await api.patch(`${BASE_URL}/${roomId}/tracking/session`, { trackingSessionId });
+}
+
+/**
+ * Update notes for a game in the tracking system
+ */
+export async function updateTrackingNotes(
+  roomId: string,
+  gameNumber: number,
+  notes: string
+): Promise<void> {
+  await api.patch(`${BASE_URL}/${roomId}/tracking/notes`, { gameNumber, notes });
 }
 
 // ============================================

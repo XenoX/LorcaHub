@@ -424,6 +424,25 @@ export const duel = {
     watchRematch: 'Watch',
     winnerIs: '{{player}} wins!',
     draws: 'draws',
+    // Tracking notes
+    addNotes: 'Add notes about this game (optional)',
+    notesPlaceholder: 'What happened? Any key moments?',
+    saveNotes: 'Save notes',
+  },
+
+  // Session selector for deck play tracking
+  sessionSelector: {
+    title: 'Track this match',
+    loading: 'Loading sessions...',
+    enabled: 'Tracking ON',
+    disabled: 'Tracking OFF',
+    dontTrack: "Don't track",
+    today: 'Today',
+    auto: 'Auto',
+    matches: 'matches',
+    sessionNamePlaceholder: 'Session name...',
+    createNew: 'Create new session',
+    trackingDisabledInfo: 'Games will not be recorded in deck statistics.',
   },
 
   // Mulligan modal

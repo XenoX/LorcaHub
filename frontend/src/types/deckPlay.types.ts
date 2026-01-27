@@ -57,6 +57,11 @@ export interface DeckPlayMatch {
   opponentArchetypes: string[];
   format: MatchFormat;
   games: DeckPlayGame[];
+  createdBy?: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+  } | null;
   createdAt: Date | string;
   updatedAt: Date | string;
 }

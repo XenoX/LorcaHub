@@ -424,6 +424,25 @@ export const duel = {
     watchRematch: 'Guarda',
     winnerIs: '{{player}} vince!',
     draws: 'pareggi',
+    // Tracking notes
+    addNotes: 'Aggiungi note su questa partita (opzionale)',
+    notesPlaceholder: 'Cosa è successo? Momenti chiave?',
+    saveNotes: 'Salva note',
+  },
+
+  // Session selector for deck play tracking
+  sessionSelector: {
+    title: 'Traccia questa partita',
+    loading: 'Caricamento sessioni...',
+    enabled: 'Tracking ON',
+    disabled: 'Tracking OFF',
+    dontTrack: 'Non tracciare',
+    today: 'Oggi',
+    auto: 'Auto',
+    matches: 'partite',
+    sessionNamePlaceholder: 'Nome sessione...',
+    createNew: 'Crea nuova sessione',
+    trackingDisabledInfo: 'Le partite non saranno registrate nelle statistiche del mazzo.',
   },
 
   // Mulligan modal
