@@ -1541,11 +1541,18 @@ router.patch('/:roomId/tracking/session', async (req: AuthRequest, res) => {
     }
 
     // Update tracking session ID for the appropriate player
+    // Also reset the match ID when disabling tracking to avoid partial match data
     await prisma.duelGameState.update({
       where: { roomId },
       data: isHost
-        ? { player1TrackingSessionId: trackingSessionId }
-        : { player2TrackingSessionId: trackingSessionId },
+        ? {
+            player1TrackingSessionId: trackingSessionId,
+            ...(trackingSessionId === null && { player1TrackingMatchId: null }),
+          }
+        : {
+            player2TrackingSessionId: trackingSessionId,
+            ...(trackingSessionId === null && { player2TrackingMatchId: null }),
+          },
     });
 
     res.status(204).send();

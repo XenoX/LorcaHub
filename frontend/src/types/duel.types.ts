@@ -87,6 +87,9 @@ export interface DuelRoom {
   matchId: string | null;
   // Game results for BO3/BO5
   gameResults?: DuelGameResult[];
+  // Tracking session IDs (null means tracking disabled)
+  hostTrackingSessionId?: string | null;
+  guestTrackingSessionId?: string | null;
 }
 
 export interface DuelGameResult {

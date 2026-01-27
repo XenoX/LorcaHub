@@ -72,6 +72,9 @@ export interface DuelRoomWithDetails {
     reason: string;
     completedAt: Date;
   }[];
+  // Tracking session IDs (null means tracking disabled)
+  hostTrackingSessionId: string | null;
+  guestTrackingSessionId: string | null;
 }
 
 /**
@@ -134,7 +137,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true, player1TrackingSessionId: true, player2TrackingSessionId: true },
         },
         _count: {
           select: { spectators: true },
@@ -162,7 +165,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true, player1TrackingSessionId: true, player2TrackingSessionId: true },
         },
         spectators: {
           select: {
@@ -198,7 +201,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true, player1TrackingSessionId: true, player2TrackingSessionId: true },
         },
         spectators: {
           select: {
@@ -269,7 +272,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true, player1TrackingSessionId: true, player2TrackingSessionId: true },
         },
         _count: {
           select: { spectators: true },
@@ -586,7 +589,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true, player1TrackingSessionId: true, player2TrackingSessionId: true },
         },
         _count: {
           select: { spectators: true },
@@ -701,6 +704,9 @@ export class DuelRoomService {
       matchId: room.matchId || null,
       // Game results for BO3/BO5
       gameResults: room.gameResults || [],
+      // Tracking session IDs
+      hostTrackingSessionId: room.gameState?.player1TrackingSessionId || null,
+      guestTrackingSessionId: room.gameState?.player2TrackingSessionId || null,
     };
   }
 
@@ -915,7 +921,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true, firstPlayer: true, player1TrackingSessionId: true, player2TrackingSessionId: true },
         },
         _count: {
           select: { spectators: true },

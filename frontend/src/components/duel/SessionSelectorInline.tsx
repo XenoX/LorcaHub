@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Check, Loader2, Plus, Ban, Calendar } from 'lucide-react';
+import { Check, Loader2, Plus, Ban, Calendar, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { deckPlayService } from '../../services/deckPlayService';
 import type { SessionWithMatches } from '../../types/deckPlay.types';
+
+// Special ID to indicate auto-creation at match recording time
+export const AUTO_SESSION_ID = '__auto__';
 
 interface SessionSelectorInlineProps {
   deckId: string;
@@ -21,30 +24,49 @@ export function SessionSelectorInline({
   const [sessions, setSessions] = useState<SessionWithMatches[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
-  const [todaySessionId, setTodaySessionId] = useState<string | null>(null);
   const [trackingEnabled, setTrackingEnabled] = useState(true);
   const [showCreateInput, setShowCreateInput] = useState(false);
   const [newSessionName, setNewSessionName] = useState('');
 
-  // Fetch existing sessions and auto-create duel session
+  // Generate today's auto session name
+  const getTodaySessionName = () => {
+    const today = new Date();
+    const day = String(today.getDate()).padStart(2, '0');
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const year = String(today.getFullYear()).slice(-2);
+    return `LorcaHub Duel ${day}/${month}/${year}`;
+  };
+
+  // Check if a session is today's duel session
+  const isTodaySession = (sessionName: string) => {
+    return sessionName === getTodaySessionName();
+  };
+
+  // Fetch existing sessions only (no auto-creation)
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        // First, ensure today's duel session exists
-        const duelSession = await deckPlayService.getOrCreateDuelSession(deckId);
-        setTodaySessionId(duelSession.id);
-
-        // Then fetch all sessions (which now includes today's session)
         const existingSessions = await deckPlayService.getSessions(deckId);
         setSessions(existingSessions);
 
-        // Auto-select today's session if no selection yet
-        if (!selectedSessionId && duelSession.id) {
-          onSelectSession(duelSession.id);
+        // Check if today's session already exists
+        const todaySession = existingSessions.find((s) => isTodaySession(s.name));
+
+        // Auto-select: if today's session exists, select it; otherwise select "auto"
+        if (!selectedSessionId) {
+          if (todaySession) {
+            onSelectSession(todaySession.id);
+          } else {
+            onSelectSession(AUTO_SESSION_ID);
+          }
         }
       } catch (error) {
         console.error('Error fetching sessions:', error);
+        // Even on error, default to auto session
+        if (!selectedSessionId) {
+          onSelectSession(AUTO_SESSION_ID);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -81,8 +103,14 @@ export function SessionSelectorInline({
     setTrackingEnabled(newValue);
     if (!newValue) {
       onSelectSession(null);
-    } else if (todaySessionId) {
-      onSelectSession(todaySessionId);
+    } else {
+      // Re-enable: select auto or today's existing session
+      const todaySession = sessions.find((s) => isTodaySession(s.name));
+      if (todaySession) {
+        onSelectSession(todaySession.id);
+      } else {
+        onSelectSession(AUTO_SESSION_ID);
+      }
     }
   };
 
@@ -100,6 +128,8 @@ export function SessionSelectorInline({
       </div>
     );
   }
+
+  const isAutoSelected = selectedSessionId === AUTO_SESSION_ID;
 
   return (
     <div className="space-y-3 animate-slide-up">
@@ -133,29 +163,33 @@ export function SessionSelectorInline({
         <div className="rounded-lg bg-gray-800/50 border border-gray-700/50 overflow-hidden">
           {/* Session list */}
           <div className="max-h-32 overflow-y-auto divide-y divide-gray-700/30">
-            {/* Don't track option */}
+            {/* Auto session option (creates session on first match) */}
             <button
-              onClick={() => {
-                setTrackingEnabled(false);
-                onSelectSession(null);
-              }}
+              onClick={() => handleSelectSession(AUTO_SESSION_ID)}
               disabled={disabled}
               className={`
                 w-full px-3 py-2 flex items-center gap-2 text-left text-sm transition-colors
-                ${!trackingEnabled ? 'bg-gray-700/50' : 'hover:bg-gray-700/30'}
+                ${isAutoSelected
+                  ? 'bg-purple-500/20 border-l-2 border-l-purple-500'
+                  : 'hover:bg-gray-700/30 border-l-2 border-l-transparent'
+                }
                 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
               `}
             >
-              <Ban className="w-4 h-4 text-gray-500" />
-              <span className="text-gray-400">
-                {t.duel?.sessionSelector?.dontTrack || "Don't track"}
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span className={`flex-1 truncate ${isAutoSelected ? 'text-purple-300' : 'text-white'}`}>
+                {getTodaySessionName()}
               </span>
+              <span className="text-xs bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded">
+                {t.duel?.sessionSelector?.auto || 'Auto'}
+              </span>
+              {isAutoSelected && <Check className="w-4 h-4 text-purple-400 flex-shrink-0" />}
             </button>
 
-            {/* Sessions */}
+            {/* Existing sessions */}
             {sessions.map((session) => {
               const isSelected = selectedSessionId === session.id;
-              const isToday = todaySessionId === session.id;
+              const isToday = isTodaySession(session.name);
 
               return (
                 <button
@@ -179,10 +213,32 @@ export function SessionSelectorInline({
                       {t.duel?.sessionSelector?.today || 'Today'}
                     </span>
                   )}
+                  <span className="text-xs text-gray-500">
+                    {session._count?.matches || 0} {t.duel?.sessionSelector?.matches || 'matches'}
+                  </span>
                   {isSelected && <Check className="w-4 h-4 text-purple-400 flex-shrink-0" />}
                 </button>
               );
             })}
+
+            {/* Don't track option */}
+            <button
+              onClick={() => {
+                setTrackingEnabled(false);
+                onSelectSession(null);
+              }}
+              disabled={disabled}
+              className={`
+                w-full px-3 py-2 flex items-center gap-2 text-left text-sm transition-colors
+                ${!trackingEnabled ? 'bg-gray-700/50' : 'hover:bg-gray-700/30'}
+                ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+              `}
+            >
+              <Ban className="w-4 h-4 text-gray-500" />
+              <span className="text-gray-400">
+                {t.duel?.sessionSelector?.dontTrack || "Don't track"}
+              </span>
+            </button>
           </div>
 
           {/* Create new session */}

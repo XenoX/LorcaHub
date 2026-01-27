@@ -438,6 +438,8 @@ export const duel = {
     disabled: 'Tracking OFF',
     dontTrack: 'Non tracciare',
     today: 'Oggi',
+    auto: 'Auto',
+    matches: 'partite',
     sessionNamePlaceholder: 'Nome sessione...',
     createNew: 'Crea nuova sessione',
     trackingDisabledInfo: 'Le partite non saranno registrate nelle statistiche del mazzo.',

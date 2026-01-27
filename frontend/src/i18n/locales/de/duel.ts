@@ -438,6 +438,8 @@ export const duel = {
     disabled: 'Tracking AUS',
     dontTrack: 'Nicht verfolgen',
     today: 'Heute',
+    auto: 'Auto',
+    matches: 'Spiele',
     sessionNamePlaceholder: 'Session-Name...',
     createNew: 'Neue Session erstellen',
     trackingDisabledInfo: 'Spiele werden nicht in den Deck-Statistiken aufgezeichnet.',
