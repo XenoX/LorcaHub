@@ -984,13 +984,6 @@ function TeamDetailPageContent() {
                     <span className="text-white font-semibold text-sm truncate w-full group-hover:text-purple-400 transition-colors">
                       {getDisplayUsername(member.user)}
                     </span>
-
-                    {/* Join date */}
-                    <span className="text-xs text-gray-400 mt-1">
-                      {new Date(member.joinedAt).toLocaleDateString(
-                        ['fr', 'de', 'it'].includes(language) ? `${language}-${language.toUpperCase()}` : 'en-US'
-                      )}
-                    </span>
                   </Link>
 
                   {/* Collection buttons - only if current user is team member and member has public lists */}
