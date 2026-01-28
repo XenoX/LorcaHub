@@ -288,6 +288,8 @@ export function DuelGamePage() {
     localScryState,
     updateStateFromSync,
     addHistoryEntry,
+    clearHistoryCardInfo,
+    clearHandRevealedFlags,
     drawStartingHand,
     processMulligan,
     finishMulligan,
@@ -835,13 +837,20 @@ export function DuelGamePage() {
         // Reset ink counters on turn change
         setMyInkedThisTurn(0);
         setOpponentInkedThisTurn(0);
-        // Hide revealed ink card images from notifications (privacy after turn ends)
+        // Hide revealed ink/hand card images from notifications (privacy after turn ends)
         setDuelNotifications(prev => prev.map(notif => {
-          if (notif.actionType === 'INK_CARD' && notif.imageUrl) {
+          if ((notif.actionType === 'INK_CARD' || notif.actionType === 'REVEAL_CARD' || notif.actionType === 'REVEAL_HAND_CARD') && notif.imageUrl) {
             return { ...notif, imageUrl: undefined };
           }
           return notif;
         }));
+        // Clear revealed hand cards on turn change (privacy after turn ends)
+        setOpponentRevealedHandCards([]);
+        setPlayer2RevealedHandCards([]);
+        // Clear card info from history for revealed hand cards (privacy after turn ends)
+        clearHistoryCardInfo(['REVEAL_HAND_CARD', 'REVEAL_CARD']);
+        // Clear revealed flags on hand cards (removes amber border)
+        clearHandRevealedFlags();
         // State is now synced via onStateSync, no need to refetch
 
         // Show turn overlay animation (skip turn 1 to avoid confusing first player)

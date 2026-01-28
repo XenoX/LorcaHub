@@ -212,6 +212,64 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     setHistory((prev) => [entry, ...prev]);
   }, []);
 
+  const clearHistoryCardInfo = useCallback((actionTypes: string[]) => {
+    setHistory((prev) => prev.map(entry => {
+      if (actionTypes.includes(entry.actionType)) {
+        return {
+          ...entry,
+          actionData: {
+            ...entry.actionData,
+            cardId: undefined,
+            cardName: undefined,
+            imageUrl: undefined,
+            imageUrls: undefined,
+          },
+        };
+      }
+      return entry;
+    }));
+  }, []);
+
+  const clearHandRevealedFlags = useCallback(() => {
+    setGameState((prev) => {
+      if (!prev) return prev;
+
+      if ('myState' in prev && 'opponentState' in prev) {
+        // Player view - only clear my hand (opponent hand is HiddenCard[])
+        const clearedHand = prev.myState.hand.map(card =>
+          card.isRevealed ? { ...card, isRevealed: false } : card
+        );
+        return {
+          ...prev,
+          myState: {
+            ...prev.myState,
+            hand: clearedHand,
+          },
+        };
+      } else if ('player1State' in prev && 'player2State' in prev) {
+        // Spectator view - clear both players' hands if they have CardInGame[] (not HiddenCard[])
+        const clearHand = (state: typeof prev.player1State) => {
+          // Check if hand contains CardInGame (has 'card' property) vs HiddenCard
+          if (state.hand.length > 0 && 'card' in state.hand[0]) {
+            return {
+              ...state,
+              hand: (state.hand as CardInGame[]).map(card =>
+                card.isRevealed ? { ...card, isRevealed: false } : card
+              ),
+            };
+          }
+          return state;
+        };
+        return {
+          ...prev,
+          player1State: clearHand(prev.player1State),
+          player2State: clearHand(prev.player2State),
+        } as SpectatorGameState;
+      }
+      return prev;
+    });
+  }, []);
+
   const addChatMessage = useCallback((message: DuelChatMessage) => {
     setChatMessages((prev) => [...prev, message]);
   }, []);
@@ -1004,6 +1062,8 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     updateStateFromSync,
     updateRoomStatus,
     addHistoryEntry,
+    clearHistoryCardInfo,
+    clearHandRevealedFlags,
     addChatMessage,
 
     // Room/Game setup actions
