@@ -65,6 +65,13 @@ import {
 } from 'lucide-react';
 import * as duelService from '../services/duelService';
 
+// Helper to build full team logo URL
+function getTeamLogoFullUrl(logoUrl: string | null | undefined): string | undefined {
+  if (!logoUrl) return undefined;
+  if (logoUrl.startsWith('http')) return logoUrl;
+  return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${logoUrl}`;
+}
+
 export function DuelGamePage() {
   const { roomId } = useParams<{ roomId: string }>();
   const { t, language } = useLanguage();
@@ -2540,6 +2547,7 @@ export function DuelGamePage() {
             quickTargetModifier={duelOptions.quickTargetModifier}
             multiSelectModifier={duelOptions.multiSelectModifier}
             isDraggingFromHand={isDraggingFromHand}
+            teamLogoUrl={getTeamLogoFullUrl(isSpectator ? room?.host?.team?.logoUrl : (myPlayerNumber === 1 ? room?.guest?.team?.logoUrl : room?.host?.team?.logoUrl))}
           />
 
           {/* Notification bar - replaces separator */}
@@ -2592,6 +2600,7 @@ export function DuelGamePage() {
               showDiscardPileExternal={showDiscardPile}
               onDiscardPileClose={() => setShowDiscardPile(false)}
               isDraggingFromHand={isDraggingFromHand}
+              teamLogoUrl={getTeamLogoFullUrl(myPlayerNumber === 1 ? room?.host?.team?.logoUrl : room?.guest?.team?.logoUrl)}
             />
           )}
 
@@ -2611,6 +2620,7 @@ export function DuelGamePage() {
               opponentJustDrew={player2JustDrew}
               quickTargetModifier={duelOptions.quickTargetModifier}
               multiSelectModifier={duelOptions.multiSelectModifier}
+              teamLogoUrl={getTeamLogoFullUrl(room?.guest?.team?.logoUrl)}
             />
           )}
         </div>

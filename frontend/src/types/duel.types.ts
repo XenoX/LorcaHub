@@ -30,6 +30,7 @@ export interface DuelRoomPlayer {
   username: string | null;
   discordUsername: string | null;
   avatar: string | null;
+  team?: { id: string; name: string; logoUrl: string | null } | null;
 }
 
 /** Get display name for a player (username or discordUsername fallback) */

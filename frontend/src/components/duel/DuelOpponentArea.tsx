@@ -51,6 +51,8 @@ interface DuelOpponentAreaProps {
   multiSelectModifier?: ClickModifier;
   // Drag state from hand - shows drop zones when true
   isDraggingFromHand?: boolean;
+  // Team logo for background
+  teamLogoUrl?: string | null;
 }
 
 export function DuelOpponentArea({
@@ -72,6 +74,7 @@ export function DuelOpponentArea({
   quickTargetModifier = 'alt',
   multiSelectModifier = 'ctrl',
   isDraggingFromHand = false,
+  teamLogoUrl,
 }: DuelOpponentAreaProps) {
   const { t, language } = useLanguage();
   const [showDiscardPile, setShowDiscardPile] = useState(false);
@@ -471,7 +474,7 @@ export function DuelOpponentArea({
   const flexDirection = isPlayer2 ? 'flex-col-reverse' : 'flex-col';
 
   return (
-    <div ref={rootRef} className={`${heightClass} flex ${flexDirection} bg-gray-900/30 ${shouldRotate ? 'rotate-180' : ''}`}>
+    <div ref={rootRef} className={`${heightClass} flex ${flexDirection} bg-gray-900/30 ${shouldRotate ? 'rotate-180' : ''} relative`}>
       <div className={`${shouldRotate ? 'rotate-180' : ''} h-full flex ${flexDirection}`}>
         {/* Hand (hidden or visible for spectators) with Deck & Discard on the right */}
         {/* For player 2 (bottom): items-start so cards extend downward; for opponent (top): items-end so cards extend upward */}
@@ -654,6 +657,29 @@ export function DuelOpponentArea({
           className="flex-1 p-2 flex gap-2 overflow-hidden min-h-0 relative select-none"
           onMouseDown={handleBoardMouseDown}
         >
+          {/* LorcaHub gold logo repeated background */}
+          <div
+            className="absolute inset-0 pointer-events-none z-0"
+            style={{
+              backgroundImage: 'url(/lorcahub_gold_logo.png)',
+              backgroundSize: '180px',
+              backgroundRepeat: 'repeat',
+              opacity: 0.01,
+            }}
+          />
+          {/* Team logo background - centered in board area */}
+          {teamLogoUrl && (
+            <div
+              className="absolute inset-0 flex items-center justify-center pointer-events-none z-[1]"
+              style={{ opacity: 0.10 }}
+            >
+              <img
+                src={teamLogoUrl}
+                alt=""
+                className="max-w-[40%] max-h-[60%] object-contain"
+              />
+            </div>
+          )}
           {/* Board - Center (no sidebar, full width) */}
           <div className="flex-1 flex flex-col gap-2">
             {/* Board zones container - always column, locations always at bottom */}
