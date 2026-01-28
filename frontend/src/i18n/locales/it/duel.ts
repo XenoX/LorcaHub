@@ -608,6 +608,14 @@ export const duel = {
     quickTargetModifier: 'Modificatore bersaglio rapido',
     quickTargetModifierDesc: 'Tieni premuto questo tasto e clicca per puntare rapidamente una carta avversaria',
     click: 'Clic',
+    // Playmat options
+    playmatSection: 'Tappetino',
+    playmatDefault: 'Predefinito',
+    playmatDefaultDesc: 'Logo della squadra con motivo LorcaHub',
+    playmatRandom: 'Casuale',
+    playmatRandomDesc: 'Un tappetino diverso ad ogni partita',
+    playmatGallery: 'Galleria tappetini',
+    playmatChange: 'Cambia',
   },
 
   // Keyboard shortcuts modal

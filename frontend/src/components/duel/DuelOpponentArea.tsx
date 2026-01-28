@@ -54,6 +54,8 @@ interface DuelOpponentAreaProps {
   isDraggingFromHand?: boolean;
   // Team logo for background
   teamLogoUrl?: string | null;
+  // Custom playmat URL (overrides team logo if set)
+  playmatUrl?: string | null;
 }
 
 export function DuelOpponentArea({
@@ -76,6 +78,7 @@ export function DuelOpponentArea({
   multiSelectModifier = 'ctrl',
   isDraggingFromHand = false,
   teamLogoUrl,
+  playmatUrl,
 }: DuelOpponentAreaProps) {
   const { t, language } = useLanguage();
   const [showDiscardPile, setShowDiscardPile] = useState(false);
@@ -675,37 +678,52 @@ export function DuelOpponentArea({
           className="flex-1 p-2 flex gap-2 overflow-hidden min-h-0 relative select-none"
           onMouseDown={handleBoardMouseDown}
         >
-          {/* LorcaHub gold logo repeated background */}
-          <div
-            className="absolute inset-0 pointer-events-none z-0"
-            style={{
-              backgroundImage: 'url(/lorcahub_gold_logo.png)',
-              backgroundSize: '180px',
-              backgroundRepeat: 'repeat',
-              opacity: 0.01,
-            }}
-          />
-          {/* Team logo background color (for non-transparent logos) - must be 100% to match logo edge color */}
-          {teamLogoUrl && logoBackgroundColor && (
+          {/* Custom playmat background */}
+          {playmatUrl ? (
             <div
               className="absolute inset-0 pointer-events-none z-0"
               style={{
-                backgroundColor: logoBackgroundColor,
+                backgroundImage: `url(${playmatUrl})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                opacity: 0.5,
               }}
             />
-          )}
-          {/* Team logo - centered in board area */}
-          {teamLogoUrl && (
-            <div
-              className="absolute inset-0 flex items-center justify-center pointer-events-none z-[2]"
-              style={{ opacity: logoBackgroundColor ? 0.35 : 0.12 }}
-            >
-              <img
-                src={teamLogoUrl}
-                alt=""
-                className="max-w-[50%] max-h-[80%] object-contain"
+          ) : (
+            <>
+              {/* LorcaHub gold logo repeated background */}
+              <div
+                className="absolute inset-0 pointer-events-none z-0"
+                style={{
+                  backgroundImage: 'url(/lorcahub_gold_logo.png)',
+                  backgroundSize: '180px',
+                  backgroundRepeat: 'repeat',
+                  opacity: 0.01,
+                }}
               />
-            </div>
+              {/* Team logo background color (for non-transparent logos) - must be 100% to match logo edge color */}
+              {teamLogoUrl && logoBackgroundColor && (
+                <div
+                  className="absolute inset-0 pointer-events-none z-0"
+                  style={{
+                    backgroundColor: logoBackgroundColor,
+                  }}
+                />
+              )}
+              {/* Team logo - centered in board area */}
+              {teamLogoUrl && (
+                <div
+                  className="absolute inset-0 flex items-center justify-center pointer-events-none z-[2]"
+                  style={{ opacity: logoBackgroundColor ? 0.35 : 0.12 }}
+                >
+                  <img
+                    src={teamLogoUrl}
+                    alt=""
+                    className="max-w-[50%] max-h-[80%] object-contain"
+                  />
+                </div>
+              )}
+            </>
           )}
           {/* Board - Center (no sidebar, full width) */}
           <div className="flex-1 flex flex-col gap-2">
