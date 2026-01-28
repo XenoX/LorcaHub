@@ -2729,6 +2729,7 @@ export function DuelGamePage() {
           onShuffle={shuffleDeck}
           isDraggingFromHand={isDraggingFromHand}
           teamLogoBackgroundColor={playerLogoBackgroundColor}
+          playmatUrl={currentPlaymatUrl}
         />
       )}
 
