@@ -16,6 +16,38 @@ export function deriveInfinityAllowed(rotationState?: string | null): boolean {
 }
 
 /**
+ * Converts a string to title case (first letter of each word capitalized)
+ */
+function toTitleCase(str: string): string {
+  return str
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+/**
+ * Normalizes card name casing
+ * - All uppercase names (MICKEY) -> Title case (Mickey)
+ * - All lowercase names (microrobots) -> Title case (Microrobots)
+ * - Mixed case names are left as-is (Mickey Mouse stays Mickey Mouse)
+ */
+export function normalizeCardName(name: string): string {
+  if (!name) return name;
+
+  // Check if name is all uppercase or all lowercase (ignoring non-letter characters)
+  const letters = name.replace(/[^a-zA-ZÀ-ÿ]/g, '');
+  const isAllUppercase = letters.length > 0 && letters === letters.toUpperCase();
+  const isAllLowercase = letters.length > 0 && letters === letters.toLowerCase();
+
+  if (isAllUppercase || isAllLowercase) {
+    return toTitleCase(name);
+  }
+
+  return name;
+}
+
+/**
  * Normalizes color from official API format (AMBER) to our format (Amber)
  */
 export function normalizeColor(apiColor: string): string {
@@ -515,6 +547,20 @@ export function extractKeywordAbilitiesFromRulesText(
     // Pattern 3: Keyword after sentence ending (named ability ends with . or !)
     const afterSentencePattern = new RegExp(`[.!]\\s+${escapedKeyword}${wordEndPattern}`, 'i');
     if (afterSentencePattern.test(rulesText)) {
+      foundKeywords.push(keyword);
+      continue;
+    }
+
+    // Pattern 4: Keyword after a digit and whitespace (e.g., "Shift 5 Evasive", "Alter 5 Insaisissable")
+    const afterDigitPattern = new RegExp(`\\d\\s+${escapedKeyword}${wordEndPattern}`, 'i');
+    if (afterDigitPattern.test(rulesText)) {
+      foundKeywords.push(keyword);
+      continue;
+    }
+
+    // Pattern 5: Keyword after a comma (e.g., "Trasformazione 5 , Sfuggente")
+    const afterCommaPattern = new RegExp(`,\\s*${escapedKeyword}${wordEndPattern}`, 'i');
+    if (afterCommaPattern.test(rulesText)) {
       foundKeywords.push(keyword);
     }
   }
