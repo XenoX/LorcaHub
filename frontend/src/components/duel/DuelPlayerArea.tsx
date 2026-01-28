@@ -90,6 +90,8 @@ interface DuelPlayerAreaProps {
   isDraggingFromHand?: boolean;
   // Team logo for background
   teamLogoUrl?: string | null;
+  // Team logo background color (for non-transparent logos)
+  teamLogoBackgroundColor?: string | null;
 }
 
 export function DuelPlayerArea({
@@ -132,6 +134,7 @@ export function DuelPlayerArea({
   isSpectator = false,
   isDraggingFromHand = false,
   teamLogoUrl,
+  teamLogoBackgroundColor,
 }: DuelPlayerAreaProps) {
   const { t, language } = useLanguage();
 
@@ -167,6 +170,7 @@ export function DuelPlayerArea({
   const [isLassoing, setIsLassoing] = useState(false);
   const [lassoStart, setLassoStart] = useState<{ x: number; y: number } | null>(null);
   const [lassoEnd, setLassoEnd] = useState<{ x: number; y: number } | null>(null);
+
   const boardRef = useRef<HTMLDivElement>(null);
   const allZonesRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -475,7 +479,7 @@ export function DuelPlayerArea({
   } : null;
 
   return (
-    <div ref={rootRef} className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40 board-bg relative">
+    <div ref={rootRef} className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40 board-bg relative z-10">
       {/* Board area */}
       <div className="flex-1 p-2 flex gap-2 min-h-0 relative">
         {/* LorcaHub gold logo repeated background */}
@@ -488,16 +492,25 @@ export function DuelPlayerArea({
             opacity: 0.01,
           }}
         />
-        {/* Team logo background - centered in board area */}
+        {/* Team logo background color (for non-transparent logos) - must be 100% to match logo edge color */}
+        {teamLogoUrl && teamLogoBackgroundColor && (
+          <div
+            className="absolute inset-0 pointer-events-none z-0"
+            style={{
+              backgroundColor: teamLogoBackgroundColor,
+            }}
+          />
+        )}
+        {/* Team logo - centered in board area */}
         {teamLogoUrl && (
           <div
-            className="absolute inset-0 flex items-center justify-center pointer-events-none z-[1]"
-            style={{ opacity: 0.10 }}
+            className="absolute inset-0 flex items-center justify-center pointer-events-none z-[2]"
+            style={{ opacity: teamLogoBackgroundColor ? 0.35 : 0.12 }}
           >
             <img
               src={teamLogoUrl}
               alt=""
-              className="max-w-[40%] max-h-[60%] object-contain"
+              className="max-w-[50%] max-h-[80%] object-contain"
             />
           </div>
         )}
