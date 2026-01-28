@@ -52,6 +52,8 @@ interface DuelHandProps {
   onShuffle?: () => void;
   // Drag state from parent - shows drop zones when true
   isDraggingFromHand?: boolean;
+  // Team logo background color (for non-transparent logos)
+  teamLogoBackgroundColor?: string | null;
 }
 
 export function DuelHand({
@@ -79,6 +81,7 @@ export function DuelHand({
   onStartScry,
   onShuffle,
   isDraggingFromHand = false,
+  teamLogoBackgroundColor,
 }: DuelHandProps) {
   const { t, language } = useLanguage();
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
@@ -491,6 +494,13 @@ export function DuelHand({
         }`}
         style={{ right: sidePanelOpen ? sidePanelWidth : 0 }}
       >
+        {/* Team logo background color behind hand */}
+        {teamLogoBackgroundColor && (
+          <div
+            className="absolute bottom-0 left-0 right-0 h-40 -z-10"
+            style={{ backgroundColor: teamLogoBackgroundColor }}
+          />
+        )}
         {/* Action bar when card is selected - same style as drag & drop */}
         {selectedCard && (
           <div

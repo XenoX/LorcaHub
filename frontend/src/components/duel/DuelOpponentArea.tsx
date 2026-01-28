@@ -7,6 +7,7 @@ import { DuelActionButton } from './DuelActionButton';
 import { DuelDropZone } from './DuelDropZone';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
+import { extractEdgeColor } from '../../utils/imageColorUtils';
 import {
   Eye,
   Hand,
@@ -84,6 +85,16 @@ export function DuelOpponentArea({
   // Hover zoom state for revealed hand cards
   const [hoverZoomCard, setHoverZoomCard] = useState<{ url: string; name: string; instanceId: string } | null>(null);
   const [hoverZoomPosition, setHoverZoomPosition] = useState({ x: 0, y: 0 });
+  const [logoBackgroundColor, setLogoBackgroundColor] = useState<string | null>(null);
+
+  // Extract background color from team logo
+  useEffect(() => {
+    if (teamLogoUrl) {
+      extractEdgeColor(teamLogoUrl).then(setLogoBackgroundColor);
+    } else {
+      setLogoBackgroundColor(null);
+    }
+  }, [teamLogoUrl]);
 
   // Clear hover zoom when the hovered card is no longer revealed
   useEffect(() => {
@@ -479,6 +490,13 @@ export function DuelOpponentArea({
         {/* Hand (hidden or visible for spectators) with Deck & Discard on the right */}
         {/* For player 2 (bottom): items-start so cards extend downward; for opponent (top): items-end so cards extend upward */}
         <div className={`h-24 flex ${isPlayer2 ? 'items-start' : 'items-end'} justify-between px-4 overflow-visible relative flex-shrink-0`}>
+          {/* Team logo background color behind hand (for non-transparent logos) - must be 100% to match logo edge color */}
+          {teamLogoUrl && logoBackgroundColor && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{ backgroundColor: logoBackgroundColor }}
+            />
+          )}
           {/* Hand zone - centered */}
           <div ref={handAreaRef} className="flex-1 flex items-end justify-center relative">
           {canSeeHand && !isOpponentState ? (
@@ -667,16 +685,25 @@ export function DuelOpponentArea({
               opacity: 0.01,
             }}
           />
-          {/* Team logo background - centered in board area */}
+          {/* Team logo background color (for non-transparent logos) - must be 100% to match logo edge color */}
+          {teamLogoUrl && logoBackgroundColor && (
+            <div
+              className="absolute inset-0 pointer-events-none z-0"
+              style={{
+                backgroundColor: logoBackgroundColor,
+              }}
+            />
+          )}
+          {/* Team logo - centered in board area */}
           {teamLogoUrl && (
             <div
-              className="absolute inset-0 flex items-center justify-center pointer-events-none z-[1]"
-              style={{ opacity: 0.10 }}
+              className="absolute inset-0 flex items-center justify-center pointer-events-none z-[2]"
+              style={{ opacity: logoBackgroundColor ? 0.35 : 0.12 }}
             >
               <img
                 src={teamLogoUrl}
                 alt=""
-                className="max-w-[40%] max-h-[60%] object-contain"
+                className="max-w-[50%] max-h-[80%] object-contain"
               />
             </div>
           )}

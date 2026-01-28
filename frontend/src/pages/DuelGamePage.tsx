@@ -11,6 +11,7 @@ import { useDuelChat } from '../hooks/useDuelChat';
 import { useDuelKeyboardShortcuts } from '../hooks/useDuelKeyboardShortcuts';
 import { prefetchCardNames } from '../hooks/useCardName';
 import { getLocalizedImageUrl } from '../utils/cardImageUtils';
+import { extractEdgeColor } from '../utils/imageColorUtils';
 import { DuelSidebar } from '../components/duel/DuelSidebar';
 import { DuelPlayerArea } from '../components/duel/DuelPlayerArea';
 import { DuelOpponentArea } from '../components/duel/DuelOpponentArea';
@@ -165,6 +166,8 @@ export function DuelGamePage() {
   const [draggedCard, setDraggedCard] = useState<CardInGame | null>(null);
   const [dragPointerPosition, setDragPointerPosition] = useState<{ x: number; y: number } | null>(null);
   const isTouchDevice = useIsTouchDevice();
+  // Team logo background color (for non-transparent logos)
+  const [playerLogoBackgroundColor, setPlayerLogoBackgroundColor] = useState<string | null>(null);
 
   // DnD sensors - only activate after small movement to differentiate from click
   const sensors = useSensors(
@@ -432,6 +435,21 @@ export function DuelGamePage() {
       });
     }
   }, [room, gameEnded]);
+
+  // Extract background color from player's team logo (for non-transparent logos)
+  useEffect(() => {
+    if (isSpectator || !room || !myPlayerNumber) {
+      setPlayerLogoBackgroundColor(null);
+      return;
+    }
+    const teamLogoUrl = myPlayerNumber === 1 ? room.host?.team?.logoUrl : room.guest?.team?.logoUrl;
+    const fullUrl = getTeamLogoFullUrl(teamLogoUrl);
+    if (fullUrl) {
+      extractEdgeColor(fullUrl).then(setPlayerLogoBackgroundColor);
+    } else {
+      setPlayerLogoBackgroundColor(null);
+    }
+  }, [room, myPlayerNumber, isSpectator]);
 
   // Reset scry minimized state when a new scry starts
   useEffect(() => {
@@ -2514,16 +2532,6 @@ export function DuelGamePage() {
 
       {/* Main content area */}
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Background pattern with logo */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage: `url("/lorcahub_gold_logo.png")`,
-            backgroundSize: '180px 180px',
-            backgroundPosition: 'center',
-            opacity: 0.008,
-          }}
-        />
         {/* Main game area */}
         <main className="flex-1 flex overflow-hidden">
         {/* Game board */}
@@ -2601,6 +2609,7 @@ export function DuelGamePage() {
               onDiscardPileClose={() => setShowDiscardPile(false)}
               isDraggingFromHand={isDraggingFromHand}
               teamLogoUrl={getTeamLogoFullUrl(myPlayerNumber === 1 ? room?.host?.team?.logoUrl : room?.guest?.team?.logoUrl)}
+              teamLogoBackgroundColor={playerLogoBackgroundColor}
             />
           )}
 
@@ -2710,6 +2719,7 @@ export function DuelGamePage() {
           onStartScry={startScry}
           onShuffle={shuffleDeck}
           isDraggingFromHand={isDraggingFromHand}
+          teamLogoBackgroundColor={playerLogoBackgroundColor}
         />
       )}
 
