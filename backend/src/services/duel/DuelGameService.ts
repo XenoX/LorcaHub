@@ -3014,6 +3014,10 @@ export class DuelGameService {
     const nextPlayerState = this.getPlayerState(gameState, newActivePlayer);
     nextPlayerState.inkZone.forEach((c) => (c.isTapped = false));
 
+    // Clear isRevealed on all hand cards for both players (revealed cards are only visible during the turn they were revealed)
+    gameState.player1State.hand.forEach((c: CardInGame) => (c.isRevealed = false));
+    gameState.player2State.hand.forEach((c: CardInGame) => (c.isRevealed = false));
+
     await prisma.duelGameState.update({
       where: { roomId },
       data: {
