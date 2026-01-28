@@ -11,6 +11,9 @@ import { ColorIcons } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
 import { AlterTargets } from './AlterTargets';
+import strengthIcon from '@/assets/icons/strength.png';
+import willpowerIcon from '@/assets/icons/willpower.png';
+import loreIcon from '@/assets/icons/lore.png';
 import { formatSetReference } from '@/utils/sets';
 import { getProxiedImageUrl } from '@/utils/imageProxy';
 import type { Card } from '@/types/card.types';
@@ -913,19 +916,34 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               {displayCard.strength !== null && (
                 <div>
                   <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.strength}</h3>
-                  <p>{displayCard.strength}</p>
+                  <div className="relative w-10 h-10">
+                    <img src={strengthIcon} alt={t.cardDetails.strength} className="w-full h-full" />
+                    <span className="absolute inset-0 flex items-center justify-center text-black font-bold text-lg">
+                      {displayCard.strength}
+                    </span>
+                  </div>
                 </div>
               )}
               {displayCard.willpower !== null && (
                 <div>
                   <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.willpower}</h3>
-                  <p>{displayCard.willpower}</p>
+                  <div className="relative w-10 h-10">
+                    <img src={willpowerIcon} alt={t.cardDetails.willpower} className="w-full h-full" />
+                    <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]">
+                      {displayCard.willpower}
+                    </span>
+                  </div>
                 </div>
               )}
               {displayCard.lore !== null && (
                 <div>
                   <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.lore}</h3>
-                  <p>{displayCard.lore}</p>
+                  <div className="relative w-8 h-12">
+                    <img src={loreIcon} alt={t.cardDetails.lore} className="w-full h-full object-contain opacity-40" />
+                    <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg pt-2 drop-shadow-[0_0_3px_rgba(0,0,0,0.8)]">
+                      {displayCard.lore}
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
