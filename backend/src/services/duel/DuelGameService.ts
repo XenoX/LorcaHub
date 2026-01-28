@@ -1251,12 +1251,19 @@ export class DuelGameService {
     state.hand.forEach(c => c.isRevealed = false);
 
     if (position === 'top') {
+      card.isSeen = true;
+      card.isSeenBottom = false;
       state.deck.unshift(card);
     } else if (position === 'bottom') {
+      card.isSeen = false;
+      card.isSeenBottom = true;
       state.deck.push(card);
     } else {
+      card.isSeen = false;
+      card.isSeenBottom = false;
       state.deck.push(card);
-      state.deck = shuffleArray(state.deck);
+      // Reset all seen flags when shuffling
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
     }
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1439,10 +1446,16 @@ export class DuelGameService {
         stackedCard.markers = [];
         stackedCard.isRevealed = false;
         if (position === 'top') {
+          stackedCard.isSeen = true;
+          stackedCard.isSeenBottom = false;
           state.deck.unshift(stackedCard);
         } else if (position === 'bottom') {
+          stackedCard.isSeen = false;
+          stackedCard.isSeenBottom = true;
           state.deck.push(stackedCard);
         } else {
+          stackedCard.isSeen = false;
+          stackedCard.isSeenBottom = false;
           state.deck.push(stackedCard);
         }
       }
@@ -1453,13 +1466,20 @@ export class DuelGameService {
     card.isTapped = false;
 
     if (position === 'top') {
+      card.isSeen = true;
+      card.isSeenBottom = false;
       state.deck.unshift(card);
     } else if (position === 'bottom') {
+      card.isSeen = false;
+      card.isSeenBottom = true;
       state.deck.push(card);
     } else {
       // shuffle - insert at random position then shuffle
+      card.isSeen = false;
+      card.isSeenBottom = false;
       state.deck.push(card);
-      state.deck = shuffleArray(state.deck);
+      // Reset all seen flags when shuffling
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
     }
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1647,12 +1667,19 @@ export class DuelGameService {
     const card = state.discard.splice(cardIndex, 1)[0];
 
     if (position === 'top') {
+      card.isSeen = true;
+      card.isSeenBottom = false;
       state.deck.unshift(card);
     } else if (position === 'bottom') {
+      card.isSeen = false;
+      card.isSeenBottom = true;
       state.deck.push(card);
     } else {
+      card.isSeen = false;
+      card.isSeenBottom = false;
       state.deck.push(card);
-      state.deck = shuffleArray(state.deck);
+      // Reset all seen flags when shuffling
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
     }
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1903,12 +1930,19 @@ export class DuelGameService {
     card.isRevealed = false;
 
     if (position === 'top') {
+      card.isSeen = true;
+      card.isSeenBottom = false;
       state.deck.unshift(card);
     } else if (position === 'bottom') {
+      card.isSeen = false;
+      card.isSeenBottom = true;
       state.deck.push(card);
     } else {
+      card.isSeen = false;
+      card.isSeenBottom = false;
       state.deck.push(card);
-      state.deck = shuffleArray(state.deck);
+      // Reset all seen flags when shuffling
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
     }
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -4023,12 +4057,19 @@ export class DuelGameService {
       case 'deck':
         stackedCard.isRevealed = false;
         if (deckPosition === 'top') {
+          stackedCard.isSeen = true;
+          stackedCard.isSeenBottom = false;
           state.deck.unshift(stackedCard);
         } else if (deckPosition === 'bottom') {
+          stackedCard.isSeen = false;
+          stackedCard.isSeenBottom = true;
           state.deck.push(stackedCard);
         } else {
+          stackedCard.isSeen = false;
+          stackedCard.isSeenBottom = false;
           state.deck.push(stackedCard);
-          state.deck = shuffleArray(state.deck);
+          // Reset all seen flags when shuffling
+          state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
         }
         actionType = DuelActionType.MOVE_STACKED_TO_DECK;
         break;

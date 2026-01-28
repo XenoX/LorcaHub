@@ -614,9 +614,9 @@ export function DuelGamePage() {
           addDuelNotification('MOVE_TO_DECK', `${arrow} Deck`, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_HAND_TO_DECK') {
-          // Use different arrows based on deck position: ↑ top, ↓ bottom, → shuffle
+          // Use different arrows based on deck position: ↖ top, ↙ bottom, ← shuffle
           const position = action.data?.position as string;
-          const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
+          const arrow = position === 'top' ? '↖' : position === 'bottom' ? '↙' : '←';
           // Only show image if card was revealed (use wasRevealed from action data)
           const wasRevealed = action.data?.wasRevealed;
           addDuelNotification('MOVE_TO_DECK', `${arrow} ${t.duel.notificationLabels.revealFromHand}`, wasRevealed ? cardImage : undefined, action.playerNumber);
