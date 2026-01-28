@@ -52,7 +52,7 @@ import {
   X,
   AlertTriangle,
   Hand,
-  Trash2,
+  Trash,
   Play,
   Layers,
   ArrowUp,
@@ -3165,7 +3165,7 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      icon={<Trash2 className="w-4 h-4" />}
+                      icon={<Trash className="w-4 h-4" />}
                       label={t.duel.inkZone.discard}
                       color="red"
                     />
