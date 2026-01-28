@@ -10,7 +10,7 @@ import {
   mergeSetData,
   findLorcanaCardById,
 } from '../services/cards/CardDataMerger';
-import { normalizeSetCode, mapOfficialToLorcanaSetCode } from '../utils/cardDataNormalizers';
+import { normalizeSetCode, mapOfficialToLorcanaSetCode, normalizeCardName } from '../utils/cardDataNormalizers';
 import { CardCacheService } from '../services/cards/CardCacheService';
 import { connectRedis, redisClient } from '../config/redis';
 
@@ -389,9 +389,9 @@ async function importMergedCardsFromCategory(
               },
             },
             update: {
-              name: translation.name,
+              name: normalizeCardName(translation.name),
               version: translation.version,
-              fullName: translation.fullName,
+              fullName: normalizeCardName(translation.fullName),
               text: translation.text,
               flavorText: translation.flavorText,
               imageUrl: translation.imageUrl,
@@ -405,9 +405,9 @@ async function importMergedCardsFromCategory(
             create: {
               cardId: upsertedCard.id,
               language: lang,
-              name: translation.name,
+              name: normalizeCardName(translation.name),
               version: translation.version,
-              fullName: translation.fullName,
+              fullName: normalizeCardName(translation.fullName),
               text: translation.text,
               flavorText: translation.flavorText,
               imageUrl: translation.imageUrl,
