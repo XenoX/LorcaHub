@@ -26,6 +26,8 @@ import { DuelDrawModal } from '../components/duel/DuelDrawModal';
 import { DuelMarkerModal } from '../components/duel/DuelMarkerModal';
 import { StackedCardsModal } from '../components/duel/StackedCardsModal';
 import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../components/duel/DuelKeyboardShortcutsModal';
+import { PlaymatSelectionModal } from '../components/duel/PlaymatSelectionModal';
+import { usePlaymatPreference } from '../hooks/usePlaymatPreference';
 import { DuelCardReference } from '../components/duel/DuelCardReference';
 import { DuelActionButton } from '../components/duel/DuelActionButton';
 import { DuelNotificationBar, type DuelNotification } from '../components/duel/DuelNotificationBar';
@@ -80,6 +82,9 @@ export function DuelGamePage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  // Playmat preference
+  const { selection: playmatSelection, setSelection: setPlaymatSelection, currentPlaymatUrl, refreshRandomPlaymat } = usePlaymatPreference();
 
   // UI state
   const [showChat, setShowChat] = useState(false);
@@ -156,6 +161,7 @@ export function DuelGamePage() {
   const [boostFromDiscardTargetCard, setBoostFromDiscardTargetCard] = useState<CardInGame | null>(null);
   const [alterTargetCard, setAlterTargetCard] = useState<CardInGame | null>(null);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  const [showPlaymatModal, setShowPlaymatModal] = useState(false);
   const [handCardSelected, setHandCardSelected] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   // Discard pile modal state
@@ -2078,12 +2084,14 @@ export function DuelGamePage() {
   useEffect(() => {
     if (phase === 'starting' && myState && room && !hasDrawnStartingHand && !isSpectator) {
       setHasDrawnStartingHand(true);
+      // Refresh random playmat at game start
+      refreshRandomPlaymat();
       drawStartingHand('classic').catch(() => {
         // Error handled by hook
         setHasDrawnStartingHand(false); // Allow retry on error
       });
     }
-  }, [phase, myState, room, hasDrawnStartingHand, isSpectator, drawStartingHand]);
+  }, [phase, myState, room, hasDrawnStartingHand, isSpectator, drawStartingHand, refreshRandomPlaymat]);
 
   // Capture original mulligan hand card IDs when entering mulligan phase
   useEffect(() => {
@@ -2610,6 +2618,7 @@ export function DuelGamePage() {
               isDraggingFromHand={isDraggingFromHand}
               teamLogoUrl={getTeamLogoFullUrl(myPlayerNumber === 1 ? room?.host?.team?.logoUrl : room?.guest?.team?.logoUrl)}
               teamLogoBackgroundColor={playerLogoBackgroundColor}
+              playmatUrl={currentPlaymatUrl}
             />
           )}
 
@@ -2900,6 +2909,16 @@ export function DuelGamePage() {
         onResetToDefaults={resetToDefaults}
         options={duelOptions}
         onUpdateOptions={handleUpdateOptions}
+        playmatSelection={playmatSelection}
+        onOpenPlaymatModal={() => setShowPlaymatModal(true)}
+      />
+
+      {/* Playmat selection modal */}
+      <PlaymatSelectionModal
+        isOpen={showPlaymatModal}
+        onClose={() => setShowPlaymatModal(false)}
+        selection={playmatSelection}
+        onSelect={setPlaymatSelection}
       />
 
       {/* Boost from hand selection modal */}

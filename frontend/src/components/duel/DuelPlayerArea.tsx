@@ -92,6 +92,8 @@ interface DuelPlayerAreaProps {
   teamLogoUrl?: string | null;
   // Team logo background color (for non-transparent logos)
   teamLogoBackgroundColor?: string | null;
+  // Custom playmat URL (overrides team logo if set)
+  playmatUrl?: string | null;
 }
 
 export function DuelPlayerArea({
@@ -135,6 +137,7 @@ export function DuelPlayerArea({
   isDraggingFromHand = false,
   teamLogoUrl,
   teamLogoBackgroundColor,
+  playmatUrl,
 }: DuelPlayerAreaProps) {
   const { t, language } = useLanguage();
 
@@ -480,40 +483,55 @@ export function DuelPlayerArea({
 
   return (
     <div ref={rootRef} className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40 board-bg relative z-10">
-      {/* Board area */}
-      <div className="flex-1 p-2 flex gap-2 min-h-0 relative">
-        {/* LorcaHub gold logo repeated background */}
+      {/* Custom playmat background - covers entire player zone including hand */}
+      {playmatUrl ? (
         <div
           className="absolute inset-0 pointer-events-none z-0"
           style={{
-            backgroundImage: 'url(/lorcahub_gold_logo.png)',
-            backgroundSize: '180px',
-            backgroundRepeat: 'repeat',
-            opacity: 0.01,
+            backgroundImage: `url(${playmatUrl})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'top center',
+            opacity: 0.5,
           }}
         />
-        {/* Team logo background color (for non-transparent logos) - must be 100% to match logo edge color */}
-        {teamLogoUrl && teamLogoBackgroundColor && (
+      ) : (
+        <>
+          {/* LorcaHub gold logo repeated background */}
           <div
             className="absolute inset-0 pointer-events-none z-0"
             style={{
-              backgroundColor: teamLogoBackgroundColor,
+              backgroundImage: 'url(/lorcahub_gold_logo.png)',
+              backgroundSize: '180px',
+              backgroundRepeat: 'repeat',
+              opacity: 0.01,
             }}
           />
-        )}
-        {/* Team logo - centered in board area */}
-        {teamLogoUrl && (
-          <div
-            className="absolute inset-0 flex items-center justify-center pointer-events-none z-[2]"
-            style={{ opacity: teamLogoBackgroundColor ? 0.35 : 0.12 }}
-          >
-            <img
-              src={teamLogoUrl}
-              alt=""
-              className="max-w-[50%] max-h-[80%] object-contain"
+          {/* Team logo background color (for non-transparent logos) - must be 100% to match logo edge color */}
+          {teamLogoUrl && teamLogoBackgroundColor && (
+            <div
+              className="absolute inset-0 pointer-events-none z-0"
+              style={{
+                backgroundColor: teamLogoBackgroundColor,
+              }}
             />
-          </div>
-        )}
+          )}
+          {/* Team logo - centered in board area */}
+          {teamLogoUrl && (
+            <div
+              className="absolute inset-0 flex items-center justify-center pointer-events-none z-[2]"
+              style={{ opacity: teamLogoBackgroundColor ? 0.35 : 0.12 }}
+            >
+              <img
+                src={teamLogoUrl}
+                alt=""
+                className="max-w-[50%] max-h-[80%] object-contain"
+              />
+            </div>
+          )}
+        </>
+      )}
+      {/* Board area */}
+      <div className="flex-1 p-2 flex gap-2 min-h-0 relative">
         {/* Board - Center */}
         <div className="flex-1 flex flex-col gap-4">
           {/* Board zones container - always column, locations always at bottom */}
