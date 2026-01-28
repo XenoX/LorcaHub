@@ -808,6 +808,7 @@ export const duel = {
     revealFromDeck: 'Deck',
     revealFromHand: 'Hand',
     revealFromScry: 'Scry',
+    revealFromBoost: 'Boost',
   },
 
   // Turn overlay animations
