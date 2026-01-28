@@ -78,6 +78,19 @@ export function DuelOpponentArea({
   const [zoomCard, setZoomCard] = useState<{ url: string; isLocation: boolean } | null>(null);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  // Hover zoom state for revealed hand cards
+  const [hoverZoomCard, setHoverZoomCard] = useState<{ url: string; name: string; instanceId: string } | null>(null);
+  const [hoverZoomPosition, setHoverZoomPosition] = useState({ x: 0, y: 0 });
+
+  // Clear hover zoom when the hovered card is no longer revealed
+  useEffect(() => {
+    if (hoverZoomCard && revealedHandCards) {
+      const isStillRevealed = revealedHandCards.some(c => c.instanceId === hoverZoomCard.instanceId);
+      if (!isStillRevealed) {
+        setHoverZoomCard(null);
+      }
+    }
+  }, [revealedHandCards, hoverZoomCard]);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [selectedBoardIds, setSelectedBoardIds] = useState<string[]>([]);
   const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
@@ -513,10 +526,14 @@ export function DuelOpponentArea({
                 if (revealedCard) {
                   // Render revealed card at its original position
                   const canSelect = !isSpectator && onChooseHandCards;
+                  const imageUrl = getLocalizedImageUrl(revealedCard, language);
                   return (
                     <div
                       key={revealedCard.instanceId}
-                      onClick={() => canSelect ? handleCardClick(index) : setZoomCard({ url: getLocalizedImageUrl(revealedCard, language), isLocation: revealedCard.cardType === 'LOCATION' })}
+                      onClick={() => canSelect ? handleCardClick(index) : setZoomCard({ url: imageUrl, isLocation: revealedCard.cardType === 'LOCATION' })}
+                      onMouseEnter={() => setHoverZoomCard({ url: imageUrl, name: revealedCard.name, instanceId: revealedCard.instanceId })}
+                      onMouseMove={(e) => setHoverZoomPosition({ x: e.clientX, y: e.clientY })}
+                      onMouseLeave={() => setHoverZoomCard(null)}
                       style={{
                         ...fanStyle,
                         marginLeft: index > 0 ? cardOverlap : '0',
@@ -527,7 +544,7 @@ export function DuelOpponentArea({
                       }`}
                     >
                       <img
-                        src={getLocalizedImageUrl(revealedCard, language)}
+                        src={imageUrl}
                         alt={revealedCard.name}
                         className={`w-24 h-auto rounded shadow-lg border-2 transition-all ${shouldRotate ? 'rotate-180' : ''} ${
                           isSelected
@@ -978,6 +995,24 @@ export function DuelOpponentArea({
               onClick={(e) => e.stopPropagation()}
               onMouseDown={handleZoomMouseDown}
               draggable={false}
+            />
+          </div>,
+          document.body
+        )}
+
+        {/* Hover zoom for revealed hand cards - using portal */}
+        {hoverZoomCard && createPortal(
+          <div
+            className="fixed pointer-events-none z-[9998]"
+            style={{
+              left: hoverZoomPosition.x + 20,
+              top: hoverZoomPosition.y + 20,
+            }}
+          >
+            <img
+              src={hoverZoomCard.url}
+              alt={hoverZoomCard.name}
+              className="h-[450px] w-auto object-contain rounded-xl shadow-2xl border-2 border-yellow-500"
             />
           </div>,
           document.body
