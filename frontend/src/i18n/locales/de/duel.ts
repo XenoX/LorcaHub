@@ -594,6 +594,7 @@ export const duel = {
     topOfDeck: 'oben aufs Deck',
     bottomOfDeck: 'unten ins Deck',
     deck: 'Deck',
+    fromHand: '← Hand',
     topCard: 'oberste Karte',
     colorMarker: 'Farbe',
     damageMarker: 'Schaden',

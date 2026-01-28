@@ -594,6 +594,7 @@ export const duel = {
     topOfDeck: 'sopra il mazzo',
     bottomOfDeck: 'sotto il mazzo',
     deck: 'mazzo',
+    fromHand: '← Mano',
     topCard: 'carta in cima',
     colorMarker: 'colore',
     damageMarker: 'danni',
