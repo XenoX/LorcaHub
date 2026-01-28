@@ -613,9 +613,6 @@ export function DuelOpponentArea({
               })}
             </>
           )}
-            {handCount === 0 && (
-              <span className="text-gray-500 text-sm">{t.duel.opponentArea.emptyHand}</span>
-            )}
           </div>
 
           {/* Deck & Discard - on the right, styled as cards */}
@@ -743,14 +740,6 @@ export function DuelOpponentArea({
                     </div>
                   );
                 })}
-                {mainBoardCards.length === 0 && itemCards.length === 0 && locationCards.length === 0 && (
-                  <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
-                    {playerLabel
-                      ? (t.duel.opponentArea.boardEmptyPlayer || t.duel.opponentArea.boardEmpty).replace('{{player}}', playerLabel)
-                      : t.duel.opponentArea.boardEmpty
-                    }
-                  </div>
-                )}
               </div>
             </div>
 

@@ -691,11 +691,6 @@ export function DuelPlayerArea({
                   </div>
                 );
               })}
-              {mainBoardCards.length === 0 && itemCards.length === 0 && locationCards.length === 0 && (
-                <div className="flex-1 flex items-center justify-center text-gray-600 board-bg">
-                  {t.duel.playerArea.boardEmpty}
-                </div>
-              )}
             </div>
           </div>
 
