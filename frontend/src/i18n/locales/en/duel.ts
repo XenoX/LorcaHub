@@ -608,6 +608,14 @@ export const duel = {
     quickTargetModifier: 'Quick Target Modifier',
     quickTargetModifierDesc: 'Hold this key and click to quickly target an opponent card',
     click: 'Click',
+    // Playmat options
+    playmatSection: 'Playmat',
+    playmatDefault: 'Default',
+    playmatDefaultDesc: 'Team logo with LorcaHub pattern',
+    playmatRandom: 'Random',
+    playmatRandomDesc: 'Different playmat each game',
+    playmatGallery: 'Playmat Gallery',
+    playmatChange: 'Change',
   },
 
   // Keyboard shortcuts modal

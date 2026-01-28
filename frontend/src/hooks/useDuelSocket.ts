@@ -55,6 +55,7 @@ export interface DuelSocketEvents {
   onRoomClosed?: (data: { roomId: string }) => void;
   onRematchCreated?: (data: { newRoomId: string; initiatorId: string; initiatorName: string }) => void;
   onRoomOptionsChanged?: (data: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; decksReset?: boolean }) => void;
+  onPlaymatUpdated?: (data: { playerNumber: 1 | 2; playmatUrl: string | null }) => void;
   onError?: (error: { code?: string; message: string }) => void;
 }
 
@@ -72,6 +73,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
   const [currentRoomId, setCurrentRoomId] = useState<string | null>(null);
   const [currentRoomCode, setCurrentRoomCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [playmats, setPlaymats] = useState<{ player1?: string; player2?: string }>({});
   const socketRef = useRef<Socket | null>(null);
 
   // Refs for callbacks
@@ -118,11 +120,14 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
     });
 
     // Room events
-    newSocket.on('duel:joined', (data: { roomId: string; roomCode: string; role: PlayerRole }) => {
+    newSocket.on('duel:joined', (data: { roomId: string; roomCode: string; role: PlayerRole; playmats?: { player1?: string; player2?: string } }) => {
       setCurrentRoomId(data.roomId);
       setCurrentRoomCode(data.roomCode);
       setMyRole(data.role);
       setError(null);
+      if (data.playmats) {
+        setPlaymats(data.playmats);
+      }
     });
 
     newSocket.on('duel:player-joined', (data: { player: DuelRoomPlayer; role: 'host' | 'guest' }) => {
@@ -151,6 +156,14 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
 
     newSocket.on('duel:room-status-changed', (data: { status: DuelRoomStatus }) => {
       eventsRef.current?.onRoomStatusChanged?.(data.status);
+    });
+
+    newSocket.on('duel:playmat-updated', (data: { playerNumber: 1 | 2; playmatUrl: string | null }) => {
+      setPlaymats(prev => ({
+        ...prev,
+        [data.playerNumber === 1 ? 'player1' : 'player2']: data.playmatUrl || undefined,
+      }));
+      eventsRef.current?.onPlaymatUpdated?.(data);
     });
 
     // Game events
@@ -399,6 +412,13 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
     sendAction('draw-response', { confirm });
   }, [sendAction]);
 
+  // Playmat update
+  const updatePlaymat = useCallback((playmatUrl: string | null) => {
+    if (socketRef.current && currentRoomId) {
+      socketRef.current.emit('duel:update-playmat', { roomId: currentRoomId, playmatUrl });
+    }
+  }, [currentRoomId]);
+
   // Reconnect
   const reconnect = useCallback(() => {
     if (socketRef.current) {
@@ -413,8 +433,10 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
     currentRoomId,
     currentRoomCode,
     error,
+    playmats,
     leaveRoom,
     reconnect,
+    updatePlaymat,
     actions: {
       draw,
       play,

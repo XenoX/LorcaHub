@@ -54,6 +54,8 @@ interface DuelHandProps {
   isDraggingFromHand?: boolean;
   // Team logo background color (for non-transparent logos)
   teamLogoBackgroundColor?: string | null;
+  // Custom playmat URL
+  playmatUrl?: string | null;
 }
 
 export function DuelHand({
@@ -82,6 +84,7 @@ export function DuelHand({
   onShuffle,
   isDraggingFromHand = false,
   teamLogoBackgroundColor,
+  playmatUrl,
 }: DuelHandProps) {
   const { t, language } = useLanguage();
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
@@ -494,10 +497,10 @@ export function DuelHand({
         }`}
         style={{ right: sidePanelOpen ? sidePanelWidth : 0 }}
       >
-        {/* Team logo background color behind hand */}
-        {teamLogoBackgroundColor && (
+        {/* Team logo background color behind hand (only when no playmat) */}
+        {!playmatUrl && teamLogoBackgroundColor && (
           <div
-            className="absolute bottom-0 left-0 right-0 h-40 -z-10"
+            className="absolute bottom-0 left-0 right-0 h-40 z-0"
             style={{ backgroundColor: teamLogoBackgroundColor }}
           />
         )}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp, PanelLeft, MousePointer } from 'lucide-react';
+import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp, PanelLeft, MousePointer, Image } from 'lucide-react';
 import {
   ShortcutConfig,
   DuelShortcutAction,
@@ -7,6 +7,7 @@ import {
   formatShortcut,
 } from '../../config/duelKeyboardShortcuts';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { PlaymatSelection, getPlaymatById, getPlaymatUrl } from '../../types/playmat.types';
 
 export type ClickModifier = 'alt' | 'shift' | 'ctrl';
 
@@ -32,6 +33,8 @@ interface DuelOptionsModalProps {
   onResetToDefaults: () => void;
   options: DuelOptions;
   onUpdateOptions: (options: DuelOptions) => void;
+  playmatSelection?: PlaymatSelection;
+  onOpenPlaymatModal?: () => void;
 }
 
 export function DuelOptionsModal({
@@ -42,6 +45,8 @@ export function DuelOptionsModal({
   onResetToDefaults,
   options,
   onUpdateOptions,
+  playmatSelection,
+  onOpenPlaymatModal,
 }: DuelOptionsModalProps) {
   const { t } = useLanguage();
   const [editingAction, setEditingAction] = useState<DuelShortcutAction | null>(null);
@@ -272,6 +277,63 @@ export function DuelOptionsModal({
               )}
             </div>
           </div>
+
+          {/* Playmat Section */}
+          {onOpenPlaymatModal && (
+            <div className="bg-gray-800/50 rounded-xl border border-gray-700/50 p-4">
+              <h4 className="flex items-center gap-2 text-purple-400 text-sm font-semibold uppercase tracking-wider mb-4">
+                <Image className="w-4 h-4" />
+                {optionsTranslations?.playmatSection || 'Playmat'}
+              </h4>
+              <div className="flex items-center gap-4">
+                {/* Playmat preview */}
+                <div className="w-32 h-20 rounded-lg overflow-hidden border border-gray-600 flex-shrink-0">
+                  {playmatSelection?.type === 'playmat' ? (
+                    <img
+                      src={getPlaymatUrl(getPlaymatById(playmatSelection.id)!)}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  ) : playmatSelection?.type === 'random' ? (
+                    <div className="w-full h-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center">
+                      <span className="text-white text-xs font-medium">
+                        {optionsTranslations?.playmatRandom || 'Random'}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="w-full h-full bg-gray-700 flex items-center justify-center">
+                      <span className="text-gray-400 text-xs">
+                        {optionsTranslations?.playmatDefault || 'Default'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {/* Current selection info and change button */}
+                <div className="flex-1">
+                  <div className="text-white text-sm font-medium mb-1">
+                    {playmatSelection?.type === 'playmat'
+                      ? getPlaymatById(playmatSelection.id)?.name
+                      : playmatSelection?.type === 'random'
+                      ? optionsTranslations?.playmatRandom || 'Random'
+                      : optionsTranslations?.playmatDefault || 'Default'}
+                  </div>
+                  <div className="text-gray-500 text-xs mb-2">
+                    {playmatSelection?.type === 'playmat'
+                      ? optionsTranslations?.playmatGallery || 'From gallery'
+                      : playmatSelection?.type === 'random'
+                      ? optionsTranslations?.playmatRandomDesc || 'Different playmat each game'
+                      : optionsTranslations?.playmatDefaultDesc || 'Team logo with LorcaHub pattern'}
+                  </div>
+                  <button
+                    onClick={onOpenPlaymatModal}
+                    className="px-3 py-1.5 text-sm bg-purple-600 hover:bg-purple-500 text-white rounded-lg transition-colors"
+                  >
+                    {optionsTranslations?.playmatChange || 'Change'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Mouse Controls Section */}
           <div className="bg-gray-800/50 rounded-xl border border-gray-700/50 p-4">
