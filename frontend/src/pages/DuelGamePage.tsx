@@ -702,6 +702,36 @@ export function DuelGamePage() {
           }
         }
 
+        // Reveal stacked card notification (from boost)
+        if (action.type === 'REVEAL_STACKED_CARD') {
+          const stackedCard = action.data?.stackedCard as { card?: { imageUrl?: string; imageUrls?: Record<string, string>; fullName?: string; name?: string } } | undefined;
+          const stackedCardImage = stackedCard?.card?.imageUrl
+            ? getLocalizedImageUrl({ imageUrl: stackedCard.card.imageUrl, imageUrls: stackedCard.card.imageUrls }, language)
+            : undefined;
+          addDuelNotification('REVEAL_STACKED_CARD', t.duel.notificationLabels.revealFromBoost, stackedCardImage, action.playerNumber);
+
+          // Show floating card for reveal from boost
+          if (stackedCardImage) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `reveal-boost-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: stackedCardImage,
+              position,
+              variant: 'reveal',
+              label: t.duel.notificationLabels.revealFromBoost
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 3000);
+          }
+        }
+
         // Ink tap/untap notifications with aggregation (tap and untap can cancel each other)
         if ((action.type === 'TAP_CARD' || action.type === 'UNTAP_CARD') && action.data?.from === 'ink') {
           const playerName = action.playerNumber === 1

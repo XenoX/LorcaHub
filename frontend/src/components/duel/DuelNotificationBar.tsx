@@ -103,6 +103,7 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   BOOST_FROM_DECK: LayersPlus,
   BOOST_FROM_HAND: LayersPlus,
   BOOST_FROM_DISCARD: LayersPlus,
+  REVEAL_STACKED_CARD: Eye,
   // Alter
   ALTER: Layers2,
   ALTER_FROM_HAND: Layers2,
@@ -172,6 +173,7 @@ const ACTION_COLORS: Record<string, string> = {
   BOOST_FROM_DECK: 'text-green-400',
   BOOST_FROM_HAND: 'text-green-400',
   BOOST_FROM_DISCARD: 'text-green-400',
+  REVEAL_STACKED_CARD: 'text-amber-400',
   // Alter - Green
   ALTER: 'text-green-400',
   ALTER_FROM_HAND: 'text-green-400',

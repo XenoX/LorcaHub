@@ -815,5 +815,6 @@ export const duel = {
     revealFromDeck: 'Mazzo',
     revealFromHand: 'Mano',
     revealFromScry: 'Scry',
+    revealFromBoost: 'Boost',
   },
 };
