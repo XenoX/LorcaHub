@@ -5,7 +5,7 @@ import { Footer } from '../../components/layout/Footer';
 import { getUsers, type AdminUser, type Pagination } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
 
-type SortByType = 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'createdAt';
+type SortByType = 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'duels' | 'createdAt';
 
 export function AdminUsersPage() {
   const { t } = useLanguage();
@@ -200,6 +200,7 @@ export function AdminUsersPage() {
                     <SortableHeader column="collection" label={t.admin.users.collection} />
                     <SortableHeader column="wishlist" label={t.admin.users.wishlist} />
                     <SortableHeader column="tradelist" label={t.admin.users.tradelist} />
+                    <SortableHeader column="duels" label={t.admin.users.duels || 'Duels'} />
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.users.team}
                     </th>
@@ -244,6 +245,9 @@ export function AdminUsersPage() {
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
                         {user.stats.tradelistCount}
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                        {user.stats.duelsCount}
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
                         {user.teamName || t.admin.users.noTeam}

@@ -23,6 +23,7 @@ export interface AdminUser {
     collectionCount: number;
     wishlistCount: number;
     tradelistCount: number;
+    duelsCount: number;
   };
   teamName: string | null;
 }
@@ -60,6 +61,7 @@ export interface GlobalStats {
     totalDecks: number;
     totalTeams: number;
     totalTournaments: number;
+    totalDuels: number;
     totalLikes: number;
     usersWithCollection: number;
   };
@@ -68,6 +70,7 @@ export interface GlobalStats {
     newDecksLast7Days: number;
     newTeamsLast7Days: number;
     newTournamentsLast7Days: number;
+    newDuelsLast7Days: number;
   };
 }
 
@@ -180,7 +183,7 @@ export async function getUsers(params?: {
   role?: 'USER' | 'MODERATOR' | 'ADMIN';
   page?: number;
   limit?: number;
-  sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'createdAt';
+  sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'duels' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
 }) {
   const response = await axios.get<{ users: AdminUser[]; pagination: Pagination }>(
@@ -314,12 +317,88 @@ export interface MonthlyGrowthData {
   decks: number;
   teams: number;
   tournaments: number;
+  duels: number;
 }
 
 export async function getMonthlyGrowth(months?: number) {
   const response = await axios.get<MonthlyGrowthData[]>(
     `${API_URL}/api/admin/analytics/monthly-growth`,
     { params: { months } }
+  );
+  return response.data;
+}
+
+// ============================================
+// DUELS
+// ============================================
+
+export type DuelRoomStatus =
+  | 'WAITING'
+  | 'DECK_SELECTION'
+  | 'TOSS'
+  | 'STARTING_HANDS'
+  | 'MULLIGAN'
+  | 'IN_PROGRESS'
+  | 'BETWEEN_GAMES'
+  | 'COMPLETED'
+  | 'ABANDONED';
+
+export interface AdminDuel {
+  id: string;
+  status: DuelRoomStatus;
+  format: string;
+  matchFormat: string;
+  options: {
+    allowSpectators: boolean;
+    spectatorCanSeeHands: boolean;
+    trainingMode: boolean;
+    revealedHands: boolean;
+  };
+  createdAt: string;
+  host: {
+    id: string;
+    displayName: string;
+    avatar: string | null;
+  } | null;
+  guest: {
+    id: string;
+    displayName: string;
+    avatar: string | null;
+  } | null;
+  hostDeck: {
+    id: string;
+    name: string;
+    colors: string[];
+  } | null;
+  guestDeck: {
+    id: string;
+    name: string;
+    colors: string[];
+  } | null;
+}
+
+export type DeckFormatType = 'INFINITY' | 'CORE';
+export type MatchFormatType = 'BO1' | 'BO3' | 'BO5';
+
+export async function getDuels(params?: {
+  page?: number;
+  limit?: number;
+  status?: DuelRoomStatus;
+  format?: DeckFormatType;
+  matchFormat?: MatchFormatType;
+  sortBy?: 'createdAt' | 'status';
+  sortOrder?: 'asc' | 'desc';
+}) {
+  const response = await axios.get<{ duels: AdminDuel[]; pagination: Pagination }>(
+    `${API_URL}/api/admin/duels`,
+    { params }
+  );
+  return response.data;
+}
+
+export async function closeDuelRoom(roomId: string) {
+  const response = await axios.post<{ message: string; roomId: string; status: string }>(
+    `${API_URL}/api/admin/duels/${roomId}/close`
   );
   return response.data;
 }

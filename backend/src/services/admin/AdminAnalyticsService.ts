@@ -18,6 +18,8 @@ export class AdminAnalyticsService {
       recentDecks,
       recentTeams,
       recentTournaments,
+      totalDuels,
+      recentDuels,
     ] = await Promise.all([
       // User stats
       prisma.user.count(),
@@ -62,6 +64,15 @@ export class AdminAnalyticsService {
           },
         },
       }),
+      // Duel stats
+      prisma.duelRoom.count(),
+      prisma.duelRoom.count({
+        where: {
+          createdAt: {
+            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+          },
+        },
+      }),
     ]);
 
     return {
@@ -72,12 +83,14 @@ export class AdminAnalyticsService {
         totalTournaments,
         totalLikes,
         usersWithCollection,
+        totalDuels,
       },
       recentActivity: {
         newUsersLast7Days: recentUsers,
         newDecksLast7Days: recentDecks,
         newTeamsLast7Days: recentTeams,
         newTournamentsLast7Days: recentTournaments,
+        newDuelsLast7Days: recentDuels,
       },
     };
   }
@@ -262,13 +275,13 @@ export class AdminAnalyticsService {
   }
 
   /**
-   * Get monthly growth statistics for users, decks, teams, and tournaments
+   * Get monthly growth statistics for users, decks, teams, tournaments, and duels
    */
   static async getMonthlyGrowth(months: number = 6) {
     const now = new Date();
     const startDate = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
 
-    const [users, decks, teams, tournaments] = await Promise.all([
+    const [users, decks, teams, tournaments, duels] = await Promise.all([
       prisma.user.findMany({
         where: { createdAt: { gte: startDate } },
         select: { createdAt: true },
@@ -285,14 +298,18 @@ export class AdminAnalyticsService {
         where: { createdAt: { gte: startDate } },
         select: { createdAt: true },
       }),
+      prisma.duelRoom.findMany({
+        where: { createdAt: { gte: startDate } },
+        select: { createdAt: true },
+      }),
     ]);
 
     // Initialize months
-    const monthlyData: Record<string, { month: string; users: number; decks: number; teams: number; tournaments: number }> = {};
+    const monthlyData: Record<string, { month: string; users: number; decks: number; teams: number; tournaments: number; duels: number }> = {};
     for (let i = 0; i < months; i++) {
       const date = new Date(now.getFullYear(), now.getMonth() - months + 1 + i, 1);
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      monthlyData[key] = { month: key, users: 0, decks: 0, teams: 0, tournaments: 0 };
+      monthlyData[key] = { month: key, users: 0, decks: 0, teams: 0, tournaments: 0, duels: 0 };
     }
 
     // Count users per month
@@ -324,6 +341,14 @@ export class AdminAnalyticsService {
       const key = `${tournament.createdAt.getFullYear()}-${String(tournament.createdAt.getMonth() + 1).padStart(2, '0')}`;
       if (monthlyData[key]) {
         monthlyData[key].tournaments++;
+      }
+    });
+
+    // Count duels per month
+    duels.forEach(duel => {
+      const key = `${duel.createdAt.getFullYear()}-${String(duel.createdAt.getMonth() + 1).padStart(2, '0')}`;
+      if (monthlyData[key]) {
+        monthlyData[key].duels++;
       }
     });
 
