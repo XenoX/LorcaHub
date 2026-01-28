@@ -1,4 +1,4 @@
-import { PrismaClient, CardRarity } from '@prisma/client';
+import { PrismaClient, CardRarity, Prisma } from '@prisma/client';
 import { redisClient } from '../../config/redis';
 import { CardCacheService } from '../cards/CardCacheService';
 import { CardPriceCacheService } from '../cards/CardPriceCacheService';
@@ -1628,39 +1628,35 @@ export class CollectionService {
       // Standard rarities that can have reprints
       const REPRINT_ELIGIBLE_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY'];
 
-      // Get fullNames of reprint-eligible cards in this chapter
+      // Get fullNames of reprint-eligible cards in this chapter (lowercase for case-insensitive matching)
       const fullNamesToFind: string[] = [];
       for (const card of cards) {
         if (!REPRINT_ELIGIBLE_RARITIES.includes(card.rarity)) continue;
         const enTranslation = card.translations.find(t => t.language === 'en');
         if (enTranslation?.fullName) {
-          fullNamesToFind.push(enTranslation.fullName);
+          fullNamesToFind.push(enTranslation.fullName.toLowerCase());
         }
       }
 
       if (fullNamesToFind.length > 0) {
-        // Find all cards with matching fullNames across ALL sets
-        const reprintTranslations = await prisma.cardTranslation.findMany({
-          where: {
-            language: 'en',
-            fullName: { in: fullNamesToFind },
-          },
-          select: {
-            cardId: true,
-            fullName: true,
-            card: {
-              select: {
-                id: true,
-                setCode: true,
-                rarity: true,
-              },
-            },
-          },
-        });
+        // Find all cards with matching fullNames across ALL sets (case-insensitive)
+        // Use raw query for case-insensitive IN clause
+        const reprintTranslations = await prisma.$queryRaw<Array<{
+          cardId: string;
+          fullName: string;
+          cardSetCode: string;
+          cardRarity: string;
+        }>>`
+          SELECT ct."cardId", ct."fullName", c."setCode" as "cardSetCode", c."rarity" as "cardRarity"
+          FROM "CardTranslation" ct
+          JOIN "Card" c ON ct."cardId" = c.id
+          WHERE ct.language = 'en'
+          AND LOWER(ct."fullName") IN (${Prisma.join(fullNamesToFind)})
+        `;
 
         // Get card IDs for reprints (excluding current set)
         const reprintCardIds = reprintTranslations
-          .filter(t => t.card.setCode !== setCode && REPRINT_ELIGIBLE_RARITIES.includes(t.card.rarity))
+          .filter(t => t.cardSetCode !== setCode && REPRINT_ELIGIBLE_RARITIES.includes(t.cardRarity))
           .map(t => t.cardId);
 
         if (reprintCardIds.length > 0) {
@@ -1678,8 +1674,8 @@ export class CollectionService {
 
           // Build the ownership map
           for (const t of reprintTranslations) {
-            if (t.card.setCode === setCode) continue; // Skip cards from current set
-            if (!REPRINT_ELIGIBLE_RARITIES.includes(t.card.rarity)) continue;
+            if (t.cardSetCode === setCode) continue; // Skip cards from current set
+            if (!REPRINT_ELIGIBLE_RARITIES.includes(t.cardRarity)) continue;
 
             const collectionItem = reprintCollectionMap.get(t.cardId);
             if (!collectionItem) continue;
