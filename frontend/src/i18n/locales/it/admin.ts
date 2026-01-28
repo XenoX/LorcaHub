@@ -62,6 +62,7 @@ export const admin = {
       teamsCount: 'Squadre',
       wishlist: 'Lista desideri',
       tradelist: 'Lista scambi',
+      duels: 'Duelli',
       team: 'Team',
       noTeam: '-',
       recentDecks: 'Mazzi Recenti',
