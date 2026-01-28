@@ -467,6 +467,8 @@ export function DuelGamePage() {
   // Socket connection
   const {
     isConnected,
+    playmats,
+    updatePlaymat,
   } = useDuelSocket({
     roomId: roomId,
     events: {
@@ -2093,6 +2095,13 @@ export function DuelGamePage() {
     }
   }, [phase, myState, room, hasDrawnStartingHand, isSpectator, drawStartingHand, refreshRandomPlaymat]);
 
+  // Send playmat to server when connected as a player
+  useEffect(() => {
+    if (isConnected && !isSpectator && currentPlaymatUrl !== undefined) {
+      updatePlaymat(currentPlaymatUrl);
+    }
+  }, [isConnected, isSpectator, currentPlaymatUrl, updatePlaymat]);
+
   // Capture original mulligan hand card IDs when entering mulligan phase
   useEffect(() => {
     if (phase === 'mulligan' && myState?.hand && !originalMulliganCardIds) {
@@ -2564,6 +2573,7 @@ export function DuelGamePage() {
             multiSelectModifier={duelOptions.multiSelectModifier}
             isDraggingFromHand={isDraggingFromHand}
             teamLogoUrl={getTeamLogoFullUrl(isSpectator ? room?.host?.team?.logoUrl : (myPlayerNumber === 1 ? room?.guest?.team?.logoUrl : room?.host?.team?.logoUrl))}
+            playmatUrl={isSpectator ? playmats.player1 : (myPlayerNumber === 1 ? playmats.player2 : playmats.player1)}
           />
 
           {/* Notification bar - replaces separator */}
@@ -2639,6 +2649,7 @@ export function DuelGamePage() {
               quickTargetModifier={duelOptions.quickTargetModifier}
               multiSelectModifier={duelOptions.multiSelectModifier}
               teamLogoUrl={getTeamLogoFullUrl(room?.guest?.team?.logoUrl)}
+              playmatUrl={playmats.player2}
             />
           )}
         </div>
