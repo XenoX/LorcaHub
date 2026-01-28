@@ -11,7 +11,7 @@ import { CardCarousel } from '../components/home/CardCarousel';
 import { StatsGrid } from '../components/home/AnimatedCounter';
 import { ScrollSection } from '../components/home/ScrollSection';
 import { statsService, type HomepageStats } from '../services/statsService';
-import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, Swords, ChevronDown, Instagram } from 'lucide-react';
+import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, ChevronDown, Instagram } from 'lucide-react';
 
 export function HomePage() {
   const { t } = useLanguage();
@@ -55,17 +55,6 @@ export function HomePage() {
       previewImage: '/screenshots/collection.png',
     },
   ];
-
-  const duelFeature = {
-    icon: Swords,
-    title: t.home.duelTitle || 'Mode Duel',
-    description: t.home.duelDesc || 'Affrontez vos amis en ligne dans des duels épiques ! Jouez avec vos decks en temps réel, suivez le score et vivez l\'expérience Lorcana comme jamais auparavant.',
-    href: '/duel',
-    ctaText: t.home.duelCta || 'Lancer un duel',
-    previewImage: '/screenshots/duel.png',
-    wide: true,
-    beta: true,
-  };
 
   const statsData = [
     { end: stats?.cards || 0, label: t.home.stats?.cards || 'Cards', icon: LayoutGrid },
@@ -178,13 +167,6 @@ export function HomePage() {
       {/* Features Section */}
       <section className="relative py-12 md:py-16 bg-gray-800">
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Duel Feature - Full width */}
-          <div className="mb-6 lg:mb-8">
-            <ScrollSection animationType="fade-up" delay={0}>
-              <FeatureCard {...duelFeature} delay={0} />
-            </ScrollSection>
-          </div>
-
           {/* Features grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
             {features.map((feature, index) => (
