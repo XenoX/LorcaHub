@@ -92,10 +92,14 @@ export function setupDuelSocketHandlers(io: Server) {
         // Determine role for potential guests who haven't joined yet
         const role = isHost ? 'host' : isGuest ? 'guest' : (room.allowSpectators ? 'spectator' : 'pending');
 
+        // Send existing playmats to the newly joined user
+        const playmats = DuelSocketService.getPlaymats(room.id);
+
         socket.emit('duel:joined', {
           roomId: room.id,
           roomCode: room.code,
           role,
+          playmats,
         });
       } catch (error) {
         console.error('Error joining duel room:', error);
@@ -165,10 +169,14 @@ export function setupDuelSocketHandlers(io: Server) {
         // Determine role for potential guests who haven't joined yet
         const role = isHost ? 'host' : isGuest ? 'guest' : (room.allowSpectators ? 'spectator' : 'pending');
 
+        // Send existing playmats to the newly joined user
+        const playmats = DuelSocketService.getPlaymats(room.id);
+
         socket.emit('duel:joined', {
           roomId: room.id,
           roomCode: room.code,
           role,
+          playmats,
         });
       } catch (error) {
         console.error('Error joining duel room:', error);
@@ -435,6 +443,41 @@ export function setupDuelSocketHandlers(io: Server) {
       } catch (error: any) {
         console.error('Error processing duel action:', error);
         socket.emit('error', { message: error.message || 'ACTION_FAILED' });
+      }
+    });
+
+    // Handle playmat update
+    socket.on('duel:update-playmat', async (data: { roomId: string; playmatUrl: string | null }) => {
+      try {
+        if (!socket.userId) {
+          socket.emit('error', { message: 'AUTHENTICATION_REQUIRED' });
+          return;
+        }
+
+        const { roomId, playmatUrl } = data;
+        const room = await DuelRoomService.getRoomById(roomId);
+
+        if (!room) {
+          socket.emit('error', { message: 'ROOM_NOT_FOUND' });
+          return;
+        }
+
+        const isHost = room.host.id === socket.userId;
+        const isGuest = room.guest?.id === socket.userId;
+
+        if (!isHost && !isGuest) {
+          socket.emit('error', { message: 'NOT_A_PLAYER' });
+          return;
+        }
+
+        const playerNumber = isHost ? 1 : 2;
+
+        // Store and broadcast the playmat
+        DuelSocketService.setPlaymat(roomId, playerNumber, playmatUrl);
+        DuelSocketService.emitPlaymatUpdated(roomId, playerNumber, playmatUrl);
+      } catch (error: any) {
+        console.error('Error updating playmat:', error);
+        socket.emit('error', { message: error.message || 'PLAYMAT_UPDATE_FAILED' });
       }
     });
 

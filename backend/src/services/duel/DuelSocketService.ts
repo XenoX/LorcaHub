@@ -44,6 +44,52 @@ export class DuelSocketService {
   }
 
   // ============================================
+  // PLAYMAT STORE (in-memory, per session)
+  // ============================================
+  private static playmats: Map<string, { player1?: string; player2?: string }> = new Map();
+
+  /**
+   * Set a player's playmat URL for a room
+   */
+  static setPlaymat(roomId: string, playerNumber: 1 | 2, playmatUrl: string | null): void {
+    let roomPlaymats = this.playmats.get(roomId);
+    if (!roomPlaymats) {
+      roomPlaymats = {};
+      this.playmats.set(roomId, roomPlaymats);
+    }
+    if (playerNumber === 1) {
+      roomPlaymats.player1 = playmatUrl || undefined;
+    } else {
+      roomPlaymats.player2 = playmatUrl || undefined;
+    }
+  }
+
+  /**
+   * Get playmats for a room
+   */
+  static getPlaymats(roomId: string): { player1?: string; player2?: string } {
+    return this.playmats.get(roomId) || {};
+  }
+
+  /**
+   * Clear playmats for a room (call when room is closed)
+   */
+  static clearPlaymats(roomId: string): void {
+    this.playmats.delete(roomId);
+  }
+
+  /**
+   * Emit playmat update to all in room
+   */
+  static emitPlaymatUpdated(roomId: string, playerNumber: 1 | 2, playmatUrl: string | null): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:playmat-updated', {
+      playerNumber,
+      playmatUrl,
+    });
+  }
+
+  // ============================================
   // ROOM EVENTS
   // ============================================
 
