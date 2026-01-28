@@ -33,12 +33,14 @@ export interface DuelRoomWithDetails {
     username: string | null;
     discordUsername: string | null;
     avatar: string | null;
+    team: { id: string; name: string; logoUrl: string | null } | null;
   };
   guest: {
     id: string;
     username: string | null;
     discordUsername: string | null;
     avatar: string | null;
+    team: { id: string; name: string; logoUrl: string | null } | null;
   } | null;
   winner: {
     id: string;
@@ -90,6 +92,38 @@ function generateRoomCode(): string {
   return code;
 }
 
+/**
+ * User select with team info for duel room
+ */
+const userSelectWithTeam = {
+  id: true,
+  username: true,
+  discordUsername: true,
+  avatar: true,
+  teamMemberships: {
+    select: {
+      team: {
+        select: { id: true, name: true, logoUrl: true },
+      },
+    },
+    take: 1, // User can only be in one team
+  },
+};
+
+/**
+ * Format user with team info
+ */
+function formatUserWithTeam(user: any) {
+  if (!user) return null;
+  return {
+    id: user.id,
+    username: user.username,
+    discordUsername: user.discordUsername,
+    avatar: user.avatar,
+    team: user.teamMemberships?.[0]?.team || null,
+  };
+}
+
 export class DuelRoomService {
   /**
    * Create a new duel room
@@ -128,10 +162,10 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         guest: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         winner: {
           select: { id: true, username: true, discordUsername: true },
@@ -156,10 +190,10 @@ export class DuelRoomService {
       where: { code: code.toUpperCase() },
       include: {
         host: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         guest: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         winner: {
           select: { id: true, username: true, discordUsername: true },
@@ -192,10 +226,10 @@ export class DuelRoomService {
       where: { id: roomId },
       include: {
         host: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         guest: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         winner: {
           select: { id: true, username: true, discordUsername: true },
@@ -263,10 +297,10 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         guest: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         winner: {
           select: { id: true, username: true, discordUsername: true },
@@ -580,10 +614,10 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         guest: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         winner: {
           select: { id: true, username: true, discordUsername: true },
@@ -615,10 +649,10 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         guest: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         winner: {
           select: { id: true, username: true, discordUsername: true },
@@ -684,8 +718,8 @@ export class DuelRoomService {
       createdAt: room.createdAt,
       startedAt: room.startedAt,
       completedAt: room.completedAt,
-      host: room.host,
-      guest: room.guest,
+      host: formatUserWithTeam(room.host)!,
+      guest: formatUserWithTeam(room.guest),
       winner: room.winner,
       hostDeckId: room.gameState?.player1DeckId || null,
       guestDeckId: room.gameState?.player2DeckId || null,
@@ -912,10 +946,10 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         guest: {
-          select: { id: true, username: true, discordUsername: true, avatar: true },
+          select: userSelectWithTeam,
         },
         winner: {
           select: { id: true, username: true, discordUsername: true },
