@@ -569,7 +569,7 @@ export const duel = {
     boostedFromDeck: 'hat {{card}} vom Deck geboostet',
     boostedFromHand: 'hat {{card}} von der Hand geboostet',
     boostedFromDiscard: 'hat {{card}} vom Ablagestapel geboostet',
-    revealedStacked: 'hat gestapelte {{card}} aufgedeckt',
+    revealedStacked: 'hat {{card}} unter {{parentCard}} aufgedeckt',
     movedStackedToHand: 'hat gestapelte {{card}} auf die Hand genommen',
     movedStackedToDiscard: 'hat gestapelte {{card}} zum Ablagestapel gelegt',
     movedStackedToDeck: 'hat gestapelte {{card}} {{dest}} gelegt',

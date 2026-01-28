@@ -370,8 +370,21 @@ function formatAction(
       return <>{t.boostedFromHand.replace('{{card}}', '')} {cardElement} </>;
     case 'BOOST_FROM_DISCARD':
       return <>{t.boostedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
-    case 'REVEAL_STACKED_CARD':
-      return <>{t.revealedStacked.replace('{{card}}', '')} {cardElement}</>;
+    case 'REVEAL_STACKED_CARD': {
+      // Get both stacked card and parent card info
+      const stackedCard = data.stackedCard as { card?: { id?: string; fullName?: string; name?: string; imageUrl?: string; imageUrls?: Record<string, string> } } | undefined;
+      const parentCard = data.parentCard as { card?: { id?: string; fullName?: string; name?: string; imageUrl?: string; imageUrls?: Record<string, string> } } | undefined;
+      const stackedCardElement = stackedCard?.card?.id
+        ? <DuelCardReference cardId={stackedCard.card.id} fallbackName={stackedCard.card.fullName || stackedCard.card.name || ''} imageUrl={stackedCard.card.imageUrl} imageUrls={stackedCard.card.imageUrls} />
+        : stackedCard?.card?.name ? <em className="text-gray-300">{stackedCard.card.fullName || stackedCard.card.name}</em> : cardElement;
+      const parentCardElement = parentCard?.card?.id
+        ? <DuelCardReference cardId={parentCard.card.id} fallbackName={parentCard.card.fullName || parentCard.card.name || ''} imageUrl={parentCard.card.imageUrl} imageUrls={parentCard.card.imageUrls} />
+        : parentCard?.card?.name ? <em className="text-gray-300">{parentCard.card.fullName || parentCard.card.name}</em> : t.aCard;
+      // Split the translation: "revealed {{card}} under {{parentCard}}"
+      const revealParts = t.revealedStacked.split('{{card}}');
+      const afterCard = revealParts[1]?.split('{{parentCard}}') || ['', ''];
+      return <>{revealParts[0]}{stackedCardElement}{afterCard[0]}{parentCardElement}{afterCard[1] || ''}</>;
+    }
     case 'MOVE_STACKED_TO_HAND':
       return <>{t.movedStackedToHand.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_STACKED_TO_DISCARD':
