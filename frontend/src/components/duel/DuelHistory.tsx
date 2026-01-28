@@ -456,13 +456,24 @@ function formatAction(
   }
 }
 
+// Pre-game actions that shouldn't be shown in history
+const HIDDEN_ACTIONS = new Set([
+  'JOIN_ROOM',
+  'SELECT_DECK',
+  'READY',
+  'DRAW_STARTING_HAND',
+]);
+
 export function DuelHistory({ entries, currentTurn, hostId, guestId }: DuelHistoryProps) {
   const { t } = useLanguage();
+
+  // Filter out pre-game setup actions
+  const filteredEntries = entries.filter(entry => !HIDDEN_ACTIONS.has(entry.actionType));
 
   // Group entries by turn, keeping newest first within each turn
   // entries are already newest-first (from [entry, ...prev] in addHistoryEntry)
   const groupedByTurn: Record<number, DuelHistoryEntry[]> = {};
-  entries.forEach((entry) => {
+  filteredEntries.forEach((entry) => {
     const turn = entry.turn;
     if (!groupedByTurn[turn]) {
       groupedByTurn[turn] = [];
@@ -477,7 +488,7 @@ export function DuelHistory({ entries, currentTurn, hostId, guestId }: DuelHisto
 
   return (
     <div className="h-full overflow-y-auto p-4">
-      {entries.length === 0 ? (
+      {filteredEntries.length === 0 ? (
         <div className="text-center text-gray-500 text-sm py-8">
           {t.duel.history.noActions}
         </div>

@@ -1050,6 +1050,22 @@ describe('CardService', () => {
     it('should use specified language for reprints', async () => {
       const frenchCard = createMockCachedCard({
         translations: {
+          en: {
+            id: 'trans-en',
+            language: 'en',
+            name: 'Mickey Mouse',
+            version: 'Brave Little Tailor',
+            fullName: 'Mickey Mouse - Brave Little Tailor',
+            text: 'Some text',
+            flavorText: null,
+            imageUrl: 'https://example.com/card1-en.jpg',
+            story: null,
+            cardIdentifier: null,
+            thumbnailUrl: null,
+            abilities: [],
+            keywordAbilities: [],
+            subtypes: [],
+          },
           fr: {
             id: 'trans-fr',
             language: 'fr',
@@ -1076,6 +1092,8 @@ describe('CardService', () => {
 
       expect(mockCardCacheService.getCardById).toHaveBeenCalledWith('card-1');
       expect(result).toHaveLength(1);
+      expect(result[0].imageUrl).toBe('https://example.com/card1-fr.jpg');
+      expect(result[0].fullName).toBe('Mickey Mouse - Petit Tailleur Courageux');
     });
 
     it('should return only unique set/number combinations', async () => {

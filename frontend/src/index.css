@@ -37,6 +37,11 @@ body {
   min-height: 100vh;
 }
 
+/* Duel board background */
+.board-bg {
+  position: relative;
+}
+
 /* Shine animation for homepage hero */
 @keyframes shine {
   0% {

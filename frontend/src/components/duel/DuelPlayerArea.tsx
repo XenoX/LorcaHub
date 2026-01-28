@@ -88,6 +88,8 @@ interface DuelPlayerAreaProps {
   isSpectator?: boolean;
   // Drag state from hand - shows drop zones when true
   isDraggingFromHand?: boolean;
+  // Team logo for background
+  teamLogoUrl?: string | null;
 }
 
 export function DuelPlayerArea({
@@ -129,6 +131,7 @@ export function DuelPlayerArea({
   onDiscardPileClose,
   isSpectator = false,
   isDraggingFromHand = false,
+  teamLogoUrl,
 }: DuelPlayerAreaProps) {
   const { t, language } = useLanguage();
 
@@ -472,9 +475,32 @@ export function DuelPlayerArea({
   } : null;
 
   return (
-    <div ref={rootRef} className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40">
+    <div ref={rootRef} className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40 board-bg relative">
       {/* Board area */}
-      <div className="flex-1 p-2 flex gap-2 min-h-0">
+      <div className="flex-1 p-2 flex gap-2 min-h-0 relative">
+        {/* LorcaHub gold logo repeated background */}
+        <div
+          className="absolute inset-0 pointer-events-none z-0"
+          style={{
+            backgroundImage: 'url(/lorcahub_gold_logo.png)',
+            backgroundSize: '180px',
+            backgroundRepeat: 'repeat',
+            opacity: 0.01,
+          }}
+        />
+        {/* Team logo background - centered in board area */}
+        {teamLogoUrl && (
+          <div
+            className="absolute inset-0 flex items-center justify-center pointer-events-none z-[1]"
+            style={{ opacity: 0.10 }}
+          >
+            <img
+              src={teamLogoUrl}
+              alt=""
+              className="max-w-[40%] max-h-[60%] object-contain"
+            />
+          </div>
+        )}
         {/* Board - Center */}
         <div className="flex-1 flex flex-col gap-4">
           {/* Board zones container - always column, locations always at bottom */}
@@ -546,7 +572,7 @@ export function DuelPlayerArea({
               ref={boardRef}
               className="flex-1 rounded-lg p-2 overflow-auto min-h-0 relative select-none"
             >
-            <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full board-bg`}>
+            <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full`}>
               {mainBoardCards.map((card) => {
                 const isSelected = selectedCards.has(card.instanceId);
                 const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
