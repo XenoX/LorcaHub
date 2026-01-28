@@ -241,9 +241,15 @@ export function DuelOpponentArea({
 
   // La visibilité de la main est déterminée par le type de données reçues du backend
   // PlayerState = main visible (hand array), OpponentState = main cachée (handCount)
-  // Le backend envoie déjà le bon type selon les permissions (room.spectatorCanSeeHands)
+  // Le backend envoie déjà le bon type selon les permissions (room.spectatorCanSeeHands ou room.revealedHands)
+  // Avec revealedHands, OpponentState.hand contient des CardInGame[] au lieu de HiddenCard[]
   void (isSpectator && spectatorState); // Keep for potential future use
-  const canSeeHand = !isOpponentState;
+
+  // Check if hand cards are visible (CardInGame with 'card' property vs HiddenCard with 'hidden')
+  const handHasVisibleCards = isOpponentState
+    ? (opponentState as OpponentState).hand.length > 0 && 'card' in (opponentState as OpponentState).hand[0]
+    : true;
+  const canSeeHand = !isOpponentState || handHasVisibleCards;
 
   const handCount = isOpponentState ? opponentState.handCount : opponentState.hand.length;
   const deckCount = isOpponentState ? opponentState.deckCount : opponentState.deck.length;
@@ -514,10 +520,11 @@ export function DuelOpponentArea({
           )}
           {/* Hand zone - centered */}
           <div ref={handAreaRef} className="flex-1 flex items-end justify-center relative">
-          {canSeeHand && !isOpponentState ? (
-            // Spectator can see opponent's hand with fan layout
-            (opponentState as PlayerState).hand.map((card, index) => {
-              const total = (opponentState as PlayerState).hand.length;
+          {canSeeHand ? (
+            // Can see opponent's hand (spectator with permission or revealedHands mode)
+            // Cast hand to CardInGame[] since we checked canSeeHand
+            ((isOpponentState ? (opponentState as OpponentState).hand : (opponentState as PlayerState).hand) as CardInGame[]).map((card, index) => {
+              const total = handCount;
               const isChosen = chosenCardIndices?.includes(index);
               const fanStyle = getOpponentFanTransform(index, total, false);
               const isLocation = card.card.type === CardType.LOCATION;

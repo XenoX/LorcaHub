@@ -91,6 +91,8 @@ export async function updateRoomOptions(
     matchFormat?: string;
     allowSpectators?: boolean;
     spectatorCanSeeHands?: boolean;
+    trainingMode?: boolean;
+    revealedHands?: boolean;
   }
 ): Promise<DuelRoom> {
   const response = await api.patch<DuelRoom>(`${BASE_URL}/${roomId}/options`, options);

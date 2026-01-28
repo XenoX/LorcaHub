@@ -519,6 +519,8 @@ export class DuelSocketService {
       matchFormat: string;
       allowSpectators: boolean;
       spectatorCanSeeHands: boolean;
+      trainingMode: boolean;
+      revealedHands: boolean;
       decksReset?: boolean;
     }
   ): void {

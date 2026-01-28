@@ -2,15 +2,15 @@ export const duel = {
   // Lobby page
   lobby: {
     title: 'Online Duel',
-    description: 'Challenge your friends to a 1v1 duel. Create a room and share the code, or join an existing room.',
+    description: 'Challenge your friends to a 1v1 duel. Create a match and share the code, or join an existing match.',
     loginRequired: 'Login Required',
     loginRequiredDesc: 'Please log in to play online duels',
     login: 'Login',
-    createRoom: 'Create Room',
+    createRoom: 'Create Match',
     createRoomDesc: 'Host a new duel',
-    createNewRoom: 'Create New Room',
-    joinRoom: 'Join Room',
-    joinRoomDesc: 'Enter a room code',
+    createNewRoom: 'Create New Match',
+    joinRoom: 'Join Match',
+    joinRoomDesc: 'Enter a match code',
     enterCode: 'Enter code (e.g. ABC123)',
     roomCreated: 'Room created successfully!',
     roomNotFound: 'Room not found',
@@ -147,6 +147,12 @@ export const duel = {
     handsHidden: 'hands hidden',
     kickUser: 'Kick',
     kickGuest: 'Kick player',
+    // Training mode options
+    trainingSection: 'Training',
+    trainingMode: 'Statistics displayed',
+    trainingModeDesc: 'Show draw probabilities during the game',
+    revealedHands: 'Revealed Hands',
+    revealedHandsDesc: 'Both players can see each other\'s hands',
   },
 
   // Header
@@ -160,6 +166,7 @@ export const duel = {
     options: 'Options',
     chat: 'Chat',
     history: 'History',
+    statistics: 'Statistics',
     menu: 'Menu',
     declareVictory: 'Declare Victory',
     declareDraw: 'Declare Draw',
@@ -647,6 +654,7 @@ export const duel = {
       shuffleDeck: 'Shuffle Deck',
       toggleChat: 'Toggle Chat',
       toggleHistory: 'Toggle History',
+      toggleProbabilities: 'Toggle Statistics',
       scry1: 'Scry 1',
       scry2: 'Scry 2',
       scry3: 'Scry 3',
@@ -686,6 +694,7 @@ export const duel = {
       shuffleDeck: 'Shuffle your deck',
       toggleChat: 'Open/close chat panel',
       toggleHistory: 'Open/close history panel',
+      toggleProbabilities: 'Open/close statistics panel (training mode)',
       scry1: 'Look at top 1 card',
       scry2: 'Look at top 2 cards',
       scry3: 'Look at top 3 cards',
@@ -824,5 +833,19 @@ export const duel = {
     yourTurn: 'YOUR TURN',
     opponentTurn: "OPPONENT'S TURN",
     playerTurn: "{{player}}'S TURN",
+  },
+
+  // Probabilities panel (training mode)
+  probabilities: {
+    title: 'Draw Probabilities',
+    byCost: 'By ink cost',
+    nonInkable: 'Non-inkable',
+    selected: 'Selected cards',
+    combined: 'combined probability',
+    nextDraw: 'Next',
+    atBottom: 'at bottom',
+    clearSelection: 'Clear',
+    copy: 'copy',
+    copies: 'copies',
   },
 };

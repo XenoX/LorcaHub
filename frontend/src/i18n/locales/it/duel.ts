@@ -2,15 +2,15 @@ export const duel = {
   // Lobby page
   lobby: {
     title: 'Duello Online',
-    description: 'Sfida i tuoi amici in un duello 1v1. Crea una stanza e condividi il codice, o unisciti a una stanza esistente.',
+    description: 'Sfida i tuoi amici in un duello 1v1. Crea un match e condividi il codice, o unisciti a un match esistente.',
     loginRequired: 'Accesso richiesto',
     loginRequiredDesc: 'Effettua il login per giocare online',
     login: 'Accedi',
-    createRoom: 'Crea stanza',
+    createRoom: 'Crea match',
     createRoomDesc: 'Ospita un nuovo duello',
-    createNewRoom: 'Crea nuova stanza',
-    joinRoom: 'Unisciti alla stanza',
-    joinRoomDesc: 'Inserisci un codice stanza',
+    createNewRoom: 'Crea nuovo match',
+    joinRoom: 'Unisciti al match',
+    joinRoomDesc: 'Inserisci un codice match',
     enterCode: 'Inserisci codice (es. ABC123)',
     roomCreated: 'Stanza creata con successo!',
     roomNotFound: 'Stanza non trovata',
@@ -147,6 +147,12 @@ export const duel = {
     handsHidden: 'mani nascoste',
     kickUser: 'Espelli',
     kickGuest: 'Espelli giocatore',
+    // Training mode options
+    trainingSection: 'Allenamento',
+    trainingMode: 'Statistiche visualizzate',
+    trainingModeDesc: 'Mostra le probabilità di pesca durante la partita',
+    revealedHands: 'Mani Rivelate',
+    revealedHandsDesc: 'Entrambi i giocatori vedono la mano dell\'altro',
   },
 
   // Header
@@ -160,6 +166,7 @@ export const duel = {
     options: 'Opzioni',
     chat: 'Chat',
     history: 'Cronologia',
+    statistics: 'Statistiche',
     menu: 'Menu',
     declareVictory: 'Dichiara vittoria',
     declareDraw: 'Dichiara pareggio',
@@ -647,6 +654,7 @@ export const duel = {
       shuffleDeck: 'Mischia mazzo',
       toggleChat: 'Attiva/disattiva chat',
       toggleHistory: 'Attiva/disattiva cronologia',
+      toggleProbabilities: 'Attiva/disattiva statistiche',
       scry1: 'Scrutare 1',
       scry2: 'Scrutare 2',
       scry3: 'Scrutare 3',
@@ -686,6 +694,7 @@ export const duel = {
       shuffleDeck: 'Mischia il tuo mazzo',
       toggleChat: 'Apri/chiudi pannello chat',
       toggleHistory: 'Apri/chiudi pannello cronologia',
+      toggleProbabilities: 'Apri/chiudi pannello statistiche (modalità allenamento)',
       scry1: 'Guarda 1 carta in cima',
       scry2: 'Guarda le 2 carte in cima',
       scry3: 'Guarda le 3 carte in cima',
@@ -824,5 +833,19 @@ export const duel = {
     revealFromHand: 'Mano',
     revealFromScry: 'Scry',
     revealFromBoost: 'Boost',
+  },
+
+  // Probabilities panel (training mode)
+  probabilities: {
+    title: 'Probabilità di Pesca',
+    byCost: 'Per costo inchiostro',
+    nonInkable: 'Non inchiostrabile',
+    selected: 'Carte selezionate',
+    combined: 'probabilità combinata',
+    nextDraw: 'Prossima',
+    atBottom: 'in fondo',
+    clearSelection: 'Cancella',
+    copy: 'copia',
+    copies: 'copie',
   },
 };

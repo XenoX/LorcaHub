@@ -18,12 +18,16 @@ import {
   ArrowLeft,
   X,
   Eye,
+  EyeOff,
   LogOut,
   Lightbulb,
   Settings,
   Users,
   UserX,
   Ban,
+  BarChart3,
+  Swords,
+  GraduationCap,
 } from 'lucide-react';
 import { DeckFormat } from '../types/deck.types';
 import type { MatchFormat } from '../types/duel.types';
@@ -70,6 +74,8 @@ export function DuelRoomPage() {
     matchFormat: MatchFormat;
     allowSpectators: boolean;
     spectatorCanSeeHands: boolean;
+    trainingMode: boolean;
+    revealedHands: boolean;
   } | null>(null);
 
   // Tips carousel state
@@ -248,6 +254,8 @@ export function DuelRoomPage() {
               matchFormat: data.matchFormat as MatchFormat,
               allowSpectators: data.allowSpectators,
               spectatorCanSeeHands: data.spectatorCanSeeHands,
+              trainingMode: data.trainingMode,
+              revealedHands: data.revealedHands,
               hostDeckId: null,
               guestDeckId: null,
               hostDeck: null,
@@ -260,6 +268,8 @@ export function DuelRoomPage() {
             matchFormat: data.matchFormat as MatchFormat,
             allowSpectators: data.allowSpectators,
             spectatorCanSeeHands: data.spectatorCanSeeHands,
+            trainingMode: data.trainingMode,
+            revealedHands: data.revealedHands,
           };
         });
         // Reset local state if decks were reset
@@ -471,7 +481,7 @@ export function DuelRoomPage() {
 
   // Update room options (host only)
   const updateOptionsMutation = useMutation({
-    mutationFn: (options: { format?: string; matchFormat?: string; allowSpectators?: boolean; spectatorCanSeeHands?: boolean }) =>
+    mutationFn: (options: { format?: string; matchFormat?: string; allowSpectators?: boolean; spectatorCanSeeHands?: boolean; trainingMode?: boolean; revealedHands?: boolean }) =>
       duelService.updateRoomOptions(currentRoomId!, options),
     onSuccess: () => {
       setShowOptionsModal(false);
@@ -498,6 +508,8 @@ export function DuelRoomPage() {
       matchFormat: room.matchFormat as MatchFormat,
       allowSpectators: room.allowSpectators,
       spectatorCanSeeHands: room.spectatorCanSeeHands,
+      trainingMode: room.trainingMode ?? false,
+      revealedHands: room.revealedHands ?? false,
     });
     setShowOptionsModal(true);
   };
@@ -510,6 +522,8 @@ export function DuelRoomPage() {
       matchFormat: editingOptions.matchFormat,
       allowSpectators: editingOptions.allowSpectators,
       spectatorCanSeeHands: editingOptions.spectatorCanSeeHands,
+      trainingMode: editingOptions.trainingMode,
+      revealedHands: editingOptions.revealedHands,
     });
   };
 
@@ -641,51 +655,95 @@ export function DuelRoomPage() {
           <PhaseProgressBar currentStatus={room.status} />
         </div>
 
-        {/* Room Info Badges */}
-        <div className="flex justify-center items-center gap-3 mb-6">
-          {/* Format Badge */}
-          <span className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm font-medium">
-            {room.format}
-          </span>
-          {/* Match Format Badge */}
-          <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-            room.matchFormat === 'BO1'
-              ? 'bg-gray-500/20 text-gray-300'
-              : 'bg-amber-500/20 text-amber-300'
-          }`}>
-            {t.duel.lobby[(room.matchFormat || 'BO1').toLowerCase() as 'bo1' | 'bo3' | 'bo5'] || room.matchFormat || 'BO1'}
-          </span>
-          {/* Match Score (if BO3/BO5 and game in progress or between games) */}
-          {room.matchFormat && room.matchFormat !== 'BO1' && (room.player1Wins > 0 || room.player2Wins > 0 || room.draws > 0) && (
-            <span className="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-sm font-medium">
-              {room.player1Wins} - {room.player2Wins}{room.draws > 0 ? ` (${room.draws} ${t.duel.draw?.result || 'Draw'})` : ''}
+        {/* Room Info */}
+        <div className="flex flex-col items-center gap-2 mb-6">
+          {/* Format and Match Format */}
+          <div className="flex items-center gap-2">
+            {/* Format Badge */}
+            <span className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm font-medium">
+              {room.format}
             </span>
-          )}
-          {/* Spectators Badge */}
-          <span
-            className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1.5 ${
-              room.allowSpectators
-                ? 'bg-green-500/20 text-green-300'
-                : 'bg-red-500/20 text-red-300'
-            }`}
-            title={room.allowSpectators ? t.duel.room.spectatorsAllowed : t.duel.room.noSpectators}
-          >
-            {room.allowSpectators ? <Users className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
-            {room.allowSpectators
-              ? `${t.duel.room.spectators} (${room.spectatorCanSeeHands ? t.duel.room.handsVisible : t.duel.room.handsHidden})`
-              : t.duel.room.noSpectators
-            }
-          </span>
-          {/* Edit Options Button (host only, WAITING or DECK_SELECTION) */}
-          {isHost && (room.status === 'WAITING' || room.status === 'DECK_SELECTION') && (
-            <button
-              onClick={handleOpenOptionsModal}
-              className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700/50 rounded-lg transition-colors"
-              title={t.duel.room.editOptions}
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          )}
+            {/* Match Format Badge */}
+            <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+              room.matchFormat === 'BO1'
+                ? 'bg-gray-500/20 text-gray-300'
+                : 'bg-amber-500/20 text-amber-300'
+            }`}>
+              {t.duel.lobby[(room.matchFormat || 'BO1').toLowerCase() as 'bo1' | 'bo3' | 'bo5'] || room.matchFormat || 'BO1'}
+            </span>
+            {/* Match Score (if BO3/BO5 and game in progress or between games) */}
+            {room.matchFormat && room.matchFormat !== 'BO1' && (room.player1Wins > 0 || room.player2Wins > 0 || room.draws > 0) && (
+              <span className="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-sm font-medium">
+                {room.player1Wins} - {room.player2Wins}{room.draws > 0 ? ` (${room.draws} ${t.duel.draw?.result || 'Draw'})` : ''}
+              </span>
+            )}
+          </div>
+
+          {/* Options Icons Row */}
+          <div className="flex items-center gap-1">
+            {/* Spectators Icon (with hands visible indicator if enabled) */}
+            <div className="relative group">
+              <div
+                className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
+                  room.allowSpectators
+                    ? 'text-green-400 bg-green-500/10'
+                    : 'text-gray-500 bg-gray-500/10'
+                }`}
+              >
+                {room.allowSpectators ? <Users className="w-4 h-4" /> : <UserX className="w-4 h-4" />}
+                {room.allowSpectators && room.spectatorCanSeeHands && (
+                  <Eye className="w-3.5 h-3.5 text-blue-400" />
+                )}
+              </div>
+              <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-white whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                {room.allowSpectators
+                  ? (room.spectatorCanSeeHands
+                      ? `${t.duel.room.spectatorsAllowed} (${t.duel.room.handsVisible.toLowerCase()})`
+                      : t.duel.room.spectatorsAllowed)
+                  : t.duel.room.noSpectators}
+              </div>
+            </div>
+
+            {/* Separator */}
+            {(room.trainingMode || room.revealedHands) && (
+              <div className="w-px h-4 bg-gray-700 mx-1" />
+            )}
+
+            {/* Training Mode Icon */}
+            {room.trainingMode && (
+              <div className="relative group">
+                <div className="p-1.5 rounded-lg text-amber-400 bg-amber-500/10">
+                  <BarChart3 className="w-4 h-4" />
+                </div>
+                <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-white whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                  {t.duel.room.trainingMode}
+                </div>
+              </div>
+            )}
+
+            {/* Revealed Hands Icon */}
+            {room.revealedHands && (
+              <div className="relative group">
+                <div className="p-1.5 rounded-lg text-amber-400 bg-amber-500/10">
+                  <Eye className="w-4 h-4" />
+                </div>
+                <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-white whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                  {t.duel.room.revealedHands}
+                </div>
+              </div>
+            )}
+
+            {/* Edit Options Button (host only, WAITING or DECK_SELECTION) */}
+            {isHost && (room.status === 'WAITING' || room.status === 'DECK_SELECTION') && (
+              <button
+                onClick={handleOpenOptionsModal}
+                className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700/50 rounded-lg transition-colors ml-1"
+                title={t.duel.room.editOptions}
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* VS Battle Section */}
@@ -918,8 +976,8 @@ export function DuelRoomPage() {
 
       {/* Options Modal */}
       {showOptionsModal && editingOptions && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 animate-slide-up">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700 max-h-[90vh] overflow-y-auto animate-slide-up">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-white">{t.duel.room.editOptions}</h3>
               <button
@@ -930,93 +988,173 @@ export function DuelRoomPage() {
               </button>
             </div>
 
-            <div className="space-y-4">
-              {/* Format */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.duel.lobby.format}
-                </label>
-                <div className="flex gap-2">
-                  {['CORE', 'INFINITY'].map((f) => (
+            <div className="space-y-6">
+              {/* ==================== MATCH SECTION ==================== */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-purple-400 border-b border-gray-700 pb-2">
+                  <Swords className="w-5 h-5" />
+                  <h3 className="font-semibold">Match</h3>
+                </div>
+
+                {/* Format selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.duel.lobby.format}
+                  </label>
+                  <div className="flex bg-gray-700 rounded-lg p-1">
+                    {(['CORE', 'INFINITY'] as const).map((f) => (
+                      <button
+                        key={f}
+                        onClick={() => setEditingOptions({ ...editingOptions, format: f as DeckFormat })}
+                        className={`flex-1 px-4 py-2 rounded-md font-medium transition-all duration-200 ${
+                          editingOptions.format === f
+                            ? 'bg-purple-600 text-white shadow-lg'
+                            : 'text-gray-300 hover:text-white'
+                        }`}
+                      >
+                        {f === 'CORE' ? 'Core' : 'Infinity'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Match format selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.duel.lobby.matchFormat}
+                  </label>
+                  <div className="flex bg-gray-700 rounded-lg p-1">
+                    {(['BO1', 'BO3', 'BO5'] as const).map((mf) => (
+                      <button
+                        key={mf}
+                        onClick={() => setEditingOptions({ ...editingOptions, matchFormat: mf as MatchFormat })}
+                        className={`flex-1 px-4 py-2 rounded-md font-medium transition-all duration-200 ${
+                          editingOptions.matchFormat === mf
+                            ? 'bg-purple-600 text-white shadow-lg'
+                            : 'text-gray-300 hover:text-white'
+                        }`}
+                      >
+                        {t.duel.lobby[mf.toLowerCase() as 'bo1' | 'bo3' | 'bo5']}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-gray-500 text-xs mt-1">{t.duel.lobby.matchFormatDesc}</p>
+                </div>
+              </div>
+
+              {/* ==================== SPECTATORS SECTION ==================== */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-blue-400 border-b border-gray-700 pb-2">
+                  <Users className="w-5 h-5" />
+                  <h3 className="font-semibold">{t.duel.room.spectators}</h3>
+                </div>
+
+                {/* Spectators toggle */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-white font-medium">{t.duel.lobby.allowSpectators}</p>
+                    <p className="text-gray-500 text-sm">{t.duel.lobby.allowSpectatorsDesc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditingOptions({ ...editingOptions, allowSpectators: !editingOptions.allowSpectators })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      editingOptions.allowSpectators ? 'bg-purple-600' : 'bg-gray-600'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        editingOptions.allowSpectators ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Spectator hands visibility */}
+                {editingOptions.allowSpectators && (
+                  <div className="flex items-center justify-between pl-4 border-l-2 border-blue-500/50 ml-2">
+                    <div>
+                      <p className="text-white font-medium flex items-center gap-2">
+                        {editingOptions.spectatorCanSeeHands ? (
+                          <Eye className="w-4 h-4 text-green-400" />
+                        ) : (
+                          <EyeOff className="w-4 h-4 text-gray-400" />
+                        )}
+                        {t.duel.lobby.showHandsToSpectators}
+                      </p>
+                      <p className="text-gray-500 text-sm">{t.duel.lobby.showHandsToSpectatorsDesc}</p>
+                    </div>
                     <button
-                      key={f}
-                      onClick={() => setEditingOptions({ ...editingOptions, format: f as DeckFormat })}
-                      className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        editingOptions.format === f
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      type="button"
+                      onClick={() => setEditingOptions({ ...editingOptions, spectatorCanSeeHands: !editingOptions.spectatorCanSeeHands })}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        editingOptions.spectatorCanSeeHands ? 'bg-purple-600' : 'bg-gray-600'
                       }`}
                     >
-                      {f}
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          editingOptions.spectatorCanSeeHands ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
                     </button>
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
 
-              {/* Match Format */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.duel.lobby.matchFormat}
-                </label>
-                <div className="flex gap-2">
-                  {['BO1', 'BO3', 'BO5'].map((mf) => (
-                    <button
-                      key={mf}
-                      onClick={() => setEditingOptions({ ...editingOptions, matchFormat: mf as MatchFormat })}
-                      className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        editingOptions.matchFormat === mf
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+              {/* ==================== TRAINING SECTION ==================== */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-amber-400 border-b border-gray-700 pb-2">
+                  <GraduationCap className="w-5 h-5" />
+                  <h3 className="font-semibold">{t.duel.room.trainingSection}</h3>
+                </div>
+
+                {/* Training Mode - Probabilities */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-white font-medium flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-amber-400" />
+                      {t.duel.probabilities?.title || 'Draw Probabilities'}
+                    </p>
+                    <p className="text-gray-500 text-sm">{t.duel.room.trainingModeDesc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditingOptions({ ...editingOptions, trainingMode: !editingOptions.trainingMode })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      editingOptions.trainingMode ? 'bg-amber-600' : 'bg-gray-600'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        editingOptions.trainingMode ? 'translate-x-6' : 'translate-x-1'
                       }`}
-                    >
-                      {t.duel.lobby[mf.toLowerCase() as 'bo1' | 'bo3' | 'bo5'] || mf}
-                    </button>
-                  ))}
+                    />
+                  </button>
                 </div>
-              </div>
 
-              {/* Allow Spectators */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium text-gray-300">
-                    {t.duel.lobby.allowSpectators}
-                  </label>
-                  <p className="text-xs text-gray-500">{t.duel.lobby.allowSpectatorsDesc}</p>
-                </div>
-                <button
-                  onClick={() => setEditingOptions({ ...editingOptions, allowSpectators: !editingOptions.allowSpectators })}
-                  className={`w-12 h-6 rounded-full transition-colors relative ${
-                    editingOptions.allowSpectators ? 'bg-purple-600' : 'bg-gray-600'
-                  }`}
-                >
-                  <span
-                    className={`absolute w-5 h-5 bg-white rounded-full top-0.5 left-0.5 transition-transform ${
-                      editingOptions.allowSpectators ? 'translate-x-[22px]' : 'translate-x-0'
+                {/* Revealed Hands */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-white font-medium flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-amber-400" />
+                      {t.duel.room.revealedHands}
+                    </p>
+                    <p className="text-gray-500 text-sm">{t.duel.room.revealedHandsDesc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditingOptions({ ...editingOptions, revealedHands: !editingOptions.revealedHands })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      editingOptions.revealedHands ? 'bg-amber-600' : 'bg-gray-600'
                     }`}
-                  />
-                </button>
-              </div>
-
-              {/* Spectator Can See Hands */}
-              <div className={`flex items-center justify-between ${!editingOptions.allowSpectators ? 'opacity-50 pointer-events-none' : ''}`}>
-                <div>
-                  <label className="block text-sm font-medium text-gray-300">
-                    {t.duel.lobby.showHandsToSpectators}
-                  </label>
-                  <p className="text-xs text-gray-500">{t.duel.lobby.showHandsToSpectatorsDesc}</p>
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        editingOptions.revealedHands ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
                 </div>
-                <button
-                  onClick={() => setEditingOptions({ ...editingOptions, spectatorCanSeeHands: !editingOptions.spectatorCanSeeHands })}
-                  className={`w-12 h-6 rounded-full transition-colors relative ${
-                    editingOptions.spectatorCanSeeHands ? 'bg-purple-600' : 'bg-gray-600'
-                  }`}
-                >
-                  <span
-                    className={`absolute w-5 h-5 bg-white rounded-full top-0.5 left-0.5 transition-transform ${
-                      editingOptions.spectatorCanSeeHands ? 'translate-x-[22px]' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
               </div>
             </div>
 

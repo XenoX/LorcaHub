@@ -18,6 +18,7 @@ import { DuelOpponentArea } from '../components/duel/DuelOpponentArea';
 import { DuelHand } from '../components/duel/DuelHand';
 import { DuelChat } from '../components/duel/DuelChat';
 import { DuelHistory } from '../components/duel/DuelHistory';
+import { DuelProbabilities } from '../components/duel/DuelProbabilities';
 import { DuelMulliganModal } from '../components/duel/DuelMulliganModal';
 import { DuelSpectatorMulliganModal } from '../components/duel/DuelSpectatorMulliganModal';
 import { DuelScryPanel } from '../components/duel/DuelScryPanel';
@@ -65,6 +66,7 @@ import {
   Eye,
   RefreshCw,
   ChevronDown,
+  BarChart3,
 } from 'lucide-react';
 import * as duelService from '../services/duelService';
 
@@ -89,7 +91,8 @@ export function DuelGamePage() {
   // UI state
   const [showChat, setShowChat] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
-  const [sidePanelWidth, setSidePanelWidth] = useState(320); // Default w-80 = 320px
+  const [showProbabilities, setShowProbabilities] = useState(false);
+  const [sidePanelWidth, setSidePanelWidth] = useState(360); // Default 360px
   const isResizingRef = useRef(false);
   const [showVictoryModal, setShowVictoryModal] = useState(false);
   const [victoryClaimBy, setVictoryClaimBy] = useState<1 | 2 | null>(null);
@@ -260,8 +263,8 @@ export function DuelGamePage() {
     const handleMouseMove = (e: MouseEvent) => {
       if (!isResizingRef.current) return;
       const newWidth = window.innerWidth - e.clientX;
-      // Min 240px, Max 480px
-      setSidePanelWidth(Math.min(480, Math.max(240, newWidth)));
+      // Min 240px, Max 560px
+      setSidePanelWidth(Math.min(560, Math.max(240, newWidth)));
     };
 
     const handleMouseUp = () => {
@@ -2097,10 +2100,12 @@ export function DuelGamePage() {
 
   // Send playmat to server when connected as a player
   useEffect(() => {
-    if (isConnected && !isSpectator && currentPlaymatUrl !== undefined) {
+    // Only send playmat if we have gameState (to know if we're a spectator or not)
+    // and we're confirmed to be a player (not spectator)
+    if (isConnected && gameState && !isSpectator && currentPlaymatUrl !== undefined) {
       updatePlaymat(currentPlaymatUrl);
     }
-  }, [isConnected, isSpectator, currentPlaymatUrl, updatePlaymat]);
+  }, [isConnected, gameState, isSpectator, currentPlaymatUrl, updatePlaymat]);
 
   // Capture original mulligan hand card IDs when entering mulligan phase
   useEffect(() => {
@@ -2159,14 +2164,32 @@ export function DuelGamePage() {
     // Panel toggles work for everyone (including spectators)
     if (action === 'toggleChat') {
       setShowChat(prev => {
-        if (!prev) setShowHistory(false);
+        if (!prev) {
+          setShowHistory(false);
+          setShowProbabilities(false);
+        }
         return !prev;
       });
       return;
     }
     if (action === 'toggleHistory') {
       setShowHistory(prev => {
-        if (!prev) setShowChat(false);
+        if (!prev) {
+          setShowChat(false);
+          setShowProbabilities(false);
+        }
+        return !prev;
+      });
+      return;
+    }
+    if (action === 'toggleProbabilities') {
+      // Only allow if training mode is enabled and user is not a spectator
+      if (!room?.trainingMode || isSpectator) return;
+      setShowProbabilities(prev => {
+        if (!prev) {
+          setShowChat(false);
+          setShowHistory(false);
+        }
         return !prev;
       });
       return;
@@ -2528,6 +2551,7 @@ export function DuelGamePage() {
           } else {
             setShowChat(true);
             setShowHistory(false);
+            setShowProbabilities(false);
           }
         }}
         onToggleHistory={() => {
@@ -2536,8 +2560,19 @@ export function DuelGamePage() {
           } else {
             setShowHistory(true);
             setShowChat(false);
+            setShowProbabilities(false);
           }
         }}
+        onToggleProbabilities={() => {
+          if (showProbabilities) {
+            setShowProbabilities(false);
+          } else {
+            setShowProbabilities(true);
+            setShowChat(false);
+            setShowHistory(false);
+          }
+        }}
+        showProbabilitiesButton={!!room?.trainingMode && !isSpectator}
         onOpenShortcuts={() => setShowShortcutsModal(true)}
         onUpdateLore={updateLore}
         onRevealFullHand={handleRevealFullHand}
@@ -2655,7 +2690,7 @@ export function DuelGamePage() {
         </div>
 
         {/* Side panels */}
-        {(showChat || showHistory) && (
+        {(showChat || showHistory || showProbabilities) && (
           <div
             className="bg-gray-800 border-l border-gray-700 flex flex-col relative"
             style={{ width: sidePanelWidth }}
@@ -2668,25 +2703,39 @@ export function DuelGamePage() {
             {/* Tabs */}
             <div className="flex border-b border-gray-700">
               <button
-                onClick={() => { setShowChat(true); setShowHistory(false); }}
-                className={`flex-1 px-4 py-3 flex items-center justify-center gap-2 ${
+                onClick={() => { setShowChat(true); setShowHistory(false); setShowProbabilities(false); }}
+                className={`flex-1 px-2 py-3 flex items-center justify-center gap-2 ${
                   showChat ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white'
                 }`}
+                title={t.duel.header.chat}
               >
                 <MessageSquare className="w-4 h-4" />
-                {t.duel.header.chat}
+                {sidePanelWidth >= 360 && t.duel.header.chat}
               </button>
               <button
-                onClick={() => { setShowHistory(true); setShowChat(false); }}
-                className={`flex-1 px-4 py-3 flex items-center justify-center gap-2 ${
+                onClick={() => { setShowHistory(true); setShowChat(false); setShowProbabilities(false); }}
+                className={`flex-1 px-2 py-3 flex items-center justify-center gap-2 ${
                   showHistory ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white'
                 }`}
+                title={t.duel.header.history}
               >
                 <History className="w-4 h-4" />
-                {t.duel.header.history}
+                {sidePanelWidth >= 360 && t.duel.header.history}
               </button>
+              {room?.trainingMode && !isSpectator && (
+                <button
+                  onClick={() => { setShowProbabilities(true); setShowChat(false); setShowHistory(false); }}
+                  className={`flex-1 px-2 py-3 flex items-center justify-center gap-2 ${
+                    showProbabilities ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white'
+                  }`}
+                  title={t.duel.header.statistics}
+                >
+                  <BarChart3 className="w-4 h-4" />
+                  {sidePanelWidth >= 360 && t.duel.header.statistics}
+                </button>
+              )}
               <button
-                onClick={() => { setShowChat(false); setShowHistory(false); }}
+                onClick={() => { setShowChat(false); setShowHistory(false); setShowProbabilities(false); }}
                 className="px-3 text-gray-400 hover:text-white"
               >
                 <X className="w-4 h-4" />
@@ -2694,7 +2743,7 @@ export function DuelGamePage() {
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 overflow-hidden flex flex-col">
               {showChat && (
                 <DuelChat
                   messages={chat.messages}
@@ -2706,6 +2755,9 @@ export function DuelGamePage() {
               )}
               {showHistory && (
                 <DuelHistory entries={history} currentTurn={gameState?.currentTurn} hostId={room?.host?.id} guestId={room?.guest?.id} />
+              )}
+              {showProbabilities && myState && (
+                <DuelProbabilities deck={myState.deck} panelWidth={sidePanelWidth} />
               )}
             </div>
           </div>
@@ -2723,7 +2775,7 @@ export function DuelGamePage() {
           onMoveToDeck={handleMoveFromHandToDeck}
           chosenByOpponentIndices={chosenHandCardIndices}
           newlyDrawnCardId={newlyDrawnCardId}
-          sidePanelOpen={showChat || showHistory}
+          sidePanelOpen={showChat || showHistory || showProbabilities}
           sidePanelWidth={sidePanelWidth}
           sidebarExpanded={sidebarExpanded}
           shortcuts={shortcuts}
