@@ -6,7 +6,7 @@ import {
   Play,
   Droplet,
   Hand,
-  Trash2,
+  Trash,
   RotateCw,
   RotateCcw,
   Eye,
@@ -18,8 +18,9 @@ import {
   Flag,
   Trophy,
   Layers2,
-  ArrowUpCircle,
+  LayersPlus,
   MapPin,
+  RefreshCw,
 } from 'lucide-react';
 
 interface DuelHistoryProps {
@@ -30,13 +31,14 @@ interface DuelHistoryProps {
 }
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
+  MULLIGAN: RefreshCw,
   DRAW_CARD: Hand,
   PLAY_CARD: Play,
   INK_CARD_FROM_HAND: Droplet,
   INK_CARD_FROM_DECK: Droplet,
   INK_CARD_FROM_BOARD: Droplet,
-  DISCARD_CARD: Trash2,
-  MOVE_TO_DISCARD: Trash2,
+  DISCARD_CARD: Trash,
+  MOVE_TO_DISCARD: Trash,
   MOVE_TO_HAND: Hand,
   MOVE_TO_DECK: Layers,
   MOVE_FROM_HAND_TO_DECK: Layers,
@@ -45,7 +47,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   MOVE_FROM_DISCARD_TO_DECK: Layers,
   MOVE_FROM_DISCARD_TO_BOARD: Play,
   MOVE_FROM_INK_TO_HAND: Hand,
-  MOVE_FROM_INK_TO_DISCARD: Trash2,
+  MOVE_FROM_INK_TO_DISCARD: Trash,
   MOVE_FROM_INK_TO_BOARD: Play,
   MOVE_FROM_INK_TO_DECK: Layers,
   TAP_CARD: RotateCw,
@@ -66,16 +68,16 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   DECLARE_VICTORY: Trophy,
   CONFIRM_VICTORY: Trophy,
   REJECT_VICTORY: Trophy,
-  BOOST_FROM_DECK: Layers2,
-  BOOST_FROM_HAND: Layers2,
-  BOOST_FROM_DISCARD: Layers2,
+  BOOST_FROM_DECK: LayersPlus,
+  BOOST_FROM_HAND: LayersPlus,
+  BOOST_FROM_DISCARD: LayersPlus,
   REVEAL_STACKED_CARD: Eye,
   MOVE_STACKED_TO_HAND: Hand,
-  MOVE_STACKED_TO_DISCARD: Trash2,
+  MOVE_STACKED_TO_DISCARD: Trash,
   MOVE_STACKED_TO_DECK: Layers,
   MOVE_STACKED_TO_BOARD: Play,
   MOVE_STACKED_TO_INK: Droplet,
-  ALTER_FROM_HAND: ArrowUpCircle,
+  ALTER_FROM_HAND: Layers2,
   MOVE_TO_LOCATION: MapPin,
   LEAVE_LOCATION: MapPin,
   CHOOSE_OPPONENT_BOARD_CARDS: Target,
@@ -83,6 +85,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
 };
 
 const ACTION_COLORS: Record<string, string> = {
+  MULLIGAN: 'text-amber-400',
   DRAW_CARD: 'text-blue-400',
   PLAY_CARD: 'text-green-400',
   INK_CARD_FROM_HAND: 'text-cyan-400',
@@ -119,16 +122,16 @@ const ACTION_COLORS: Record<string, string> = {
   DECLARE_VICTORY: 'text-green-500',
   CONFIRM_VICTORY: 'text-green-500',
   REJECT_VICTORY: 'text-yellow-500',
-  BOOST_FROM_DECK: 'text-cyan-400',
-  BOOST_FROM_HAND: 'text-cyan-400',
-  BOOST_FROM_DISCARD: 'text-cyan-400',
+  BOOST_FROM_DECK: 'text-green-400',
+  BOOST_FROM_HAND: 'text-green-400',
+  BOOST_FROM_DISCARD: 'text-green-400',
   REVEAL_STACKED_CARD: 'text-yellow-400',
   MOVE_STACKED_TO_HAND: 'text-blue-400',
   MOVE_STACKED_TO_DISCARD: 'text-red-400',
   MOVE_STACKED_TO_DECK: 'text-purple-400',
   MOVE_STACKED_TO_BOARD: 'text-green-400',
   MOVE_STACKED_TO_INK: 'text-cyan-400',
-  ALTER_FROM_HAND: 'text-amber-400',
+  ALTER_FROM_HAND: 'text-green-400',
   MOVE_TO_LOCATION: 'text-purple-400',
   LEAVE_LOCATION: 'text-purple-400',
   CHOOSE_OPPONENT_BOARD_CARDS: 'text-orange-400',
@@ -187,6 +190,13 @@ function formatAction(
     : cardInfo.name ? <em className="text-gray-300">{cardInfo.name}</em> : t.aCard;
 
   switch (entry.actionType) {
+    case 'MULLIGAN': {
+      const count = data.count as number;
+      if (count === 0) {
+        return t.keptHand;
+      }
+      return t.mulliganed.replace('{{count}}', String(count));
+    }
     case 'DRAW_CARD':
       return t.drewCard;
     case 'PLAY_CARD':
@@ -360,8 +370,21 @@ function formatAction(
       return <>{t.boostedFromHand.replace('{{card}}', '')} {cardElement} </>;
     case 'BOOST_FROM_DISCARD':
       return <>{t.boostedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
-    case 'REVEAL_STACKED_CARD':
-      return <>{t.revealedStacked.replace('{{card}}', '')} {cardElement}</>;
+    case 'REVEAL_STACKED_CARD': {
+      // Get both stacked card and parent card info
+      const stackedCard = data.stackedCard as { card?: { id?: string; fullName?: string; name?: string; imageUrl?: string; imageUrls?: Record<string, string> } } | undefined;
+      const parentCard = data.parentCard as { card?: { id?: string; fullName?: string; name?: string; imageUrl?: string; imageUrls?: Record<string, string> } } | undefined;
+      const stackedCardElement = stackedCard?.card?.id
+        ? <DuelCardReference cardId={stackedCard.card.id} fallbackName={stackedCard.card.fullName || stackedCard.card.name || ''} imageUrl={stackedCard.card.imageUrl} imageUrls={stackedCard.card.imageUrls} />
+        : stackedCard?.card?.name ? <em className="text-gray-300">{stackedCard.card.fullName || stackedCard.card.name}</em> : cardElement;
+      const parentCardElement = parentCard?.card?.id
+        ? <DuelCardReference cardId={parentCard.card.id} fallbackName={parentCard.card.fullName || parentCard.card.name || ''} imageUrl={parentCard.card.imageUrl} imageUrls={parentCard.card.imageUrls} />
+        : parentCard?.card?.name ? <em className="text-gray-300">{parentCard.card.fullName || parentCard.card.name}</em> : t.aCard;
+      // Split the translation: "revealed {{card}} under {{parentCard}}"
+      const revealParts = t.revealedStacked.split('{{card}}');
+      const afterCard = revealParts[1]?.split('{{parentCard}}') || ['', ''];
+      return <>{revealParts[0]}{stackedCardElement}{afterCard[0]}{parentCardElement}{afterCard[1] || ''}</>;
+    }
     case 'MOVE_STACKED_TO_HAND':
       return <>{t.movedStackedToHand.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_STACKED_TO_DISCARD':
@@ -450,7 +473,6 @@ export function DuelHistory({ entries, currentTurn, hostId, guestId }: DuelHisto
 
   const turns = Object.keys(groupedByTurn)
     .map(Number)
-    .filter(turn => turn > 0) // Hide turn 0 (join room, select deck, etc.)
     .sort((a, b) => b - a);
 
   return (
@@ -465,7 +487,7 @@ export function DuelHistory({ entries, currentTurn, hostId, guestId }: DuelHisto
             <div key={turn}>
               <div className="bg-gray-800 py-1 mb-2">
                 <span className="text-xs font-medium text-gray-400">
-                  {t.duel.history.turn.replace('{{turn}}', String(turn))}
+                  {turn === 0 ? t.duel.lobby.statusMulligan : t.duel.history.turn.replace('{{turn}}', String(turn))}
                 </span>
               </div>
               <div className="space-y-2">

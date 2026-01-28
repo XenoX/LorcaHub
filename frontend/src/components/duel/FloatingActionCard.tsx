@@ -1,18 +1,18 @@
 import { createPortal } from 'react-dom';
-import { Droplet, Eye, Play } from 'lucide-react';
+import { Droplet, Eye, Play, Layers2, Trash } from 'lucide-react';
 
 interface FloatingActionCardProps {
   imageUrl: string;
   position: 'top' | 'bottom'; // top = adversaire, bottom = joueur
   onComplete: () => void;
-  variant?: 'action' | 'played' | 'inked' | 'reveal'; // action: 5s, played: 2s, inked: 3s, reveal: 3s
+  variant?: 'action' | 'played' | 'inked' | 'reveal' | 'alter' | 'discard'; // action: 5s, played: 2s, inked: 3s, reveal: 3s, alter: 2s, discard: 2s
   label?: string; // Optional label for reveal variant
 }
 
 export function FloatingActionCard({ imageUrl, position, onComplete, variant = 'action', label }: FloatingActionCardProps) {
   const animationClass = variant === 'inked' || variant === 'reveal'
     ? 'animate-inked-card-float'
-    : variant === 'played'
+    : variant === 'played' || variant === 'alter' || variant === 'discard'
       ? 'animate-played-card-float'
       : 'animate-action-card-float';
 
@@ -20,7 +20,9 @@ export function FloatingActionCard({ imageUrl, position, onComplete, variant = '
     ? 'border-4 border-blue-500'
     : variant === 'reveal'
       ? 'border-4 border-amber'
-      : 'border-4 border-green-500';
+      : variant === 'discard'
+        ? 'border-4 border-red-500'
+        : 'border-4 border-green-500'; // green for played, action, and alter
 
   return createPortal(
     <div
@@ -46,6 +48,16 @@ export function FloatingActionCard({ imageUrl, position, onComplete, variant = '
             <>
               <Eye className="w-7 h-7 text-amber" strokeWidth={2.5} />
               {label && <span className="text-amber font-bold text-sm">{label}</span>}
+            </>
+          ) : variant === 'alter' ? (
+            <>
+              <Layers2 className="w-7 h-7 text-green-400" strokeWidth={2.5} />
+              {label && <span className="text-green-400 font-bold text-sm">{label}</span>}
+            </>
+          ) : variant === 'discard' ? (
+            <>
+              <Trash className="w-7 h-7 text-red-400" strokeWidth={2.5} />
+              {label && <span className="text-red-400 font-bold text-sm">{label}</span>}
             </>
           ) : (
             <>

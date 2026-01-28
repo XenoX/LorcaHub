@@ -8,7 +8,7 @@ import {
   RotateCcw,
   Eye,
   Hand,
-  Trash2,
+  Trash,
   Play,
   Layers,
   ArrowUp,
@@ -380,7 +380,7 @@ export function DuelInkSidebar({
                       }
                       setSelectedCard(null);
                     }}
-                    icon={<Trash2 className="w-4 h-4" />}
+                    icon={<Trash className="w-4 h-4" />}
                     label={t.duel.inkZone.discard}
                     color="red"
                   />
@@ -479,7 +479,7 @@ export function DuelInkSidebar({
                   onClick={() => handleContextAction(() => onMoveToDiscard(contextMenu.card))}
                   className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
                 >
-                  <Trash2 className="w-4 h-4 text-red-400" />
+                  <Trash className="w-4 h-4 text-red-400" />
                   {t.duel.inkZone.moveToDiscard}
                 </button>
               )}

@@ -15,7 +15,7 @@ import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   Layers,
-  Trash2,
+  Trash,
   ChevronDown,
   Hand,
   Droplet,
@@ -668,7 +668,7 @@ export function DuelPlayerArea({
                           className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
                           title={t.duel.playerArea.discard}
                         >
-                          <Trash2 className="w-3 h-3 text-white" />
+                          <Trash className="w-3 h-3 text-white" />
                         </button>
                       </div>
                     )}
@@ -691,11 +691,6 @@ export function DuelPlayerArea({
                   </div>
                 );
               })}
-              {mainBoardCards.length === 0 && itemCards.length === 0 && locationCards.length === 0 && (
-                <div className="flex-1 flex items-center justify-center text-gray-600 board-bg">
-                  {t.duel.playerArea.boardEmpty}
-                </div>
-              )}
             </div>
           </div>
 
@@ -797,7 +792,7 @@ export function DuelPlayerArea({
                               className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
                               title={t.duel.playerArea.discard}
                             >
-                              <Trash2 className="w-3 h-3 text-white" />
+                              <Trash className="w-3 h-3 text-white" />
                             </button>
                           </div>
                         )}
@@ -908,7 +903,7 @@ export function DuelPlayerArea({
                             className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
                             title={t.duel.playerArea.discard}
                           >
-                            <Trash2 className="w-3 h-3 text-white" />
+                            <Trash className="w-3 h-3 text-white" />
                           </button>
                         </div>
                       )}
@@ -1195,7 +1190,7 @@ export function DuelPlayerArea({
             />
             <DuelActionButton
               onClick={handleBulkDiscard}
-              icon={<Trash2 className="w-3 h-3" />}
+              icon={<Trash className="w-3 h-3" />}
               label={t.duel.playerArea.discardAll}
               color="red"
               size="sm"

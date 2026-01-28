@@ -520,6 +520,8 @@ export const duel = {
     turn: 'Tour {{turn}}',
     player: 'Joueur',
     // Actions
+    mulliganed: 'a mulligan {{count}} carte(s)',
+    keptHand: 'a gardé sa main',
     drewCard: 'a pioché une carte',
     played: 'a joué {{card}}',
     inkedFromHand: 'a encré {{card}} depuis la main',
@@ -569,7 +571,7 @@ export const duel = {
     boostedFromDeck: 'a boosté {{card}} depuis le deck',
     boostedFromHand: 'a boosté {{card}} depuis la main',
     boostedFromDiscard: 'a boosté {{card}} depuis la défausse',
-    revealedStacked: 'a révélé {{card}} empilée',
+    revealedStacked: 'a révélé {{card}} sous {{parentCard}}',
     movedStackedToHand: 'a mis {{card}} empilée en main',
     movedStackedToDiscard: 'a mis {{card}} empilée à la défausse',
     movedStackedToDeck: 'a mis {{card}} empilée {{dest}}',
@@ -806,6 +808,7 @@ export const duel = {
     revealFromDeck: 'Deck',
     revealFromHand: 'Main',
     revealFromScry: 'Scry',
+    revealFromBoost: 'Boost',
   },
 
   // Turn overlay animations

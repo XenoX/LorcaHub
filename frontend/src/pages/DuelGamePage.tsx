@@ -52,7 +52,7 @@ import {
   X,
   AlertTriangle,
   Hand,
-  Trash2,
+  Trash,
   Play,
   Layers,
   ArrowUp,
@@ -188,7 +188,7 @@ export function DuelGamePage() {
     id: string;
     imageUrl: string;
     position: 'top' | 'bottom';
-    variant?: 'action' | 'played' | 'inked' | 'reveal';
+    variant?: 'action' | 'played' | 'inked' | 'reveal' | 'alter' | 'discard';
     label?: string;
   }
   const [floatingActionCards, setFloatingActionCards] = useState<FloatingActionCardData[]>([]);
@@ -288,6 +288,8 @@ export function DuelGamePage() {
     localScryState,
     updateStateFromSync,
     addHistoryEntry,
+    clearHistoryCardInfo,
+    clearHandRevealedFlags,
     drawStartingHand,
     processMulligan,
     finishMulligan,
@@ -512,6 +514,26 @@ export function DuelGamePage() {
           if (isOpponentAction && wasChosenByMe) {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
+
+          // Show floating card for discard
+          if (cardImage) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `discard-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: cardImage,
+              position,
+              variant: 'discard'
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 2000);
+          }
         }
         if (action.type === 'INK_CARD_FROM_HAND') {
           addDuelNotification('INK_CARD', '', cardImage, action.playerNumber);
@@ -657,6 +679,57 @@ export function DuelGamePage() {
             ? getLocalizedImageUrl({ imageUrl: action.data.newCardImageUrl as string, imageUrls: action.data.newCardImageUrls as Record<string, string> | undefined }, language)
             : undefined;
           addDuelNotification('ALTER_FROM_HAND', t.duel.notificationLabels.alter, alterCardImage, action.playerNumber);
+
+          // Show floating card for alter
+          if (alterCardImage) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `alter-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: alterCardImage,
+              position,
+              variant: 'alter',
+              label: t.duel.notificationLabels.alter
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 2000);
+          }
+        }
+
+        // Reveal stacked card notification (from boost)
+        if (action.type === 'REVEAL_STACKED_CARD') {
+          const stackedCard = action.data?.stackedCard as { card?: { imageUrl?: string; imageUrls?: Record<string, string>; fullName?: string; name?: string } } | undefined;
+          const stackedCardImage = stackedCard?.card?.imageUrl
+            ? getLocalizedImageUrl({ imageUrl: stackedCard.card.imageUrl, imageUrls: stackedCard.card.imageUrls }, language)
+            : undefined;
+          addDuelNotification('REVEAL_STACKED_CARD', t.duel.notificationLabels.revealFromBoost, stackedCardImage, action.playerNumber);
+
+          // Show floating card for reveal from boost
+          if (stackedCardImage) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `reveal-boost-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: stackedCardImage,
+              position,
+              variant: 'reveal',
+              label: t.duel.notificationLabels.revealFromBoost
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 3000);
+          }
         }
 
         // Ink tap/untap notifications with aggregation (tap and untap can cancel each other)
@@ -767,22 +840,25 @@ export function DuelGamePage() {
           }
         }
 
-        // Add to history in real-time
-        const player = action.playerNumber === 1 ? room?.host : room?.guest;
-        if (player) {
-          addHistoryEntry({
-            id: `${action.type}-${action.timestamp}-${Math.random()}`,
-            roomId: room?.id || '',
-            playerId: action.playerId,
-            turn: action.turn,
-            actionType: action.type as DuelActionType,
-            actionData: action.data,
-            timestamp: action.timestamp,
-            player: {
-              id: player.id,
-              username: getPlayerDisplayName(player),
-            },
-          });
+        // Add to history in real-time (skip non-game actions)
+        const skipActions = ['JOIN_ROOM', 'SELECT_DECK'];
+        if (!skipActions.includes(action.type)) {
+          const player = action.playerNumber === 1 ? room?.host : room?.guest;
+          if (player) {
+            addHistoryEntry({
+              id: `${action.type}-${action.timestamp}-${Math.random()}`,
+              roomId: room?.id || '',
+              playerId: action.playerId,
+              turn: action.turn,
+              actionType: action.type as DuelActionType,
+              actionData: action.data,
+              timestamp: action.timestamp,
+              player: {
+                id: player.id,
+                username: getPlayerDisplayName(player),
+              },
+            });
+          }
         }
       },
       onTurnChanged: (data) => {
@@ -791,13 +867,20 @@ export function DuelGamePage() {
         // Reset ink counters on turn change
         setMyInkedThisTurn(0);
         setOpponentInkedThisTurn(0);
-        // Hide revealed ink card images from notifications (privacy after turn ends)
+        // Hide revealed ink/hand card images from notifications (privacy after turn ends)
         setDuelNotifications(prev => prev.map(notif => {
-          if (notif.actionType === 'INK_CARD' && notif.imageUrl) {
+          if ((notif.actionType === 'INK_CARD' || notif.actionType === 'REVEAL_CARD' || notif.actionType === 'REVEAL_HAND_CARD') && notif.imageUrl) {
             return { ...notif, imageUrl: undefined };
           }
           return notif;
         }));
+        // Clear revealed hand cards on turn change (privacy after turn ends)
+        setOpponentRevealedHandCards([]);
+        setPlayer2RevealedHandCards([]);
+        // Clear card info from history for revealed hand cards (privacy after turn ends)
+        clearHistoryCardInfo(['REVEAL_HAND_CARD', 'REVEAL_CARD']);
+        // Clear revealed flags on hand cards (removes amber border)
+        clearHandRevealedFlags();
         // State is now synced via onStateSync, no need to refetch
 
         // Show turn overlay animation (skip turn 1 to avoid confusing first player)
@@ -1249,6 +1332,24 @@ export function DuelGamePage() {
           if (data.mulliganCount !== undefined) {
             setPlayer2MulliganCount(data.mulliganCount);
           }
+        }
+
+        // Add mulligan history entry (always, even if 0 cards mulliganed)
+        const player = data.playerNumber === 1 ? room?.host : room?.guest;
+        if (player) {
+          addHistoryEntry({
+            id: `MULLIGAN-${Date.now()}-${data.playerNumber}`,
+            roomId: room?.id || '',
+            playerId: player.id,
+            turn: 0,
+            actionType: 'MULLIGAN',
+            actionData: { count: data.mulliganCount ?? 0 },
+            timestamp: String(Date.now()),
+            player: {
+              id: player.id,
+              username: getPlayerDisplayName(player),
+            },
+          });
         }
 
         // Track when opponent is ready for mulligan (for players)
@@ -3094,7 +3195,7 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      icon={<Trash2 className="w-4 h-4" />}
+                      icon={<Trash className="w-4 h-4" />}
                       label={t.duel.inkZone.discard}
                       color="red"
                     />

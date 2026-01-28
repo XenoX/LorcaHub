@@ -7,7 +7,7 @@ import { DuelCard } from './DuelCard';
 import {
   Play,
   Droplet,
-  Trash2,
+  Trash,
   Eye,
   EyeOff,
   Hand,
@@ -545,7 +545,7 @@ export function DuelHand({
             <ActionButton
               id="click-discard"
               label={t.duel.hand.discard}
-              icon={<Trash2 className="w-4 h-4" />}
+              icon={<Trash className="w-4 h-4" />}
               {...ACTION_BUTTON_STYLES.discard}
               shortcut={getShortcut('handDiscard') ? formatShortcut(getShortcut('handDiscard')!.shortcut) : 'X'}
               onClick={handleDiscard}
@@ -693,9 +693,6 @@ export function DuelHand({
               </div>
             );
           })}
-          {hand.length === 0 && (
-            <span className="text-gray-500 text-sm pointer-events-none">{t.duel.hand.empty}</span>
-          )}
         </div>
 
         {/* Deck & Discard - absolute right */}
@@ -728,7 +725,7 @@ export function DuelHand({
                 <DuelDropZoneCompact
                   id="discard"
                   label={t.duel.hand.discard}
-                  icon={<Trash2 className="w-5 h-5" />}
+                  icon={<Trash className="w-5 h-5" />}
                   color="red"
                   isVisible={true}
                   className="absolute inset-0 !rounded-lg"
