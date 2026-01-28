@@ -12,6 +12,7 @@ export type DuelShortcutAction =
   | 'shuffleDeck'
   | 'toggleChat'
   | 'toggleHistory'
+  | 'toggleProbabilities'
   | 'scry1'
   | 'scry2'
   | 'scry3'
@@ -121,6 +122,12 @@ export const DEFAULT_SHORTCUTS: ShortcutConfig[] = [
     label: 'Toggle History',
     description: 'Open/close history panel',
     shortcut: { key: 'h' },
+  },
+  {
+    action: 'toggleProbabilities',
+    label: 'Toggle Probabilities',
+    description: 'Open/close probabilities panel (training mode)',
+    shortcut: { key: 'p' },
   },
   {
     action: 'scry1',

@@ -29,6 +29,8 @@ import {
   Equal,
   Flag,
   Lightbulb,
+  GraduationCap,
+  BarChart3,
 } from 'lucide-react';
 import { ColorIcons } from '../components/cards/ColorIcon';
 import { formatRelativeDateTime } from '../utils/dateUtils';
@@ -50,6 +52,8 @@ export function DuelLobbyPage() {
     matchFormat: 'BO1' as MatchFormat,
     allowSpectators: true,
     spectatorCanSeeHands: false,
+    trainingMode: false,
+    revealedHands: false,
   });
 
   // Expanded room history state (for BO3/BO5 game details)
@@ -558,117 +562,199 @@ export function DuelLobbyPage() {
       {/* Create room modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700 max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold text-white mb-6">{t.duel.lobby.createRoom}</h2>
 
-            <div className="space-y-4">
-              {/* Format selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.duel.lobby.format}
-                </label>
-                <div className="flex bg-gray-700 rounded-lg p-1">
-                  {([DeckFormat.CORE, DeckFormat.INFINITY] as const).map((format) => (
-                    <button
-                      key={format}
-                      type="button"
-                      onClick={() => setCreateForm({ ...createForm, format })}
-                      className={`flex-1 px-4 py-2 rounded-md font-medium transition-all duration-200 ${
-                        createForm.format === format
-                          ? 'bg-purple-600 text-white shadow-lg'
-                          : 'text-gray-300 hover:text-white'
-                      }`}
-                    >
-                      {format === DeckFormat.CORE ? 'Core' : 'Infinity'}
-                    </button>
-                  ))}
+            <div className="space-y-6">
+              {/* ==================== MATCH SECTION ==================== */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-purple-400 border-b border-gray-700 pb-2">
+                  <Swords className="w-5 h-5" />
+                  <h3 className="font-semibold">Match</h3>
                 </div>
-              </div>
 
-              {/* Match format selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.duel.lobby.matchFormat}
-                </label>
-                <div className="flex bg-gray-700 rounded-lg p-1">
-                  {(['BO1', 'BO3', 'BO5'] as const).map((format) => (
-                    <button
-                      key={format}
-                      type="button"
-                      onClick={() => setCreateForm({ ...createForm, matchFormat: format })}
-                      className={`flex-1 px-4 py-2 rounded-md font-medium transition-all duration-200 ${
-                        createForm.matchFormat === format
-                          ? 'bg-purple-600 text-white shadow-lg'
-                          : 'text-gray-300 hover:text-white'
-                      }`}
-                    >
-                      {t.duel.lobby[format.toLowerCase() as 'bo1' | 'bo3' | 'bo5']}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-gray-400 text-xs mt-1">{t.duel.lobby.matchFormatDesc}</p>
-              </div>
-
-              {/* Spectators toggle */}
-              <div className="flex items-center justify-between">
+                {/* Format selection */}
                 <div>
-                  <p className="text-white font-medium">{t.duel.lobby.allowSpectators}</p>
-                  <p className="text-gray-400 text-sm">{t.duel.lobby.allowSpectatorsDesc}</p>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.duel.lobby.format}
+                  </label>
+                  <div className="flex bg-gray-700 rounded-lg p-1">
+                    {([DeckFormat.CORE, DeckFormat.INFINITY] as const).map((format) => (
+                      <button
+                        key={format}
+                        type="button"
+                        onClick={() => setCreateForm({ ...createForm, format })}
+                        className={`flex-1 px-4 py-2 rounded-md font-medium transition-all duration-200 ${
+                          createForm.format === format
+                            ? 'bg-purple-600 text-white shadow-lg'
+                            : 'text-gray-300 hover:text-white'
+                        }`}
+                      >
+                        {format === DeckFormat.CORE ? 'Core' : 'Infinity'}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCreateForm({
-                      ...createForm,
-                      allowSpectators: !createForm.allowSpectators,
-                    })
-                  }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    createForm.allowSpectators ? 'bg-purple-600' : 'bg-gray-600'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      createForm.allowSpectators ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
+
+                {/* Match format selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.duel.lobby.matchFormat}
+                  </label>
+                  <div className="flex bg-gray-700 rounded-lg p-1">
+                    {(['BO1', 'BO3', 'BO5'] as const).map((format) => (
+                      <button
+                        key={format}
+                        type="button"
+                        onClick={() => setCreateForm({ ...createForm, matchFormat: format })}
+                        className={`flex-1 px-4 py-2 rounded-md font-medium transition-all duration-200 ${
+                          createForm.matchFormat === format
+                            ? 'bg-purple-600 text-white shadow-lg'
+                            : 'text-gray-300 hover:text-white'
+                        }`}
+                      >
+                        {t.duel.lobby[format.toLowerCase() as 'bo1' | 'bo3' | 'bo5']}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-gray-500 text-xs mt-1">{t.duel.lobby.matchFormatDesc}</p>
+                </div>
               </div>
 
-              {/* Spectator hands visibility */}
-              {createForm.allowSpectators && (
-                <div className="flex items-center justify-between pl-4 border-l-2 border-purple-500">
+              {/* ==================== SPECTATORS SECTION ==================== */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-blue-400 border-b border-gray-700 pb-2">
+                  <Users className="w-5 h-5" />
+                  <h3 className="font-semibold">{t.duel.room.spectators}</h3>
+                </div>
+
+                {/* Spectators toggle */}
+                <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-white font-medium flex items-center gap-2">
-                      {createForm.spectatorCanSeeHands ? (
-                        <Eye className="w-4 h-4 text-green-400" />
-                      ) : (
-                        <EyeOff className="w-4 h-4 text-gray-400" />
-                      )}
-                      {t.duel.lobby.showHandsToSpectators}
-                    </p>
-                    <p className="text-gray-400 text-sm">{t.duel.lobby.showHandsToSpectatorsDesc}</p>
+                    <p className="text-white font-medium">{t.duel.lobby.allowSpectators}</p>
+                    <p className="text-gray-500 text-sm">{t.duel.lobby.allowSpectatorsDesc}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() =>
                       setCreateForm({
                         ...createForm,
-                        spectatorCanSeeHands: !createForm.spectatorCanSeeHands,
+                        allowSpectators: !createForm.allowSpectators,
                       })
                     }
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      createForm.spectatorCanSeeHands ? 'bg-purple-600' : 'bg-gray-600'
+                      createForm.allowSpectators ? 'bg-purple-600' : 'bg-gray-600'
                     }`}
                   >
                     <span
                       className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                        createForm.spectatorCanSeeHands ? 'translate-x-6' : 'translate-x-1'
+                        createForm.allowSpectators ? 'translate-x-6' : 'translate-x-1'
                       }`}
                     />
                   </button>
                 </div>
-              )}
+
+                {/* Spectator hands visibility */}
+                {createForm.allowSpectators && (
+                  <div className="flex items-center justify-between pl-4 border-l-2 border-blue-500/50 ml-2">
+                    <div>
+                      <p className="text-white font-medium flex items-center gap-2">
+                        {createForm.spectatorCanSeeHands ? (
+                          <Eye className="w-4 h-4 text-green-400" />
+                        ) : (
+                          <EyeOff className="w-4 h-4 text-gray-400" />
+                        )}
+                        {t.duel.lobby.showHandsToSpectators}
+                      </p>
+                      <p className="text-gray-500 text-sm">{t.duel.lobby.showHandsToSpectatorsDesc}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCreateForm({
+                          ...createForm,
+                          spectatorCanSeeHands: !createForm.spectatorCanSeeHands,
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        createForm.spectatorCanSeeHands ? 'bg-purple-600' : 'bg-gray-600'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          createForm.spectatorCanSeeHands ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* ==================== TRAINING SECTION ==================== */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-amber-400 border-b border-gray-700 pb-2">
+                  <GraduationCap className="w-5 h-5" />
+                  <h3 className="font-semibold">{t.duel.room.trainingSection}</h3>
+                </div>
+
+                {/* Training Mode - Probabilities */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-white font-medium flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-amber-400" />
+                      {t.duel.probabilities?.title || 'Draw Probabilities'}
+                    </p>
+                    <p className="text-gray-500 text-sm">{t.duel.room.trainingModeDesc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCreateForm({
+                        ...createForm,
+                        trainingMode: !createForm.trainingMode,
+                      })
+                    }
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      createForm.trainingMode ? 'bg-amber-600' : 'bg-gray-600'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        createForm.trainingMode ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Revealed Hands */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-white font-medium flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-amber-400" />
+                      {t.duel.room.revealedHands}
+                    </p>
+                    <p className="text-gray-500 text-sm">{t.duel.room.revealedHandsDesc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCreateForm({
+                        ...createForm,
+                        revealedHands: !createForm.revealedHands,
+                      })
+                    }
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      createForm.revealedHands ? 'bg-amber-600' : 'bg-gray-600'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        createForm.revealedHands ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Actions */}

@@ -54,7 +54,7 @@ export interface DuelSocketEvents {
   onPlayerConnectionStatus?: (data: { playerId: string; playerNumber: 1 | 2; isConnected: boolean }) => void;
   onRoomClosed?: (data: { roomId: string }) => void;
   onRematchCreated?: (data: { newRoomId: string; initiatorId: string; initiatorName: string }) => void;
-  onRoomOptionsChanged?: (data: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; decksReset?: boolean }) => void;
+  onRoomOptionsChanged?: (data: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; trainingMode: boolean; revealedHands: boolean; decksReset?: boolean }) => void;
   onPlaymatUpdated?: (data: { playerNumber: 1 | 2; playmatUrl: string | null }) => void;
   onError?: (error: { code?: string; message: string }) => void;
 }
@@ -297,7 +297,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       eventsRef.current?.onRematchCreated?.(data);
     });
 
-    newSocket.on('duel:room-options-changed', (data: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; decksReset?: boolean }) => {
+    newSocket.on('duel:room-options-changed', (data: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; trainingMode: boolean; revealedHands: boolean; decksReset?: boolean }) => {
       eventsRef.current?.onRoomOptionsChanged?.(data);
     });
 

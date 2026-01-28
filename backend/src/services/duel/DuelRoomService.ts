@@ -9,6 +9,8 @@ export interface CreateRoomDto {
   matchFormat?: MatchFormat;
   allowSpectators: boolean;
   spectatorCanSeeHands: boolean;
+  trainingMode?: boolean;
+  revealedHands?: boolean;
 }
 
 export interface DeckInfo {
@@ -25,6 +27,8 @@ export interface DuelRoomWithDetails {
   matchFormat: MatchFormat;
   allowSpectators: boolean;
   spectatorCanSeeHands: boolean;
+  trainingMode: boolean;
+  revealedHands: boolean;
   createdAt: Date;
   startedAt: Date | null;
   completedAt: Date | null;
@@ -158,6 +162,8 @@ export class DuelRoomService {
         matchId,
         allowSpectators: settings.allowSpectators,
         spectatorCanSeeHands: settings.spectatorCanSeeHands,
+        trainingMode: settings.trainingMode ?? false,
+        revealedHands: settings.revealedHands ?? false,
         status: DuelRoomStatus.WAITING,
       },
       include: {
@@ -715,6 +721,8 @@ export class DuelRoomService {
       matchFormat: room.matchFormat,
       allowSpectators: room.allowSpectators,
       spectatorCanSeeHands: room.spectatorCanSeeHands,
+      trainingMode: room.trainingMode ?? false,
+      revealedHands: room.revealedHands ?? false,
       createdAt: room.createdAt,
       startedAt: room.startedAt,
       completedAt: room.completedAt,
@@ -755,6 +763,8 @@ export class DuelRoomService {
       matchFormat?: MatchFormat;
       allowSpectators?: boolean;
       spectatorCanSeeHands?: boolean;
+      trainingMode?: boolean;
+      revealedHands?: boolean;
     }
   ): Promise<{ room: DuelRoomWithDetails; decksReset: boolean }> {
     const room = await prisma.duelRoom.findUnique({
@@ -790,6 +800,8 @@ export class DuelRoomService {
     if (options.matchFormat !== undefined) updateData.matchFormat = options.matchFormat;
     if (options.allowSpectators !== undefined) updateData.allowSpectators = options.allowSpectators;
     if (options.spectatorCanSeeHands !== undefined) updateData.spectatorCanSeeHands = options.spectatorCanSeeHands;
+    if (options.trainingMode !== undefined) updateData.trainingMode = options.trainingMode;
+    if (options.revealedHands !== undefined) updateData.revealedHands = options.revealedHands;
 
     // If format changes and we're in DECK_SELECTION, we need to reset deck selections
     // since the selected decks might not be compatible with the new format
@@ -861,6 +873,8 @@ export class DuelRoomService {
       matchFormat: originalRoom.matchFormat,
       allowSpectators: originalRoom.allowSpectators,
       spectatorCanSeeHands: originalRoom.spectatorCanSeeHands,
+      trainingMode: originalRoom.trainingMode,
+      revealedHands: originalRoom.revealedHands,
     });
 
     return { newRoom, opponentId };

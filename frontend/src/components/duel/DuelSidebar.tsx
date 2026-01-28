@@ -21,6 +21,7 @@ import {
   Scale,
   X,
   Users,
+  BarChart3,
 } from 'lucide-react';
 
 // Custom card stack icon
@@ -49,6 +50,8 @@ interface DuelSidebarProps {
   onDeclareDraw?: () => void;
   onToggleChat: () => void;
   onToggleHistory: () => void;
+  onToggleProbabilities?: () => void;
+  showProbabilitiesButton?: boolean;
   onOpenShortcuts: () => void;
   onUpdateLore?: (delta: number) => void;
   onRevealFullHand?: () => void;
@@ -70,6 +73,8 @@ export function DuelSidebar({
   onDeclareDraw,
   onToggleChat,
   onToggleHistory,
+  onToggleProbabilities,
+  showProbabilitiesButton = false,
   onOpenShortcuts,
   onUpdateLore,
   onRevealFullHand,
@@ -104,8 +109,10 @@ export function DuelSidebar({
   // Get configured shortcuts for panel buttons
   const toggleChatShortcut = shortcuts.find(s => s.action === 'toggleChat');
   const toggleHistoryShortcut = shortcuts.find(s => s.action === 'toggleHistory');
+  const toggleProbabilitiesShortcut = shortcuts.find(s => s.action === 'toggleProbabilities');
   const toggleChatKey = toggleChatShortcut ? formatShortcut(toggleChatShortcut.shortcut) : 'T';
   const toggleHistoryKey = toggleHistoryShortcut ? formatShortcut(toggleHistoryShortcut.shortcut) : 'H';
+  const toggleProbabilitiesKey = toggleProbabilitiesShortcut ? formatShortcut(toggleProbabilitiesShortcut.shortcut) : 'P';
 
   const isSpectator = gameState && 'isSpectator' in gameState && gameState.isSpectator;
   const currentTurn = gameState?.currentTurn || 1;
@@ -500,6 +507,23 @@ export function DuelSidebar({
                   </>
                 )}
               </button>
+
+              {/* Probabilities button - only visible if training mode is enabled */}
+              {showProbabilitiesButton && onToggleProbabilities && (
+                <button
+                  onClick={onToggleProbabilities}
+                  className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
+                  title={`${t.duel.header.statistics || 'Statistiques'} (${toggleProbabilitiesKey})`}
+                >
+                  <BarChart3 className="w-5 h-5 flex-shrink-0" />
+                  {isExpanded && (
+                    <>
+                      <span className="text-sm truncate">{t.duel.header.statistics || 'Statistiques'}</span>
+                      <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-400 ml-auto">{toggleProbabilitiesKey}</kbd>
+                    </>
+                  )}
+                </button>
+              )}
             </>
           )}
 

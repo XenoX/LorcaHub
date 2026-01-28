@@ -59,7 +59,7 @@ router.get('/my/history', async (req: AuthRequest, res) => {
 router.post('/', async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.id;
-    const { format, matchFormat, allowSpectators, spectatorCanSeeHands } = req.body;
+    const { format, matchFormat, allowSpectators, spectatorCanSeeHands, trainingMode, revealedHands } = req.body;
 
     if (!format || !Object.values(DeckFormat).includes(format)) {
       return res.status(400).json({ error: 'INVALID_FORMAT' });
@@ -74,6 +74,8 @@ router.post('/', async (req: AuthRequest, res) => {
       matchFormat: matchFormat || MatchFormat.BO1,
       allowSpectators: allowSpectators ?? false,
       spectatorCanSeeHands: spectatorCanSeeHands ?? false,
+      trainingMode: trainingMode ?? false,
+      revealedHands: revealedHands ?? false,
     });
 
     res.status(201).json(room);
@@ -185,7 +187,7 @@ router.patch('/:roomId/options', async (req: AuthRequest, res) => {
   try {
     const { roomId } = req.params;
     const userId = req.user!.id;
-    const { format, matchFormat, allowSpectators, spectatorCanSeeHands } = req.body;
+    const { format, matchFormat, allowSpectators, spectatorCanSeeHands, trainingMode, revealedHands } = req.body;
 
     // Validate format if provided
     if (format && !Object.values(DeckFormat).includes(format)) {
@@ -202,6 +204,8 @@ router.patch('/:roomId/options', async (req: AuthRequest, res) => {
       matchFormat,
       allowSpectators,
       spectatorCanSeeHands,
+      trainingMode,
+      revealedHands,
     });
 
     // Emit WebSocket event to notify other players
@@ -210,6 +214,8 @@ router.patch('/:roomId/options', async (req: AuthRequest, res) => {
       matchFormat: updatedRoom.matchFormat,
       allowSpectators: updatedRoom.allowSpectators,
       spectatorCanSeeHands: updatedRoom.spectatorCanSeeHands,
+      trainingMode: updatedRoom.trainingMode,
+      revealedHands: updatedRoom.revealedHands,
       decksReset,
     });
 
