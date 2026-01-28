@@ -120,7 +120,7 @@ export function DuelOptionsModal({
   const inkShortcuts = shortcuts.filter(s => ['tapInk', 'untapInk', 'inkFromDeck'].includes(s.action));
   const cardShortcuts = shortcuts.filter(s => ['drawCard', 'revealTop', 'shuffleDeck'].includes(s.action));
   const gameShortcuts = shortcuts.filter(s => ['endTurn', 'increaseLore', 'decreaseLore'].includes(s.action));
-  const panelShortcuts = shortcuts.filter(s => ['toggleChat', 'toggleHistory'].includes(s.action));
+  const panelShortcuts = shortcuts.filter(s => ['toggleChat', 'toggleHistory', 'toggleProbabilities'].includes(s.action));
   const scryShortcuts = shortcuts.filter(s => s.action.startsWith('scry') && !s.action.startsWith('scryModal'));
   const scryModalShortcuts = shortcuts.filter(s => s.action.startsWith('scryModal'));
   const handShortcuts = shortcuts.filter(s => s.action.startsWith('hand'));

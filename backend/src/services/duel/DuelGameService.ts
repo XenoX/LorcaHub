@@ -1251,12 +1251,19 @@ export class DuelGameService {
     state.hand.forEach(c => c.isRevealed = false);
 
     if (position === 'top') {
+      card.isSeen = true;
+      card.isSeenBottom = false;
       state.deck.unshift(card);
     } else if (position === 'bottom') {
+      card.isSeen = false;
+      card.isSeenBottom = true;
       state.deck.push(card);
     } else {
+      card.isSeen = false;
+      card.isSeenBottom = false;
       state.deck.push(card);
-      state.deck = shuffleArray(state.deck);
+      // Reset all seen flags when shuffling
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
     }
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1439,10 +1446,16 @@ export class DuelGameService {
         stackedCard.markers = [];
         stackedCard.isRevealed = false;
         if (position === 'top') {
+          stackedCard.isSeen = true;
+          stackedCard.isSeenBottom = false;
           state.deck.unshift(stackedCard);
         } else if (position === 'bottom') {
+          stackedCard.isSeen = false;
+          stackedCard.isSeenBottom = true;
           state.deck.push(stackedCard);
         } else {
+          stackedCard.isSeen = false;
+          stackedCard.isSeenBottom = false;
           state.deck.push(stackedCard);
         }
       }
@@ -1453,13 +1466,20 @@ export class DuelGameService {
     card.isTapped = false;
 
     if (position === 'top') {
+      card.isSeen = true;
+      card.isSeenBottom = false;
       state.deck.unshift(card);
     } else if (position === 'bottom') {
+      card.isSeen = false;
+      card.isSeenBottom = true;
       state.deck.push(card);
     } else {
       // shuffle - insert at random position then shuffle
+      card.isSeen = false;
+      card.isSeenBottom = false;
       state.deck.push(card);
-      state.deck = shuffleArray(state.deck);
+      // Reset all seen flags when shuffling
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
     }
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1647,12 +1667,19 @@ export class DuelGameService {
     const card = state.discard.splice(cardIndex, 1)[0];
 
     if (position === 'top') {
+      card.isSeen = true;
+      card.isSeenBottom = false;
       state.deck.unshift(card);
     } else if (position === 'bottom') {
+      card.isSeen = false;
+      card.isSeenBottom = true;
       state.deck.push(card);
     } else {
+      card.isSeen = false;
+      card.isSeenBottom = false;
       state.deck.push(card);
-      state.deck = shuffleArray(state.deck);
+      // Reset all seen flags when shuffling
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
     }
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1903,12 +1930,19 @@ export class DuelGameService {
     card.isRevealed = false;
 
     if (position === 'top') {
+      card.isSeen = true;
+      card.isSeenBottom = false;
       state.deck.unshift(card);
     } else if (position === 'bottom') {
+      card.isSeen = false;
+      card.isSeenBottom = true;
       state.deck.push(card);
     } else {
+      card.isSeen = false;
+      card.isSeenBottom = false;
       state.deck.push(card);
-      state.deck = shuffleArray(state.deck);
+      // Reset all seen flags when shuffling
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
     }
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -3372,6 +3406,8 @@ export class DuelGameService {
     const isHost = room.hostId === userId;
     const isGuest = room.guestId === userId;
     const isSpectator = room.spectators.length > 0;
+    const trainingMode = room.trainingMode;
+    const revealedHands = room.revealedHands;
 
     const gameState = room.gameState;
     const player1State = gameState.player1State as unknown as PlayerState;
@@ -3379,8 +3415,8 @@ export class DuelGameService {
 
     if (isHost) {
       return {
-        myState: this.sanitizeMyState(player1State),
-        opponentState: this.sanitizeOpponentState(player2State),
+        myState: this.sanitizeMyState(player1State, trainingMode),
+        opponentState: this.sanitizeOpponentState(player2State, revealedHands),
         currentTurn: gameState.currentTurn,
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
@@ -3390,8 +3426,8 @@ export class DuelGameService {
       };
     } else if (isGuest) {
       return {
-        myState: this.sanitizeMyState(player2State),
-        opponentState: this.sanitizeOpponentState(player1State),
+        myState: this.sanitizeMyState(player2State, trainingMode),
+        opponentState: this.sanitizeOpponentState(player1State, revealedHands),
         currentTurn: gameState.currentTurn,
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
@@ -3400,10 +3436,13 @@ export class DuelGameService {
         myPlayerNumber: 2,
       };
     } else if (isSpectator) {
+      // Spectators can only see hands if spectatorCanSeeHands is enabled
+      // revealedHands is only for players, not spectators
       const canSeeHands = room.spectatorCanSeeHands;
       return {
-        player1State: canSeeHands ? this.sanitizeMyState(player1State) : this.sanitizeOpponentState(player1State),
-        player2State: canSeeHands ? this.sanitizeMyState(player2State) : this.sanitizeOpponentState(player2State),
+        // Spectators don't get training mode features (no deck data)
+        player1State: canSeeHands ? this.sanitizeMyState(player1State, false) : this.sanitizeOpponentState(player1State),
+        player2State: canSeeHands ? this.sanitizeMyState(player2State, false) : this.sanitizeOpponentState(player2State),
         currentTurn: gameState.currentTurn,
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
@@ -3418,20 +3457,23 @@ export class DuelGameService {
 
   /**
    * Sanitize my own state (hide deck contents - deck order is secret)
+   * If trainingMode is true, send deck data for probability calculations
    */
-  private static sanitizeMyState(state: PlayerState): any {
+  private static sanitizeMyState(state: PlayerState, trainingMode: boolean = false): any {
     return {
       ...state,
-      // Hide deck contents - only show count
-      deck: state.deck.map(() => ({ hidden: true })),
+      // Training mode: send deck cards for probability calculations
+      // Normal mode: hide deck contents - only show count
+      deck: trainingMode ? state.deck : state.deck.map(() => ({ hidden: true })),
       deckCount: state.deck.length,
     };
   }
 
   /**
    * Sanitize opponent state (hide hand and deck details)
+   * If revealedHands is true, the opponent's hand is visible (for training mode)
    */
-  private static sanitizeOpponentState(state: PlayerState): any {
+  private static sanitizeOpponentState(state: PlayerState, revealedHands: boolean = false): any {
     // Sanitize stacked cards on board - hide unrevealed cards
     const sanitizeStackedCards = (stackedCards?: CardInGame[]): any[] | undefined => {
       if (!stackedCards || stackedCards.length === 0) return undefined;
@@ -3450,7 +3492,8 @@ export class DuelGameService {
 
     return {
       deck: state.deck.map(() => ({ hidden: true })),
-      hand: state.hand.map(() => ({ hidden: true })),
+      // If revealedHands is true, show opponent's hand cards (for training mode)
+      hand: revealedHands ? state.hand : state.hand.map(() => ({ hidden: true })),
       board: state.board.map((c) => ({
         ...c,
         stackedCards: sanitizeStackedCards(c.stackedCards),
@@ -3522,12 +3565,14 @@ export class DuelGameService {
     const gameState = room.gameState;
     const player1State = gameState.player1State as unknown as PlayerState;
     const player2State = gameState.player2State as unknown as PlayerState;
+    const trainingMode = room.trainingMode; // Training mode: players can see their deck for probability calculations
+    const revealedHands = room.revealedHands; // Revealed hands: both players see each other's hands
 
     // Send to host (player 1)
     if (room.hostId) {
       const hostState = {
-        myState: this.sanitizeMyState(player1State),
-        opponentState: this.sanitizeOpponentState(player2State),
+        myState: this.sanitizeMyState(player1State, trainingMode),
+        opponentState: this.sanitizeOpponentState(player2State, revealedHands),
         currentTurn: gameState.currentTurn,
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
@@ -3541,8 +3586,8 @@ export class DuelGameService {
     // Send to guest (player 2)
     if (room.guestId) {
       const guestState = {
-        myState: this.sanitizeMyState(player2State),
-        opponentState: this.sanitizeOpponentState(player1State),
+        myState: this.sanitizeMyState(player2State, trainingMode),
+        opponentState: this.sanitizeOpponentState(player1State, revealedHands),
         currentTurn: gameState.currentTurn,
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
@@ -3554,11 +3599,15 @@ export class DuelGameService {
     }
 
     // Send to spectators
+    // Note: Spectators NEVER see deck contents (no probabilities for spectators)
     if (room.spectators.length > 0) {
+      // Spectators can only see hands if spectatorCanSeeHands is enabled
+      // revealedHands is only for players, not spectators
       const canSeeHands = room.spectatorCanSeeHands;
       const spectatorState = {
-        player1State: canSeeHands ? this.sanitizeMyState(player1State) : this.sanitizeOpponentState(player1State),
-        player2State: canSeeHands ? this.sanitizeMyState(player2State) : this.sanitizeOpponentState(player2State),
+        // Spectators don't get training mode features (no deck data)
+        player1State: canSeeHands ? this.sanitizeMyState(player1State, false) : this.sanitizeOpponentState(player1State),
+        player2State: canSeeHands ? this.sanitizeMyState(player2State, false) : this.sanitizeOpponentState(player2State),
         currentTurn: gameState.currentTurn,
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
@@ -4008,12 +4057,19 @@ export class DuelGameService {
       case 'deck':
         stackedCard.isRevealed = false;
         if (deckPosition === 'top') {
+          stackedCard.isSeen = true;
+          stackedCard.isSeenBottom = false;
           state.deck.unshift(stackedCard);
         } else if (deckPosition === 'bottom') {
+          stackedCard.isSeen = false;
+          stackedCard.isSeenBottom = true;
           state.deck.push(stackedCard);
         } else {
+          stackedCard.isSeen = false;
+          stackedCard.isSeenBottom = false;
           state.deck.push(stackedCard);
-          state.deck = shuffleArray(state.deck);
+          // Reset all seen flags when shuffling
+          state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
         }
         actionType = DuelActionType.MOVE_STACKED_TO_DECK;
         break;

@@ -1391,6 +1391,8 @@ model DuelRoom {
   matchFormat          MatchFormat     @default(BO1)  // Format du match (BO1, BO3, BO5)
   allowSpectators      Boolean         @default(false)
   spectatorCanSeeHands Boolean         @default(false)
+  trainingMode         Boolean         @default(false) // Mode entraînement: affiche le panneau de probabilités de pioche
+  revealedHands        Boolean         @default(false) // Mains révélées: les deux joueurs voient la main de l'autre
 
   // État
   status               DuelRoomStatus  @default(WAITING)

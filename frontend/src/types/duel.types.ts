@@ -65,6 +65,8 @@ export interface DuelRoom {
   matchFormat: MatchFormat;
   allowSpectators: boolean;
   spectatorCanSeeHands: boolean;
+  trainingMode: boolean;
+  revealedHands: boolean;
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
@@ -106,6 +108,8 @@ export interface CreateRoomDto {
   matchFormat?: MatchFormat;
   allowSpectators: boolean;
   spectatorCanSeeHands: boolean;
+  trainingMode?: boolean;
+  revealedHands?: boolean;
 }
 
 // ============================================
@@ -186,7 +190,7 @@ export interface PlayerState {
 
 export interface OpponentState {
   deck: HiddenCard[];
-  hand: HiddenCard[];
+  hand: HiddenCard[] | CardInGame[]; // CardInGame[] when revealedHands is enabled
   board: CardInGame[];
   inkZone: (CardInGame | { instanceId: string; card?: undefined })[];
   discard: CardInGame[];

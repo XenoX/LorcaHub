@@ -286,9 +286,6 @@ export function Header() {
                     >
                       <Swords className="w-4 h-4" />
                       {t.nav.duel || 'Duel'}
-                      <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-medium">
-                        Beta
-                      </span>
                     </Link>
                   </div>
                 </>
@@ -713,7 +710,7 @@ export function Header() {
                     {t.nav.loreCounter}
                   </Link>
 
-                  {/* Duel - Direct Link with Beta badge */}
+                  {/* Duel - Direct Link */}
                   <Link
                     to="/duel"
                     onClick={() => closeMobileMenu()}
@@ -725,9 +722,6 @@ export function Header() {
                   >
                     <Swords size={16} />
                     {t.nav.duel || 'Duel'}
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-medium">
-                      Beta
-                    </span>
                   </Link>
 
                   {/* Plus Section - Collapsible */}
