@@ -1,10 +1,11 @@
 import express from 'express';
 import { authenticate } from '../middleware/auth';
-import { requireModerator } from '../middleware/admin';
+import { requireModerator, requireAdmin } from '../middleware/admin';
 import { AdminUserService } from '../services/admin/AdminUserService';
 import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminCardService } from '../services/admin/AdminCardService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
+import { AdminDuelService } from '../services/admin/AdminDuelService';
 import { AdminReportService } from '../services/admin/AdminReportService';
 import { CardCacheService } from '../services/cards/CardCacheService';
 import { CardPriceCacheService } from '../services/cards/CardPriceCacheService';
@@ -706,6 +707,55 @@ router.get('/analytics/recent-activity', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error fetching recent activity:', error);
     res.status(500).json({ error: 'Failed to fetch recent activity' });
+  }
+});
+
+// ============================================
+// DUELS
+// ============================================
+
+/**
+ * GET /api/admin/duels
+ * Get paginated list of all duels
+ */
+router.get('/duels', async (req: AuthRequest, res) => {
+  try {
+    const { page, limit, status, format, matchFormat, sortBy, sortOrder } = req.query;
+    const duels = await AdminDuelService.getAllDuels({
+      page: page ? parseInt(page as string) : undefined,
+      limit: limit ? parseInt(limit as string) : undefined,
+      status: status as any,
+      format: format as any,
+      matchFormat: matchFormat as any,
+      sortBy: sortBy as 'createdAt' | 'status' | undefined,
+      sortOrder: sortOrder as 'asc' | 'desc' | undefined,
+    });
+    res.json(duels);
+  } catch (error) {
+    console.error('Error fetching duels:', error);
+    res.status(500).json({ error: 'Failed to fetch duels' });
+  }
+});
+
+/**
+ * POST /api/admin/duels/:id/close
+ * Close/abandon a duel room (admin only)
+ */
+router.post('/duels/:id/close', requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const result = await AdminDuelService.closeDuelRoom(id);
+    console.log(`[Admin] Duel room ${id} closed by ${req.user?.username}`);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Error closing duel room:', error);
+    if (error.message === 'Duel room not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.message === 'Room is already closed') {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Failed to close duel room' });
   }
 });
 

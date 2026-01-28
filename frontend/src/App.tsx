@@ -55,6 +55,7 @@ import { AdminUserDetailPage } from './pages/admin/AdminUserDetailPage'
 import { AdminDecksPage } from './pages/admin/AdminDecksPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
 import { AdminTournamentsPage } from './pages/admin/AdminTournamentsPage'
+import { AdminDuelsPage } from './pages/admin/AdminDuelsPage'
 import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { AdminCardsPage } from './pages/admin/AdminCardsPage'
 import { AdminCardDetailPage } from './pages/admin/AdminCardDetailPage'
@@ -260,6 +261,14 @@ function App() {
                   element={
                     <AdminRoute>
                       <AdminTournamentsPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/duels"
+                  element={
+                    <AdminRoute>
+                      <AdminDuelsPage />
                     </AdminRoute>
                   }
                 />
