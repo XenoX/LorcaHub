@@ -11,10 +11,15 @@ import {
   Play,
   ChevronDown,
   ZoomIn,
+  Layers,
+  ArrowUp,
+  ArrowDown,
+  Shuffle,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl } from '../../utils/cardImageUtils';
 import { DuelCardReference } from './DuelCardReference';
+import { DuelActionButton } from './DuelActionButton';
 
 type StackedCard = CardInGame | HiddenStackedCard;
 
@@ -231,90 +236,96 @@ export function StackedCardsModal({
                         <div className="flex flex-wrap gap-2">
                           {/* Reveal button - only for hidden cards */}
                           {isHidden && onReveal && (
-                            <button
+                            <DuelActionButton
                               onClick={() => onReveal(instanceId)}
-                              className="flex items-center gap-2 px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm transition-colors"
-                            >
-                              <Eye className="w-4 h-4" />
-                              {t.duel.stacked.reveal}
-                            </button>
+                              icon={<Eye className="w-4 h-4" />}
+                              label={t.duel.stacked.reveal}
+                              color="amber"
+                              size="sm"
+                            />
                           )}
 
                           {/* Move to Hand */}
                           {onMoveToHand && (
-                            <button
+                            <DuelActionButton
                               onClick={() => onMoveToHand(instanceId)}
-                              className="flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm transition-colors"
-                            >
-                              <Hand className="w-4 h-4" />
-                              {t.duel.stacked.toHand}
-                            </button>
+                              icon={<Hand className="w-4 h-4" />}
+                              label={t.duel.stacked.toHand}
+                              color="blue"
+                              size="sm"
+                            />
                           )}
 
                           {/* Move to Board */}
                           {onMoveToBoard && (
-                            <button
+                            <DuelActionButton
                               onClick={() => onMoveToBoard(instanceId)}
-                              className="flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg text-sm transition-colors"
-                            >
-                              <Play className="w-4 h-4" />
-                              {t.duel.stacked.toBoard}
-                            </button>
+                              icon={<Play className="w-4 h-4" />}
+                              label={t.duel.stacked.toBoard}
+                              color="green"
+                              size="sm"
+                            />
                           )}
 
                           {/* Move to Ink */}
                           {onMoveToInk && (
-                            <button
+                            <DuelActionButton
                               onClick={() => onMoveToInk(instanceId)}
-                              className="flex items-center gap-2 px-3 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-sm transition-colors"
-                            >
-                              <Droplet className="w-4 h-4" />
-                              {t.duel.stacked.toInk}
-                            </button>
+                              icon={<Droplet className="w-4 h-4" />}
+                              label={t.duel.stacked.toInk}
+                              color="cyan"
+                              size="sm"
+                            />
                           )}
 
                           {/* Move to Deck - with submenu */}
                           {onMoveToDeck && (
-                            <div className="relative">
-                              <button
-                                onClick={(e) => {
-                                  if (showDeckSubmenu === instanceId) {
-                                    setShowDeckSubmenu(null);
-                                    setDeckSubmenuPosition(null);
-                                  } else {
-                                    const rect = e.currentTarget.getBoundingClientRect();
-                                    setDeckSubmenuPosition({ top: rect.top - 10, left: rect.left });
-                                    setShowDeckSubmenu(instanceId);
-                                  }
-                                }}
-                                className="flex items-center gap-2 px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm transition-colors"
-                              >
-                                <LayersPlus className="w-4 h-4" />
-                                {t.duel.stacked.toDeck}
-                                <ChevronDown className="w-3 h-3 rotate-180" />
-                              </button>
+                            <div
+                              className="relative"
+                              onClick={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                if (showDeckSubmenu === instanceId) {
+                                  setShowDeckSubmenu(null);
+                                  setDeckSubmenuPosition(null);
+                                } else {
+                                  setDeckSubmenuPosition({ top: rect.top, left: rect.left });
+                                  setShowDeckSubmenu(instanceId);
+                                }
+                              }}
+                            >
+                              <DuelActionButton
+                                onClick={() => {}}
+                                icon={<Layers className="w-4 h-4" />}
+                                label={t.duel.stacked.toDeck}
+                                color="purple"
+                                size="sm"
+                                suffix={<ChevronDown className={`w-3 h-3 transition-transform ${showDeckSubmenu === instanceId ? 'rotate-180' : ''}`} />}
+                              />
                               {showDeckSubmenu === instanceId && deckSubmenuPosition && createPortal(
                                 <div
-                                  className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[200] w-32"
-                                  style={{ top: deckSubmenuPosition.top, left: deckSubmenuPosition.left, transform: 'translateY(-100%)' }}
+                                  className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[200] w-36"
+                                  style={{ top: deckSubmenuPosition.top - 130, left: deckSubmenuPosition.left }}
                                 >
                                   <button
-                                    onClick={() => { onMoveToDeck(instanceId, 'top'); setShowDeckSubmenu(null); setDeckSubmenuPosition(null); }}
-                                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-t-lg"
+                                    onClick={(e) => { e.stopPropagation(); onMoveToDeck(instanceId, 'top'); setShowDeckSubmenu(null); setDeckSubmenuPosition(null); }}
+                                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-t-lg flex items-center gap-2"
                                   >
+                                    <ArrowUp className="w-4 h-4 text-purple-400" />
                                     {t.duel.stacked.top}
                                   </button>
                                   <button
-                                    onClick={() => { onMoveToDeck(instanceId, 'bottom'); setShowDeckSubmenu(null); setDeckSubmenuPosition(null); }}
-                                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700"
+                                    onClick={(e) => { e.stopPropagation(); onMoveToDeck(instanceId, 'shuffle'); setShowDeckSubmenu(null); setDeckSubmenuPosition(null); }}
+                                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
                                   >
-                                    {t.duel.stacked.bottom}
+                                    <Shuffle className="w-4 h-4 text-purple-400" />
+                                    {t.duel.stacked.shuffleIn}
                                   </button>
                                   <button
-                                    onClick={() => { onMoveToDeck(instanceId, 'shuffle'); setShowDeckSubmenu(null); setDeckSubmenuPosition(null); }}
-                                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-b-lg"
+                                    onClick={(e) => { e.stopPropagation(); onMoveToDeck(instanceId, 'bottom'); setShowDeckSubmenu(null); setDeckSubmenuPosition(null); }}
+                                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-b-lg flex items-center gap-2"
                                   >
-                                    {t.duel.stacked.shuffleIn}
+                                    <ArrowDown className="w-4 h-4 text-purple-400" />
+                                    {t.duel.stacked.bottom}
                                   </button>
                                 </div>,
                                 document.body
@@ -324,13 +335,13 @@ export function StackedCardsModal({
 
                           {/* Move to Discard */}
                           {onMoveToDiscard && (
-                            <button
+                            <DuelActionButton
                               onClick={() => onMoveToDiscard(instanceId)}
-                              className="flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm transition-colors"
-                            >
-                              <Trash className="w-4 h-4" />
-                              {t.duel.stacked.toDiscard}
-                            </button>
+                              icon={<Trash className="w-4 h-4" />}
+                              label={t.duel.stacked.toDiscard}
+                              color="red"
+                              size="sm"
+                            />
                           )}
                         </div>
                       </div>
