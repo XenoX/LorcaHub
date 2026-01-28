@@ -693,9 +693,6 @@ export function DuelHand({
               </div>
             );
           })}
-          {hand.length === 0 && (
-            <span className="text-gray-500 text-sm pointer-events-none">{t.duel.hand.empty}</span>
-          )}
         </div>
 
         {/* Deck & Discard - absolute right */}
