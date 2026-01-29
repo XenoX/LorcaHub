@@ -73,6 +73,7 @@ import { DuelLobbyPage } from './pages/DuelLobbyPage'
 import { DuelRoomPage } from './pages/DuelRoomPage'
 import { DuelGamePage } from './pages/DuelGamePage'
 import { PopularCardsPage } from './pages/PopularCardsPage'
+import { StatisticsPage } from './pages/StatisticsPage'
 import { useIsMobileDevice } from './hooks/useIsMobileDevice'
 
 const queryClient = new QueryClient({
@@ -125,6 +126,7 @@ function App() {
                 <Route path="/cards" element={<CardsPage />} />
                 <Route path="/cards/:id" element={<CardDetailPage />} />
                 <Route path="/popular-cards" element={<PopularCardsPage />} />
+                <Route path="/statistics" element={<StatisticsPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/auth/callback" element={<DiscordCallback />} />
                 <Route path="/dev" element={<DevImpersonatePage />} />

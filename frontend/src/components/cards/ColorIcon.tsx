@@ -20,6 +20,7 @@ interface ColorIconProps {
   color: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  title?: string;
 }
 
 const COLOR_ICONS = {
@@ -37,7 +38,7 @@ const SIZE_MAP = {
   lg: 'w-10 h-10',
 };
 
-export function ColorIcon({ color, size = 'md', className = '' }: ColorIconProps) {
+export function ColorIcon({ color, size = 'md', className = '', title: customTitle }: ColorIconProps) {
   const { t } = useLanguage();
   const icon = COLOR_ICONS[color as keyof typeof COLOR_ICONS];
   const name = t.color[color as keyof typeof t.color] || color;
@@ -49,7 +50,7 @@ export function ColorIcon({ color, size = 'md', className = '' }: ColorIconProps
     <img
       src={icon}
       alt={name}
-      title={name}
+      title={customTitle ?? name}
       className={`${sizeClass} flex-shrink-0 ${className}`}
     />
   );

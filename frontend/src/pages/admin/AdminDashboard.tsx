@@ -16,10 +16,12 @@ import {
   getRefDataCacheStats,
   getPopularCardsCacheStats,
   getPriceCacheStats,
+  getStatisticsCacheStats,
   reloadCache,
   reloadRefDataCache,
   reloadPriceCache,
   reloadPopularCardsCache,
+  reloadStatisticsCache,
   getRoomStats,
   cleanupDuelRooms,
   broadcastUpdate,
@@ -34,6 +36,7 @@ import {
   type RefDataCacheStats,
   type PopularCardsCacheStats,
   type PriceCacheStats,
+  type StatisticsCacheStats,
   type RoomStats,
   type MonthlyGrowthData,
 } from '../../services/adminService';
@@ -88,6 +91,7 @@ export function AdminDashboard() {
   const [refDataCacheStats, setRefDataCacheStats] = useState<RefDataCacheStats | null>(null);
   const [popularCardsCacheStats, setPopularCardsCacheStats] = useState<PopularCardsCacheStats | null>(null);
   const [priceCacheStats, setPriceCacheStats] = useState<PriceCacheStats | null>(null);
+  const [statisticsCacheStats, setStatisticsCacheStats] = useState<StatisticsCacheStats | null>(null);
   const [latestUsers, setLatestUsers] = useState<AdminUser[]>([]);
   const [latestDecks, setLatestDecks] = useState<AdminDeck[]>([]);
   const [latestTeams, setLatestTeams] = useState<AdminTeam[]>([]);
@@ -102,6 +106,7 @@ export function AdminDashboard() {
   const [cacheReloading, setCacheReloading] = useState(false);
   const [priceCacheReloading, setPriceCacheReloading] = useState(false);
   const [popularCacheReloading, setPopularCacheReloading] = useState(false);
+  const [statisticsCacheReloading, setStatisticsCacheReloading] = useState(false);
   const [roomsReloading, setRoomsReloading] = useState(false);
   const [duelCleaning, setDuelCleaning] = useState(false);
   const [broadcasting, setBroadcasting] = useState(false);
@@ -116,7 +121,7 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData, updatesClientsData, monthlyGrowthData] = await Promise.all([
+      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, statisticsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData, updatesClientsData, monthlyGrowthData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         cardService.getTotalCardCount(),
@@ -124,6 +129,7 @@ export function AdminDashboard() {
         getRefDataCacheStats().catch(() => null),
         getPopularCardsCacheStats().catch(() => null),
         getPriceCacheStats().catch(() => null),
+        getStatisticsCacheStats().catch(() => null),
         getUsers({ limit: 5 }),
         getDecks({ limit: 8, sortBy: 'createdAt', sortOrder: 'desc' }),
         getTeams({ limit: 5, sortBy: 'createdAt' }),
@@ -141,6 +147,7 @@ export function AdminDashboard() {
       setRefDataCacheStats(refDataCacheData);
       setPopularCardsCacheStats(popularCardsCacheData);
       setPriceCacheStats(priceCacheData);
+      setStatisticsCacheStats(statisticsCacheData);
       setLatestUsers(usersData.users);
       setLatestDecks(decksData.decks);
       setLatestTeams(teamsData.teams);
@@ -194,6 +201,18 @@ export function AdminDashboard() {
       console.error('Error reloading price cache:', err);
     } finally {
       setPriceCacheReloading(false);
+    }
+  };
+
+  const handleReloadStatisticsCache = async () => {
+    try {
+      setStatisticsCacheReloading(true);
+      const result = await reloadStatisticsCache();
+      setStatisticsCacheStats(result.stats);
+    } catch (err: any) {
+      console.error('Error reloading statistics cache:', err);
+    } finally {
+      setStatisticsCacheReloading(false);
     }
   };
 
@@ -901,6 +920,28 @@ export function AdminDashboard() {
                       {popularCardsCacheStats?.lastReload ? new Date(popularCardsCacheStats.lastReload).toLocaleString('fr-FR', {
                         day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
                       }) : '-'}
+                    </div>
+                  </div>
+
+                  {/* Card: Statistics */}
+                  <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-1.5">
+                        <TrendingUp size={14} className="text-emerald-400" />
+                        <span className="text-xs font-medium text-gray-300">Statistiques</span>
+                      </div>
+                      <button
+                        onClick={handleReloadStatisticsCache}
+                        disabled={statisticsCacheReloading}
+                        className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
+                        title="Recharger le cache des statistiques"
+                      >
+                        <RefreshCw size={12} className={statisticsCacheReloading ? 'animate-spin' : ''} />
+                      </button>
+                    </div>
+                    <div className="text-lg font-bold text-white">{statisticsCacheStats?.keyCount ?? '-'} <span className="text-xs font-normal text-gray-400">clés</span></div>
+                    <div className="text-[10px] text-gray-500">
+                      TTL: {statisticsCacheStats?.ttl ? `${Math.round(statisticsCacheStats.ttl / 3600)}h` : '-'}
                     </div>
                   </div>
                 </div>
