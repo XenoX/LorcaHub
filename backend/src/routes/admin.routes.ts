@@ -986,7 +986,7 @@ router.get('/cache/stats', async (req: AuthRequest, res) => {
  * POST /api/admin/cache/reload
  * Reload the Redis card cache from database
  */
-router.post('/cache/reload', async (req: AuthRequest, res) => {
+router.post('/cache/reload', requireAdmin, async (req: AuthRequest, res) => {
   try {
     console.log(`[Admin] Cache reload requested by ${req.user?.username}`);
     const result = await CardCacheService.reloadCache();
@@ -1033,7 +1033,7 @@ router.get('/cache/refdata/stats', async (req: AuthRequest, res) => {
  * POST /api/admin/cache/refdata/reload
  * Reload the Redis reference data cache (Sets, Abilities, Subtypes) from database
  */
-router.post('/cache/refdata/reload', async (req: AuthRequest, res) => {
+router.post('/cache/refdata/reload', requireAdmin, async (req: AuthRequest, res) => {
   try {
     console.log(`[Admin] Reference data cache reload requested by ${req.user?.username}`);
     const result = await ReferenceDataCacheService.reloadCache();
@@ -1073,7 +1073,7 @@ router.get('/cache/popular-cards/stats', async (req: AuthRequest, res) => {
  * POST /api/admin/cache/popular-cards/invalidate
  * Invalidate the popular cards cache
  */
-router.post('/cache/popular-cards/invalidate', async (req: AuthRequest, res) => {
+router.post('/cache/popular-cards/invalidate', requireAdmin, async (req: AuthRequest, res) => {
   try {
     console.log(`[Admin] Popular cards cache invalidation requested by ${req.user?.username}`);
     const result = await PopularCardsService.invalidateCache();
@@ -1091,7 +1091,7 @@ router.post('/cache/popular-cards/invalidate', async (req: AuthRequest, res) => 
  * POST /api/admin/cache/popular-cards/reload
  * Reload the popular cards cache
  */
-router.post('/cache/popular-cards/reload', async (req: AuthRequest, res) => {
+router.post('/cache/popular-cards/reload', requireAdmin, async (req: AuthRequest, res) => {
   try {
     console.log(`[Admin] Popular cards cache reload requested by ${req.user?.username}`);
     await PopularCardsService.invalidateCache();
@@ -1126,7 +1126,7 @@ router.get('/cache/prices/stats', async (req: AuthRequest, res) => {
  * POST /api/admin/cache/prices/reload
  * Reload the Redis card price cache from database
  */
-router.post('/cache/prices/reload', async (req: AuthRequest, res) => {
+router.post('/cache/prices/reload', requireAdmin, async (req: AuthRequest, res) => {
   try {
     console.log(`[Admin] Price cache reload requested by ${req.user?.username}`);
     const result = await CardPriceCacheService.reloadCache();
@@ -1173,7 +1173,7 @@ router.get('/cache/statistics/stats', async (req: AuthRequest, res) => {
  * POST /api/admin/cache/statistics/reload
  * Invalidate and reload the statistics cache
  */
-router.post('/cache/statistics/reload', async (req: AuthRequest, res) => {
+router.post('/cache/statistics/reload', requireAdmin, async (req: AuthRequest, res) => {
   try {
     console.log(`[Admin] Statistics cache reload requested by ${req.user?.username}`);
     const result = await StatisticsService.reloadCache();
