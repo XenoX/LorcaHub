@@ -388,44 +388,78 @@ export function extractAbilitiesFromRulesText(
   const allLettersPattern = /[^a-zA-ZÀ-ÖØ-öø-ÿŒœ]/g;
   const uppercaseOnlyPattern = /^[A-ZÀ-ÖØ-ÞŒ]+$/;
 
+  // Helper to check if a word is fully uppercase with minimum letter count
+  const isWordFullyUppercase = (w: string, minLetters: number): boolean => {
+    const letters = w.replace(allLettersPattern, '');
+    return letters.length >= minLetters && uppercaseOnlyPattern.test(letters);
+  };
+
+  // Helper to find the next non-whitespace word index
+  const findNextWordIndex = (startIdx: number): number => {
+    let idx = startIdx;
+    while (idx < words.length && /^\s*$/.test(words[idx])) {
+      idx++;
+    }
+    return idx;
+  };
+
+  // Track current position in rulesText (avoids indexOf bugs with repeated words)
+  let currentTextPos = 0;
+
   while (i < words.length) {
     const word = words[i];
 
-    // Skip whitespace
+    // Skip whitespace but track position
     if (/^\s*$/.test(word)) {
+      currentTextPos += word.length;
       i++;
       continue;
     }
 
-    // Check if this word is fully uppercase (at least 2 letters, all uppercase)
+    // Check if this word could start an ability name
+    // - 3+ letters: can start by itself
+    // - 2 letters: can only start if followed by another uppercase word (e.g., "MI DISPIACE")
     const letters = word.replace(allLettersPattern, '');
-    const isFullyUppercase = letters.length >= 2 &&
-      uppercaseOnlyPattern.test(letters);
+    const isLongUppercase = letters.length >= 3 && uppercaseOnlyPattern.test(letters);
+    const isShortUppercase = letters.length === 2 && uppercaseOnlyPattern.test(letters);
 
-    if (isFullyUppercase) {
-      // Start collecting uppercase words
-      const startIndex = rulesText.indexOf(word, i > 0 ?
-        rulesText.indexOf(words[i - 1]) + words[i - 1].length : 0);
+    let canStartAbility = isLongUppercase;
+
+    // For short uppercase words (2 letters), check if followed by another uppercase word
+    if (isShortUppercase && !canStartAbility) {
+      const nextWordIdx = findNextWordIndex(i + 1);
+      if (nextWordIdx < words.length) {
+        const nextWord = words[nextWordIdx];
+        // If next word is also uppercase with 2+ letters, this short word can start an ability
+        if (isWordFullyUppercase(nextWord, 2)) {
+          canStartAbility = true;
+        }
+      }
+    }
+
+    if (canStartAbility) {
+      // Start collecting uppercase words - use tracked position
+      const startIndex = currentTextPos;
 
       let abilityWords = [word];
       let j = i + 1;
+      let tempTextPos = currentTextPos + word.length;
 
       // Continue collecting consecutive uppercase words
       while (j < words.length) {
         const nextWord = words[j];
 
-        // Skip whitespace
+        // Skip whitespace but track position
         if (/^\s*$/.test(nextWord)) {
+          tempTextPos += nextWord.length;
           j++;
           continue;
         }
 
-        const nextLetters = nextWord.replace(allLettersPattern, '');
-        const nextIsFullyUppercase = nextLetters.length >= 1 &&
-          uppercaseOnlyPattern.test(nextLetters);
-
-        if (nextIsFullyUppercase) {
+        // Continue if word is uppercase (1+ letters for continuation)
+        if (isWordFullyUppercase(nextWord, 1)) {
           abilityWords.push(nextWord);
+          tempTextPos += nextWord.length;
           j++;
         } else {
           break;
@@ -435,8 +469,8 @@ export function extractAbilitiesFromRulesText(
       // We found one or more uppercase words
       const abilityName = abilityWords.join(' ').trim();
 
-      // Must have at least 2 uppercase letters total
-      if (/[A-ZÀ-ÖØ-ÞŒ]{2,}/.test(abilityName)) {
+      // Must have at least 3 uppercase letters total in the ability name
+      if (/[A-ZÀ-ÖØ-ÞŒ]{3,}/.test(abilityName)) {
         // Check if this position is already covered by a keyword
         const isOverlapping = keywordCoveredPositions.some(
           pos => startIndex >= pos.start && startIndex < pos.end
@@ -449,8 +483,10 @@ export function extractAbilitiesFromRulesText(
         }
       }
 
+      currentTextPos = tempTextPos;
       i = j;
     } else {
+      currentTextPos += word.length;
       i++;
     }
   }

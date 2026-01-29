@@ -1006,17 +1006,18 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                       return parts;
                     };
 
-                    const matchWithParens = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…',.]+)*(?:\s+\d+)?(?:\s+[⟳◊¤⬡]+)?)\s+(\(.+?\))(.*)$/s);
+                    const matchWithParens = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…'',.\u2019]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…'',.\u2019]+)*(?:\s+\d+)?(?:\s+[⟳◊¤⬡]+)?)\s+(\(.+?\))(.*)$/s);
                     // Match abilities with cost/symbols and optional text before dash:
                     // "LUEUR DE PUISSANCE 1 ⬡, bannissez cet objet — Placez..."
                     // "L'APPEL DU CHAUDRON ⟳, 1 ⬡ — Placez..."
-                    const matchWithCostAndDash = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…',.]+)*)\s+((?:[⟳◊¤⬡]+\s*[,;]?\s*)?(?:\d+\s*[⟳◊¤⬡]+)?(?:\s*[,;]\s*.+?)?)?\s*[-–—]\s*(.+)$/s);
-                    const matchWithSymbol = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…',.]+)*)\s*([⟳◊¤⬡]+)?\s*[-–—]\s*(.+)$/s);
+                    const matchWithCostAndDash = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…'',.\u2019]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…'',.\u2019]+)*)\s+((?:[⟳◊¤⬡]+\s*[,;]?\s*)?(?:\d+\s*[⟳◊¤⬡]+)?(?:\s*[,;]\s*.+?)?)?\s*[-–—]\s*(.+)$/s);
+                    const matchWithSymbol = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…'',.\u2019]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…'',.\u2019]+)*)\s*([⟳◊¤⬡]+)?\s*[-–—]\s*(.+)$/s);
                     // Match simple abilities with optional punctuation:
                     // "OH, JE SURVIVRAI Tant qu'il y a..."
                     // "DÉBUTS MUSICAUX Lorsque..."
                     // "ET DEUX FOIS RIEN ! Lorsque..."
-                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…',.]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ](?:[a-zàâäéèêëïîôöùûüÿçœ]|\s+[a-zàâäéèêëïîôöùûüÿçœ]).+)$/s);
+                    // "MERCI DE T'INTÉRESSER À MOI Jouer..." (with curly apostrophe \u2019)
+                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…'',.\u2019]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇŒ…'',.\u2019]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ](?:[a-zàâäéèêëïîôöùûüÿçœ]|\s+[a-zàâäéèêëïîôöùûüÿçœ]).+)$/s);
 
                     if (matchWithParens) {
                       // Ex: "Mélomane 5 (Ce personnage...)" ou "Boost 1 ⬡ (Une fois...)"
