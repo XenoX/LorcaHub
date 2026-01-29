@@ -1029,6 +1029,28 @@ router.post('/:roomId/boost-from-discard', async (req: AuthRequest, res) => {
 });
 
 /**
+ * POST /api/duels/:roomId/boost-from-board
+ * Boost from board (another card on the board)
+ */
+router.post('/:roomId/boost-from-board', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const { cardInstanceId, targetInstanceId } = req.body;
+    const userId = req.user!.id;
+
+    if (!cardInstanceId || !targetInstanceId) {
+      return res.status(400).json({ error: 'CARD_AND_TARGET_INSTANCE_IDS_REQUIRED' });
+    }
+
+    await DuelGameService.boostFromBoard(roomId, userId, cardInstanceId, targetInstanceId);
+    res.status(204).send();
+  } catch (error: any) {
+    console.error('Error boosting from board:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
  * POST /api/duels/:roomId/reveal-stacked
  * Reveal a stacked card
  */

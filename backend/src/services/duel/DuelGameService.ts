@@ -3850,6 +3850,91 @@ export class DuelGameService {
   }
 
   /**
+   * Boost a card from the board (another card on the board)
+   */
+  static async boostFromBoard(
+    roomId: string,
+    userId: string,
+    cardInstanceId: string,
+    targetInstanceId: string
+  ): Promise<{ targetCard: CardInGame; boostedCard: CardInGame }> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+    const state = this.getPlayerState(gameState, playerNumber);
+
+    // Ensure we're not boosting a card with itself
+    if (cardInstanceId === targetInstanceId) {
+      throw new Error('CANNOT_BOOST_CARD_WITH_ITSELF');
+    }
+
+    // Find the target card on board (the one being boosted)
+    const targetCard = state.board.find((c) => c.instanceId === targetInstanceId);
+    if (!targetCard) {
+      throw new Error('TARGET_CARD_NOT_ON_BOARD');
+    }
+
+    // Find and remove the boost card from board
+    const cardIndex = state.board.findIndex((c) => c.instanceId === cardInstanceId);
+    if (cardIndex === -1) {
+      throw new Error('CARD_NOT_ON_BOARD');
+    }
+
+    const boostedCard = state.board.splice(cardIndex, 1)[0];
+
+    // Transfer any stacked cards from the boosted card to be also stacked under target
+    const boostedCardStackedCards = boostedCard.stackedCards || [];
+
+    // Reset the boosted card state
+    boostedCard.isRevealed = true; // Revealed since board is visible
+    boostedCard.isTapped = false;
+    boostedCard.markers = [];
+    boostedCard.stackedCards = [];
+
+    // Initialize stackedCards array if needed
+    if (!targetCard.stackedCards) {
+      targetCard.stackedCards = [];
+    }
+    // Add the boosted card and its previously stacked cards
+    targetCard.stackedCards.push(boostedCard, ...boostedCardStackedCards);
+
+    await this.savePlayerState(roomId, playerNumber, gameState);
+
+    await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.BOOST_FROM_BOARD, {
+      cardId: targetCard.cardId,
+      cardName: targetCard.card.fullName,
+      cardImageUrl: targetCard.card.imageUrl,
+      cardImageUrls: targetCard.card.imageUrls,
+      boostedCardId: boostedCard.cardId,
+      boostedCardName: boostedCard.card.fullName,
+      boostedCardImageUrl: boostedCard.card.imageUrl,
+      boostedCardImageUrls: boostedCard.card.imageUrls,
+    });
+
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.BOOST_FROM_BOARD,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: {
+        targetCard,
+        boostedCard,
+        cardId: targetCard.cardId,
+        cardName: targetCard.card.fullName,
+        cardImageUrl: targetCard.card.imageUrl,
+        cardImageUrls: targetCard.card.imageUrls,
+        boostedCardId: boostedCard.cardId,
+        boostedCardName: boostedCard.card.fullName,
+        boostedCardImageUrl: boostedCard.card.imageUrl,
+        boostedCardImageUrls: boostedCard.card.imageUrls,
+      },
+      timestamp: new Date(),
+    });
+
+    await this.emitStateToAllPlayers(roomId);
+
+    return { targetCard, boostedCard };
+  }
+
+  /**
    * Reveal a stacked card (make it visible to everyone)
    */
   static async revealStackedCard(
@@ -4051,10 +4136,12 @@ export class DuelGameService {
       case 'hand':
         // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
         state.hand.forEach(c => c.isRevealed = false);
+        stackedCard.isRevealed = false;
         state.hand.push(stackedCard);
         actionType = DuelActionType.MOVE_STACKED_TO_HAND;
         break;
       case 'discard':
+        stackedCard.isRevealed = false;
         state.discard.push(stackedCard);
         actionType = DuelActionType.MOVE_STACKED_TO_DISCARD;
         break;
@@ -4078,6 +4165,7 @@ export class DuelGameService {
         actionType = DuelActionType.MOVE_STACKED_TO_DECK;
         break;
       case 'board':
+        stackedCard.isRevealed = false;
         stackedCard.stackedCards = [];
         state.board.push(stackedCard);
         actionType = DuelActionType.MOVE_STACKED_TO_BOARD;

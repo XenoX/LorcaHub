@@ -408,6 +408,15 @@ export function setupDuelSocketHandlers(io: Server) {
             );
             break;
 
+          case 'boost-from-board':
+            await DuelGameService.boostFromBoard(
+              roomId,
+              socket.userId,
+              payload.cardInstanceId,
+              payload.targetInstanceId
+            );
+            break;
+
           case 'reveal-stacked':
             await DuelGameService.revealStackedCard(
               roomId,

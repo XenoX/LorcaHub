@@ -64,6 +64,7 @@ interface DuelPlayerAreaProps {
   onBoostFromDeck?: (targetCard: CardInGame) => void;
   onBoostFromHand?: (targetCard: CardInGame) => void;
   onBoostFromDiscard?: (targetCard: CardInGame) => void;
+  onBoostFromBoard?: (targetCard: CardInGame) => void;
   onViewStackedCards?: (card: CardInGame) => void;
   // Alter (play card on top of another)
   onAlter?: (targetCard: CardInGame) => void;
@@ -122,6 +123,7 @@ export function DuelPlayerArea({
   onBoostFromDeck,
   onBoostFromHand,
   onBoostFromDiscard,
+  onBoostFromBoard,
   onViewStackedCards,
   onAlter,
   onMoveToLocation,
@@ -685,6 +687,7 @@ export function DuelPlayerArea({
                       onBoostFromDeck={() => onBoostFromDeck?.(card)}
                       onBoostFromHand={() => onBoostFromHand?.(card)}
                       onBoostFromDiscard={() => onBoostFromDiscard?.(card)}
+                      onBoostFromBoard={() => onBoostFromBoard?.(card)}
                       onViewStackedCards={() => onViewStackedCards?.(card)}
                       onAlter={() => onAlter?.(card)}
                       locationCards={locationCards}

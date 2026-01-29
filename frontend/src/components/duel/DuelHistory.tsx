@@ -71,6 +71,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   BOOST_FROM_DECK: LayersPlus,
   BOOST_FROM_HAND: LayersPlus,
   BOOST_FROM_DISCARD: LayersPlus,
+  BOOST_FROM_BOARD: LayersPlus,
   REVEAL_STACKED_CARD: Eye,
   MOVE_STACKED_TO_HAND: Hand,
   MOVE_STACKED_TO_DISCARD: Trash,
@@ -125,6 +126,7 @@ const ACTION_COLORS: Record<string, string> = {
   BOOST_FROM_DECK: 'text-green-400',
   BOOST_FROM_HAND: 'text-green-400',
   BOOST_FROM_DISCARD: 'text-green-400',
+  BOOST_FROM_BOARD: 'text-green-400',
   REVEAL_STACKED_CARD: 'text-yellow-400',
   MOVE_STACKED_TO_HAND: 'text-blue-400',
   MOVE_STACKED_TO_DISCARD: 'text-red-400',
@@ -370,6 +372,17 @@ function formatAction(
       return <>{t.boostedFromHand.replace('{{card}}', '')} {cardElement} </>;
     case 'BOOST_FROM_DISCARD':
       return <>{t.boostedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
+    case 'BOOST_FROM_BOARD': {
+      // Get the boosted card info (the card that was moved under the target)
+      const boostedCard = data.boostedCard as { cardId?: string; card?: { id?: string; fullName?: string; name?: string; imageUrl?: string; imageUrls?: Record<string, string> } } | undefined;
+      const boostedCardElement = boostedCard?.card?.id || boostedCard?.cardId
+        ? <DuelCardReference cardId={boostedCard?.card?.id || boostedCard?.cardId || ''} fallbackName={boostedCard?.card?.fullName || boostedCard?.card?.name || ''} imageUrl={boostedCard?.card?.imageUrl} imageUrls={boostedCard?.card?.imageUrls} />
+        : boostedCard?.card?.name ? <em className="text-gray-300">{boostedCard.card.fullName || boostedCard.card.name}</em> : null;
+      // Split the translation: "boosted {{card}} with {{boostCard}} from board"
+      const boostParts = t.boostedFromBoard.split('{{card}}');
+      const afterCard = boostParts[1]?.split('{{boostCard}}') || ['', ''];
+      return <>{boostParts[0]}{cardElement}{afterCard[0]}{boostedCardElement}{afterCard[1] || ''}</>;
+    }
     case 'REVEAL_STACKED_CARD': {
       // Get both stacked card and parent card info
       const stackedCard = data.stackedCard as { card?: { id?: string; fullName?: string; name?: string; imageUrl?: string; imageUrls?: Record<string, string> } } | undefined;

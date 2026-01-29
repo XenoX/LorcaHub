@@ -972,6 +972,17 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     }
   }, [roomId, fetchGameState, onErrorRef]);
 
+  const boostFromBoard = useCallback(async (cardInstanceId: string, targetInstanceId: string) => {
+    try {
+      await duelService.boostFromBoard(roomId, cardInstanceId, targetInstanceId);
+      await fetchGameState();
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to boost from board';
+      onErrorRef(errorMessage);
+      throw err;
+    }
+  }, [roomId, fetchGameState, onErrorRef]);
+
   const revealStackedCard = useCallback(async (parentInstanceId: string, stackedInstanceId: string) => {
     try {
       await duelService.revealStackedCard(roomId, parentInstanceId, stackedInstanceId);
@@ -1137,6 +1148,7 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     boostFromDeck,
     boostFromHand,
     boostFromDiscard,
+    boostFromBoard,
     revealStackedCard,
     moveStackedCard,
 

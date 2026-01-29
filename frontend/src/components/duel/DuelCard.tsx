@@ -49,6 +49,7 @@ interface DuelCardProps {
   onBoostFromDeck?: () => void;
   onBoostFromHand?: () => void;
   onBoostFromDiscard?: () => void;
+  onBoostFromBoard?: () => void;
   onViewStackedCards?: () => void;
   onAlter?: () => void;
   // Location-related props
@@ -82,6 +83,7 @@ export function DuelCard({
   onBoostFromDeck,
   onBoostFromHand,
   onBoostFromDiscard,
+  onBoostFromBoard,
   onViewStackedCards,
   onAlter,
   locationCards,
@@ -462,10 +464,17 @@ export function DuelCard({
                   </button>
                   <button
                     onClick={() => { onBoostFromDiscard?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-b-lg"
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
                   >
                     <LayersPlus className="w-4 h-4 text-green-400" />
                     {t.duel.card.boostFromDiscard}
+                  </button>
+                  <button
+                    onClick={() => { onBoostFromBoard?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-b-lg"
+                  >
+                    <LayersPlus className="w-4 h-4 text-green-400" />
+                    {t.duel.card.boostFromBoard}
                   </button>
                 </div>
               )}
