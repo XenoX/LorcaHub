@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart } from 'lucide-react';
 import { FR, GB, DE, IT } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -62,7 +62,7 @@ export function Header() {
   };
 
   // Check if any route in a dropdown is active
-  const isCardsDropdownActive = isActive('/cards') || isActivePath('/collection') || isActive('/popular-cards');
+  const isCardsDropdownActive = isActive('/cards') || isActivePath('/collection') || isActive('/popular-cards') || isActive('/statistics');
   const isDecksDropdownActive = isActivePath('/decks');
   const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments') || isActivePath('/duel');
   const isToolsDropdownActive = isActivePath('/tools');
@@ -151,6 +151,18 @@ export function Header() {
                     >
                       <TrendingUp className="w-4 h-4" />
                       {t.popularCards.title}
+                    </Link>
+                    <Link
+                      to="/statistics"
+                      onClick={closeDropdown}
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
+                        isActive('/statistics')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      <PieChart className="w-4 h-4" />
+                      {t.statistics.statistics}
                     </Link>
                     <Link
                       to="/collection"
@@ -630,6 +642,18 @@ export function Header() {
                       >
                         <TrendingUp className="w-4 h-4" />
                         {t.popularCards.title}
+                      </Link>
+                      <Link
+                        to="/statistics"
+                        onClick={() => closeMobileMenu()}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          isActive('/statistics')
+                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                        }`}
+                      >
+                        <PieChart className="w-4 h-4" />
+                        {t.statistics.statistics}
                       </Link>
                       <Link
                         to="/collection"

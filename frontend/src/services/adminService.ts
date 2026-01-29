@@ -673,6 +673,25 @@ export async function reloadPriceCache() {
   return response.data;
 }
 
+// Statistics Cache
+export interface StatisticsCacheStats {
+  keyCount: number;
+  keys: string[];
+  ttl: number;
+}
+
+export async function getStatisticsCacheStats() {
+  const response = await axios.get<StatisticsCacheStats>(`${API_URL}/api/admin/cache/statistics/stats`);
+  return response.data;
+}
+
+export async function reloadStatisticsCache() {
+  const response = await axios.post<{ message: string; keysDeleted: number; stats: StatisticsCacheStats }>(
+    `${API_URL}/api/admin/cache/statistics/reload`
+  );
+  return response.data;
+}
+
 // ============================================
 // APP UPDATE BROADCAST
 // ============================================

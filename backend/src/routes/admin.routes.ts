@@ -14,6 +14,7 @@ import { PopularCardsService } from '../services/cards/PopularCardsService';
 import { CollectionService } from '../services/collection/CollectionService';
 import { DuelCleanupService } from '../services/duel/DuelCleanupService';
 import { UpdateSocketService } from '../services/update/UpdateSocketService';
+import { StatisticsService } from '../services/statistics/StatisticsService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
 import { loreCounterRoomStore } from '../services/loreCounter/LoreCounterRoomStore';
@@ -1147,6 +1148,53 @@ router.post('/cache/prices/reload', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error reloading price cache:', error);
     res.status(500).json({ error: 'Failed to reload price cache' });
+  }
+});
+
+// ============================================
+// STATISTICS CACHE
+// ============================================
+
+/**
+ * GET /api/admin/cache/statistics/stats
+ * Get Redis statistics cache information
+ */
+router.get('/cache/statistics/stats', async (req: AuthRequest, res) => {
+  try {
+    const stats = await StatisticsService.getCacheStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching statistics cache stats:', error);
+    res.status(500).json({ error: 'Failed to fetch statistics cache stats' });
+  }
+});
+
+/**
+ * POST /api/admin/cache/statistics/reload
+ * Invalidate and reload the statistics cache
+ */
+router.post('/cache/statistics/reload', async (req: AuthRequest, res) => {
+  try {
+    console.log(`[Admin] Statistics cache reload requested by ${req.user?.username}`);
+    const result = await StatisticsService.reloadCache();
+    const stats = await StatisticsService.getCacheStats();
+
+    if (result.success) {
+      res.json({
+        message: 'Statistics cache reloaded successfully',
+        keysDeleted: result.keysDeleted,
+        keysCreated: result.keysCreated,
+        stats,
+      });
+    } else {
+      res.status(500).json({
+        error: 'Statistics cache reload failed',
+        stats,
+      });
+    }
+  } catch (error) {
+    console.error('Error reloading statistics cache:', error);
+    res.status(500).json({ error: 'Failed to reload statistics cache' });
   }
 });
 
