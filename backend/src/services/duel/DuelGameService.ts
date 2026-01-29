@@ -3954,15 +3954,19 @@ export class DuelGameService {
     // Transfer any existing stacked cards to the new card
     const existingStackedCards = targetCard.stackedCards || [];
 
+    // Save target card state to transfer to new card
+    const inheritedTapped = targetCard.isTapped;
+    const inheritedMarkers = targetCard.markers || [];
+
     // Reset target card state (it becomes a stacked card)
     targetCard.isTapped = false;
     targetCard.markers = [];
     targetCard.isRevealed = true; // The altered card is visible
     targetCard.stackedCards = []; // Clear its stacked cards (they will be transferred)
 
-    // Set up the new card on board
-    handCard.isTapped = false;
-    handCard.markers = [];
+    // Set up the new card on board - inherit tapped state and markers from altered card
+    handCard.isTapped = inheritedTapped;
+    handCard.markers = inheritedMarkers;
     handCard.stackedCards = [targetCard, ...existingStackedCards]; // Old card + its previously stacked cards
 
     // Replace the target card with the new card on the board
