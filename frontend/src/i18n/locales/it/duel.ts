@@ -461,7 +461,8 @@ export const duel = {
     waitingForOpponent: 'In attesa che l\'avversario finisca il mulligan...',
     waitingForPlayers: 'In attesa del mulligan dei giocatori...',
     selectCards: 'Tocca le carte da sostituire, o conferma la tua mano',
-    cardsToReplace: '{{count}} carta/e sarà/saranno sostituite',
+    cardsToReplace: '{{count}} carte saranno sostituite',
+    cardToReplace: '{{count}} carta sarà sostituita',
     waiting: 'In attesa dell\'avversario...',
     keepHand: 'Tieni la mano',
     mulliganAndStart: 'Mulligan e Inizia',
@@ -473,6 +474,15 @@ export const duel = {
     youStart: 'Tu inizi per primo',
     opponentStarts: 'Il tuo avversario inizia per primo',
     startsFirst: 'inizia per primo',
+    // Draw probabilities (training mode)
+    drawProbabilities: 'Probabilità di Pesca',
+    cardsLabel: 'carte',
+    cardLabel: 'carta',
+    byInkCost: 'Per costo inchiostro',
+    nonInkable: 'Non inchiostrabile',
+    selectedProb: 'Selezione',
+    byCard: 'Per carta',
+    clickToSelect: 'Clicca le carte per calcolare la probabilità combinata',
   },
 
   // Starting hand modal

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { CardInGame } from '../../types/duel.types';
 import { DuelCard } from './DuelCard';
-import { Play, Check, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 interface DuelSpectatorMulliganModalProps {
@@ -235,10 +235,9 @@ export function DuelSpectatorMulliganModal({
         {/* Status footer */}
         <div className="flex justify-center mt-2 pt-2 border-t border-gray-700 flex-shrink-0">
           {bothReady && countdown !== null ? (
-            <div className="px-6 py-2 bg-green-600 text-white rounded-lg flex items-center gap-3 font-bold">
-              <Play className="w-5 h-5" />
+            <span className="text-green-400 text-xl md:text-2xl font-bold">
               {t.duel.mulligan.gameStarting || 'Starting in'} {countdown}...
-            </div>
+            </span>
           ) : (
             <div className="px-4 py-2 bg-gray-700 text-gray-300 rounded-lg flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" />

@@ -2807,6 +2807,8 @@ export function DuelGamePage() {
           originalCardIds={originalMulliganCardIds || undefined}
           firstPlayer={room?.firstPlayer}
           myPlayerNumber={myPlayerNumber}
+          trainingMode={room?.trainingMode}
+          deck={myState.deck}
         />
       )}
 

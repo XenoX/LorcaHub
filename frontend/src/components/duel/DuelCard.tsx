@@ -26,7 +26,7 @@ import {
 
 interface DuelCardProps {
   card: CardInGame;
-  size?: 'small' | 'medium' | 'large' | 'xlarge' | 'fill';
+  size?: 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge' | 'fill';
   cropped?: boolean;
   hideLore?: boolean;
   isLocation?: boolean;
@@ -146,6 +146,7 @@ export function DuelCard({
     medium: 'w-28',
     large: 'w-36',
     xlarge: 'w-48',
+    xxlarge: 'w-56',
     fill: 'w-full',
   };
 
@@ -207,13 +208,37 @@ export function DuelCard({
   // Common overlays for both card types
   const cardOverlays = (
     <>
-      {/* Damage overlay - clickable to edit */}
+      {/* Damage overlay - "wound" style - clickable to edit */}
       {totalDamage > 0 && (
         <button
           onClick={(e) => { e.stopPropagation(); onEditDamage?.(); }}
-          className="absolute top-6 right-1 bg-red-600 hover:bg-red-500 rounded-full w-6 h-6 flex items-center justify-center text-white font-bold text-sm shadow-lg cursor-pointer transition-colors"
+          className="absolute top-8 right-0 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 group/damage"
         >
-          {totalDamage}
+          {/* Crack/wound background */}
+          <div className="relative">
+            {/* Main wound shape */}
+            <div
+              className="w-12 h-12 flex items-center justify-center"
+              style={{
+                background: 'linear-gradient(135deg, #dc2626 0%, #7f1d1d 50%, #450a0a 100%)',
+                clipPath: 'polygon(50% 0%, 65% 15%, 100% 15%, 85% 40%, 100% 65%, 75% 65%, 50% 100%, 25% 65%, 0% 65%, 15% 40%, 0% 15%, 35% 15%)',
+                filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))',
+              }}
+            >
+              <span
+                className="text-white font-black text-lg drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]"
+                style={{ textShadow: '0 0 4px #000, 0 0 8px #dc2626', marginTop: '-4px' }}
+              >
+                {totalDamage}
+              </span>
+            </div>
+            {/* Glow effect on hover */}
+            <div className="absolute inset-0 opacity-0 group-hover/damage:opacity-100 transition-opacity"
+              style={{
+                background: 'radial-gradient(circle, rgba(239,68,68,0.4) 0%, transparent 70%)',
+              }}
+            />
+          </div>
         </button>
       )}
 
@@ -310,10 +335,10 @@ export function DuelCard({
             style={cropped ? {
               height: '159%',
               objectFit: 'cover',
-              objectPosition: 'top'
+              objectPosition: 'top',
             } : {
               height: '100%',
-              objectFit: 'cover'
+              objectFit: 'cover',
             }}
           />
           {cardOverlays}
