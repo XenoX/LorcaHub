@@ -11,6 +11,8 @@ import { useLanguage } from '../../i18n/LanguageContext';
 
 // Tailwind xl breakpoint
 const XL_BREAKPOINT = 1280;
+// Large board breakpoint for bigger cards
+const LARGE_BOARD_BREAKPOINT = 1024;
 import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
@@ -62,6 +64,7 @@ interface DuelPlayerAreaProps {
   onBoostFromDeck?: (targetCard: CardInGame) => void;
   onBoostFromHand?: (targetCard: CardInGame) => void;
   onBoostFromDiscard?: (targetCard: CardInGame) => void;
+  onBoostFromBoard?: (targetCard: CardInGame) => void;
   onViewStackedCards?: (card: CardInGame) => void;
   // Alter (play card on top of another)
   onAlter?: (targetCard: CardInGame) => void;
@@ -120,6 +123,7 @@ export function DuelPlayerArea({
   onBoostFromDeck,
   onBoostFromHand,
   onBoostFromDiscard,
+  onBoostFromBoard,
   onViewStackedCards,
   onAlter,
   onMoveToLocation,
@@ -159,6 +163,9 @@ export function DuelPlayerArea({
 
   // Track screen size for responsive item zone cropping
   const [isSmallScreen, setIsSmallScreen] = useState(window.innerWidth < XL_BREAKPOINT);
+  // Track if board is large enough for bigger cards (based on actual board width)
+  const [isLargeBoard, setIsLargeBoard] = useState(false);
+  const boardContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -166,6 +173,21 @@ export function DuelPlayerArea({
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Observe board container width for responsive card sizing
+  useEffect(() => {
+    const container = boardContainerRef.current;
+    if (!container) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setIsLargeBoard(entry.contentRect.width > LARGE_BOARD_BREAKPOINT);
+      }
+    });
+
+    resizeObserver.observe(container);
+    return () => resizeObserver.disconnect();
   }, []);
 
   // Multi-select lasso state
@@ -533,7 +555,7 @@ export function DuelPlayerArea({
       {/* Board area */}
       <div className="flex-1 p-2 flex gap-2 min-h-0 relative">
         {/* Board - Center */}
-        <div className="flex-1 flex flex-col gap-4">
+        <div ref={boardContainerRef} className="flex-1 flex flex-col gap-4">
           {/* Board zones container - always column, locations always at bottom */}
           <div
             ref={allZonesRef}
@@ -635,7 +657,7 @@ export function DuelPlayerArea({
                   >
                     <DuelCard
                       card={card}
-                      size="large"
+                      size={isLargeBoard ? 'xxlarge' : 'xlarge'}
                       cropped={croppedCards}
                       tapRotation={0}
                       hideLore={!showLoreOnCards}
@@ -665,6 +687,7 @@ export function DuelPlayerArea({
                       onBoostFromDeck={() => onBoostFromDeck?.(card)}
                       onBoostFromHand={() => onBoostFromHand?.(card)}
                       onBoostFromDiscard={() => onBoostFromDiscard?.(card)}
+                      onBoostFromBoard={() => onBoostFromBoard?.(card)}
                       onViewStackedCards={() => onViewStackedCards?.(card)}
                       onAlter={() => onAlter?.(card)}
                       locationCards={locationCards}
@@ -685,22 +708,22 @@ export function DuelPlayerArea({
                     )}
                     {/* Quick action buttons on hover */}
                     {selectedCards.size === 0 && (
-                      <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
+                      <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
                         {onTargetOwnBoardCards && (
                           <button
                             onClick={(e) => { e.stopPropagation(); onTargetOwnBoardCards([card.instanceId]); }}
-                            className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1 shadow-lg transition-colors"
+                            className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1.5 shadow-lg transition-colors"
                             title={t.duel.opponentArea.target}
                           >
-                            <Target className="w-3 h-3 text-white" />
+                            <Target className="w-4 h-4 text-white" />
                           </button>
                         )}
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
-                          className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
+                          className="bg-orange-500 hover:bg-orange-400 rounded-full p-1.5 shadow-lg transition-colors"
                           title={t.duel.playerArea.addMarker}
                         >
-                          <Tag className="w-3 h-3 text-white" />
+                          <Tag className="w-4 h-4 text-white" />
                         </button>
                         {hasMarkers && (
                           <button
@@ -714,18 +737,18 @@ export function DuelPlayerArea({
                                 }
                               }
                             }}
-                            className="bg-orange-700 hover:bg-orange-600 rounded-full p-1 shadow-lg transition-colors"
+                            className="bg-orange-700 hover:bg-orange-600 rounded-full p-1.5 shadow-lg transition-colors"
                             title={t.duel.playerArea.clearAllMarkers}
                           >
-                            <Eraser className="w-3 h-3 text-white" />
+                            <Eraser className="w-4 h-4 text-white" />
                           </button>
                         )}
                         <button
                           onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
-                          className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
+                          className="bg-red-500 hover:bg-red-400 rounded-full p-1.5 shadow-lg transition-colors"
                           title={t.duel.playerArea.discard}
                         >
-                          <Trash className="w-3 h-3 text-white" />
+                          <Trash className="w-4 h-4 text-white" />
                         </button>
                       </div>
                     )}
@@ -921,22 +944,22 @@ export function DuelPlayerArea({
                       />
                       {/* Quick action buttons on hover - using CSS group hover, z-[60] to be above hand */}
                       {selectedCards.size === 0 && (
-                        <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover/location:opacity-100 transition-opacity z-[60]">
+                        <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/location:opacity-100 transition-opacity z-[60]">
                           {onTargetOwnBoardCards && (
                             <button
                               onClick={(e) => { e.stopPropagation(); onTargetOwnBoardCards([card.instanceId]); }}
-                              className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1 shadow-lg transition-colors"
+                              className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1.5 shadow-lg transition-colors"
                               title={t.duel.opponentArea.target}
                             >
-                              <Target className="w-3 h-3 text-white" />
+                              <Target className="w-4 h-4 text-white" />
                             </button>
                           )}
                           <button
                             onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
-                            className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
+                            className="bg-orange-500 hover:bg-orange-400 rounded-full p-1.5 shadow-lg transition-colors"
                             title={t.duel.playerArea.addMarker}
                           >
-                            <Tag className="w-3 h-3 text-white" />
+                            <Tag className="w-4 h-4 text-white" />
                           </button>
                           {card.markers && card.markers.length > 0 && (
                             <button
@@ -949,18 +972,18 @@ export function DuelPlayerArea({
                                   }
                                 }
                               }}
-                              className="bg-orange-700 hover:bg-orange-600 rounded-full p-1 shadow-lg transition-colors"
+                              className="bg-orange-700 hover:bg-orange-600 rounded-full p-1.5 shadow-lg transition-colors"
                               title={t.duel.playerArea.clearAllMarkers}
                             >
-                              <Eraser className="w-3 h-3 text-white" />
+                              <Eraser className="w-4 h-4 text-white" />
                             </button>
                           )}
                           <button
                             onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
-                            className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
+                            className="bg-red-500 hover:bg-red-400 rounded-full p-1.5 shadow-lg transition-colors"
                             title={t.duel.playerArea.discard}
                           >
-                            <Trash className="w-3 h-3 text-white" />
+                            <Trash className="w-4 h-4 text-white" />
                           </button>
                         </div>
                       )}

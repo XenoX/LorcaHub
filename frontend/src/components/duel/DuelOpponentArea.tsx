@@ -20,6 +20,8 @@ import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 
 // Tailwind xl breakpoint
 const XL_BREAKPOINT = 1280;
+// Large board breakpoint for bigger cards
+const LARGE_BOARD_BREAKPOINT = 1024;
 
 interface RevealedHandCard {
   instanceId: string;
@@ -185,11 +187,29 @@ export function DuelOpponentArea({
   // Track window width for responsive card overlap
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1920);
   const isSmallScreen = windowWidth < XL_BREAKPOINT;
+  // Track if board is large enough for bigger cards (based on actual board width)
+  const [isLargeBoard, setIsLargeBoard] = useState(false);
+  const boardContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Observe board container width for responsive card sizing
+  useEffect(() => {
+    const container = boardContainerRef.current;
+    if (!container) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setIsLargeBoard(entry.contentRect.width > LARGE_BOARD_BREAKPOINT);
+      }
+    });
+
+    resizeObserver.observe(container);
+    return () => resizeObserver.disconnect();
   }, []);
 
   useEffect(() => {
@@ -735,7 +755,7 @@ export function DuelOpponentArea({
             </>
           )}
           {/* Board - Center (no sidebar, full width) */}
-          <div className="flex-1 flex flex-col gap-2">
+          <div ref={boardContainerRef} className="flex-1 flex flex-col gap-2">
             {/* Board zones container - always column, locations always at bottom */}
             <div className="flex-1 flex flex-col min-h-0 gap-2 relative">
               {/* Reveal drop zone - shown when dragging from hand (player's own board) */}
@@ -771,7 +791,7 @@ export function DuelOpponentArea({
                     >
                       <DuelCard
                         card={card}
-                        size="large"
+                        size={isLargeBoard ? 'xxlarge' : 'xlarge'}
                         cropped={croppedCards}
                         tapRotation={0}
                         hideLore={!showLoreOnCards}
@@ -795,10 +815,10 @@ export function DuelOpponentArea({
                       {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
-                          className="absolute -top-1 -right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
+                          className="absolute -top-2 -right-2 bg-orange-500 hover:bg-orange-600 rounded-full p-1.5 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
                           title={t.duel.opponentArea.target}
                         >
-                          <Target className="w-3 h-3 text-white" />
+                          <Target className="w-4 h-4 text-white" />
                         </button>
                       )}
                       {selectedBoardIds.includes(card.instanceId) && (
@@ -914,10 +934,10 @@ export function DuelOpponentArea({
                       {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
-                          className="absolute top-1 right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1.5 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
                           title={t.duel.opponentArea.target}
                         >
-                          <Target className="w-3 h-3 text-white" />
+                          <Target className="w-4 h-4 text-white" />
                         </button>
                       )}
                       {selectedBoardIds.includes(card.instanceId) && (
