@@ -822,6 +822,20 @@ export async function boostFromDiscard(
 }
 
 /**
+ * Boost from board (another card on the board)
+ */
+export async function boostFromBoard(
+  roomId: string,
+  cardInstanceId: string,
+  targetInstanceId: string
+): Promise<void> {
+  await api.post(`${BASE_URL}/${roomId}/boost-from-board`, {
+    cardInstanceId,
+    targetInstanceId,
+  });
+}
+
+/**
  * Reveal a stacked card
  */
 export async function revealStackedCard(

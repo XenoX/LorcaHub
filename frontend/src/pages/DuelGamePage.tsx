@@ -162,6 +162,7 @@ export function DuelGamePage() {
   const [stackedCardsModalIsOpponent, setStackedCardsModalIsOpponent] = useState(false);
   const [boostFromHandTargetCard, setBoostFromHandTargetCard] = useState<CardInGame | null>(null);
   const [boostFromDiscardTargetCard, setBoostFromDiscardTargetCard] = useState<CardInGame | null>(null);
+  const [boostFromBoardTargetCard, setBoostFromBoardTargetCard] = useState<CardInGame | null>(null);
   const [alterTargetCard, setAlterTargetCard] = useState<CardInGame | null>(null);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showPlaymatModal, setShowPlaymatModal] = useState(false);
@@ -359,6 +360,7 @@ export function DuelGamePage() {
     boostFromDeck,
     boostFromHand,
     boostFromDiscard,
+    boostFromBoard,
     revealStackedCard,
     moveStackedCard,
     alterFromHand,
@@ -702,11 +704,17 @@ export function DuelGamePage() {
         }
 
         // Boost notifications (cardImageUrl is the target card being boosted)
-        if (action.type === 'BOOST_FROM_DECK' || action.type === 'BOOST_FROM_HAND' || action.type === 'BOOST_FROM_DISCARD') {
+        if (action.type === 'BOOST_FROM_DECK' || action.type === 'BOOST_FROM_HAND' || action.type === 'BOOST_FROM_DISCARD' || action.type === 'BOOST_FROM_BOARD') {
           const boostCardImage = action.data?.cardImageUrl
             ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
             : undefined;
-          addDuelNotification(action.type, t.duel.notificationLabels.boost, boostCardImage, action.playerNumber);
+          const boostLabels: Record<string, string> = {
+            'BOOST_FROM_DECK': t.duel.notificationLabels.boostDeck,
+            'BOOST_FROM_HAND': t.duel.notificationLabels.boostHand,
+            'BOOST_FROM_DISCARD': t.duel.notificationLabels.boostDiscard,
+            'BOOST_FROM_BOARD': t.duel.notificationLabels.boostBoard,
+          };
+          addDuelNotification(action.type, boostLabels[action.type] || t.duel.notificationLabels.boost, boostCardImage, action.playerNumber);
         }
 
         // Alter notification (newCardImageUrl is the card played from hand)
@@ -1912,6 +1920,21 @@ export function DuelGamePage() {
     }
   }, [boostFromDiscard, boostFromDiscardTargetCard]);
 
+  const handleBoostFromBoard = useCallback((targetCard: CardInGame) => {
+    // Open modal to select card from board
+    setBoostFromBoardTargetCard(targetCard);
+  }, []);
+
+  const handleConfirmBoostFromBoard = useCallback(async (cardFromBoard: CardInGame) => {
+    if (!boostFromBoardTargetCard) return;
+    try {
+      await boostFromBoard(cardFromBoard.instanceId, boostFromBoardTargetCard.instanceId);
+      setBoostFromBoardTargetCard(null);
+    } catch {
+      // Error handled by hook
+    }
+  }, [boostFromBoard, boostFromBoardTargetCard]);
+
   const handleAlter = useCallback((targetCard: CardInGame) => {
     // Open modal to select card from hand to play on top
     setAlterTargetCard(targetCard);
@@ -2642,6 +2665,7 @@ export function DuelGamePage() {
               onBoostFromDeck={handleBoostFromDeck}
               onBoostFromHand={handleBoostFromHand}
               onBoostFromDiscard={handleBoostFromDiscard}
+              onBoostFromBoard={handleBoostFromBoard}
               onViewStackedCards={handleViewStackedCards}
               onAlter={handleAlter}
               onMoveToLocation={handleMoveToLocation}
@@ -3112,6 +3136,75 @@ export function DuelGamePage() {
             <div className="p-4 border-t border-gray-700 flex justify-end">
               <button
                 onClick={() => setBoostFromDiscardTargetCard(null)}
+                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Boost from Board Card Selection Modal */}
+      {boostFromBoardTargetCard && myState && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
+          onClick={() => setBoostFromBoardTargetCard(null)}
+        >
+          <div
+            className="bg-gray-900 rounded-xl border border-gray-700 shadow-2xl max-w-3xl w-full max-h-[80vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-gray-700">
+              <div>
+                <h2 className="text-lg font-semibold text-white">{t.duel.card.selectCardToBoost}</h2>
+                <p className="text-sm text-gray-400">
+                  {t.duel.card.chooseCardFromBoardToBoost.split('{{card}}')[0]}
+                  <DuelCardReference
+                    cardId={boostFromBoardTargetCard.cardId}
+                    fallbackName={boostFromBoardTargetCard.card.fullName || boostFromBoardTargetCard.card.name}
+                    imageUrl={boostFromBoardTargetCard.card.imageUrl}
+                    imageUrls={boostFromBoardTargetCard.card.imageUrls}
+                  />
+                  {t.duel.card.chooseCardFromBoardToBoost.split('{{card}}')[1] || ''}
+                </p>
+              </div>
+              <button
+                onClick={() => setBoostFromBoardTargetCard(null)}
+                className="text-gray-400 hover:text-white transition-colors p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4">
+              {myState.board.filter(c => c.instanceId !== boostFromBoardTargetCard.instanceId).length === 0 ? (
+                <div className="text-center text-gray-500 py-8">
+                  {t.duel.card.noOtherCardsOnBoard}
+                </div>
+              ) : (
+                <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                  {myState.board
+                    .filter(c => c.instanceId !== boostFromBoardTargetCard.instanceId)
+                    .map((card) => (
+                    <button
+                      key={card.instanceId}
+                      onClick={() => handleConfirmBoostFromBoard(card)}
+                      className="relative rounded-lg overflow-hidden border-2 border-gray-600 hover:border-cyan-500 transition-colors"
+                      style={{ paddingTop: '140%' }}
+                    >
+                      <img
+                        src={getLocalizedImageUrl(card.card, language)}
+                        alt={card.card.fullName || card.card.name}
+                        className="absolute top-0 left-0 w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="p-4 border-t border-gray-700 flex justify-end">
+              <button
+                onClick={() => setBoostFromBoardTargetCard(null)}
                 className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
               >
                 Cancel
