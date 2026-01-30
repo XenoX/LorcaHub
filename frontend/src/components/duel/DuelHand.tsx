@@ -825,6 +825,7 @@ export function DuelHand({
                     icon={<ArrowUp className="w-4 h-4" />}
                     color="purple"
                     isVisible={true}
+                    horizontal={true}
                     className="flex-1 !rounded-none !rounded-t-lg"
                   />
                   <DuelDropZoneCompact
@@ -833,6 +834,7 @@ export function DuelHand({
                     icon={<Shuffle className="w-4 h-4" />}
                     color="purple"
                     isVisible={true}
+                    horizontal={true}
                     className="flex-1 !rounded-none"
                   />
                   <DuelDropZoneCompact
@@ -841,6 +843,7 @@ export function DuelHand({
                     icon={<ArrowDown className="w-4 h-4" />}
                     color="purple"
                     isVisible={true}
+                    horizontal={true}
                     className="flex-1 !rounded-none !rounded-b-lg"
                   />
                 </div>
@@ -854,6 +857,7 @@ export function DuelHand({
                     icon={<ArrowUp className="w-4 h-4" />}
                     color="purple"
                     isVisible={true}
+                    horizontal={true}
                     className="flex-1 !rounded-none !rounded-t-lg"
                   />
                   <DuelDropZoneCompact
@@ -862,6 +866,7 @@ export function DuelHand({
                     icon={<Shuffle className="w-4 h-4" />}
                     color="purple"
                     isVisible={true}
+                    horizontal={true}
                     className="flex-1 !rounded-none"
                   />
                   <DuelDropZoneCompact
@@ -870,6 +875,7 @@ export function DuelHand({
                     icon={<ArrowDown className="w-4 h-4" />}
                     color="purple"
                     isVisible={true}
+                    horizontal={true}
                     className="flex-1 !rounded-none !rounded-b-lg"
                   />
                 </div>

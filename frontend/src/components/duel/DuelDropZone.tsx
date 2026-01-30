@@ -95,6 +95,7 @@ interface DuelDropZoneCompactProps {
   color: DropZoneColor;
   isVisible: boolean;
   className?: string;
+  horizontal?: boolean; // If true, icon and label are side by side
 }
 
 export function DuelDropZoneCompact({
@@ -104,6 +105,7 @@ export function DuelDropZoneCompact({
   color,
   isVisible,
   className = '',
+  horizontal = false,
 }: DuelDropZoneCompactProps) {
   const { isOver, setNodeRef } = useDroppable({ id });
 
@@ -123,9 +125,9 @@ export function DuelDropZoneCompact({
           : `${colors.base} ${colors.border}`
       } ${className}`}
     >
-      <div className="flex items-center justify-center gap-2 bg-black/60 px-2 py-1 rounded">
-        <div className={`text-white ${isHovered ? 'opacity-100' : 'opacity-90'}`}>{icon}</div>
-        <span className={`text-xs font-semibold text-white whitespace-nowrap ${isHovered ? 'opacity-100' : 'opacity-90'}`}>{label}</span>
+      <div className={`flex ${horizontal ? 'flex-row gap-2' : 'flex-col gap-1'} items-center justify-center bg-black/60 px-3 py-2 rounded transition-opacity ${isHovered ? 'opacity-100' : 'opacity-80'}`}>
+        <div className="text-white">{icon}</div>
+        <span className="text-xs font-semibold text-white whitespace-nowrap">{label}</span>
       </div>
     </div>
   );
