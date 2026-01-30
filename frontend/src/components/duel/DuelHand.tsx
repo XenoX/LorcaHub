@@ -617,16 +617,14 @@ export function DuelHand({
             const activeFanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted, false);
 
             return (
-              // Outer wrapper: hover detection zone with fixed position and z-index
+              // Outer wrapper: layout only, no hover detection (pointer-events handled by visual card)
               <div
                 key={card.instanceId}
-                className="relative"
+                className="relative pointer-events-none"
                 style={{
                   marginLeft: index > 0 ? cardOverlap : '0',
-                  zIndex: index, // Fixed z-index for hover detection layer
+                  zIndex: index, // Base z-index for layout
                 }}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
               >
                 {/* Invisible placeholder to maintain layout size */}
                 <div
@@ -693,7 +691,7 @@ export function DuelHand({
 
                   const wrapperContent = (
                     <div
-                      className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer ${
+                      className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer pointer-events-auto ${
                         isActive ? 'scale-110' : ''
                       }`}
                       style={{
@@ -702,6 +700,8 @@ export function DuelHand({
                       }}
                       onClick={(e) => e.stopPropagation()}
                       onContextMenu={() => handleCardRightClick()}
+                      onMouseEnter={() => setHoveredIndex(index)}
+                      onMouseLeave={() => setHoveredIndex(null)}
                       onTouchStart={isTouchDevice ? handleTouchStart : undefined}
                       onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
                       onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
