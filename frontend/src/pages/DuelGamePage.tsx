@@ -811,7 +811,7 @@ export function DuelGamePage() {
               if (isSameAction) {
                 // Same action type: increment
                 const newCount = currentCount + 1;
-                return [{ ...lastNotif, label: `${newCount}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 10);
+                return [{ ...lastNotif, label: `${newCount}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 30);
               } else {
                 // Opposite action type: decrement
                 const newCount = currentCount - 1;
@@ -820,9 +820,9 @@ export function DuelGamePage() {
                   return prev.slice(1);
                 } else if (newCount < 0) {
                   // Counter goes negative, flip the action type
-                  return [{ ...lastNotif, actionType: action.type, label: `${Math.abs(newCount)}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 10);
+                  return [{ ...lastNotif, actionType: action.type, label: `${Math.abs(newCount)}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 30);
                 }
-                return [{ ...lastNotif, label: `${newCount}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 10);
+                return [{ ...lastNotif, label: `${newCount}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 30);
               }
             }
 
@@ -834,7 +834,7 @@ export function DuelGamePage() {
               playerNumber: action.playerNumber,
               playerName,
               timestamp: Date.now(),
-            }, ...prev].slice(0, 10);
+            }, ...prev].slice(0, 30);
           });
         }
 
@@ -1106,7 +1106,7 @@ export function DuelGamePage() {
               label: `${t.duel.notificationLabels.lore} ${newDeltaSign}${newDelta}`,
               timestamp: Date.now(),
             };
-            return [updatedNotif, ...prev.slice(1)].slice(0, 10);
+            return [updatedNotif, ...prev.slice(1)].slice(0, 30);
           }
 
           // Create new notification with player encoded in id for aggregation
@@ -1118,7 +1118,7 @@ export function DuelGamePage() {
             playerName,
             timestamp: Date.now(),
           };
-          return [notification, ...prev].slice(0, 10);
+          return [notification, ...prev].slice(0, 30);
         });
       },
       onCardRevealed: async (data) => {
@@ -1224,7 +1224,7 @@ export function DuelGamePage() {
                 label: `${newCount}`,
                 timestamp: Date.now(),
               };
-              return [updatedNotif, ...prev.slice(1)].slice(0, 10);
+              return [updatedNotif, ...prev.slice(1)].slice(0, 30);
             }
 
             // Create new notification with player encoded in id for aggregation
@@ -1236,7 +1236,7 @@ export function DuelGamePage() {
               playerName,
               timestamp: Date.now(),
             };
-            return [notification, ...prev].slice(0, 10);
+            return [notification, ...prev].slice(0, 30);
           });
 
           // For spectators, trigger animation on the correct player
@@ -1741,7 +1741,7 @@ export function DuelGamePage() {
           return newNotifications;
         }
       }
-      return [notification, ...prev].slice(0, 10);
+      return [notification, ...prev].slice(0, 30);
     });
   }, [room]);
 
@@ -1773,7 +1773,7 @@ export function DuelGamePage() {
               label: `${newCount}`,
               timestamp: Date.now(),
             };
-            return [updatedNotif, ...prev.slice(1)].slice(0, 10);
+            return [updatedNotif, ...prev.slice(1)].slice(0, 30);
           }
 
           const notification: DuelNotification = {
@@ -1784,7 +1784,7 @@ export function DuelGamePage() {
             playerName,
             timestamp: Date.now(),
           };
-          return [notification, ...prev].slice(0, 10);
+          return [notification, ...prev].slice(0, 30);
         });
       }
     } catch {
