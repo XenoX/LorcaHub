@@ -37,6 +37,7 @@ interface DuelCardProps {
   showActions?: boolean;
   isOpponent?: boolean;
   disableZoom?: boolean;
+  hideZoomButton?: boolean;
   zoomIconPosition?: 'left' | 'right';
   onTap?: () => void;
   onDiscard?: () => void;
@@ -71,6 +72,7 @@ export function DuelCard({
   showActions = false,
   isOpponent = false,
   disableZoom = false,
+  hideZoomButton = false,
   zoomIconPosition = 'right',
   onTap,
   onDiscard,
@@ -275,14 +277,16 @@ export function DuelCard({
         </div>
       )}
 
-      {/* Zoom button */}
-      <button
-        onClick={(e) => { e.stopPropagation(); setShowZoom(true); }}
-        className={`absolute bottom-1 ${zoomIconPosition === 'left' ? 'left-1' : 'right-1'} bg-black/60 hover:bg-black/80 rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity`}
-        title={t.duel.card.viewCard}
-      >
-        <ZoomIn className="w-4 h-4 text-white" />
-      </button>
+      {/* Zoom button - smaller for small/medium cards */}
+      {!hideZoomButton && (
+        <button
+          onClick={(e) => { e.stopPropagation(); setShowZoom(true); }}
+          className={`absolute ${size === 'small' || size === 'medium' ? 'bottom-1 p-1' : 'bottom-1.5 p-1.5'} ${zoomIconPosition === 'left' ? (size === 'small' || size === 'medium' ? 'left-1' : 'left-1.5') : (size === 'small' || size === 'medium' ? 'right-1' : 'right-1.5')} bg-black/60 hover:bg-black/80 rounded opacity-0 group-hover:opacity-100 transition-opacity`}
+          title={t.duel.card.viewCard}
+        >
+          <ZoomIn className={`${size === 'small' || size === 'medium' ? 'w-3 h-3' : 'w-5 h-5'} text-white`} />
+        </button>
+      )}
     </>
   );
 

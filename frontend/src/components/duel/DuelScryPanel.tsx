@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { CardInGame, ScryState } from '../../types/duel.types';
 import { DuelCard } from './DuelCard';
 import { DuelActionButton } from './DuelActionButton';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { getCardName } from '../../utils/cardImageUtils';
+import { getCardName, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   ShortcutConfig,
   DuelShortcutAction,
@@ -73,11 +74,28 @@ interface ZoneProps {
   shortcut?: string;
   selectedCardId?: string;
   enableDragDrop?: boolean;
+  isTouchDevice?: boolean;
+  onLongPress?: (card: CardInGame) => void;
 }
 
-function Zone({ title, icon: Icon, cards, color, zoneType, onCardClick, allowReorder, onReorder, onDropCard, dropHereText, hint, shortcut, selectedCardId, enableDragDrop }: ZoneProps) {
+function Zone({ title, icon: Icon, cards, color, zoneType, onCardClick, allowReorder, onReorder, onDropCard, dropHereText, hint, shortcut, selectedCardId, enableDragDrop, isTouchDevice, onLongPress }: ZoneProps) {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleTouchStart = (card: CardInGame) => {
+    if (!isTouchDevice || !onLongPress) return;
+    longPressTimerRef.current = setTimeout(() => {
+      onLongPress(card);
+    }, 400);
+  };
+
+  const handleTouchEnd = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
 
   // Handle reorder drag start (within zone)
   const handleReorderDragStart = (e: React.DragEvent, index: number) => {
@@ -197,13 +215,16 @@ function Zone({ title, icon: Icon, cards, color, zoneType, onCardClick, allowReo
               isDraggable ? 'cursor-grab active:cursor-grabbing' : ''
             } ${selectedCardId === card.instanceId ? 'ring-2 ring-yellow-400 ring-offset-2 ring-offset-gray-800 rounded-lg' : ''}`}
             onClick={() => onCardClick(card)}
+            onTouchStart={isTouchDevice ? () => handleTouchStart(card) : undefined}
+            onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
+            onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
           >
             {allowReorder && (
               <div className="absolute -left-1 top-1/2 -translate-y-1/2 z-10 text-gray-500">
                 <GripVertical className="w-3 h-3" />
               </div>
             )}
-            <DuelCard card={card} size="small" cropped hideLore />
+            <DuelCard card={card} size="small" cropped hideLore hideZoomButton={isTouchDevice} />
           </div>
         ))}
         {cards.length === 0 && (
@@ -232,10 +253,16 @@ export function DuelScryPanel({
 }: DuelScryPanelProps) {
   const { t, language } = useLanguage();
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
+  const [zoomCard, setZoomCard] = useState<CardInGame | null>(null);
   const isTouchDevice = useIsTouchDevice();
 
   // Enable drag and drop only on non-touch devices and when not in read-only mode
   const enableDragDrop = !isTouchDevice && !readOnly;
+
+  // Long press handler for zoom
+  const handleLongPressZoom = useCallback((card: CardInGame) => {
+    setZoomCard(card);
+  }, []);
 
   // Handler for dropping a card into a zone
   const handleDropCard = useCallback((card: CardInGame, destination: ZoneType) => {
@@ -464,6 +491,8 @@ export function DuelScryPanel({
             dropHereText={t.duel.scry.dropHere}
             selectedCardId={selectedCard?.instanceId}
             enableDragDrop={enableDragDrop}
+            isTouchDevice={isTouchDevice}
+            onLongPress={handleLongPressZoom}
           />
 
           {/* To Hand */}
@@ -479,6 +508,8 @@ export function DuelScryPanel({
             shortcut={!readOnly ? getShortcutDisplay('scryModalToHand') : undefined}
             selectedCardId={selectedCard?.instanceId}
             enableDragDrop={enableDragDrop}
+            isTouchDevice={isTouchDevice}
+            onLongPress={handleLongPressZoom}
           />
 
           {/* To Top (reorderable) */}
@@ -497,6 +528,8 @@ export function DuelScryPanel({
             shortcut={!readOnly ? getShortcutDisplay('scryModalToTop') : undefined}
             selectedCardId={selectedCard?.instanceId}
             enableDragDrop={enableDragDrop}
+            isTouchDevice={isTouchDevice}
+            onLongPress={handleLongPressZoom}
           />
 
           {/* To Bottom (reorderable) */}
@@ -515,6 +548,8 @@ export function DuelScryPanel({
             shortcut={!readOnly ? getShortcutDisplay('scryModalToBottom') : undefined}
             selectedCardId={selectedCard?.instanceId}
             enableDragDrop={enableDragDrop}
+            isTouchDevice={isTouchDevice}
+            onLongPress={handleLongPressZoom}
           />
 
           {/* To Ink */}
@@ -530,6 +565,8 @@ export function DuelScryPanel({
             shortcut={!readOnly ? getShortcutDisplay('scryModalToInk') : undefined}
             selectedCardId={selectedCard?.instanceId}
             enableDragDrop={enableDragDrop}
+            isTouchDevice={isTouchDevice}
+            onLongPress={handleLongPressZoom}
           />
 
           {/* To Discard */}
@@ -545,6 +582,8 @@ export function DuelScryPanel({
             shortcut={!readOnly ? getShortcutDisplay('scryModalToDiscard') : undefined}
             selectedCardId={selectedCard?.instanceId}
             enableDragDrop={enableDragDrop}
+            isTouchDevice={isTouchDevice}
+            onLongPress={handleLongPressZoom}
           />
         </div>
 
@@ -584,6 +623,21 @@ export function DuelScryPanel({
           )}
         </div>
       </div>
+
+      {/* Zoom modal for touch devices */}
+      {zoomCard && createPortal(
+        <div
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-[10000]"
+          onClick={() => setZoomCard(null)}
+        >
+          <img
+            src={getLocalizedImageUrl(zoomCard.card, language)}
+            alt={getCardName(zoomCard, language)}
+            className="max-h-[80vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
+          />
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

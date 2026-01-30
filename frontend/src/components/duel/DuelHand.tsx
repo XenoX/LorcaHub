@@ -118,6 +118,7 @@ export function DuelHand({
 
   // Track container width for responsive card sizing (not window width)
   const handContainerRef = useRef<HTMLDivElement>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [containerWidth, setContainerWidth] = useState(1200);
 
   useEffect(() => {
@@ -616,16 +617,14 @@ export function DuelHand({
             const activeFanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted, false);
 
             return (
-              // Outer wrapper: hover detection zone with fixed position and z-index
+              // Outer wrapper: layout only, no hover detection (pointer-events handled by visual card)
               <div
                 key={card.instanceId}
-                className="relative"
+                className="relative pointer-events-none"
                 style={{
                   marginLeft: index > 0 ? cardOverlap : '0',
-                  zIndex: index, // Fixed z-index for hover detection layer
+                  zIndex: index, // Base z-index for layout
                 }}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
               >
                 {/* Invisible placeholder to maintain layout size */}
                 <div
@@ -676,9 +675,23 @@ export function DuelHand({
                     });
                   };
 
+                  // Long press handlers for touch devices
+                  const handleTouchStart = () => {
+                    longPressTimerRef.current = setTimeout(() => {
+                      handleCardRightClick();
+                    }, 400);
+                  };
+
+                  const handleTouchEnd = () => {
+                    if (longPressTimerRef.current) {
+                      clearTimeout(longPressTimerRef.current);
+                      longPressTimerRef.current = null;
+                    }
+                  };
+
                   const wrapperContent = (
                     <div
-                      className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer ${
+                      className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer pointer-events-auto ${
                         isActive ? 'scale-110' : ''
                       }`}
                       style={{
@@ -687,6 +700,11 @@ export function DuelHand({
                       }}
                       onClick={(e) => e.stopPropagation()}
                       onContextMenu={() => handleCardRightClick()}
+                      onMouseEnter={() => setHoveredIndex(index)}
+                      onMouseLeave={() => setHoveredIndex(null)}
+                      onTouchStart={isTouchDevice ? handleTouchStart : undefined}
+                      onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
+                      onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
                     >
                       {visualCardContent}
                     </div>
@@ -849,7 +867,8 @@ export function DuelHand({
                         </span>
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => setScryCount(Math.max(1, scryCount - 1))}
+                            onClick={!isTouchDevice ? () => setScryCount(Math.max(1, scryCount - 1)) : undefined}
+                            onTouchEnd={isTouchDevice ? (e) => { e.preventDefault(); if (scryCount > 1) setScryCount(scryCount - 1); } : undefined}
                             disabled={scryCount <= 1}
                             className="p-1.5 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded"
                           >
@@ -857,7 +876,8 @@ export function DuelHand({
                           </button>
                           <span className="w-6 text-center text-base font-semibold text-white">{scryCount}</span>
                           <button
-                            onClick={() => setScryCount(Math.min(Math.min(10, deckCount || 0), scryCount + 1))}
+                            onClick={!isTouchDevice ? () => setScryCount(Math.min(Math.min(10, deckCount || 0), scryCount + 1)) : undefined}
+                            onTouchEnd={isTouchDevice ? (e) => { e.preventDefault(); if (scryCount < Math.min(10, deckCount || 0)) setScryCount(scryCount + 1); } : undefined}
                             disabled={scryCount >= Math.min(10, deckCount || 0)}
                             className="p-1.5 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded"
                           >
