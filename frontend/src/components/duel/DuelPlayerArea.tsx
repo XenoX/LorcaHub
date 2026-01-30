@@ -1057,10 +1057,10 @@ export function DuelPlayerArea({
         </div>
       </div>
 
-      {/* Discard pile viewer modal */}
-      {showDiscardPile && (
+      {/* Discard pile viewer modal - using portal to escape stacking context */}
+      {showDiscardPile && createPortal(
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4"
           onClick={() => {
             setShowDiscardPile(false);
             setSelectedDiscardCard(null);
@@ -1082,47 +1082,8 @@ export function DuelPlayerArea({
               <h3 className="text-xl font-bold text-white">{t.duel.playerArea.discardPile} ({playerState.discard.length})</h3>
             </div>
 
-            {/* Cards list */}
-            <div className="flex flex-wrap gap-3 mb-4">
-              {playerState.discard.map((card) => (
-                <div
-                  key={card.instanceId}
-                  className={`cursor-pointer transition-all select-none ${
-                    selectedDiscardCard?.instanceId === card.instanceId
-                      ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-gray-800 rounded-lg scale-105'
-                      : 'hover:scale-105'
-                  }`}
-                  onClick={() => setSelectedDiscardCard(
-                    selectedDiscardCard?.instanceId === card.instanceId ? null : card
-                  )}
-                  onTouchStart={isTouchDevice ? () => {
-                    discardLongPressTimerRef.current = setTimeout(() => {
-                      setDiscardZoomCard(card);
-                    }, 400);
-                  } : undefined}
-                  onTouchEnd={isTouchDevice ? () => {
-                    if (discardLongPressTimerRef.current) {
-                      clearTimeout(discardLongPressTimerRef.current);
-                      discardLongPressTimerRef.current = null;
-                    }
-                  } : undefined}
-                  onTouchMove={isTouchDevice ? () => {
-                    if (discardLongPressTimerRef.current) {
-                      clearTimeout(discardLongPressTimerRef.current);
-                      discardLongPressTimerRef.current = null;
-                    }
-                  } : undefined}
-                >
-                  <DuelCard card={card} size="large" cropped={croppedCards} isLocation={false} hideLore={!showLoreOnCards} hideZoomButton={isTouchDevice} />
-                </div>
-              ))}
-              {playerState.discard.length === 0 && (
-                <p className="text-gray-500">{t.duel.playerArea.discardPileEmpty}</p>
-              )}
-            </div>
-
             {/* Action bar */}
-            <div className="border-t border-gray-700 pt-4">
+            <div className="border-b border-gray-700 pb-4 mb-4">
               <div className="flex flex-col gap-3">
                 <div className="text-center">
                   {selectedDiscardCard ? (
@@ -1191,7 +1152,7 @@ export function DuelPlayerArea({
                       suffix={<ChevronDown className={`w-4 h-4 transition-transform ${showDiscardDeckSubmenu ? 'rotate-180' : ''}`} />}
                     />
                     {showDiscardDeckSubmenu && selectedDiscardCard && (
-                      <div className="absolute bottom-full left-0 mb-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px]">
+                      <div className="absolute top-full left-0 mt-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px] z-10">
                         <button
                           onClick={() => {
                             const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
@@ -1243,6 +1204,45 @@ export function DuelPlayerArea({
                 </div>
               </div>
             </div>
+
+            {/* Cards list */}
+            <div className="flex flex-wrap gap-3">
+              {playerState.discard.map((card) => (
+                <div
+                  key={card.instanceId}
+                  className={`cursor-pointer transition-all select-none ${
+                    selectedDiscardCard?.instanceId === card.instanceId
+                      ? 'ring-2 ring-white ring-offset-2 ring-offset-gray-800 rounded-lg scale-105'
+                      : 'hover:scale-105'
+                  }`}
+                  onClick={() => setSelectedDiscardCard(
+                    selectedDiscardCard?.instanceId === card.instanceId ? null : card
+                  )}
+                  onTouchStart={isTouchDevice ? () => {
+                    discardLongPressTimerRef.current = setTimeout(() => {
+                      setDiscardZoomCard(card);
+                    }, 400);
+                  } : undefined}
+                  onTouchEnd={isTouchDevice ? () => {
+                    if (discardLongPressTimerRef.current) {
+                      clearTimeout(discardLongPressTimerRef.current);
+                      discardLongPressTimerRef.current = null;
+                    }
+                  } : undefined}
+                  onTouchMove={isTouchDevice ? () => {
+                    if (discardLongPressTimerRef.current) {
+                      clearTimeout(discardLongPressTimerRef.current);
+                      discardLongPressTimerRef.current = null;
+                    }
+                  } : undefined}
+                >
+                  <DuelCard card={card} size="large" cropped={croppedCards} isLocation={false} hideLore={!showLoreOnCards} hideZoomButton={isTouchDevice} />
+                </div>
+              ))}
+              {playerState.discard.length === 0 && (
+                <p className="text-gray-500">{t.duel.playerArea.discardPileEmpty}</p>
+              )}
+            </div>
           </div>
 
           {/* Zoom modal for touch devices */}
@@ -1259,7 +1259,8 @@ export function DuelPlayerArea({
             </div>,
             document.body
           )}
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Floating bulk action bar when cards are selected */}

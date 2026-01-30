@@ -379,7 +379,7 @@ export const duel = {
     close: 'Close',
     selectCardHint: 'Click a card to select it',
     topHint: 'Left card = top of deck',
-    bottomHint: 'Left card = bottom of deck',
+    bottomHint: 'Right card = bottom of deck',
     viewBoard: 'View board',
     returnToScry: 'Return to Scry',
     // Action groups
