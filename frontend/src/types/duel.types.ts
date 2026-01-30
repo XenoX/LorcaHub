@@ -190,7 +190,7 @@ export interface PlayerState {
 
 export interface OpponentState {
   deck: HiddenCard[];
-  hand: HiddenCard[] | CardInGame[]; // CardInGame[] when revealedHands is enabled
+  hand: (HiddenCard | CardInGame)[]; // Mixed array: HiddenCard for hidden cards, CardInGame for revealed cards
   board: CardInGame[];
   inkZone: (CardInGame | { instanceId: string; card?: undefined })[];
   discard: CardInGame[];
@@ -295,6 +295,14 @@ export type DuelActionType =
   // Location (move characters to/from locations)
   | 'MOVE_TO_LOCATION'
   | 'LEAVE_LOCATION'
+  // Search deck
+  | 'SEARCH_DECK_START'
+  | 'SEARCH_DECK_TO_HAND'
+  | 'SEARCH_DECK_TO_HAND_REVEALED'
+  | 'SEARCH_DECK_TO_BOARD'
+  | 'SEARCH_DECK_TO_INK'
+  | 'SEARCH_DECK_TO_INK_HIDDEN'
+  | 'SEARCH_DECK_TO_DISCARD'
   // Targeting
   | 'CHOOSE_OPPONENT_BOARD_CARDS'
   | 'CHOOSE_OWN_BOARD_CARDS';
@@ -357,12 +365,19 @@ export interface MulliganDecision {
 // SCRY TYPES
 // ============================================
 
+export interface ScryCardDestination {
+  instanceId: string;
+  revealed?: boolean;
+}
+
 export interface ScryDestinations {
-  toHand: string[];
-  toTop: string[];
-  toBottom: string[];
-  toInk: string[];
-  toDiscard: string[];
+  toHand: (string | ScryCardDestination)[];
+  toTop: (string | ScryCardDestination)[];
+  toBottom: (string | ScryCardDestination)[];
+  toInk: (string | ScryCardDestination)[];
+  toDiscard: (string | ScryCardDestination)[];
+  remainingCardsAction?: 'top' | 'bottom' | 'shuffle';
+  shuffledCount?: number;
 }
 
 // ============================================

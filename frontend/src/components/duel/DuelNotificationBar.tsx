@@ -22,6 +22,7 @@ import {
   SkipForward,
   ArrowUp,
   ArrowDown,
+  Search,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -31,6 +32,7 @@ export interface ScryDestinations {
   toBottom: number;
   toInk: number;
   toDiscard: number;
+  shuffled?: number;
 }
 
 export interface DuelNotification {
@@ -41,6 +43,7 @@ export interface DuelNotification {
   playerNumber?: 1 | 2;
   playerName?: string;
   timestamp: number;
+  turn?: number;
   scryDestinations?: ScryDestinations;
   isSelfTarget?: boolean;
 }
@@ -52,6 +55,7 @@ interface DuelNotificationBarProps {
   isSpectator?: boolean;
   player1Name?: string;
   player2Name?: string;
+  currentTurn?: number;
 }
 
 // Map action type to icon
@@ -121,6 +125,14 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   TARGET_BOARD: Target,
   // Turn
   NEXT_TURN: SkipForward,
+  // Search deck
+  SEARCH_DECK_START: Search,
+  SEARCH_DECK_TO_HAND: Hand,
+  SEARCH_DECK_TO_HAND_REVEALED: Hand,
+  SEARCH_DECK_TO_BOARD: Play,
+  SEARCH_DECK_TO_INK: Droplet,
+  SEARCH_DECK_TO_INK_HIDDEN: Droplet,
+  SEARCH_DECK_TO_DISCARD: Trash,
   // Generic
   INFO: MessageSquare,
 };
@@ -192,6 +204,14 @@ const ACTION_COLORS: Record<string, string> = {
   TARGET_BOARD: 'text-orange-400',
   // Turn - White
   NEXT_TURN: 'text-white',
+  // Search deck - Various colors matching actions
+  SEARCH_DECK_START: 'text-amber-400',
+  SEARCH_DECK_TO_HAND: 'text-blue-400',
+  SEARCH_DECK_TO_HAND_REVEALED: 'text-amber-400',
+  SEARCH_DECK_TO_BOARD: 'text-green-400',
+  SEARCH_DECK_TO_INK: 'text-cyan-400',
+  SEARCH_DECK_TO_INK_HIDDEN: 'text-orange-400',
+  SEARCH_DECK_TO_DISCARD: 'text-red-400',
   // Generic
   INFO: 'text-gray-400',
 };
@@ -241,13 +261,22 @@ function useTallScreen() {
   return isTall;
 }
 
+// Hook to detect touch device
+function useIsTouchDevice() {
+  return useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  }, []);
+}
+
 // Card image thumbnail with portal-based hover preview
-function CardImagePreview({ imageUrl, isTall }: { imageUrl: string; isTall: boolean }) {
+function CardImagePreview({ imageUrl, isTall, isTouchDevice }: { imageUrl: string; isTall: boolean; isTouchDevice: boolean }) {
   const [isHovered, setIsHovered] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const thumbnailRef = useRef<HTMLDivElement>(null);
 
   const handleMouseEnter = () => {
+    if (isTouchDevice) return;
     if (thumbnailRef.current) {
       const rect = thumbnailRef.current.getBoundingClientRect();
       // Position the preview above the thumbnail, centered
@@ -267,7 +296,7 @@ function CardImagePreview({ imageUrl, isTall }: { imageUrl: string; isTall: bool
     <>
       <div
         ref={thumbnailRef}
-        className={`${isTall ? 'w-7 h-7' : 'w-5 h-5'} rounded overflow-hidden flex-shrink-0 cursor-pointer`}
+        className={`${isTall ? 'w-7 h-7' : 'w-5 h-5'} rounded overflow-hidden flex-shrink-0`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
@@ -280,7 +309,8 @@ function CardImagePreview({ imageUrl, isTall }: { imageUrl: string; isTall: bool
           }}
         />
       </div>
-      {isHovered && createPortal(
+      {/* Hover preview for desktop */}
+      {isHovered && !isTouchDevice && createPortal(
         <div
           className="fixed pointer-events-none z-[9999] animate-fade-in-fast"
           style={{
@@ -292,7 +322,153 @@ function CardImagePreview({ imageUrl, isTall }: { imageUrl: string; isTall: bool
           <img
             src={imageUrl}
             alt=""
-            className="w-56 rounded-lg shadow-2xl border border-gray-600"
+            className="w-72 rounded-lg shadow-2xl border border-gray-600"
+          />
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
+// Individual notification item with touch zoom support
+function NotificationItem({
+  notification,
+  index,
+  maxVisible,
+  isTall,
+  currentTurn,
+  notificationRefs,
+}: {
+  notification: DuelNotification;
+  index: number;
+  maxVisible: number;
+  isTall: boolean;
+  currentTurn?: number;
+  notificationRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
+}) {
+  const [showZoom, setShowZoom] = useState(false);
+  const isTouchDevice = useIsTouchDevice();
+
+  const Icon = ACTION_ICONS[notification.actionType] || MessageSquare;
+  // Use red for damage markers (ADD_MARKER with label starting with "+")
+  // Use cyan for self-targeting
+  const iconColor = notification.actionType === 'ADD_MARKER' && notification.label.startsWith('+')
+    ? 'text-red-400'
+    : notification.actionType === 'TARGET_BOARD' && notification.isSelfTarget
+    ? 'text-cyan-400'
+    : (ACTION_COLORS[notification.actionType] || 'text-gray-400');
+
+  // Check if this is the "exiting" notification (beyond maxVisible)
+  const isExiting = index >= maxVisible;
+
+  // Determine if notification has a visible image
+  const hasVisibleImage = notification.imageUrl && !(
+    notification.actionType === 'SEARCH_DECK_TO_INK' &&
+    notification.turn !== undefined &&
+    currentTurn !== undefined &&
+    notification.turn !== currentTurn
+  );
+
+  const handleClick = () => {
+    if (isTouchDevice && hasVisibleImage) {
+      setShowZoom(true);
+    }
+  };
+
+  return (
+    <>
+      <div
+        key={notification.id}
+        ref={(el) => {
+          if (el) {
+            notificationRefs.current.set(notification.id, el);
+          } else {
+            notificationRefs.current.delete(notification.id);
+          }
+        }}
+        className={`flex items-center ${isTall ? 'gap-2 px-3 py-1 text-base' : 'gap-1.5 px-2 py-0.5 text-sm'} rounded border-l-2
+          whitespace-nowrap
+          ${index === 0 ? 'bg-gray-700/80' : 'bg-gray-800/60'}
+          ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}
+          ${isExiting ? 'absolute pointer-events-none' : ''}
+          ${isTouchDevice && hasVisibleImage ? 'cursor-pointer active:bg-gray-600/80' : ''}`}
+        style={{
+          opacity: isExiting ? 0 : 1,
+          transition: 'transform 500ms ease-out, opacity 500ms ease-out',
+        }}
+        onClick={handleClick}
+      >
+        {/* Action icon - special handling for color markers and scry complete */}
+        {notification.actionType === 'ADD_COLOR_MARKER' ? (
+          <div
+            className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} rounded-full flex-shrink-0`}
+            style={{ backgroundColor: notification.label }}
+          />
+        ) : notification.actionType === 'SCRY_COMPLETE' && notification.scryDestinations ? (
+          <>
+            <Eye className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-purple-400`} />
+            {notification.scryDestinations.toHand > 0 && (
+              <span className="flex items-center gap-0.5 text-blue-400">
+                <Hand className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                <span className="text-white">{notification.scryDestinations.toHand}</span>
+              </span>
+            )}
+            {notification.scryDestinations.toTop > 0 && (
+              <span className="flex items-center gap-0.5 text-purple-400">
+                <ArrowUp className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                <span className="text-white">{notification.scryDestinations.toTop}</span>
+              </span>
+            )}
+            {notification.scryDestinations.toBottom > 0 && (
+              <span className="flex items-center gap-0.5 text-purple-400">
+                <ArrowDown className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                <span className="text-white">{notification.scryDestinations.toBottom}</span>
+              </span>
+            )}
+            {notification.scryDestinations.shuffled && notification.scryDestinations.shuffled > 0 && (
+              <span className="flex items-center gap-0.5 text-purple-400">
+                <Shuffle className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                <span className="text-white">{notification.scryDestinations.shuffled}</span>
+              </span>
+            )}
+            {notification.scryDestinations.toInk > 0 && (
+              <span className="flex items-center gap-0.5 text-cyan-400">
+                <Droplet className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                <span className="text-white">{notification.scryDestinations.toInk}</span>
+              </span>
+            )}
+            {notification.scryDestinations.toDiscard > 0 && (
+              <span className="flex items-center gap-0.5 text-red-400">
+                <Trash className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
+                <span className="text-white">{notification.scryDestinations.toDiscard}</span>
+              </span>
+            )}
+          </>
+        ) : (
+          <>
+            <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 ${iconColor}`} />
+            {/* Label */}
+            {notification.label && <span className="text-white">{notification.label}</span>}
+          </>
+        )}
+
+        {/* Card image with hover preview */}
+        {hasVisibleImage && (
+          <CardImagePreview imageUrl={notification.imageUrl!} isTall={isTall} isTouchDevice={isTouchDevice} />
+        )}
+      </div>
+
+      {/* Zoom modal for touch devices */}
+      {showZoom && notification.imageUrl && createPortal(
+        <div
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-[10000]"
+          onClick={() => setShowZoom(false)}
+        >
+          <img
+            src={notification.imageUrl}
+            alt=""
+            className="max-h-[80vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
           />
         </div>,
         document.body
@@ -308,6 +484,7 @@ export function DuelNotificationBar({
   isSpectator = false,
   player1Name = 'Player 1',
   player2Name = 'Player 2',
+  currentTurn,
 }: DuelNotificationBarProps) {
   const { t } = useLanguage();
 
@@ -386,94 +563,17 @@ export function DuelNotificationBar({
           }
         </span>
       ) : (
-        visibleNotifications.map((notification, index) => {
-          const Icon = ACTION_ICONS[notification.actionType] || MessageSquare;
-          // Use red for damage markers (ADD_MARKER with label starting with "+")
-          // Use cyan for self-targeting
-          const iconColor = notification.actionType === 'ADD_MARKER' && notification.label.startsWith('+')
-            ? 'text-red-400'
-            : notification.actionType === 'TARGET_BOARD' && notification.isSelfTarget
-            ? 'text-cyan-400'
-            : (ACTION_COLORS[notification.actionType] || 'text-gray-400');
-
-          // Check if this is the "exiting" notification (beyond maxVisible)
-          const isExiting = index >= maxVisible;
-
-          return (
-            <div
-              key={notification.id}
-              ref={(el) => {
-                if (el) {
-                  notificationRefs.current.set(notification.id, el);
-                } else {
-                  notificationRefs.current.delete(notification.id);
-                }
-              }}
-              className={`flex items-center ${isTall ? 'gap-2 px-3 py-1 text-base' : 'gap-1.5 px-2 py-0.5 text-sm'} rounded border-l-2
-                whitespace-nowrap
-                ${index === 0 ? 'bg-gray-700/80' : 'bg-gray-800/60'}
-                ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}
-                ${isExiting ? 'absolute pointer-events-none' : ''}`}
-              style={{
-                opacity: isExiting ? 0 : 1,
-                transition: 'transform 500ms ease-out, opacity 500ms ease-out',
-              }}
-            >
-              {/* Action icon - special handling for color markers and scry complete */}
-              {notification.actionType === 'ADD_COLOR_MARKER' ? (
-                <div
-                  className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} rounded-full flex-shrink-0`}
-                  style={{ backgroundColor: notification.label }}
-                />
-              ) : notification.actionType === 'SCRY_COMPLETE' && notification.scryDestinations ? (
-                <>
-                  <Eye className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-purple-400`} />
-                  {notification.scryDestinations.toHand > 0 && (
-                    <span className="flex items-center gap-0.5 text-blue-400">
-                      <Hand className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
-                      <span className="text-white">{notification.scryDestinations.toHand}</span>
-                    </span>
-                  )}
-                  {notification.scryDestinations.toTop > 0 && (
-                    <span className="flex items-center gap-0.5 text-purple-400">
-                      <ArrowUp className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
-                      <span className="text-white">{notification.scryDestinations.toTop}</span>
-                    </span>
-                  )}
-                  {notification.scryDestinations.toBottom > 0 && (
-                    <span className="flex items-center gap-0.5 text-purple-400">
-                      <ArrowDown className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
-                      <span className="text-white">{notification.scryDestinations.toBottom}</span>
-                    </span>
-                  )}
-                  {notification.scryDestinations.toInk > 0 && (
-                    <span className="flex items-center gap-0.5 text-cyan-400">
-                      <Droplet className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
-                      <span className="text-white">{notification.scryDestinations.toInk}</span>
-                    </span>
-                  )}
-                  {notification.scryDestinations.toDiscard > 0 && (
-                    <span className="flex items-center gap-0.5 text-red-400">
-                      <Trash className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
-                      <span className="text-white">{notification.scryDestinations.toDiscard}</span>
-                    </span>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 ${iconColor}`} />
-                  {/* Label */}
-                  {notification.label && <span className="text-white">{notification.label}</span>}
-                </>
-              )}
-
-              {/* Card image with hover preview */}
-              {notification.imageUrl && (
-                <CardImagePreview imageUrl={notification.imageUrl} isTall={isTall} />
-              )}
-            </div>
-          );
-        })
+        visibleNotifications.map((notification, index) => (
+          <NotificationItem
+            key={notification.id}
+            notification={notification}
+            index={index}
+            maxVisible={maxVisible}
+            isTall={isTall}
+            currentTurn={currentTurn}
+            notificationRefs={notificationRefs}
+          />
+        ))
       )}
     </div>
   );

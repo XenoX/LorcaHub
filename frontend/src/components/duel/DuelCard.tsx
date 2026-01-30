@@ -22,6 +22,7 @@ import {
   Shuffle,
   MapPin,
   XCircle,
+  Target,
 } from 'lucide-react';
 
 interface DuelCardProps {
@@ -53,6 +54,7 @@ interface DuelCardProps {
   onBoostFromBoard?: () => void;
   onViewStackedCards?: () => void;
   onAlter?: () => void;
+  onTarget?: () => void;
   // Location-related props
   locationCards?: CardInGame[];
   onMoveToLocation?: (locationCard: CardInGame) => void;
@@ -88,6 +90,7 @@ export function DuelCard({
   onBoostFromBoard,
   onViewStackedCards,
   onAlter,
+  onTarget,
   locationCards,
   onMoveToLocation,
   onLeaveLocation,
@@ -216,13 +219,25 @@ export function DuelCard({
       {totalDamage > 0 && (
         <button
           onClick={(e) => { e.stopPropagation(); onEditDamage?.(); }}
-          className="absolute top-8 right-0 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 group/damage"
+          className={`absolute right-0 flex items-center justify-center cursor-pointer transition-transform hover:scale-110 group/damage ${
+            size === 'small' || size === 'medium'
+              ? 'top-4'
+              : size === 'large'
+              ? 'top-6'
+              : 'top-8'
+          }`}
         >
           {/* Crack/wound background */}
           <div className="relative">
             {/* Main wound shape */}
             <div
-              className="w-12 h-12 flex items-center justify-center"
+              className={`flex items-center justify-center ${
+                size === 'small' || size === 'medium'
+                  ? 'w-8 h-8'
+                  : size === 'large'
+                  ? 'w-10 h-10'
+                  : 'w-12 h-12'
+              }`}
               style={{
                 background: 'linear-gradient(135deg, #dc2626 0%, #7f1d1d 50%, #450a0a 100%)',
                 clipPath: 'polygon(50% 0%, 65% 15%, 100% 15%, 85% 40%, 100% 65%, 75% 65%, 50% 100%, 25% 65%, 0% 65%, 15% 40%, 0% 15%, 35% 15%)',
@@ -230,7 +245,13 @@ export function DuelCard({
               }}
             >
               <span
-                className="text-white font-black text-lg drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]"
+                className={`text-white font-black drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)] ${
+                  size === 'small' || size === 'medium'
+                    ? 'text-sm'
+                    : size === 'large'
+                    ? 'text-base'
+                    : 'text-lg'
+                }`}
                 style={{ textShadow: '0 0 4px #000, 0 0 8px #dc2626', marginTop: '-4px' }}
               >
                 {totalDamage}
@@ -262,10 +283,22 @@ export function DuelCard({
       {stackedCount > 0 && (
         <button
           onClick={(e) => { e.stopPropagation(); onViewStackedCards?.(); }}
-          className="absolute top-1 left-1/2 -translate-x-1/2 bg-cyan-600 hover:bg-cyan-500 rounded-full w-6 h-6 flex items-center justify-center text-white font-bold text-xs shadow-lg z-10 cursor-pointer transition-colors"
+          className={`absolute left-1/2 -translate-x-1/2 bg-cyan-600 hover:bg-cyan-500 rounded-full flex items-center justify-center text-white font-bold shadow-lg z-10 cursor-pointer transition-colors ${
+            size === 'small' || size === 'medium'
+              ? 'top-1 w-6 h-6 text-xs'
+              : size === 'large'
+              ? 'top-1.5 w-8 h-8 text-sm'
+              : 'top-2 w-10 h-10 text-base'
+          }`}
           title={t.duel.card.stackedCardsCount.replace('{{count}}', stackedCount.toString())}
         >
-          <LayersPlus className="w-3 h-3 mr-0.5" />
+          <LayersPlus className={`mr-0.5 ${
+            size === 'small' || size === 'medium'
+              ? 'w-3 h-3'
+              : size === 'large'
+              ? 'w-4 h-4'
+              : 'w-5 h-5'
+          }`} />
           {stackedCount}
         </button>
       )}
@@ -364,11 +397,21 @@ export function DuelCard({
             className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10001] w-44"
             style={{ left: menuPosition.x, top: menuPosition.y }}
           >
+            {/* Target */}
+            {onTarget && (
+              <button
+                onClick={() => { onTarget(); setShowMenu(false); }}
+                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
+              >
+                <Target className="w-4 h-4 text-cyan-400" />
+                {t.duel.card.target || 'Target'}
+              </button>
+            )}
             {/* Tap/Untap - not available for locations */}
             {!isLocation && (
               <button
                 onClick={() => { onTap?.(); setShowMenu(false); }}
-                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
+                className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${!onTarget ? 'rounded-t-lg' : ''}`}
               >
                 {card.isTapped ? (
                   <RotateCcw className="w-4 h-4 text-green-400" />
@@ -380,7 +423,7 @@ export function DuelCard({
             )}
             <button
               onClick={() => { onReturnToHand?.(); setShowMenu(false); }}
-              className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${isLocation ? 'rounded-t-lg' : ''}`}
+              className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${isLocation && !onTarget ? 'rounded-t-lg' : ''}`}
             >
               <Hand className="w-4 h-4 text-blue-400" />
               {t.duel.card.returnToHand}
@@ -451,7 +494,7 @@ export function DuelCard({
                 <span className="ml-auto text-gray-500">▶</span>
               </button>
               {showBoostSubmenu && (
-                <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-44">
+                <div className="absolute left-full bottom-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-44">
                   <button
                     onClick={() => { onBoostFromDeck?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
                     className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"

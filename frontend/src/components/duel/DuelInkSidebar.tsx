@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import { DuelActionButton } from './DuelActionButton';
@@ -19,6 +19,14 @@ import {
   Search,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
+
+// Hook to detect touch device
+function useIsTouchDevice() {
+  return useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  }, []);
+}
 
 interface DuelInkSidebarProps {
   inkCards: CardInGame[];
@@ -50,6 +58,7 @@ export function DuelInkSidebar({
   inkedThisTurn = 0,
 }: DuelInkSidebarProps) {
   const { t } = useLanguage();
+  const isTouchDevice = useIsTouchDevice();
   const tappedCount = inkCards.filter(c => c.isTapped).length;
   const untappedCount = inkCards.length - tappedCount;
 
@@ -213,7 +222,11 @@ export function DuelInkSidebar({
                       hoverZone === 'left' && tappedCount > 0 ? 'bg-cyan-400/20' : ''
                     } ${tappedCount === 0 ? 'cursor-not-allowed opacity-30' : ''}`}
                     onMouseEnter={() => setHoverZone('left')}
-                    onClick={() => tappedCount > 0 && onQuickUntap?.()}
+                    onClick={isTouchDevice ? undefined : () => tappedCount > 0 && onQuickUntap?.()}
+                    onTouchEnd={isTouchDevice ? (e) => {
+                      e.preventDefault();
+                      if (tappedCount > 0) onQuickUntap?.();
+                    } : undefined}
                     title={t.duel.inkZone.clickToUntap || t.duel.inkZone.untapOne}
                   >
                     <div className="relative">
@@ -227,7 +240,11 @@ export function DuelInkSidebar({
                       hoverZone === 'right' && untappedCount > 0 ? 'bg-cyan-400/20' : ''
                     } ${untappedCount === 0 ? 'cursor-not-allowed opacity-30' : ''}`}
                     onMouseEnter={() => setHoverZone('right')}
-                    onClick={() => untappedCount > 0 && onQuickTap?.()}
+                    onClick={isTouchDevice ? undefined : () => untappedCount > 0 && onQuickTap?.()}
+                    onTouchEnd={isTouchDevice ? (e) => {
+                      e.preventDefault();
+                      if (untappedCount > 0) onQuickTap?.();
+                    } : undefined}
                     title={t.duel.inkZone.clickToTap || t.duel.inkZone.tapOne}
                   >
                     <div className="relative">
@@ -281,29 +298,128 @@ export function DuelInkSidebar({
               </button>
             </div>
 
-            {/* Selected card info - don't reveal card identity */}
-            {selectedCard && (
-              <div className="mb-4 text-sm text-purple-400">
-                {t.duel.inkZone.cardSelected || 'Card selected'}
+            {/* Action buttons - always visible but disabled when no card selected */}
+            <div className="mb-4">
+              <div className="flex flex-wrap gap-2 justify-center">
+                {/* To Hand */}
+                <DuelActionButton
+                  onClick={() => {
+                    const currentCard = inkCards.find(c => c.instanceId === selectedCard?.instanceId);
+                    if (currentCard) {
+                      onMoveToHand?.(currentCard);
+                    }
+                    setSelectedCard(null);
+                  }}
+                  icon={<Hand className="w-4 h-4" />}
+                  label={t.duel.inkZone.hand}
+                  color="blue"
+                  disabled={!selectedCard}
+                />
+
+                {/* To Board */}
+                <DuelActionButton
+                  onClick={() => {
+                    const currentCard = inkCards.find(c => c.instanceId === selectedCard?.instanceId);
+                    if (currentCard) {
+                      onMoveToBoard?.(currentCard);
+                    }
+                    setSelectedCard(null);
+                  }}
+                  icon={<Play className="w-4 h-4" />}
+                  label={t.duel.inkZone.board}
+                  color="green"
+                  disabled={!selectedCard}
+                />
+
+                {/* To Discard */}
+                <DuelActionButton
+                  onClick={() => {
+                    const currentCard = inkCards.find(c => c.instanceId === selectedCard?.instanceId);
+                    if (currentCard) {
+                      onMoveToDiscard?.(currentCard);
+                    }
+                    setSelectedCard(null);
+                  }}
+                  icon={<Trash className="w-4 h-4" />}
+                  label={t.duel.inkZone.discard}
+                  color="red"
+                  disabled={!selectedCard}
+                />
+
+                {/* To Deck submenu */}
+                <div className="relative">
+                  <DuelActionButton
+                    onClick={() => selectedCard && setShowDeckSubmenu(!showDeckSubmenu)}
+                    icon={<Layers className="w-4 h-4" />}
+                    label={t.duel.inkZone.deck}
+                    color="purple"
+                    disabled={!selectedCard}
+                    suffix={<ChevronDown className={`w-4 h-4 transition-transform ${showDeckSubmenu ? 'rotate-180' : ''}`} />}
+                  />
+                  {showDeckSubmenu && selectedCard && (
+                    <div className="absolute top-full left-0 mt-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px] z-10">
+                      <button
+                        onClick={() => {
+                          const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
+                          if (currentCard) {
+                            onMoveToDeck?.(currentCard, 'top');
+                          }
+                          setSelectedCard(null);
+                          setShowDeckSubmenu(false);
+                        }}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                        {t.duel.inkZone.top}
+                      </button>
+                      <button
+                        onClick={() => {
+                          const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
+                          if (currentCard) {
+                            onMoveToDeck?.(currentCard, 'shuffle');
+                          }
+                          setSelectedCard(null);
+                          setShowDeckSubmenu(false);
+                        }}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
+                      >
+                        <Shuffle className="w-4 h-4" />
+                        {t.duel.inkZone.shuffleIn}
+                      </button>
+                      <button
+                        onClick={() => {
+                          const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
+                          if (currentCard) {
+                            onMoveToDeck?.(currentCard, 'bottom');
+                          }
+                          setSelectedCard(null);
+                          setShowDeckSubmenu(false);
+                        }}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                        {t.duel.inkZone.bottom}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
 
             {/* Cards grid - show card backs (ink is face-down) */}
-            <div className="flex flex-wrap gap-3 mb-4">
+            <div className="flex flex-wrap gap-3 justify-center">
               {inkCards.map((card) => (
                 <div
                   key={card.instanceId}
-                  className={`relative cursor-pointer transition-all ${
-                    selectedCard?.instanceId === card.instanceId
-                      ? 'ring-2 ring-purple-500 ring-offset-2 ring-offset-gray-800 rounded-lg scale-105'
-                      : 'hover:scale-105'
-                  } ${card.isTapped ? 'opacity-60' : ''}`}
+                  className={`relative cursor-pointer transition-all hover:scale-105 ${card.isTapped ? 'opacity-60' : ''} ${
+                    selectedCard?.instanceId === card.instanceId ? 'ring-2 ring-white ring-offset-2 ring-offset-gray-800 rounded-lg' : ''
+                  }`}
                   onClick={() => setSelectedCard(
                     selectedCard?.instanceId === card.instanceId ? null : card
                   )}
                   onContextMenu={(e) => handleContextMenu(e, card)}
                 >
-                  <div className="w-[144px] aspect-[2.5/3.5] rounded-lg overflow-hidden">
+                  <div className="w-[100px] aspect-[2.5/3.5] rounded-lg overflow-hidden">
                     <img
                       src="/card-back.png"
                       alt="Ink card"
@@ -335,115 +451,6 @@ export function DuelInkSidebar({
                 <p className="text-gray-500">{t.duel.inkZone.noInk}</p>
               )}
             </div>
-
-            {/* Action buttons when card is selected */}
-            {selectedCard && (
-              <div className="border-t border-gray-700 pt-4">
-                <p className="text-sm text-gray-400 mb-3">
-                  {t.duel.inkZone.moveSelectedCardTo || 'Move selected card to:'}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {/* To Hand */}
-                  <DuelActionButton
-                    onClick={() => {
-                      const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
-                      if (currentCard) {
-                        onMoveToHand?.(currentCard);
-                      }
-                      setSelectedCard(null);
-                    }}
-                    icon={<Hand className="w-4 h-4" />}
-                    label={t.duel.inkZone.hand}
-                    color="blue"
-                  />
-
-                  {/* To Board */}
-                  <DuelActionButton
-                    onClick={() => {
-                      const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
-                      if (currentCard) {
-                        onMoveToBoard?.(currentCard);
-                      }
-                      setSelectedCard(null);
-                    }}
-                    icon={<Play className="w-4 h-4" />}
-                    label={t.duel.inkZone.board}
-                    color="green"
-                  />
-
-                  {/* To Discard */}
-                  <DuelActionButton
-                    onClick={() => {
-                      const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
-                      if (currentCard) {
-                        onMoveToDiscard?.(currentCard);
-                      }
-                      setSelectedCard(null);
-                    }}
-                    icon={<Trash className="w-4 h-4" />}
-                    label={t.duel.inkZone.discard}
-                    color="red"
-                  />
-
-                  {/* To Deck submenu */}
-                  <div className="relative">
-                    <DuelActionButton
-                      onClick={() => setShowDeckSubmenu(!showDeckSubmenu)}
-                      icon={<Layers className="w-4 h-4" />}
-                      label={t.duel.inkZone.deck}
-                      color="purple"
-                      suffix={<ChevronDown className={`w-4 h-4 transition-transform ${showDeckSubmenu ? 'rotate-180' : ''}`} />}
-                    />
-                    {showDeckSubmenu && (
-                      <div className="absolute bottom-full left-0 mb-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px]">
-                        <button
-                          onClick={() => {
-                            const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
-                            if (currentCard) {
-                              onMoveToDeck?.(currentCard, 'top');
-                            }
-                            setSelectedCard(null);
-                            setShowDeckSubmenu(false);
-                          }}
-                          className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                        >
-                          <ArrowUp className="w-4 h-4" />
-                          {t.duel.inkZone.top}
-                        </button>
-                        <button
-                          onClick={() => {
-                            const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
-                            if (currentCard) {
-                              onMoveToDeck?.(currentCard, 'shuffle');
-                            }
-                            setSelectedCard(null);
-                            setShowDeckSubmenu(false);
-                          }}
-                          className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                        >
-                          <Shuffle className="w-4 h-4" />
-                          {t.duel.inkZone.shuffleIn}
-                        </button>
-                        <button
-                          onClick={() => {
-                            const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
-                            if (currentCard) {
-                              onMoveToDeck?.(currentCard, 'bottom');
-                            }
-                            setSelectedCard(null);
-                            setShowDeckSubmenu(false);
-                          }}
-                          className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                        >
-                          <ArrowDown className="w-4 h-4" />
-                          {t.duel.inkZone.bottom}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Context Menu */}

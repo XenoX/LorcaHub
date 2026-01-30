@@ -622,9 +622,12 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     }
   }, [roomId, onErrorRef]);
 
-  const moveScryCard = useCallback((card: CardInGame, destination: 'viewed' | 'hand' | 'top' | 'bottom' | 'ink' | 'discard') => {
+  const moveScryCard = useCallback((card: CardInGame, destination: 'viewed' | 'hand' | 'top' | 'bottom' | 'ink' | 'discard', revealed?: boolean) => {
     setLocalScryState((prev) => {
       if (!prev) return null;
+
+      // Apply revealed flag to card if specified
+      const cardToMove = revealed ? { ...card, isRevealed: true } : card;
 
       // Remove card from all zones
       const newState = {
@@ -640,22 +643,22 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
       // Add to destination
       switch (destination) {
         case 'viewed':
-          newState.viewedCards = [...newState.viewedCards, card];
+          newState.viewedCards = [...newState.viewedCards, cardToMove];
           break;
         case 'hand':
-          newState.toHand = [...newState.toHand, card];
+          newState.toHand = [...newState.toHand, cardToMove];
           break;
         case 'top':
-          newState.toTop = [...newState.toTop, card];
+          newState.toTop = [...newState.toTop, cardToMove];
           break;
         case 'bottom':
-          newState.toBottom = [...newState.toBottom, card];
+          newState.toBottom = [...newState.toBottom, cardToMove];
           break;
         case 'ink':
-          newState.toInk = [...newState.toInk, card];
+          newState.toInk = [...newState.toInk, cardToMove];
           break;
         case 'discard':
-          newState.toDiscard = [...newState.toDiscard, card];
+          newState.toDiscard = [...newState.toDiscard, cardToMove];
           break;
       }
 
@@ -685,15 +688,40 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     });
   }, [roomId]);
 
-  const completeScry = useCallback(async () => {
+  const completeScry = useCallback(async (remainingCardsAction?: 'top' | 'bottom' | 'shuffle') => {
     if (!localScryState) return;
 
+    // Handle remaining cards in viewedCards based on the action
+    let finalState = localScryState;
+    let shuffledCount = 0;
+    if (localScryState.viewedCards.length > 0 && remainingCardsAction) {
+      finalState = { ...localScryState };
+      const remainingCards = localScryState.viewedCards;
+      finalState.viewedCards = [];
+
+      switch (remainingCardsAction) {
+        case 'top':
+          finalState.toTop = [...finalState.toTop, ...remainingCards];
+          break;
+        case 'bottom':
+          finalState.toBottom = [...finalState.toBottom, ...remainingCards];
+          break;
+        case 'shuffle':
+          // For shuffle, we put them in toTop and the backend will shuffle
+          finalState.toTop = [...finalState.toTop, ...remainingCards];
+          shuffledCount = remainingCards.length;
+          break;
+      }
+    }
+
     const destinations: ScryDestinations = {
-      toHand: localScryState.toHand.map((c) => c.instanceId),
-      toTop: localScryState.toTop.map((c) => c.instanceId),
-      toBottom: localScryState.toBottom.map((c) => c.instanceId),
-      toInk: localScryState.toInk.map((c) => c.instanceId),
-      toDiscard: localScryState.toDiscard.map((c) => c.instanceId),
+      toHand: finalState.toHand.map((c) => ({ instanceId: c.instanceId, revealed: c.isRevealed })),
+      toTop: finalState.toTop.map((c) => ({ instanceId: c.instanceId, revealed: c.isRevealed })),
+      toBottom: finalState.toBottom.map((c) => ({ instanceId: c.instanceId, revealed: c.isRevealed })),
+      toInk: finalState.toInk.map((c) => ({ instanceId: c.instanceId, revealed: c.isRevealed })),
+      toDiscard: finalState.toDiscard.map((c) => ({ instanceId: c.instanceId, revealed: c.isRevealed })),
+      remainingCardsAction: remainingCardsAction,
+      shuffledCount: shuffledCount > 0 ? shuffledCount : undefined,
     };
 
     try {
@@ -843,6 +871,31 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
       await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to shuffle deck';
+      onErrorRef(errorMessage);
+      throw err;
+    }
+  }, [roomId, fetchGameState, onErrorRef]);
+
+  const startSearchDeck = useCallback(async () => {
+    try {
+      await duelService.startSearchDeck(roomId);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to start search deck';
+      onErrorRef(errorMessage);
+      throw err;
+    }
+  }, [roomId, onErrorRef]);
+
+  const searchDeckAction = useCallback(async (
+    action: duelService.SearchDeckAction,
+    cardId: string
+  ) => {
+    try {
+      const result = await duelService.searchDeckAction(roomId, action, cardId);
+      await fetchGameState();
+      return result;
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to search deck';
       onErrorRef(errorMessage);
       throw err;
     }
@@ -1133,6 +1186,8 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     chooseOpponentBoardCards,
     chooseOwnBoardCards,
     shuffleDeck,
+    startSearchDeck,
+    searchDeckAction,
     revealInkCards,
     nextTurn,
     updateLore,

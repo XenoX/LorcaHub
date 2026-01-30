@@ -368,7 +368,7 @@ export function StackedCardsModal({
       {zoomedCard && (
         <div
           className="fixed inset-0 bg-black/40 z-[9999]"
-          onClick={() => setZoomedCard(null)}
+          onClick={(e) => { e.stopPropagation(); setZoomedCard(null); }}
           onMouseMove={handleZoomMouseMove}
           onMouseUp={handleZoomMouseUp}
           onMouseLeave={handleZoomMouseUp}

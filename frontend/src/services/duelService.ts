@@ -696,6 +696,30 @@ export async function shuffleDeck(roomId: string): Promise<void> {
 }
 
 /**
+ * Start searching deck (notification only)
+ */
+export async function startSearchDeck(roomId: string): Promise<void> {
+  await api.post(`${BASE_URL}/${roomId}/start-search-deck`);
+}
+
+export type SearchDeckAction = 'hand' | 'hand-revealed' | 'board' | 'ink' | 'ink-hidden' | 'discard';
+
+/**
+ * Search deck and perform an action on a card
+ */
+export async function searchDeckAction(
+  roomId: string,
+  action: SearchDeckAction,
+  cardId: string
+): Promise<{ card: import('../types/duel.types').CardInGame }> {
+  const response = await api.post<{ card: import('../types/duel.types').CardInGame }>(
+    `${BASE_URL}/${roomId}/search-deck`,
+    { action, cardId }
+  );
+  return response.data;
+}
+
+/**
  * Reveal ink cards to opponent
  */
 export async function revealInkCards(roomId: string): Promise<void> {

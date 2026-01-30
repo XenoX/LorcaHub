@@ -16,6 +16,7 @@ import {
   Shuffle,
   Minus,
   Plus,
+  Search,
 } from 'lucide-react';
 import type { ShortcutConfig, DuelShortcutAction } from '../../config/duelKeyboardShortcuts';
 import { matchesShortcut, formatShortcut } from '../../config/duelKeyboardShortcuts';
@@ -50,6 +51,7 @@ interface DuelHandProps {
   onRevealTop?: () => void;
   onStartScry?: (count: number) => void;
   onShuffle?: () => void;
+  onSearchDeck?: () => void;
   // Drag state from parent - shows drop zones when true
   isDraggingFromHand?: boolean;
   // Team logo background color (for non-transparent logos)
@@ -82,6 +84,7 @@ export function DuelHand({
   onRevealTop,
   onStartScry,
   onShuffle,
+  onSearchDeck,
   isDraggingFromHand = false,
   teamLogoBackgroundColor,
   playmatUrl,
@@ -827,9 +830,19 @@ export function DuelHand({
                     }}
                   >
                     <button
-                      onClick={() => { onShuffle?.(); setShowDeckMenu(false); }}
+                      onClick={() => { onSearchDeck?.(); setShowDeckMenu(false); }}
                       disabled={!deckCount || deckCount === 0}
                       className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent flex justify-between items-center rounded-t-lg"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Search className="w-4 h-4 text-amber-400" />
+                        {t.duel.searchDeck?.button || 'Search'}
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => { onShuffle?.(); setShowDeckMenu(false); }}
+                      disabled={!deckCount || deckCount === 0}
+                      className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent flex justify-between items-center border-t border-gray-700"
                     >
                       <span className="flex items-center gap-2">
                         <Shuffle className="w-4 h-4 text-gray-400" />

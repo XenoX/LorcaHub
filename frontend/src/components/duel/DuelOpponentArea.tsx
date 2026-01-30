@@ -111,13 +111,19 @@ export function DuelOpponentArea({
 
   // Clear hover zoom when the hovered card is no longer revealed
   useEffect(() => {
-    if (hoverZoomCard && revealedHandCards) {
-      const isStillRevealed = revealedHandCards.some(c => c.instanceId === hoverZoomCard.instanceId);
-      if (!isStillRevealed) {
+    if (hoverZoomCard) {
+      // Check if card is still revealed via revealedHandCards prop
+      const isInRevealedHandCards = revealedHandCards?.some(c => c.instanceId === hoverZoomCard.instanceId);
+      // Check if card is still revealed via backend (isRevealed: true in opponent's hand)
+      const isOpponent = opponentState && 'handCount' in opponentState;
+      const handArray = isOpponent ? (opponentState as OpponentState).hand : [];
+      const isInBackendRevealedCards = handArray.some(c => 'card' in c && (c as CardInGame).instanceId === hoverZoomCard.instanceId);
+
+      if (!isInRevealedHandCards && !isInBackendRevealedCards) {
         setHoverZoomCard(null);
       }
     }
-  }, [revealedHandCards, hoverZoomCard]);
+  }, [revealedHandCards, hoverZoomCard, opponentState]);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [selectedBoardIds, setSelectedBoardIds] = useState<string[]>([]);
   const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
@@ -137,6 +143,9 @@ export function DuelOpponentArea({
   // Context menu state for touch devices
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; cardId: string } | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Long press for revealed hand cards zoom
+  const handCardLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handCardTouchStartRef = useRef<{ imageUrl: string; isLocation: boolean } | null>(null);
   const isTouchDevice = useIsTouchDevice();
 
   // Track potential click-to-deselect (mousedown position to detect if it's a click vs drag)
@@ -393,6 +402,24 @@ export function DuelOpponentArea({
     }
   };
 
+  // Long press handlers for revealed hand cards zoom (touch devices)
+  const handleHandCardLongPressStart = (imageUrl: string, isLocation: boolean) => {
+    handCardTouchStartRef.current = { imageUrl, isLocation };
+    handCardLongPressTimerRef.current = setTimeout(() => {
+      if (handCardTouchStartRef.current) {
+        setZoomCard({ url: handCardTouchStartRef.current.imageUrl, isLocation: handCardTouchStartRef.current.isLocation });
+      }
+    }, 400);
+  };
+
+  const handleHandCardLongPressEnd = () => {
+    if (handCardLongPressTimerRef.current) {
+      clearTimeout(handCardLongPressTimerRef.current);
+      handCardLongPressTimerRef.current = null;
+    }
+    handCardTouchStartRef.current = null;
+  };
+
   // Close context menu when clicking outside
   useEffect(() => {
     if (!contextMenu) return;
@@ -617,28 +644,40 @@ export function DuelOpponentArea({
               {/* Render hand cards at their correct positions */}
               {Array.from({ length: handCount }).map((_, index) => {
                 // Check if there's a revealed card at this position
-                // First try to match by handIndex (for single card reveals)
-                // If no handIndex match and full hand is revealed, use array index
+                // First try to match by handIndex (for single card reveals from revealedHandCards prop)
+                // Then check if the card in hand array is a CardInGame (has 'card' property = revealed via isRevealed)
                 const revealedCard = revealedHandCards?.find(c => c.handIndex === index)
                   ?? (revealedHandCards?.length === handCount ? revealedHandCards[index] : undefined);
+
+                // Check if the card from backend hand array is revealed (CardInGame vs HiddenCard)
+                const handArray = isOpponentState ? (opponentState as OpponentState).hand : [];
+                const handCardAtIndex = handArray[index];
+                const isCardInGameFromBackend = handCardAtIndex && 'card' in handCardAtIndex;
+                const backendRevealedCard = isCardInGameFromBackend ? handCardAtIndex as CardInGame : null;
+
                 const isLastCard = index === handCount - 1;
-                const isNewlyDrawn = opponentJustDrew && isLastCard && !revealedCard;
+                const isNewlyDrawn = opponentJustDrew && isLastCard && !revealedCard && !backendRevealedCard;
                 const isSelected = selectedIndices.includes(index);
                 const isChosen = chosenCardIndices?.includes(index);
                 const isActive = isSelected || isNewlyDrawn;
                 const fanStyle = getOpponentFanTransform(index, handCount, isActive);
 
+                // Priority: revealedHandCards prop > backend revealed card > hidden
                 if (revealedCard) {
-                  // Render revealed card at its original position
+                  // Render revealed card from revealedHandCards prop
                   const canSelect = !isSpectator && onChooseHandCards;
                   const imageUrl = getLocalizedImageUrl(revealedCard, language);
+                  const isLocationCard = revealedCard.cardType === 'LOCATION';
                   return (
                     <div
                       key={revealedCard.instanceId}
-                      onClick={() => canSelect ? handleCardClick(index) : setZoomCard({ url: imageUrl, isLocation: revealedCard.cardType === 'LOCATION' })}
-                      onMouseEnter={() => setHoverZoomCard({ url: imageUrl, name: revealedCard.name, instanceId: revealedCard.instanceId })}
-                      onMouseMove={(e) => setHoverZoomPosition({ x: e.clientX, y: e.clientY })}
-                      onMouseLeave={() => setHoverZoomCard(null)}
+                      onClick={() => canSelect ? handleCardClick(index) : setZoomCard({ url: imageUrl, isLocation: isLocationCard })}
+                      onMouseEnter={!isTouchDevice ? () => setHoverZoomCard({ url: imageUrl, name: revealedCard.name, instanceId: revealedCard.instanceId }) : undefined}
+                      onMouseMove={!isTouchDevice ? (e) => setHoverZoomPosition({ x: e.clientX, y: e.clientY }) : undefined}
+                      onMouseLeave={!isTouchDevice ? () => setHoverZoomCard(null) : undefined}
+                      onTouchStart={isTouchDevice ? () => handleHandCardLongPressStart(imageUrl, isLocationCard) : undefined}
+                      onTouchEnd={isTouchDevice ? handleHandCardLongPressEnd : undefined}
+                      onTouchMove={isTouchDevice ? handleHandCardLongPressEnd : undefined}
                       style={{
                         ...fanStyle,
                         marginLeft: index > 0 ? cardOverlap : '0',
@@ -659,6 +698,48 @@ export function DuelOpponentArea({
                             : 'border-yellow-500 hover:border-yellow-300'
                         }`}
                       />
+                      {isSelected && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-yellow-400/20 rounded">
+                          <Check className="w-5 h-5 text-yellow-400" />
+                        </div>
+                      )}
+                      {isChosen && !isSelected && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-red-500/20 rounded">
+                          <Hand className="w-5 h-5 text-red-400" />
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                if (backendRevealedCard) {
+                  // Render revealed card from backend (isRevealed: true)
+                  const canSelect = !isSpectator && onChooseHandCards;
+                  const imageUrl = getCardImageUrl(backendRevealedCard, language);
+                  const isLocation = backendRevealedCard.card.type === CardType.LOCATION;
+                  const cardName = backendRevealedCard.card.fullName || backendRevealedCard.card.name;
+                  return (
+                    <div
+                      key={backendRevealedCard.instanceId}
+                      onClick={() => canSelect ? handleCardClick(index) : setZoomCard({ url: imageUrl, isLocation })}
+                      onMouseEnter={!isTouchDevice ? () => setHoverZoomCard({ url: imageUrl, name: cardName, instanceId: backendRevealedCard.instanceId }) : undefined}
+                      onMouseMove={!isTouchDevice ? (e) => setHoverZoomPosition({ x: e.clientX, y: e.clientY }) : undefined}
+                      onMouseLeave={!isTouchDevice ? () => setHoverZoomCard(null) : undefined}
+                      onTouchStart={isTouchDevice ? () => handleHandCardLongPressStart(imageUrl, isLocation) : undefined}
+                      onTouchEnd={isTouchDevice ? handleHandCardLongPressEnd : undefined}
+                      onTouchMove={isTouchDevice ? handleHandCardLongPressEnd : undefined}
+                      style={{
+                        ...fanStyle,
+                        marginLeft: index > 0 ? cardOverlap : '0',
+                        zIndex: index,
+                      }}
+                      className={`relative transition-all duration-200 flex-shrink-0 cursor-pointer ${
+                        canSelect ? 'hover:scale-105 hover:-translate-y-4' : 'hover:scale-105'
+                      }`}
+                    >
+                      <div className={`${shouldRotate ? 'rotate-180' : ''} ${isChosen ? 'ring-2 ring-red-500 rounded-lg' : ''}`}>
+                        <DuelCard card={backendRevealedCard} size="medium" isLocation={false} />
+                      </div>
                       {isSelected && (
                         <div className="absolute inset-0 flex items-center justify-center bg-yellow-400/20 rounded">
                           <Check className="w-5 h-5 text-yellow-400" />

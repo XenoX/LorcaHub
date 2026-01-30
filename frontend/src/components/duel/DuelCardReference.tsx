@@ -9,11 +9,12 @@ import type { Card } from '../../types/card.types';
 interface DuelCardReferenceProps {
   cardId: string;
   fallbackName?: string;
+  cardNames?: Record<string, string>;
   imageUrl?: string;
   imageUrls?: Record<string, string>;
 }
 
-export function DuelCardReference({ cardId, fallbackName, imageUrl, imageUrls }: DuelCardReferenceProps) {
+export function DuelCardReference({ cardId, fallbackName, cardNames, imageUrl, imageUrls }: DuelCardReferenceProps) {
   const { language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ x: number; y: number } | null>(null);
 
@@ -32,14 +33,18 @@ export function DuelCardReference({ cardId, fallbackName, imageUrl, imageUrls }:
     enabled: !!cardId, // Don't fetch if cardId is undefined
   });
 
-  // Get translated name from fetched card data
+  // Get translated name: prefer fetched data, then cardNames prop, then fallbackName
   const cardName = useMemo(() => {
     if (card) {
       const translation = card.translations.find((t) => t.language === language) || card.translations[0];
       return translation?.fullName || translation?.name || fallbackName || 'Card';
     }
+    // Use cardNames prop as fallback (localized names from action data)
+    if (cardNames && cardNames[language]) {
+      return cardNames[language];
+    }
     return fallbackName || 'Card';
-  }, [card, language, fallbackName]);
+  }, [card, language, cardNames, fallbackName]);
 
   // Get the localized image URL - prefer fetched card data, fallback to props
   const localizedImageUrl = useMemo(() => {
