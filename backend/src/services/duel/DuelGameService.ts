@@ -3600,7 +3600,8 @@ export class DuelGameService {
 
     const isHost = room.hostId === userId;
     const isGuest = room.guestId === userId;
-    const isSpectator = room.spectators.length > 0;
+    // User is spectator if already in spectators list OR if spectators are allowed and user is not a player
+    const isSpectator = room.spectators.length > 0 || (room.allowSpectators && !isHost && !isGuest);
     const trainingMode = room.trainingMode;
     const revealedHands = room.revealedHands;
 
