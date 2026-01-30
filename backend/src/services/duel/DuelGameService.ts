@@ -93,12 +93,19 @@ export interface MulliganDecision {
   cardInstanceIds?: string[]; // Cards to put back in deck (for partial mulligan)
 }
 
+export interface ScryCardDestination {
+  instanceId: string;
+  revealed?: boolean;
+}
+
 export interface ScryDestinations {
-  toHand: string[];
-  toTop: string[]; // Ordered, first = top of deck
-  toBottom: string[]; // Ordered, first = closest to top
-  toInk: string[];
-  toDiscard: string[];
+  toHand: ScryCardDestination[];
+  toTop: ScryCardDestination[]; // Ordered, first = top of deck
+  toBottom: ScryCardDestination[]; // Ordered, first = closest to top
+  toInk: ScryCardDestination[];
+  toDiscard: ScryCardDestination[];
+  remainingCardsAction?: 'top' | 'bottom' | 'shuffle';
+  shuffledCount?: number;
 }
 
 // ============================================
@@ -2411,11 +2418,11 @@ export class DuelGameService {
 
     const scry = state.scryState;
     const allCardIds = [
-      ...destinations.toHand,
-      ...destinations.toTop,
-      ...destinations.toBottom,
-      ...destinations.toInk,
-      ...destinations.toDiscard,
+      ...destinations.toHand.map(d => d.instanceId),
+      ...destinations.toTop.map(d => d.instanceId),
+      ...destinations.toBottom.map(d => d.instanceId),
+      ...destinations.toInk.map(d => d.instanceId),
+      ...destinations.toDiscard.map(d => d.instanceId),
     ];
 
     // Verify all viewed cards are accounted for
@@ -2426,20 +2433,31 @@ export class DuelGameService {
     // Remove cards from deck (they're at the top)
     state.deck = state.deck.slice(scry.viewedCards.length);
 
+    // Track cards to reveal to opponent (separate by destination for different contexts)
+    const cardsToRevealToHand: CardInGame[] = [];
+    const cardsToRevealToInk: CardInGame[] = [];
+
     // Clear isRevealed on all hand cards when new cards enter from scry (opponent loses track of positions)
     if (destinations.toHand.length > 0) {
       state.hand.forEach(c => c.isRevealed = false);
     }
 
     // Process destinations
-    for (const instanceId of destinations.toHand) {
-      const card = scry.viewedCards.find((c) => c.instanceId === instanceId);
-      if (card) state.hand.push(card);
+    for (const dest of destinations.toHand) {
+      const card = scry.viewedCards.find((c) => c.instanceId === dest.instanceId);
+      if (card) {
+        if (dest.revealed) {
+          card.isRevealed = true;
+          cardsToRevealToHand.push(card);
+        }
+        state.hand.push(card);
+      }
     }
 
     // Top of deck (in order)
-    for (const instanceId of destinations.toTop.reverse()) {
-      const card = scry.viewedCards.find((c) => c.instanceId === instanceId);
+    const toTopReversed = [...destinations.toTop].reverse();
+    for (const dest of toTopReversed) {
+      const card = scry.viewedCards.find((c) => c.instanceId === dest.instanceId);
       if (card) {
         card.isSeen = true;
         state.deck.unshift(card);
@@ -2447,43 +2465,59 @@ export class DuelGameService {
     }
 
     // Bottom of deck
-    for (const instanceId of destinations.toBottom) {
-      const card = scry.viewedCards.find((c) => c.instanceId === instanceId);
+    for (const dest of destinations.toBottom) {
+      const card = scry.viewedCards.find((c) => c.instanceId === dest.instanceId);
       if (card) {
         card.isSeenBottom = true;
         state.deck.push(card);
       }
     }
 
-    // Ink
-    for (const instanceId of destinations.toInk) {
-      const card = scry.viewedCards.find((c) => c.instanceId === instanceId);
+    // Ink (revealed by default, unless explicitly hidden)
+    for (const dest of destinations.toInk) {
+      const card = scry.viewedCards.find((c) => c.instanceId === dest.instanceId);
       if (card) {
         card.isTapped = false;
+        // Ink cards are revealed by default (dest.revealed === true or undefined)
+        // Only hide if explicitly set to false
+        if (dest.revealed !== false) {
+          card.isRevealed = true;
+          cardsToRevealToInk.push(card);
+        }
         state.inkZone.push(card);
       }
     }
 
     // Discard
-    for (const instanceId of destinations.toDiscard) {
-      const card = scry.viewedCards.find((c) => c.instanceId === instanceId);
+    for (const dest of destinations.toDiscard) {
+      const card = scry.viewedCards.find((c) => c.instanceId === dest.instanceId);
       if (card) state.discard.push(card);
     }
 
     // If scry was revealed, notify spectators that it's ending
     const wasRevealed = scry.revealed;
 
+    // Shuffle deck if requested
+    if ((destinations.shuffledCount && destinations.shuffledCount > 0) || destinations.remainingCardsAction === 'shuffle') {
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
+    }
+
     // Clear scry state
     state.scryState = null;
 
     await this.savePlayerState(roomId, playerNumber, gameState);
 
+    // Calculate actual toTop count (excluding shuffled cards)
+    const shuffledCount = destinations.shuffledCount || 0;
+    const actualToTopCount = destinations.toTop.length - shuffledCount;
+
     await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.SCRY_COMPLETE, {
       toHand: destinations.toHand.length,
-      toTop: destinations.toTop.length,
+      toTop: actualToTopCount,
       toBottom: destinations.toBottom.length,
       toInk: destinations.toInk.length,
       toDiscard: destinations.toDiscard.length,
+      shuffled: shuffledCount,
     });
 
     DuelSocketService.emitOpponentAction(roomId, userId, {
@@ -2491,10 +2525,11 @@ export class DuelGameService {
       playerNumber,
       summary: `Player ${playerNumber} finished looking at cards`,
       toHand: destinations.toHand.length,
-      toTop: destinations.toTop.length,
+      toTop: actualToTopCount,
       toBottom: destinations.toBottom.length,
       toInk: destinations.toInk.length,
       toDiscard: destinations.toDiscard.length,
+      shuffled: shuffledCount,
     });
 
     // Hide scry for opponent/spectators
@@ -2504,6 +2539,32 @@ export class DuelGameService {
     } else if (spectatorCanSeeHands) {
       // Scry wasn't revealed but spectators could see it - hide from spectators only
       DuelSocketService.emitScryHiddenToSpectators(roomId, playerNumber);
+    }
+
+    // Emit card revealed events for cards that were revealed to hand (no floating card)
+    for (const card of cardsToRevealToHand) {
+      DuelSocketService.emitCardRevealed(roomId, playerNumber, {
+        instanceId: card.instanceId,
+        cardId: card.cardId,
+        name: card.card.fullName,
+        imageUrl: card.card.imageUrl,
+        imageUrls: card.card.imageUrls,
+        cardNames: card.card.cardNames,
+        cardType: card.card.type,
+      }, 'scry-to-hand');
+    }
+
+    // Emit card revealed events for cards that were revealed to ink (no floating card, ink notification)
+    for (const card of cardsToRevealToInk) {
+      DuelSocketService.emitCardRevealed(roomId, playerNumber, {
+        instanceId: card.instanceId,
+        cardId: card.cardId,
+        name: card.card.fullName,
+        imageUrl: card.card.imageUrl,
+        imageUrls: card.card.imageUrls,
+        cardNames: card.card.cardNames,
+        cardType: card.card.type,
+      }, 'scry-to-ink');
     }
 
     // Emit state to all players
@@ -3002,6 +3063,145 @@ export class DuelGameService {
   }
 
   /**
+   * Start searching the deck (notification only, no state change)
+   */
+  static async startSearchDeck(roomId: string, userId: string): Promise<void> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+
+    await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.SEARCH_DECK_START, {});
+
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.SEARCH_DECK_START,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: {},
+      timestamp: new Date(),
+    });
+  }
+
+  /**
+   * Search deck and perform an action on a card
+   * @param action - Action to perform: 'hand', 'hand-revealed', 'board', 'ink', 'discard'
+   * @param cardId - The instanceId of the card to act upon
+   */
+  static async searchDeckAction(
+    roomId: string,
+    userId: string,
+    action: 'hand' | 'hand-revealed' | 'board' | 'ink' | 'ink-hidden' | 'discard',
+    cardId: string
+  ): Promise<{ card: CardInGame }> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+    const state = this.getPlayerState(gameState, playerNumber);
+
+    // Find the card in the deck
+    const cardIndex = state.deck.findIndex((c) => c.instanceId === cardId);
+    if (cardIndex === -1) {
+      throw new Error('CARD_NOT_IN_DECK');
+    }
+
+    const card = state.deck.splice(cardIndex, 1)[0];
+
+    // Determine the action type and perform the action
+    let actionType: DuelActionType;
+    let isRevealed = false;
+
+    switch (action) {
+      case 'hand':
+        // Clear isRevealed on all hand cards when a new card enters
+        state.hand.forEach(c => c.isRevealed = false);
+        state.hand.push(card);
+        actionType = DuelActionType.SEARCH_DECK_TO_HAND;
+        break;
+
+      case 'hand-revealed':
+        // Clear isRevealed on all hand cards, then mark this one as revealed
+        state.hand.forEach(c => c.isRevealed = false);
+        card.isRevealed = true;
+        state.hand.push(card);
+        actionType = DuelActionType.SEARCH_DECK_TO_HAND_REVEALED;
+        isRevealed = true;
+        break;
+
+      case 'board':
+        // ACTION cards cannot go to board, they go to discard
+        if (card.card.type === CardType.ACTION) {
+          state.discard.push(card);
+        } else {
+          state.board.push(card);
+        }
+        actionType = DuelActionType.SEARCH_DECK_TO_BOARD;
+        isRevealed = true;
+        break;
+
+      case 'ink':
+        // Allow inking any card from search deck (no inkwell check)
+        state.inkZone.push(card);
+        actionType = DuelActionType.SEARCH_DECK_TO_INK;
+        isRevealed = true;
+        break;
+
+      case 'ink-hidden':
+        // Allow inking any card from search deck (no inkwell check)
+        state.inkZone.push(card);
+        actionType = DuelActionType.SEARCH_DECK_TO_INK_HIDDEN;
+        isRevealed = false;
+        break;
+
+      case 'discard':
+        state.discard.push(card);
+        actionType = DuelActionType.SEARCH_DECK_TO_DISCARD;
+        isRevealed = true;
+        break;
+
+      default:
+        throw new Error('INVALID_ACTION');
+    }
+
+    // Shuffle the deck after search
+    state.deck = shuffleArray(state.deck.map((c) => ({
+      ...c,
+      isSeen: false,
+      isSeenBottom: false,
+    })));
+
+    await this.savePlayerState(roomId, playerNumber, gameState);
+
+    // Record the action with card info (only if revealed)
+    await this.recordAction(roomId, userId, gameState.currentTurn, actionType, {
+      ...(isRevealed ? {
+        cardId: card.card.id,
+        cardName: card.card.fullName,
+        cardNames: card.card.cardNames,
+        cardImageUrl: card.card.imageUrl,
+        cardImageUrls: card.card.imageUrls,
+      } : {}),
+    });
+
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: actionType,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: {
+        ...(isRevealed ? {
+          cardId: card.card.id,
+          cardName: card.card.fullName,
+          cardNames: card.card.cardNames,
+          cardImageUrl: card.card.imageUrl,
+          cardImageUrls: card.card.imageUrls,
+        } : {}),
+      },
+      timestamp: new Date(),
+    });
+
+    // Emit state to all players
+    await this.emitStateToAllPlayers(roomId);
+
+    return { card };
+  }
+
+  /**
    * Reveal all ink cards to opponent
    */
   static async revealInkCards(roomId: string, userId: string): Promise<void> {
@@ -3405,7 +3605,8 @@ export class DuelGameService {
 
     const isHost = room.hostId === userId;
     const isGuest = room.guestId === userId;
-    const isSpectator = room.spectators.length > 0;
+    // User is spectator if already in spectators list OR if spectators are allowed and user is not a player
+    const isSpectator = room.spectators.length > 0 || (room.allowSpectators && !isHost && !isGuest);
     const trainingMode = room.trainingMode;
     const revealedHands = room.revealedHands;
 
@@ -3493,7 +3694,8 @@ export class DuelGameService {
     return {
       deck: state.deck.map(() => ({ hidden: true })),
       // If revealedHands is true, show opponent's hand cards (for training mode)
-      hand: revealedHands ? state.hand : state.hand.map(() => ({ hidden: true })),
+      // Otherwise, show only cards that are individually revealed (isRevealed: true)
+      hand: revealedHands ? state.hand : state.hand.map((c) => c.isRevealed ? c : { hidden: true }),
       board: state.board.map((c) => ({
         ...c,
         stackedCards: sanitizeStackedCards(c.stackedCards),

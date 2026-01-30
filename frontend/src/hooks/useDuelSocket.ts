@@ -27,7 +27,7 @@ export interface DuelSocketEvents {
   onStateSync?: (state: DuelGameState | SpectatorGameState) => void;
   onActionPerformed?: (action: DuelAction) => void;
   onPrivateAction?: (action: DuelAction) => void;
-  onOpponentAction?: (data: { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; toHand?: number; toTop?: number; toBottom?: number; toDiscard?: number; scryCount?: number }) => void;
+  onOpponentAction?: (data: { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; toHand?: number; toTop?: number; toBottom?: number; toDiscard?: number; shuffled?: number; scryCount?: number }) => void;
   onTurnChanged?: (data: { turn: number; activePlayer: 1 | 2 }) => void;
   onLoreUpdated?: (data: { playerNumber: 1 | 2; lore: number; delta: number }) => void;
   onCardRevealed?: (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string; handIndex?: number }) => void;
@@ -183,7 +183,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       eventsRef.current?.onPrivateAction?.(action);
     });
 
-    newSocket.on('duel:opponent-action', (data: { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; toHand?: number; toTop?: number; toBottom?: number; toDiscard?: number; scryCount?: number }) => {
+    newSocket.on('duel:opponent-action', (data: { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; toHand?: number; toTop?: number; toBottom?: number; toDiscard?: number; shuffled?: number; scryCount?: number }) => {
       eventsRef.current?.onOpponentAction?.(data);
     });
 

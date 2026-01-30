@@ -240,7 +240,7 @@ export class DuelSocketService {
   static emitOpponentAction(
     roomId: string,
     excludePlayerId: string,
-    action: { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; toHand?: number; toTop?: number; toBottom?: number; toDiscard?: number; scryCount?: number }
+    action: { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; toHand?: number; toTop?: number; toBottom?: number; toDiscard?: number; shuffled?: number; scryCount?: number }
   ): void {
     const io = this.getIo();
     // Emit to room except the acting player

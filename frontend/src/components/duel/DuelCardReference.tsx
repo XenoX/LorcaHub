@@ -6,16 +6,27 @@ import { cardService } from '../../services/cardService';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import type { Card } from '../../types/card.types';
 
+// Hook to detect touch device
+function useIsTouchDevice() {
+  return useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  }, []);
+}
+
 interface DuelCardReferenceProps {
   cardId: string;
   fallbackName?: string;
+  cardNames?: Record<string, string>;
   imageUrl?: string;
   imageUrls?: Record<string, string>;
 }
 
-export function DuelCardReference({ cardId, fallbackName, imageUrl, imageUrls }: DuelCardReferenceProps) {
+export function DuelCardReference({ cardId, fallbackName, cardNames, imageUrl, imageUrls }: DuelCardReferenceProps) {
   const { language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ x: number; y: number } | null>(null);
+  const [showTouchModal, setShowTouchModal] = useState(false);
+  const isTouchDevice = useIsTouchDevice();
 
   // Fetch card details by card ID to get translated name
   const { data: card } = useQuery<Card>({
@@ -32,14 +43,18 @@ export function DuelCardReference({ cardId, fallbackName, imageUrl, imageUrls }:
     enabled: !!cardId, // Don't fetch if cardId is undefined
   });
 
-  // Get translated name from fetched card data
+  // Get translated name: prefer fetched data, then cardNames prop, then fallbackName
   const cardName = useMemo(() => {
     if (card) {
       const translation = card.translations.find((t) => t.language === language) || card.translations[0];
       return translation?.fullName || translation?.name || fallbackName || 'Card';
     }
+    // Use cardNames prop as fallback (localized names from action data)
+    if (cardNames && cardNames[language]) {
+      return cardNames[language];
+    }
     return fallbackName || 'Card';
-  }, [card, language, fallbackName]);
+  }, [card, language, cardNames, fallbackName]);
 
   // Get the localized image URL - prefer fetched card data, fallback to props
   const localizedImageUrl = useMemo(() => {
@@ -73,6 +88,14 @@ export function DuelCardReference({ cardId, fallbackName, imageUrl, imageUrls }:
     setHoveredCard(null);
   };
 
+  const handleTouchClick = (e: React.MouseEvent) => {
+    if (isTouchDevice && localizedImageUrl) {
+      e.preventDefault();
+      e.stopPropagation();
+      setShowTouchModal(true);
+    }
+  };
+
   if (!localizedImageUrl) {
     return <em className="text-gray-300">{cardName}</em>;
   }
@@ -81,14 +104,16 @@ export function DuelCardReference({ cardId, fallbackName, imageUrl, imageUrls }:
     <>
       <em
         className="text-purple-400 cursor-help border-b border-purple-400 border-dotted hover:text-purple-300 transition not-italic"
-        onMouseEnter={handleMouseEnter}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
+        onMouseEnter={!isTouchDevice ? handleMouseEnter : undefined}
+        onMouseMove={!isTouchDevice ? handleMouseMove : undefined}
+        onMouseLeave={!isTouchDevice ? handleMouseLeave : undefined}
+        onClick={handleTouchClick}
       >
         {cardName}
       </em>
 
-      {hoveredCard && createPortal(
+      {/* Desktop hover preview */}
+      {!isTouchDevice && hoveredCard && createPortal(
         (() => {
           // Check if cursor is on the right side of the screen
           const isOnRightSide = hoveredCard.x > window.innerWidth / 2;
@@ -113,6 +138,21 @@ export function DuelCardReference({ cardId, fallbackName, imageUrl, imageUrls }:
             </div>
           );
         })(),
+        document.body
+      )}
+
+      {/* Touch device modal */}
+      {isTouchDevice && showTouchModal && createPortal(
+        <div
+          className="fixed inset-0 bg-black/80 z-[10000] flex items-center justify-center"
+          onClick={() => setShowTouchModal(false)}
+        >
+          <img
+            src={localizedImageUrl}
+            alt={cardName}
+            className="max-h-[80vh] max-w-[90vw] object-contain rounded-xl shadow-2xl border-2 border-purple-500"
+          />
+        </div>,
         document.body
       )}
     </>
