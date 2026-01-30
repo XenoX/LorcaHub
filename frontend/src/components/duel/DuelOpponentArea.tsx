@@ -17,6 +17,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import type { ClickModifier } from './DuelKeyboardShortcutsModal';
+import { useIsTouchDevice } from '../../hooks/useIsTouchDevice';
 
 // Tailwind xl breakpoint
 const XL_BREAKPOINT = 1280;
@@ -132,6 +133,11 @@ export function DuelOpponentArea({
   const [lassoEnd, setLassoEnd] = useState<{ x: number; y: number } | null>(null);
   const justFinishedLasso = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // Context menu state for touch devices
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; cardId: string } | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTouchDevice = useIsTouchDevice();
 
   // Track potential click-to-deselect (mousedown position to detect if it's a click vs drag)
   const pendingDeselect = useRef<{ x: number; y: number; target: HTMLElement } | null>(null);
@@ -353,6 +359,51 @@ export function DuelOpponentArea({
       onChooseBoardCards([instanceId]);
     }
   };
+
+  // Context menu for targeting on touch devices
+  const handleCardContextMenu = (cardId: string, e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isSpectator || !onChooseBoardCards) return;
+
+    const clientX = 'touches' in e ? e.touches[0]?.clientX ?? 0 : e.clientX;
+    const clientY = 'touches' in e ? e.touches[0]?.clientY ?? 0 : e.clientY;
+    setContextMenu({ x: clientX, y: clientY, cardId });
+  };
+
+  const handleContextMenuTarget = () => {
+    if (contextMenu && onChooseBoardCards) {
+      onChooseBoardCards([contextMenu.cardId]);
+    }
+    setContextMenu(null);
+  };
+
+  const handleLongPressStart = (cardId: string, e: React.TouchEvent) => {
+    if (isSpectator || !onChooseBoardCards) return;
+    const touch = e.touches[0];
+    longPressTimerRef.current = setTimeout(() => {
+      setContextMenu({ x: touch.clientX, y: touch.clientY, cardId });
+    }, 400);
+  };
+
+  const handleLongPressEnd = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  // Close context menu when clicking outside
+  useEffect(() => {
+    if (!contextMenu) return;
+    const handleClick = () => setContextMenu(null);
+    document.addEventListener('click', handleClick);
+    document.addEventListener('touchstart', handleClick);
+    return () => {
+      document.removeEventListener('click', handleClick);
+      document.removeEventListener('touchstart', handleClick);
+    };
+  }, [contextMenu]);
 
   // Separate location cards from non-location cards (declared early for use in handlers)
   const locationCards = useMemo(
@@ -773,6 +824,10 @@ export function DuelOpponentArea({
                       ref={(el) => { if (el) cardRefs.current.set(card.instanceId, el); }}
                       data-card
                       onClickCapture={(e) => handleBoardCardClickCapture(card.instanceId, e)}
+                      onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
+                      onTouchStart={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
+                      onTouchEnd={isTouchDevice ? handleLongPressEnd : undefined}
+                      onTouchMove={isTouchDevice ? handleLongPressEnd : undefined}
                       className={`relative transition-all group/card cursor-pointer ${
                         selectedBoardIds.includes(card.instanceId)
                           ? 'ring-2 ring-orange-400 rounded-lg scale-105'
@@ -788,7 +843,9 @@ export function DuelOpponentArea({
                         hideLore={!showLoreOnCards}
                         isOpponent
                         disableZoom={selectedBoardIds.length > 0}
+                        hideZoomButton={isTouchDevice}
                         onViewStackedCards={() => onViewStackedCards?.(card)}
+                        onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                       />
                       {/* Location marker indicator */}
                       {locationMarker && (
@@ -802,8 +859,8 @@ export function DuelOpponentArea({
                           <MapPin className="w-4 h-4" />
                         </div>
                       )}
-                      {/* Quick target button on hover (hidden when selection active) */}
-                      {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                      {/* Quick target button on hover (hidden when selection active or on touch devices) */}
+                      {!isTouchDevice && !isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
                           className="absolute -top-2 -right-2 bg-orange-500 hover:bg-orange-600 rounded-full p-1.5 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
@@ -847,6 +904,10 @@ export function DuelOpponentArea({
                         ref={(el) => { if (el) cardRefs.current.set(card.instanceId, el); }}
                         data-card
                         onClickCapture={(e) => handleBoardCardClickCapture(card.instanceId, e)}
+                        onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
+                        onTouchStart={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
+                        onTouchEnd={isTouchDevice ? handleLongPressEnd : undefined}
+                        onTouchMove={isTouchDevice ? handleLongPressEnd : undefined}
                         className={`relative group/card flex-shrink-0 cursor-pointer transition-transform ${
                           selectedBoardIds.includes(card.instanceId)
                             ? 'ring-2 ring-orange-400 rounded-lg scale-105'
@@ -862,9 +923,11 @@ export function DuelOpponentArea({
                           isLocation={false}
                           isOpponent
                           disableZoom={selectedBoardIds.length > 0}
+                          hideZoomButton={isTouchDevice}
+                          onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                         />
-                        {/* Quick target button on hover (hidden when selection active) */}
-                        {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                        {/* Quick target button on hover (hidden when selection active or on touch devices) */}
+                        {!isTouchDevice && !isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                           <button
                             onClick={(e) => handleQuickTarget(card.instanceId, e)}
                             className="absolute -top-1 -right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
@@ -907,6 +970,10 @@ export function DuelOpponentArea({
                       ref={(el) => { if (el) cardRefs.current.set(card.instanceId, el); }}
                       data-card
                       onClickCapture={(e) => handleBoardCardClickCapture(card.instanceId, e)}
+                      onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
+                      onTouchStart={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
+                      onTouchEnd={isTouchDevice ? handleLongPressEnd : undefined}
+                      onTouchMove={isTouchDevice ? handleLongPressEnd : undefined}
                       className={`relative group/card flex-shrink-0 cursor-pointer ${
                         selectedBoardIds.includes(card.instanceId)
                           ? 'ring-2 ring-orange-400 rounded-lg scale-105'
@@ -920,9 +987,11 @@ export function DuelOpponentArea({
                         isLocation
                         isOpponent
                         disableZoom={selectedBoardIds.length > 0}
+                        hideZoomButton={isTouchDevice}
+                        onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                       />
-                      {/* Quick target button on hover - positioned inside card bounds due to overflow clipping */}
-                      {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                      {/* Quick target button on hover (hidden on touch devices) - positioned inside card bounds due to overflow clipping */}
+                      {!isTouchDevice && !isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
                           className="absolute top-1 right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1.5 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
@@ -1094,6 +1163,27 @@ export function DuelOpponentArea({
               alt={hoverZoomCard.name}
               className="h-[450px] w-auto object-contain rounded-xl shadow-2xl border-2 border-yellow-500"
             />
+          </div>,
+          document.body
+        )}
+
+        {/* Context menu for targeting on touch devices */}
+        {contextMenu && createPortal(
+          <div
+            className="fixed z-[10000] bg-gray-800 rounded-lg shadow-xl border border-gray-700 py-1 min-w-[120px]"
+            style={{
+              left: Math.min(contextMenu.x, window.innerWidth - 140),
+              top: Math.min(contextMenu.y, window.innerHeight - 50),
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={handleContextMenuTarget}
+              className="w-full px-4 py-2 text-left text-sm text-white hover:bg-orange-500/20 flex items-center gap-2"
+            >
+              <Target className="w-4 h-4 text-orange-400" />
+              {t.duel.opponentArea.target}
+            </button>
           </div>,
           document.body
         )}

@@ -867,7 +867,8 @@ export function DuelHand({
                         </span>
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => setScryCount(Math.max(1, scryCount - 1))}
+                            onClick={!isTouchDevice ? () => setScryCount(Math.max(1, scryCount - 1)) : undefined}
+                            onTouchEnd={isTouchDevice ? (e) => { e.preventDefault(); if (scryCount > 1) setScryCount(scryCount - 1); } : undefined}
                             disabled={scryCount <= 1}
                             className="p-1.5 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded"
                           >
@@ -875,7 +876,8 @@ export function DuelHand({
                           </button>
                           <span className="w-6 text-center text-base font-semibold text-white">{scryCount}</span>
                           <button
-                            onClick={() => setScryCount(Math.min(Math.min(10, deckCount || 0), scryCount + 1))}
+                            onClick={!isTouchDevice ? () => setScryCount(Math.min(Math.min(10, deckCount || 0), scryCount + 1)) : undefined}
+                            onTouchEnd={isTouchDevice ? (e) => { e.preventDefault(); if (scryCount < Math.min(10, deckCount || 0)) setScryCount(scryCount + 1); } : undefined}
                             disabled={scryCount >= Math.min(10, deckCount || 0)}
                             className="p-1.5 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded"
                           >
