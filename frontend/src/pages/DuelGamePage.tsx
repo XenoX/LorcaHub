@@ -312,6 +312,8 @@ export function DuelGamePage() {
     opponentState,
     localScryState,
     updateStateFromSync,
+    addSpectator,
+    removeSpectator,
     addHistoryEntry,
     clearHistoryCardInfo,
     clearHandRevealedFlags,
@@ -1567,6 +1569,12 @@ export function DuelGamePage() {
           player1Connected: data.playerNumber === 1 ? data.isConnected : prev.player1Connected,
           player2Connected: data.playerNumber === 2 ? data.isConnected : prev.player2Connected,
         }));
+      },
+      onSpectatorJoined: (data) => {
+        addSpectator(data.spectator);
+      },
+      onSpectatorLeft: (data) => {
+        removeSpectator(data.spectatorId);
       },
       onRematchCreated: (data) => {
         if (data.initiatorId === user?.id) {

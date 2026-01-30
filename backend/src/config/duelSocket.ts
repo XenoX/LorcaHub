@@ -78,6 +78,9 @@ export function setupDuelSocketHandlers(io: Server) {
           socket.join(`duel:${room.id}:spectators`);
           await DuelRoomService.joinAsSpectator(room.id, userId);
 
+          // Track this room for disconnect handling
+          socket.duelRooms?.set(room.id, { role: 'spectator' });
+
           const user = await prisma.user.findUnique({
             where: { id: userId },
             select: { id: true, username: true, discordUsername: true },
@@ -154,6 +157,9 @@ export function setupDuelSocketHandlers(io: Server) {
           // Join as spectator
           socket.join(`duel:${room.id}:spectators`);
           await DuelRoomService.joinAsSpectator(room.id, userId);
+
+          // Track this room for disconnect handling
+          socket.duelRooms?.set(room.id, { role: 'spectator' });
 
           const user = await prisma.user.findUnique({
             where: { id: userId },
@@ -492,14 +498,25 @@ export function setupDuelSocketHandlers(io: Server) {
 
     // Handle disconnect - cleanup duel rooms
     socket.on('disconnect', async () => {
-      // Emit disconnection status for all rooms this socket was in as a player
-      socket.duelRooms?.forEach((info, roomId) => {
-        if (info.playerNumber && socket.userId) {
+      if (!socket.userId) return;
+
+      // Handle disconnection for all rooms this socket was in
+      for (const [roomId, info] of socket.duelRooms?.entries() || []) {
+        if (info.role === 'spectator') {
+          // Spectator disconnected - remove from room and notify
+          try {
+            await DuelRoomService.leaveAsSpectator(roomId, socket.userId);
+            DuelSocketService.emitSpectatorLeft(roomId, socket.userId);
+          } catch (error) {
+            console.error('Error removing spectator on disconnect:', error);
+          }
+        } else if (info.playerNumber) {
+          // Player disconnected - just emit status, don't leave game
           DuelSocketService.emitPlayerConnectionStatus(roomId, socket.userId, info.playerNumber, false);
         }
-      });
+      }
 
-      // Note: We don't automatically leave the game on disconnect
+      // Note: We don't automatically leave the game on disconnect for players
       // The player can reconnect within a time window
       // Room cleanup is handled by a separate cron job
     });

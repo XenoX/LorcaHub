@@ -543,18 +543,22 @@ export function DuelNotificationBar({
     });
   }, [visibleNotifications]);
 
+  // For spectators: player 1 (host) is at top, player 2 (guest) is at bottom
+  // Green bar should be on the side of the active player
+  const isBottomPlayerTurn = isSpectator ? activePlayer === 2 : isMyTurn;
+
   return (
     <div
       ref={containerRef}
       className={`${isTall ? 'h-12 gap-2' : 'h-10 gap-1.5'} flex flex-wrap items-start justify-center px-4 py-1.5 relative overflow-hidden w-full min-w-0
         border-t-2 border-b-2 transition-all duration-500
-        ${isMyTurn
+        ${isBottomPlayerTurn
           ? 'border-t-gray-700 border-b-emerald-500 shadow-[0_2px_15px_rgba(52,211,153,0.5)]'
           : 'border-t-emerald-500 border-b-gray-700 shadow-[0_-2px_15px_rgba(52,211,153,0.5)]'
         }`}
     >
       {notifications.length === 0 ? (
-        <span className={`${isTall ? 'text-sm' : 'text-xs'} transition-colors duration-500 ${activePlayerColor} opacity-80`}>
+        <span className={`${isTall ? 'text-sm' : 'text-xs'} transition-colors duration-500 ${activePlayerColor} opacity-80 self-center`}>
           {isSpectator
             ? `— ${t.duel.notificationBar?.turnOf?.replace('{{player}}', activePlayerName) || `Tour de ${activePlayerName}`} —`
             : isMyTurn
