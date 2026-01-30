@@ -224,15 +224,15 @@ function useResponsiveMaxVisible() {
     const updateMaxVisible = () => {
       const width = window.innerWidth;
       if (width >= 1536) {
-        setMaxVisible(10); // 2xl
+        setMaxVisible(30); // 2xl
       } else if (width >= 1280) {
-        setMaxVisible(8); // xl
+        setMaxVisible(25); // xl
       } else if (width >= 1024) {
-        setMaxVisible(6); // lg
+        setMaxVisible(12); // lg
       } else if (width >= 768) {
-        setMaxVisible(5); // md
+        setMaxVisible(8); // md
       } else {
-        setMaxVisible(3); // mobile
+        setMaxVisible(5); // mobile
       }
     };
 
@@ -387,7 +387,7 @@ function NotificationItem({
             notificationRefs.current.delete(notification.id);
           }
         }}
-        className={`flex items-center ${isTall ? 'gap-2 px-3 py-1 text-base' : 'gap-1.5 px-2 py-0.5 text-sm'} rounded border-l-2
+        className={`flex items-center ${isTall ? 'h-8 gap-2 px-3 text-base' : 'h-6 gap-1.5 px-2 text-sm'} rounded border-l-2
           whitespace-nowrap
           ${index === 0 ? 'bg-gray-700/80' : 'bg-gray-800/60'}
           ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}
@@ -546,7 +546,7 @@ export function DuelNotificationBar({
   return (
     <div
       ref={containerRef}
-      className={`${isTall ? 'h-10 gap-2' : 'h-8 gap-1.5'} flex items-center justify-center px-4 relative overflow-hidden
+      className={`${isTall ? 'h-12 gap-2' : 'h-10 gap-1.5'} flex flex-wrap items-start justify-center px-4 py-1.5 relative overflow-hidden w-full min-w-0
         border-t-2 border-b-2 transition-all duration-500
         ${isMyTurn
           ? 'border-t-gray-700 border-b-emerald-500 shadow-[0_2px_15px_rgba(52,211,153,0.5)]'
