@@ -461,6 +461,13 @@ export function DuelHand({
       id: card.instanceId,
     });
 
+    // Close action menu when drag starts
+    useEffect(() => {
+      if (isDragging && selectedCard) {
+        setSelectedCard(null);
+      }
+    }, [isDragging]);
+
     const handlePointerDown = (e: React.PointerEvent) => {
       // Right-click detection - trigger zoom and don't start drag
       if (e.button === 2 && onRightClick) {
