@@ -999,6 +999,11 @@ export class DuelRoomService {
       });
     }
 
+    // Clear history from previous game
+    await prisma.duelHistory.deleteMany({
+      where: { roomId },
+    });
+
     // Emit room status change
     DuelSocketService.emitRoomStatusChanged(roomId, DuelRoomStatus.DECK_SELECTION);
     DuelSocketService.emitNextGameReady(roomId, updated.currentGameNumber);
@@ -1080,6 +1085,10 @@ export class DuelRoomService {
           winnerId: matchWinnerId,
           completedAt: new Date(),
         },
+      });
+      // Clear history when match is completed
+      await prisma.duelHistory.deleteMany({
+        where: { roomId },
       });
       return { matchComplete: true, matchWinnerId };
     } else {
