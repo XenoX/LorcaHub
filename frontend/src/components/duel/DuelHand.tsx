@@ -118,6 +118,7 @@ export function DuelHand({
 
   // Track container width for responsive card sizing (not window width)
   const handContainerRef = useRef<HTMLDivElement>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [containerWidth, setContainerWidth] = useState(1200);
 
   useEffect(() => {
@@ -676,6 +677,20 @@ export function DuelHand({
                     });
                   };
 
+                  // Long press handlers for touch devices
+                  const handleTouchStart = () => {
+                    longPressTimerRef.current = setTimeout(() => {
+                      handleCardRightClick();
+                    }, 400);
+                  };
+
+                  const handleTouchEnd = () => {
+                    if (longPressTimerRef.current) {
+                      clearTimeout(longPressTimerRef.current);
+                      longPressTimerRef.current = null;
+                    }
+                  };
+
                   const wrapperContent = (
                     <div
                       className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer ${
@@ -687,6 +702,9 @@ export function DuelHand({
                       }}
                       onClick={(e) => e.stopPropagation()}
                       onContextMenu={() => handleCardRightClick()}
+                      onTouchStart={isTouchDevice ? handleTouchStart : undefined}
+                      onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
+                      onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
                     >
                       {visualCardContent}
                     </div>

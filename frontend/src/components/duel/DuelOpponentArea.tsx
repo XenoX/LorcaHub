@@ -20,8 +20,15 @@ import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 
 // Tailwind xl breakpoint
 const XL_BREAKPOINT = 1280;
-// Large board breakpoint for bigger cards
-const LARGE_BOARD_BREAKPOINT = 1024;
+
+// Board card size based on window width (same for player and opponent)
+type BoardCardSize = 'medium' | 'large' | 'xlarge' | 'xxlarge';
+const getBoardCardSize = (windowWidth: number): BoardCardSize => {
+  if (windowWidth >= 1280) return 'xxlarge';
+  if (windowWidth >= 1024) return 'xlarge';
+  if (windowWidth >= 768) return 'large';
+  return 'medium';
+};
 
 interface RevealedHandCard {
   instanceId: string;
@@ -184,32 +191,16 @@ export function DuelOpponentArea({
     };
   }, [selectedBoardIds.length, multiSelectModifier]);
 
-  // Track window width for responsive card overlap
+  // Track window width for responsive card overlap and card size
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1920);
   const isSmallScreen = windowWidth < XL_BREAKPOINT;
-  // Track if board is large enough for bigger cards (based on actual board width)
-  const [isLargeBoard, setIsLargeBoard] = useState(false);
-  const boardContainerRef = useRef<HTMLDivElement>(null);
+  // Track board card size based on window width
+  const boardCardSize = getBoardCardSize(windowWidth);
 
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Observe board container width for responsive card sizing
-  useEffect(() => {
-    const container = boardContainerRef.current;
-    if (!container) return;
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setIsLargeBoard(entry.contentRect.width > LARGE_BOARD_BREAKPOINT);
-      }
-    });
-
-    resizeObserver.observe(container);
-    return () => resizeObserver.disconnect();
   }, []);
 
   useEffect(() => {
@@ -755,7 +746,7 @@ export function DuelOpponentArea({
             </>
           )}
           {/* Board - Center (no sidebar, full width) */}
-          <div ref={boardContainerRef} className="flex-1 flex flex-col gap-2">
+          <div className="flex-1 flex flex-col gap-2">
             {/* Board zones container - always column, locations always at bottom */}
             <div className="flex-1 flex flex-col min-h-0 gap-2 relative">
               {/* Reveal drop zone - shown when dragging from hand (player's own board) */}
@@ -791,7 +782,7 @@ export function DuelOpponentArea({
                     >
                       <DuelCard
                         card={card}
-                        size={isLargeBoard ? 'xxlarge' : 'xlarge'}
+                        size={boardCardSize}
                         cropped={croppedCards}
                         tapRotation={0}
                         hideLore={!showLoreOnCards}
