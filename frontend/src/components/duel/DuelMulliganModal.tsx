@@ -338,7 +338,7 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
 
         {/* Draw probabilities section (training mode only) */}
         {trainingMode && deck && (
-          <div className="bg-gray-900/50 rounded-lg p-2 md:p-3 mx-2 md:mx-0 mb-2 md:mb-3 flex-1 md:flex-shrink-0 overflow-y-auto min-h-[180px] md:min-h-0">
+          <div className="bg-gray-900/50 rounded-lg p-2 md:p-3 mx-2 md:mx-0 mb-2 md:mb-3 flex-1 overflow-y-auto min-h-[180px] md:min-h-[350px]">
             <h3 className="text-xs md:text-sm font-semibold text-white mb-1.5">
               {t.duel.mulligan.drawProbabilities || 'Draw Probabilities'} ({cardsToDraw} {cardsToDraw === 1 ? (t.duel.mulligan.cardLabel || 'card') : (t.duel.mulligan.cardsLabel || 'cards')})
             </h3>
@@ -400,7 +400,7 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
                 {t.duel.mulligan.byCard || 'By card'}
                 <span className="text-gray-500 ml-1">({t.duel.mulligan.clickToSelect || 'Click to select'})</span>
               </p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5 flex-1 md:max-h-40 overflow-y-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5 flex-1 md:max-h-64 overflow-y-auto">
                 {probabilities.slice(0, 20).map((prob) => (
                   <button
                     key={prob.card.card.globalId}
