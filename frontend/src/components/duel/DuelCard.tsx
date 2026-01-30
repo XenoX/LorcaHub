@@ -278,10 +278,10 @@ export function DuelCard({
       {/* Zoom button */}
       <button
         onClick={(e) => { e.stopPropagation(); setShowZoom(true); }}
-        className={`absolute bottom-1 ${zoomIconPosition === 'left' ? 'left-1' : 'right-1'} bg-black/60 hover:bg-black/80 rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity`}
+        className={`absolute bottom-1.5 ${zoomIconPosition === 'left' ? 'left-1.5' : 'right-1.5'} bg-black/60 hover:bg-black/80 rounded p-1.5 opacity-0 group-hover:opacity-100 transition-opacity`}
         title={t.duel.card.viewCard}
       >
-        <ZoomIn className="w-4 h-4 text-white" />
+        <ZoomIn className="w-5 h-5 text-white" />
       </button>
     </>
   );
