@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useDraggable } from '@dnd-kit/core';
 import type { PlayerState, CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { DuelCard } from './DuelCard';
@@ -98,6 +99,8 @@ interface DuelPlayerAreaProps {
   isSpectator?: boolean;
   // Drag state from hand - shows drop zones when true
   isDraggingFromHand?: boolean;
+  // Drag state from board - shows drop zones when true
+  isDraggingFromBoard?: boolean;
   // Team logo for background
   teamLogoUrl?: string | null;
   // Team logo background color (for non-transparent logos)
@@ -146,6 +149,7 @@ export function DuelPlayerArea({
   onDiscardPileClose,
   isSpectator = false,
   isDraggingFromHand = false,
+  isDraggingFromBoard = false,
   teamLogoUrl,
   teamLogoBackgroundColor,
   playmatUrl,
@@ -498,6 +502,35 @@ export function DuelPlayerArea({
     height: Math.abs(lassoEnd.y - lassoStart.y),
   } : null;
 
+  // Draggable wrapper for board cards (desktop only)
+  function DraggableBoardCard({
+    card,
+    children,
+  }: {
+    card: CardInGame;
+    children: React.ReactNode;
+  }) {
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+      id: card.instanceId,
+      disabled: isTouchDevice,
+    });
+
+    if (isTouchDevice) {
+      return <>{children}</>;
+    }
+
+    return (
+      <div
+        ref={setNodeRef}
+        {...listeners}
+        {...attributes}
+        style={{ opacity: isDragging ? 0.5 : 1 }}
+      >
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div ref={rootRef} className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40 board-bg relative z-10">
       {/* Custom playmat background - covers entire player zone including hand */}
@@ -563,42 +596,15 @@ export function DuelPlayerArea({
             {/* Drop zones overlay - shown when dragging from hand */}
             {isDraggingFromHand && (
               <div className="absolute inset-0 z-50 flex gap-2 p-2">
-                {/* Play zone - 80% width */}
+                {/* Play zone - full width */}
                 <DuelDropZone
                   id="play"
                   label={t.duel.hand.play}
                   icon={<Play className="w-8 h-8" />}
                   color="green"
                   isVisible={true}
-                  className="flex-[4] !relative !inset-auto"
+                  className="flex-1 !relative !inset-auto"
                 />
-                {/* Ink zone - 20% width, with header and two stacked sub-zones */}
-                <div className="flex-1 flex flex-col rounded-lg border-2 border-dashed border-cyan-500 bg-cyan-500/10 overflow-hidden">
-                  {/* Header with droplet icon */}
-                  <div className="flex items-center justify-center gap-2 py-2 bg-cyan-500/20 border-b border-dashed border-cyan-500/50">
-                    <Droplet className="w-5 h-5 text-white" />
-                    <span className="text-sm font-medium text-white">{t.duel.hand.ink}</span>
-                  </div>
-                  {/* Two stacked drop zones - revealed larger than hidden */}
-                  <div className="flex-1 flex flex-col">
-                    <DuelDropZone
-                      id="ink-revealed"
-                      label={t.duel.hand.revealed}
-                      icon={<Eye className="w-5 h-5" />}
-                      color="cyan"
-                      isVisible={true}
-                      className="flex-[2] !relative !inset-auto !rounded-none !border-0 !border-b !border-dashed !border-cyan-500/50"
-                    />
-                    <DuelDropZone
-                      id="ink-hidden"
-                      label={t.duel.hand.hidden}
-                      icon={<EyeOff className="w-5 h-5" />}
-                      color="orange"
-                      isVisible={true}
-                      className="flex-1 !relative !inset-auto !rounded-none !border-0"
-                    />
-                  </div>
-                </div>
               </div>
             )}
             {/* Lasso selection rectangle */}
@@ -632,8 +638,8 @@ export function DuelPlayerArea({
                 const tapRotation = croppedCards ? 90 : 33;
 
                 return (
+                  <DraggableBoardCard key={card.instanceId} card={card}>
                   <div
-                    key={card.instanceId}
                     data-card
                     ref={(el) => {
                       if (el) {
@@ -765,6 +771,7 @@ export function DuelPlayerArea({
                       </div>
                     )}
                   </div>
+                  </DraggableBoardCard>
                 );
               })}
             </div>
@@ -783,8 +790,8 @@ export function DuelPlayerArea({
                     const itemTapRotation = itemCropped ? 90 : 33;
 
                     return (
+                      <DraggableBoardCard key={card.instanceId} card={card}>
                       <div
-                        key={card.instanceId}
                         data-card
                         ref={(el) => {
                           if (el) {
@@ -890,6 +897,7 @@ export function DuelPlayerArea({
                           </div>
                         )}
                       </div>
+                      </DraggableBoardCard>
                     );
                   })}
                 </div>
@@ -907,8 +915,8 @@ export function DuelPlayerArea({
                   const isSelfTargeted = selfTargetedBoardCardIds?.includes(card.instanceId);
 
                   return (
+                    <DraggableBoardCard key={card.instanceId} card={card}>
                     <div
-                      key={card.instanceId}
                       data-card
                       ref={(el) => {
                         if (el) {
@@ -997,6 +1005,7 @@ export function DuelPlayerArea({
                         </>
                       )}
                     </div>
+                    </DraggableBoardCard>
                   );
                 })}
                 </div>
@@ -1021,39 +1030,75 @@ export function DuelPlayerArea({
             />
           )}
 
-          {/* Ink Zone */}
-          <DuelInkSidebar
-            inkCards={playerState.inkZone}
-            onTapCard={onTapCard}
-            onQuickTap={() => {
-              const untappedInk = playerState.inkZone.find(c => !c.isTapped);
-              if (untappedInk) onTapCard(untappedInk);
-            }}
-            onQuickUntap={() => {
-              // Find last tapped ink (from right to left)
-              for (let i = playerState.inkZone.length - 1; i >= 0; i--) {
-                if (playerState.inkZone[i].isTapped) {
-                  onTapCard(playerState.inkZone[i]);
-                  break;
+          {/* Ink Zone with drop zone for board cards */}
+          <div className="relative flex-1">
+            <DuelInkSidebar
+              inkCards={playerState.inkZone}
+              onTapCard={onTapCard}
+              onQuickTap={() => {
+                const untappedInk = playerState.inkZone.find(c => !c.isTapped);
+                if (untappedInk) onTapCard(untappedInk);
+              }}
+              onQuickUntap={() => {
+                // Find last tapped ink (from right to left)
+                for (let i = playerState.inkZone.length - 1; i >= 0; i--) {
+                  if (playerState.inkZone[i].isTapped) {
+                    onTapCard(playerState.inkZone[i]);
+                    break;
+                  }
                 }
-              }
-            }}
-            onUntapAll={async () => {
-              // Untap all tapped ink with delay between each
-              const tappedInk = playerState.inkZone.filter(c => c.isTapped);
-              for (const card of tappedInk) {
-                onTapCard(card);
-                await new Promise(resolve => setTimeout(resolve, 50));
-              }
-            }}
-            onRevealInk={onRevealInk}
-            onMoveToHand={onMoveFromInkToHand}
-            onMoveToDiscard={onMoveFromInkToDiscard}
-            onMoveToBoard={onMoveFromInkToBoard}
-            onMoveToDeck={onMoveFromInkToDeck}
-            inkedThisTurn={inkedThisTurn}
-            showLoreOnCards={showLoreOnCards}
-          />
+              }}
+              onUntapAll={async () => {
+                // Untap all tapped ink with delay between each
+                const tappedInk = playerState.inkZone.filter(c => c.isTapped);
+                for (const card of tappedInk) {
+                  onTapCard(card);
+                  await new Promise(resolve => setTimeout(resolve, 50));
+                }
+              }}
+              onRevealInk={onRevealInk}
+              onMoveToHand={onMoveFromInkToHand}
+              onMoveToDiscard={onMoveFromInkToDiscard}
+              onMoveToBoard={onMoveFromInkToBoard}
+              onMoveToDeck={onMoveFromInkToDeck}
+              inkedThisTurn={inkedThisTurn}
+              showLoreOnCards={showLoreOnCards}
+            />
+            {/* Ink drop zone for board cards */}
+            {isDraggingFromBoard && (
+              <div className="absolute top-0 left-0 right-0 bottom-10 flex flex-col rounded-lg overflow-hidden z-50">
+                <DuelDropZone
+                  id="board-to-ink"
+                  label={t.duel.hand.ink}
+                  icon={<Droplet className="w-6 h-6" />}
+                  color="cyan"
+                  isVisible={true}
+                  className="flex-1 !relative !inset-auto !rounded-lg"
+                />
+              </div>
+            )}
+            {/* Ink drop zones for hand cards - two stacked zones (revealed/hidden) */}
+            {isDraggingFromHand && (
+              <div className="absolute top-0 left-0 right-0 bottom-10 flex flex-col rounded-lg border-2 border-dashed border-cyan-500 bg-cyan-500/10 overflow-hidden z-50">
+                <DuelDropZone
+                  id="ink-revealed"
+                  label={t.duel.hand.revealed}
+                  icon={<Eye className="w-5 h-5" />}
+                  color="cyan"
+                  isVisible={true}
+                  className="flex-[2] !relative !inset-auto !rounded-none !border-0 !border-b !border-dashed !border-cyan-500/50"
+                />
+                <DuelDropZone
+                  id="ink-hidden"
+                  label={t.duel.hand.hidden}
+                  icon={<EyeOff className="w-5 h-5" />}
+                  color="orange"
+                  isVisible={true}
+                  className="flex-1 !relative !inset-auto !rounded-none !border-0"
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
