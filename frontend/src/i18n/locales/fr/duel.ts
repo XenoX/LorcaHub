@@ -230,6 +230,7 @@ export const duel = {
     damageMarker: '{{value}} dégâts',
     discard: 'Défausser',
     viewCard: 'Voir la carte',
+    target: 'Cibler',
   },
 
   // Player area
@@ -354,9 +355,11 @@ export const duel = {
     lookingAt: 'Regardant {{count}} cartes',
     viewing: 'Visualisation',
     toHand: 'En main',
+    toHandRevealed: 'Main (Révélé)',
     toTopDeck: 'Dessus du deck',
     toBottomDeck: 'Dessous du deck',
     toInk: 'À l\'encre',
+    toInkHidden: 'Encre (Caché)',
     toDiscard: 'À la défausse',
     instructions: 'Cliquez sur une carte pour la sélectionner, puis choisissez une destination. Glissez les cartes dans les zones Dessus/Dessous pour réordonner.',
     cancelReturn: 'Annuler (Tout remettre dessus)',
@@ -379,6 +382,34 @@ export const duel = {
     bottomHint: 'Carte de gauche = dessous du deck',
     viewBoard: 'Voir le board',
     returnToScry: 'Retourner au Scry',
+    // Action groups
+    groupDeck: 'Deck',
+    groupHand: 'Main',
+    groupInk: 'Encre',
+    groupOther: 'Autre',
+    // Remaining cards modal
+    remainingCardsTitle: '{{count}} carte(s) restante(s)',
+    remainingCardsQuestion: 'Que faire des cartes restantes ?',
+    remainingToTop: 'Mettre dessus le deck',
+    remainingToBottom: 'Mettre dessous le deck',
+    remainingShuffle: 'Mélanger dans le deck',
+  },
+
+  // Search deck modal
+  searchDeck: {
+    title: 'Fouiller le deck',
+    button: 'Fouiller',
+    toHand: 'En main',
+    toHandRevealed: 'En main (révélé)',
+    toBoard: 'Jouer',
+    toInk: 'Encrer',
+    toInkHidden: 'Encrer (caché)',
+    toDiscard: 'Défausser',
+    cancel: 'Annuler',
+    close: 'Fermer',
+    viewBoard: 'Voir le board',
+    position: '{{current}}/{{total}} cartes',
+    selectCardHint: 'Sélectionner une carte',
   },
 
   // Victory modal
@@ -569,9 +600,17 @@ export const duel = {
     scryToBottom: '{{count}} dessous',
     scryToInk: '{{count}} en encre',
     scryToDiscard: '{{count}} défaussée(s)',
+    scryShuffled: '{{count}} mélangée(s)',
     revealedCard: 'a révélé {{card}}',
     revealedFullHand: 'a révélé toute sa main',
     shuffledDeck: 'a mélangé le deck',
+    searchDeckStart: 'a fouillé son deck',
+    searchDeckToHand: 'a pris une carte du deck',
+    searchDeckToHandRevealed: 'a pris {{card}} du deck',
+    searchDeckToBoard: 'a joué {{card}} depuis le deck',
+    searchDeckToInk: 'a mis {{card}} en encre depuis le deck',
+    searchDeckToInkHidden: 'a mis une carte en encre depuis le deck (caché)',
+    searchDeckToDiscard: 'a défaussé {{card}} depuis le deck',
     revealedInk: 'a révélé les cartes d\'encre ({{count}})',
     startedTurn: 'a commencé le tour {{turn}}',
     gainedLore: 'a gagné {{delta}} lore ({{total}})',
@@ -845,6 +884,8 @@ export const duel = {
     revealFromHand: 'Main',
     revealFromScry: 'Scry',
     revealFromBoost: 'Boost',
+    searchDeck: 'Fouiller',
+    fromDeck: 'Deck',
   },
 
   // Turn overlay animations

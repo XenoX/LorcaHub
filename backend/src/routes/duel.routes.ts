@@ -1153,15 +1153,23 @@ router.post('/:roomId/scry', async (req: AuthRequest, res) => {
 router.post('/:roomId/scry/complete', async (req: AuthRequest, res) => {
   try {
     const { roomId } = req.params;
-    const { toHand, toTop, toBottom, toInk, toDiscard } = req.body;
+    const { toHand, toTop, toBottom, toInk, toDiscard, remainingCardsAction, shuffledCount } = req.body;
     const userId = req.user!.id;
 
+    // Helper to extract instanceId and revealed flag from either string or object
+    const extractDestinations = (arr: (string | { instanceId: string; revealed?: boolean })[]): { instanceId: string; revealed?: boolean }[] => {
+      if (!arr) return [];
+      return arr.map(item => typeof item === 'string' ? { instanceId: item } : item);
+    };
+
     await DuelGameService.completeScry(roomId, userId, {
-      toHand: toHand || [],
-      toTop: toTop || [],
-      toBottom: toBottom || [],
-      toInk: toInk || [],
-      toDiscard: toDiscard || [],
+      toHand: extractDestinations(toHand),
+      toTop: extractDestinations(toTop),
+      toBottom: extractDestinations(toBottom),
+      toInk: extractDestinations(toInk),
+      toDiscard: extractDestinations(toDiscard),
+      remainingCardsAction,
+      shuffledCount,
     });
     res.status(204).send();
   } catch (error: any) {
@@ -1389,6 +1397,50 @@ router.post('/:roomId/shuffle', async (req: AuthRequest, res) => {
     res.status(204).send();
   } catch (error: any) {
     console.error('Error shuffling deck:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/duels/:roomId/start-search-deck
+ * Notify that player started searching their deck
+ */
+router.post('/:roomId/start-search-deck', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.user!.id;
+
+    await DuelGameService.startSearchDeck(roomId, userId);
+    res.status(204).send();
+  } catch (error: any) {
+    console.error('Error starting search deck:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/duels/:roomId/search-deck
+ * Search deck and perform an action on a card
+ * Body: { action: 'hand' | 'hand-revealed' | 'board' | 'ink' | 'discard', cardId: string }
+ */
+router.post('/:roomId/search-deck', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const { action, cardId } = req.body;
+    const userId = req.user!.id;
+
+    if (!action || !['hand', 'hand-revealed', 'board', 'ink', 'ink-hidden', 'discard'].includes(action)) {
+      return res.status(400).json({ error: 'INVALID_ACTION' });
+    }
+
+    if (!cardId) {
+      return res.status(400).json({ error: 'CARD_ID_REQUIRED' });
+    }
+
+    const result = await DuelGameService.searchDeckAction(roomId, userId, action, cardId);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Error searching deck:', error);
     res.status(400).json({ error: error.message });
   }
 });

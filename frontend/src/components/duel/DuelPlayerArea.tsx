@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import type { PlayerState, CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { DuelCard } from './DuelCard';
-import { DuelCardReference } from './DuelCardReference';
 import { DuelInkSidebar } from './DuelInkSidebar';
 import { DuelActionButton } from './DuelActionButton';
 import { DuelDropZone } from './DuelDropZone';
@@ -22,7 +21,7 @@ const getBoardCardSize = (windowWidth: number): BoardCardSize => {
   return 'medium';
 };
 import type { ClickModifier } from './DuelKeyboardShortcutsModal';
-import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
+import { getLocalizedImageUrl, getCardName } from '../../utils/cardImageUtils';
 import {
   Layers,
   Trash,
@@ -165,6 +164,8 @@ export function DuelPlayerArea({
   };
   const [selectedDiscardCard, setSelectedDiscardCard] = useState<CardInGame | null>(null);
   const [showDiscardDeckSubmenu, setShowDiscardDeckSubmenu] = useState(false);
+  const [discardZoomCard, setDiscardZoomCard] = useState<CardInGame | null>(null);
+  const discardLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [zoomCard, setZoomCard] = useState<{ url: string; isLocation: boolean } | null>(null);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -687,6 +688,7 @@ export function DuelPlayerArea({
                       locationCards={locationCards}
                       onMoveToLocation={(locationCard) => onMoveToLocation?.(card, locationCard)}
                       onLeaveLocation={() => onLeaveLocation?.(card)}
+                      onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                     />
                     {/* Location marker indicator */}
                     {locationMarker && (
@@ -824,6 +826,7 @@ export function DuelPlayerArea({
                           onAddMarker={() => onAddMarker(card)}
                           onEditDamage={() => onEditDamage?.(card)}
                           onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
+                          onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                         />
                         {/* Quick action buttons on hover (hidden on touch devices) */}
                         {!isTouchDevice && selectedCards.size === 0 && (
@@ -935,6 +938,7 @@ export function DuelPlayerArea({
                         onAddMarker={() => onAddMarker(card)}
                         onEditDamage={() => onEditDamage?.(card)}
                         onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
+                        onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                       />
                       {/* Quick action buttons on hover (hidden on touch devices) - using CSS group hover, z-[60] to be above hand */}
                       {!isTouchDevice && selectedCards.size === 0 && (
@@ -1076,18 +1080,6 @@ export function DuelPlayerArea({
             </button>
             <div className="flex items-center justify-between mb-4 pr-8">
               <h3 className="text-xl font-bold text-white">{t.duel.playerArea.discardPile} ({playerState.discard.length})</h3>
-              {selectedDiscardCard && (
-                <span className="text-sm text-purple-400">
-                  {t.duel.playerArea.selectedCard.split('{{card}}')[0]}
-                  <DuelCardReference
-                    cardId={selectedDiscardCard.cardId}
-                    fallbackName={selectedDiscardCard.card.fullName || selectedDiscardCard.card.name}
-                    imageUrl={selectedDiscardCard.card.imageUrl}
-                    imageUrls={selectedDiscardCard.card.imageUrls}
-                  />
-                  {t.duel.playerArea.selectedCard.split('{{card}}')[1] || ''}
-                </span>
-              )}
             </div>
 
             {/* Cards list */}
@@ -1095,16 +1087,33 @@ export function DuelPlayerArea({
               {playerState.discard.map((card) => (
                 <div
                   key={card.instanceId}
-                  className={`cursor-pointer transition-all ${
+                  className={`cursor-pointer transition-all select-none ${
                     selectedDiscardCard?.instanceId === card.instanceId
-                      ? 'ring-2 ring-purple-500 ring-offset-2 ring-offset-gray-800 rounded-lg scale-105'
+                      ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-gray-800 rounded-lg scale-105'
                       : 'hover:scale-105'
                   }`}
                   onClick={() => setSelectedDiscardCard(
                     selectedDiscardCard?.instanceId === card.instanceId ? null : card
                   )}
+                  onTouchStart={isTouchDevice ? () => {
+                    discardLongPressTimerRef.current = setTimeout(() => {
+                      setDiscardZoomCard(card);
+                    }, 400);
+                  } : undefined}
+                  onTouchEnd={isTouchDevice ? () => {
+                    if (discardLongPressTimerRef.current) {
+                      clearTimeout(discardLongPressTimerRef.current);
+                      discardLongPressTimerRef.current = null;
+                    }
+                  } : undefined}
+                  onTouchMove={isTouchDevice ? () => {
+                    if (discardLongPressTimerRef.current) {
+                      clearTimeout(discardLongPressTimerRef.current);
+                      discardLongPressTimerRef.current = null;
+                    }
+                  } : undefined}
                 >
-                  <DuelCard card={card} size="large" cropped={croppedCards} isLocation={false} hideLore={!showLoreOnCards} />
+                  <DuelCard card={card} size="large" cropped={croppedCards} isLocation={false} hideLore={!showLoreOnCards} hideZoomButton={isTouchDevice} />
                 </div>
               ))}
               {playerState.discard.length === 0 && (
@@ -1112,24 +1121,25 @@ export function DuelPlayerArea({
               )}
             </div>
 
-            {/* Action buttons when card is selected */}
-            {selectedDiscardCard && (
-              <div className="border-t border-gray-700 pt-4">
-                <p className="text-sm text-gray-400 mb-3">
-                  {t.duel.playerArea.moveCardTo.split('{{card}}')[0]}
-                  <DuelCardReference
-                    cardId={selectedDiscardCard.cardId}
-                    fallbackName={selectedDiscardCard.card.fullName || selectedDiscardCard.card.name}
-                    imageUrl={selectedDiscardCard.card.imageUrl}
-                    imageUrls={selectedDiscardCard.card.imageUrls}
-                  />
-                  {t.duel.playerArea.moveCardTo.split('{{card}}')[1] || ''}
-                </p>
-                <div className="flex flex-wrap gap-2">
+            {/* Action bar */}
+            <div className="border-t border-gray-700 pt-4">
+              <div className="flex flex-col gap-3">
+                <div className="text-center">
+                  {selectedDiscardCard ? (
+                    <span className="text-amber-400 font-semibold text-lg">
+                      {getCardName(selectedDiscardCard, language)}
+                    </span>
+                  ) : (
+                    <span className="text-gray-500 font-semibold text-lg">
+                      {t.duel.searchDeck?.selectCardHint || 'Select a card'}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2 justify-center">
                   <DuelActionButton
                     onClick={() => {
                       // Find the current card reference in discard to ensure we have the latest instanceId
-                      const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
+                      const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard?.instanceId);
                       if (currentCard) {
                         onMoveFromDiscardToHand?.(currentCard);
                       }
@@ -1139,10 +1149,11 @@ export function DuelPlayerArea({
                     icon={<Hand className="w-4 h-4" />}
                     label={t.duel.playerArea.toHand}
                     color="blue"
+                    disabled={!selectedDiscardCard}
                   />
                   <DuelActionButton
                     onClick={() => {
-                      const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
+                      const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard?.instanceId);
                       if (currentCard) {
                         onMoveFromDiscardToInk?.(currentCard);
                       }
@@ -1152,10 +1163,11 @@ export function DuelPlayerArea({
                     icon={<Droplet className="w-4 h-4" />}
                     label={t.duel.playerArea.inkZone}
                     color="cyan"
+                    disabled={!selectedDiscardCard}
                   />
                   <DuelActionButton
                     onClick={() => {
-                      const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
+                      const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard?.instanceId);
                       if (currentCard) {
                         onMoveFromDiscardToBoard?.(currentCard);
                       }
@@ -1165,18 +1177,20 @@ export function DuelPlayerArea({
                     icon={<Play className="w-4 h-4" />}
                     label={t.duel.playerArea.board}
                     color="green"
+                    disabled={!selectedDiscardCard}
                   />
 
                   {/* Deck submenu */}
                   <div className="relative">
                     <DuelActionButton
-                      onClick={() => setShowDiscardDeckSubmenu(!showDiscardDeckSubmenu)}
+                      onClick={() => selectedDiscardCard && setShowDiscardDeckSubmenu(!showDiscardDeckSubmenu)}
                       icon={<Layers className="w-4 h-4" />}
                       label="Deck"
                       color="purple"
+                      disabled={!selectedDiscardCard}
                       suffix={<ChevronDown className={`w-4 h-4 transition-transform ${showDiscardDeckSubmenu ? 'rotate-180' : ''}`} />}
                     />
-                    {showDiscardDeckSubmenu && (
+                    {showDiscardDeckSubmenu && selectedDiscardCard && (
                       <div className="absolute bottom-full left-0 mb-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px]">
                         <button
                           onClick={() => {
@@ -1228,8 +1242,23 @@ export function DuelPlayerArea({
                   </div>
                 </div>
               </div>
-            )}
+            </div>
           </div>
+
+          {/* Zoom modal for touch devices */}
+          {discardZoomCard && createPortal(
+            <div
+              className="fixed inset-0 bg-black/80 flex items-center justify-center z-[10000]"
+              onClick={(e) => { e.stopPropagation(); setDiscardZoomCard(null); }}
+            >
+              <img
+                src={getLocalizedImageUrl(discardZoomCard.card, language)}
+                alt={getCardName(discardZoomCard, language)}
+                className="max-h-[80vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
+              />
+            </div>,
+            document.body
+          )}
         </div>
       )}
 

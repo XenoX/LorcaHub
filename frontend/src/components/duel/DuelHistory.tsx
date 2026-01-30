@@ -21,6 +21,7 @@ import {
   LayersPlus,
   MapPin,
   RefreshCw,
+  Search,
 } from 'lucide-react';
 
 interface DuelHistoryProps {
@@ -83,6 +84,13 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   LEAVE_LOCATION: MapPin,
   CHOOSE_OPPONENT_BOARD_CARDS: Target,
   CHOOSE_OWN_BOARD_CARDS: Target,
+  SEARCH_DECK_START: Search,
+  SEARCH_DECK_TO_HAND: Search,
+  SEARCH_DECK_TO_HAND_REVEALED: Search,
+  SEARCH_DECK_TO_BOARD: Search,
+  SEARCH_DECK_TO_INK: Search,
+  SEARCH_DECK_TO_INK_HIDDEN: Search,
+  SEARCH_DECK_TO_DISCARD: Search,
 };
 
 const ACTION_COLORS: Record<string, string> = {
@@ -138,11 +146,19 @@ const ACTION_COLORS: Record<string, string> = {
   LEAVE_LOCATION: 'text-purple-400',
   CHOOSE_OPPONENT_BOARD_CARDS: 'text-orange-400',
   CHOOSE_OWN_BOARD_CARDS: 'text-cyan-400',
+  SEARCH_DECK_START: 'text-amber-400',
+  SEARCH_DECK_TO_HAND: 'text-blue-400',
+  SEARCH_DECK_TO_HAND_REVEALED: 'text-amber-400',
+  SEARCH_DECK_TO_BOARD: 'text-green-400',
+  SEARCH_DECK_TO_INK: 'text-cyan-400',
+  SEARCH_DECK_TO_INK_HIDDEN: 'text-orange-400',
+  SEARCH_DECK_TO_DISCARD: 'text-red-400',
 };
 
 interface CardInfo {
   cardId?: string;
   name: string;
+  cardNames?: Record<string, string>;
   imageUrl?: string;
   imageUrls?: Record<string, string>;
 }
@@ -153,6 +169,7 @@ function getCardInfo(data: Record<string, unknown>): CardInfo {
     return {
       cardId: data.cardId as string | undefined,
       name: data.cardName as string,
+      cardNames: data.cardNames as Record<string, string> | undefined,
       imageUrl: data.cardImageUrl as string | undefined,
       imageUrls: data.cardImageUrls as Record<string, string> | undefined,
     };
@@ -164,6 +181,7 @@ function getCardInfo(data: Record<string, unknown>): CardInfo {
     return {
       cardId: (card.cardId || cardData.id) as string | undefined,
       name: (cardData.fullName || cardData.name || '') as string,
+      cardNames: cardData.cardNames as Record<string, string> | undefined,
       imageUrl: cardData.imageUrl as string | undefined,
       imageUrls: cardData.imageUrls as Record<string, string> | undefined,
     };
@@ -172,6 +190,7 @@ function getCardInfo(data: Record<string, unknown>): CardInfo {
     return {
       cardId: card.cardId as string | undefined,
       name: (card.fullName || card.name || '') as string,
+      cardNames: card.cardNames as Record<string, string> | undefined,
       imageUrl: card.imageUrl as string | undefined,
       imageUrls: card.imageUrls as Record<string, string> | undefined,
     };
@@ -277,12 +296,14 @@ function formatAction(
       const toBottom = data.toBottom as number | undefined;
       const toInk = data.toInk as number | undefined;
       const toDiscard = data.toDiscard as number | undefined;
+      const shuffled = data.shuffled as number | undefined;
 
       // Build summary parts
       const parts: string[] = [];
       if (toHand && toHand > 0) parts.push(t.scryToHand.replace('{{count}}', String(toHand)));
       if (toTop && toTop > 0) parts.push(t.scryToTop.replace('{{count}}', String(toTop)));
       if (toBottom && toBottom > 0) parts.push(t.scryToBottom.replace('{{count}}', String(toBottom)));
+      if (shuffled && shuffled > 0) parts.push((t.scryShuffled || '{{count}} shuffled').replace('{{count}}', String(shuffled)));
       if (toInk && toInk > 0) parts.push(t.scryToInk.replace('{{count}}', String(toInk)));
       if (toDiscard && toDiscard > 0) parts.push(t.scryToDiscard.replace('{{count}}', String(toDiscard)));
 
@@ -299,6 +320,57 @@ function formatAction(
       return t.revealedFullHand;
     case 'SHUFFLE_DECK':
       return t.shuffledDeck;
+    case 'SEARCH_DECK_START':
+      return t.searchDeckStart || 'searched their deck';
+    case 'SEARCH_DECK_TO_HAND':
+      return t.searchDeckToHand || 'took a card from deck';
+    case 'SEARCH_DECK_TO_HAND_REVEALED': {
+      const cardInfo = getCardInfo(data);
+      return (
+        <>
+          {(t.searchDeckToHandRevealed || 'took {{card}} from deck').split('{{card}}')[0]}
+          <DuelCardReference cardId={cardInfo.cardId || ''} fallbackName={cardInfo.name} cardNames={cardInfo.cardNames} imageUrl={cardInfo.imageUrl} imageUrls={cardInfo.imageUrls} />
+          {(t.searchDeckToHandRevealed || 'took {{card}} from deck').split('{{card}}')[1] || ''}
+        </>
+      );
+    }
+    case 'SEARCH_DECK_TO_BOARD': {
+      const cardInfo = getCardInfo(data);
+      return (
+        <>
+          {(t.searchDeckToBoard || 'played {{card}} from deck').split('{{card}}')[0]}
+          <DuelCardReference cardId={cardInfo.cardId || ''} fallbackName={cardInfo.name} cardNames={cardInfo.cardNames} imageUrl={cardInfo.imageUrl} imageUrls={cardInfo.imageUrls} />
+          {(t.searchDeckToBoard || 'played {{card}} from deck').split('{{card}}')[1] || ''}
+        </>
+      );
+    }
+    case 'SEARCH_DECK_TO_INK': {
+      const isCurrentTurn = currentTurn === undefined || entry.turn === currentTurn;
+      // Hide card info after the turn ends (ink zone privacy)
+      if (!isCurrentTurn) {
+        return (t.searchDeckToInk || 'inked {{card}} from deck').replace('{{card}}', t.aCard);
+      }
+      const cardInfo = getCardInfo(data);
+      return (
+        <>
+          {(t.searchDeckToInk || 'inked {{card}} from deck').split('{{card}}')[0]}
+          <DuelCardReference cardId={cardInfo.cardId || ''} fallbackName={cardInfo.name} cardNames={cardInfo.cardNames} imageUrl={cardInfo.imageUrl} imageUrls={cardInfo.imageUrls} />
+          {(t.searchDeckToInk || 'inked {{card}} from deck').split('{{card}}')[1] || ''}
+        </>
+      );
+    }
+    case 'SEARCH_DECK_TO_INK_HIDDEN':
+      return t.searchDeckToInkHidden || 'inked a card from deck (hidden)';
+    case 'SEARCH_DECK_TO_DISCARD': {
+      const cardInfo = getCardInfo(data);
+      return (
+        <>
+          {(t.searchDeckToDiscard || 'discarded {{card}} from deck').split('{{card}}')[0]}
+          <DuelCardReference cardId={cardInfo.cardId || ''} fallbackName={cardInfo.name} cardNames={cardInfo.cardNames} imageUrl={cardInfo.imageUrl} imageUrls={cardInfo.imageUrls} />
+          {(t.searchDeckToDiscard || 'discarded {{card}} from deck').split('{{card}}')[1] || ''}
+        </>
+      );
+    }
     case 'REVEAL_INK_CARDS':
       return t.revealedInk.replace('{{count}}', String(data.cardCount || 'all'));
     case 'NEXT_TURN':

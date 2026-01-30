@@ -1,0 +1,2 @@
+-- Add SEARCH_DECK_TO_INK_HIDDEN to DuelActionType enum
+ALTER TYPE "DuelActionType" ADD VALUE 'SEARCH_DECK_TO_INK_HIDDEN';
