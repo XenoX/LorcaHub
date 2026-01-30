@@ -379,7 +379,7 @@ export const duel = {
     close: 'Chiudi',
     selectCardHint: 'Clicca su una carta per selezionarla',
     topHint: 'Carta a sinistra = cima del mazzo',
-    bottomHint: 'Carta a sinistra = fondo del mazzo',
+    bottomHint: 'Carta a destra = fondo del mazzo',
     viewBoard: 'Vedi il campo',
     returnToScry: 'Torna a Scry',
     // Action groups

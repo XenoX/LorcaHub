@@ -2497,6 +2497,11 @@ export class DuelGameService {
     // If scry was revealed, notify spectators that it's ending
     const wasRevealed = scry.revealed;
 
+    // Shuffle deck if requested
+    if ((destinations.shuffledCount && destinations.shuffledCount > 0) || destinations.remainingCardsAction === 'shuffle') {
+      state.deck = shuffleArray(state.deck.map((c) => ({ ...c, isSeen: false, isSeenBottom: false })));
+    }
+
     // Clear scry state
     state.scryState = null;
 

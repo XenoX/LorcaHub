@@ -225,7 +225,7 @@ export function DuelSearchDeckPanel({
                 key={card.instanceId}
                 className={`flex-shrink-0 transition-all snap-center select-none ${
                   selectedCard?.instanceId === card.instanceId
-                    ? 'ring-4 ring-amber-400 ring-offset-2 ring-offset-gray-900 rounded-lg scale-105'
+                    ? 'ring-4 ring-white ring-offset-2 ring-offset-gray-900 rounded-lg scale-105'
                     : 'hover:scale-102'
                 }`}
                 onClick={() => handleCardClick(card)}

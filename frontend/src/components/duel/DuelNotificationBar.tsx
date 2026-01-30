@@ -426,7 +426,7 @@ function NotificationItem({
                 <span className="text-white">{notification.scryDestinations.toBottom}</span>
               </span>
             )}
-            {notification.scryDestinations.shuffled && notification.scryDestinations.shuffled > 0 && (
+            {(notification.scryDestinations.shuffled ?? 0) > 0 && (
               <span className="flex items-center gap-0.5 text-purple-400">
                 <Shuffle className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'}`} />
                 <span className="text-white">{notification.scryDestinations.shuffled}</span>
@@ -548,10 +548,10 @@ export function DuelNotificationBar({
   const isBottomPlayerTurn = isSpectator ? activePlayer === 2 : isMyTurn;
 
   return (
-    <div className="relative w-full z-20">
+    <div className="relative w-full z-0">
       {/* Gradient glow extending towards active player's area */}
       <div
-        className={`absolute left-0 right-0 h-6 pointer-events-none transition-all duration-500 z-30 ${
+        className={`absolute left-0 right-0 h-6 pointer-events-none transition-all duration-500 z-10 ${
           isBottomPlayerTurn
             ? 'top-full bg-gradient-to-b from-emerald-500/30 to-transparent'
             : 'bottom-full bg-gradient-to-t from-emerald-500/30 to-transparent'
