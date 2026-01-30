@@ -76,9 +76,9 @@ export function DuelDropZone({
           : `${colors.base} ${colors.border}`
       } ${className}`}
     >
-      <div className={`flex flex-col items-center gap-1 transition-opacity ${isHovered ? 'opacity-100' : 'opacity-60'}`}>
-        <div className="text-white/80">{icon}</div>
-        <span className="text-xs font-medium text-white/80">{label}</span>
+      <div className={`flex flex-col items-center gap-1 bg-black/60 px-3 py-2 rounded transition-opacity ${isHovered ? 'opacity-100' : 'opacity-80'}`}>
+        <div className="text-white">{icon}</div>
+        <span className="text-xs font-semibold text-white">{label}</span>
       </div>
       {children}
     </div>

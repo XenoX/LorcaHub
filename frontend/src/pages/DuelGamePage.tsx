@@ -180,6 +180,9 @@ export function DuelGamePage() {
   const [isDraggingFromHand, setIsDraggingFromHand] = useState(false);
   const [draggedCard, setDraggedCard] = useState<CardInGame | null>(null);
   const [dragPointerPosition, setDragPointerPosition] = useState<{ x: number; y: number } | null>(null);
+  // Drag state from board - for dragging board cards to other zones
+  const [isDraggingFromBoard, setIsDraggingFromBoard] = useState(false);
+  const [draggedBoardCard, setDraggedBoardCard] = useState<CardInGame | null>(null);
   const isTouchDevice = useIsTouchDevice();
   // Team logo background color (for non-transparent logos)
   const [playerLogoBackgroundColor, setPlayerLogoBackgroundColor] = useState<string | null>(null);
@@ -195,7 +198,7 @@ export function DuelGamePage() {
 
   // Track pointer position during drag for DragOverlay positioning
   useEffect(() => {
-    if (!draggedCard) {
+    if (!draggedCard && !draggedBoardCard) {
       setDragPointerPosition(null);
       return;
     }
@@ -206,7 +209,7 @@ export function DuelGamePage() {
 
     window.addEventListener('pointermove', handlePointerMove);
     return () => window.removeEventListener('pointermove', handlePointerMove);
-  }, [draggedCard]);
+  }, [draggedCard, draggedBoardCard]);
 
   // Floating action cards state
   interface FloatingActionCardData {
@@ -2667,23 +2670,37 @@ export function DuelGamePage() {
     );
   }
 
-  // Drag & drop handlers for hand cards
+  // Drag & drop handlers for hand and board cards
   const handleDragStart = (event: DragStartEvent) => {
-    const card = myState?.hand.find(c => c.instanceId === event.active.id);
-    if (card) {
+    // Check if dragging from hand
+    const handCard = myState?.hand.find(c => c.instanceId === event.active.id);
+    if (handCard) {
       const pointerEvent = event.activatorEvent as PointerEvent;
       if (pointerEvent) {
         setDragPointerPosition({ x: pointerEvent.clientX, y: pointerEvent.clientY });
       }
-      setDraggedCard(card);
+      setDraggedCard(handCard);
       setIsDraggingFromHand(true);
+      return;
+    }
+
+    // Check if dragging from board
+    const boardCard = myState?.board.find(c => c.instanceId === event.active.id);
+    if (boardCard) {
+      const pointerEvent = event.activatorEvent as PointerEvent;
+      if (pointerEvent) {
+        setDragPointerPosition({ x: pointerEvent.clientX, y: pointerEvent.clientY });
+      }
+      setDraggedBoardCard(boardCard);
+      setIsDraggingFromBoard(true);
     }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const actionId = event.over?.id as string;
+
+    // Handle hand card drop
     if (draggedCard && actionId) {
-      // Execute the action based on drop zone
       switch (actionId) {
         case 'play':
           handlePlayCard(draggedCard);
@@ -2711,9 +2728,37 @@ export function DuelGamePage() {
           break;
       }
     }
+
+    // Handle board card drop
+    if (draggedBoardCard && actionId) {
+      switch (actionId) {
+        case 'board-to-hand':
+          handleReturnToHand(draggedBoardCard);
+          break;
+        case 'board-to-discard':
+          handleMoveToDiscard(draggedBoardCard);
+          break;
+        case 'board-to-ink':
+          handleMoveToInk(draggedBoardCard);
+          break;
+        case 'board-to-deck-top':
+          handleMoveToDeck(draggedBoardCard, 'top');
+          break;
+        case 'board-to-deck-shuffle':
+          handleMoveToDeck(draggedBoardCard, 'shuffle');
+          break;
+        case 'board-to-deck-bottom':
+          handleMoveToDeck(draggedBoardCard, 'bottom');
+          break;
+      }
+    }
+
+    // Reset all drag states
     setDraggedCard(null);
+    setDraggedBoardCard(null);
     setDragPointerPosition(null);
     setIsDraggingFromHand(false);
+    setIsDraggingFromBoard(false);
   };
 
   // Wrap content with DndContext for drag & drop (non-touch devices only)
@@ -2854,6 +2899,7 @@ export function DuelGamePage() {
               showDiscardPileExternal={showDiscardPile}
               onDiscardPileClose={() => setShowDiscardPile(false)}
               isDraggingFromHand={isDraggingFromHand}
+              isDraggingFromBoard={isDraggingFromBoard}
               teamLogoUrl={getTeamLogoFullUrl(myPlayerNumber === 1 ? room?.host?.team?.logoUrl : room?.guest?.team?.logoUrl)}
               teamLogoBackgroundColor={playerLogoBackgroundColor}
               playmatUrl={currentPlaymatUrl}
@@ -2985,6 +3031,7 @@ export function DuelGamePage() {
           onShuffle={shuffleDeck}
           onSearchDeck={() => { startSearchDeck(); setShowSearchDeck(true); }}
           isDraggingFromHand={isDraggingFromHand}
+          isDraggingFromBoard={isDraggingFromBoard}
           teamLogoBackgroundColor={playerLogoBackgroundColor}
           playmatUrl={currentPlaymatUrl}
         />
@@ -3843,7 +3890,7 @@ export function DuelGamePage() {
           transform: 'none',
         } : undefined}
       >
-        {draggedCard && <DuelHandDraggedCard card={draggedCard} />}
+        {(draggedCard || draggedBoardCard) && <DuelHandDraggedCard card={draggedCard || draggedBoardCard!} />}
       </DragOverlay>
     </DndContext>
   );

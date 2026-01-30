@@ -54,6 +54,8 @@ interface DuelHandProps {
   onSearchDeck?: () => void;
   // Drag state from parent - shows drop zones when true
   isDraggingFromHand?: boolean;
+  // Drag state from board - shows drop zones when true
+  isDraggingFromBoard?: boolean;
   // Team logo background color (for non-transparent logos)
   teamLogoBackgroundColor?: string | null;
   // Custom playmat URL
@@ -86,6 +88,7 @@ export function DuelHand({
   onShuffle,
   onSearchDeck,
   isDraggingFromHand = false,
+  isDraggingFromBoard = false,
   teamLogoBackgroundColor,
   playmatUrl,
 }: DuelHandProps) {
@@ -609,10 +612,21 @@ export function DuelHand({
         {/* Hand cards with fan effect - centered but shifted left when deck/discard shown */}
         <div
           ref={handContainerRef}
-          className="flex-1 flex items-end justify-center pointer-events-auto pb-0"
+          className="flex-1 flex items-end justify-center pointer-events-auto pb-0 relative"
           style={{ paddingRight: showDeckDiscard ? '180px' : '0' }}
           onClick={handleBackdropClick}
         >
+          {/* Hand drop zone for board cards */}
+          {isDraggingFromBoard && (
+            <DuelDropZoneCompact
+              id="board-to-hand"
+              label={t.duel.playerArea.toHand}
+              icon={<Hand className="w-5 h-5" />}
+              color="cyan"
+              isVisible={true}
+              className={`absolute top-0 bottom-0 left-0 !rounded-lg z-50 ${showDeckDiscard ? 'right-[280px]' : 'right-0'}`}
+            />
+          )}
           {hand.map((card, index) => {
             const isNewlyDrawn = card.instanceId === newlyDrawnCardId;
             const isFocused = focusedIndex === index;
@@ -772,6 +786,17 @@ export function DuelHand({
                   className="absolute inset-0 !rounded-lg"
                 />
               )}
+              {/* Discard drop zone for board cards */}
+              {isDraggingFromBoard && (
+                <DuelDropZoneCompact
+                  id="board-to-discard"
+                  label={t.duel.hand.discard}
+                  icon={<Trash className="w-5 h-5" />}
+                  color="red"
+                  isVisible={true}
+                  className="absolute inset-0 !rounded-lg"
+                />
+              )}
             </div>
 
             {/* Deck with dropdown menu or drop zones */}
@@ -812,6 +837,35 @@ export function DuelHand({
                   />
                   <DuelDropZoneCompact
                     id="deck-bottom"
+                    label={t.duel.hand.bottom}
+                    icon={<ArrowDown className="w-4 h-4" />}
+                    color="purple"
+                    isVisible={true}
+                    className="flex-1 !rounded-none !rounded-b-lg"
+                  />
+                </div>
+              )}
+              {/* Deck drop zones for board cards */}
+              {isDraggingFromBoard && (
+                <div className="absolute inset-0 flex flex-col rounded-lg overflow-hidden">
+                  <DuelDropZoneCompact
+                    id="board-to-deck-top"
+                    label={t.duel.hand.top}
+                    icon={<ArrowUp className="w-4 h-4" />}
+                    color="purple"
+                    isVisible={true}
+                    className="flex-1 !rounded-none !rounded-t-lg"
+                  />
+                  <DuelDropZoneCompact
+                    id="board-to-deck-shuffle"
+                    label={t.duel.hand.shuffleIn}
+                    icon={<Shuffle className="w-4 h-4" />}
+                    color="purple"
+                    isVisible={true}
+                    className="flex-1 !rounded-none"
+                  />
+                  <DuelDropZoneCompact
+                    id="board-to-deck-bottom"
                     label={t.duel.hand.bottom}
                     icon={<ArrowDown className="w-4 h-4" />}
                     color="purple"
