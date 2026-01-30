@@ -8,6 +8,7 @@ import { DuelInkSidebar } from './DuelInkSidebar';
 import { DuelActionButton } from './DuelActionButton';
 import { DuelDropZone } from './DuelDropZone';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useIsTouchDevice } from '../../hooks/useIsTouchDevice';
 
 // Tailwind xl breakpoint
 const XL_BREAKPOINT = 1280;
@@ -151,6 +152,7 @@ export function DuelPlayerArea({
   playmatUrl,
 }: DuelPlayerAreaProps) {
   const { t, language } = useLanguage();
+  const isTouchDevice = useIsTouchDevice();
 
   // Discard pile state - controlled externally or internally
   const [showDiscardPileInternal, setShowDiscardPileInternal] = useState(false);
@@ -698,8 +700,8 @@ export function DuelPlayerArea({
                         <MapPin className="w-4 h-4" />
                       </div>
                     )}
-                    {/* Quick action buttons on hover */}
-                    {selectedCards.size === 0 && (
+                    {/* Quick action buttons on hover (hidden on touch devices) */}
+                    {!isTouchDevice && selectedCards.size === 0 && (
                       <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
                         {onTargetOwnBoardCards && (
                           <button
@@ -823,8 +825,8 @@ export function DuelPlayerArea({
                           onEditDamage={() => onEditDamage?.(card)}
                           onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
                         />
-                        {/* Quick action buttons on hover */}
-                        {selectedCards.size === 0 && (
+                        {/* Quick action buttons on hover (hidden on touch devices) */}
+                        {!isTouchDevice && selectedCards.size === 0 && (
                           <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
                             {onTargetOwnBoardCards && (
                               <button
@@ -934,8 +936,8 @@ export function DuelPlayerArea({
                         onEditDamage={() => onEditDamage?.(card)}
                         onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
                       />
-                      {/* Quick action buttons on hover - using CSS group hover, z-[60] to be above hand */}
-                      {selectedCards.size === 0 && (
+                      {/* Quick action buttons on hover (hidden on touch devices) - using CSS group hover, z-[60] to be above hand */}
+                      {!isTouchDevice && selectedCards.size === 0 && (
                         <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/location:opacity-100 transition-opacity z-[60]">
                           {onTargetOwnBoardCards && (
                             <button
