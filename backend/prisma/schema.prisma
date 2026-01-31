@@ -217,9 +217,6 @@ model User {
   decks        Deck[]
   deckLikes    DeckLike[]
   rankings     UserRanking[]
-  matchHistory MatchHistory[] @relation("UserMatches")
-  matchesAsP1  Match[] @relation("Player1")
-  matchesAsP2  Match[] @relation("Player2")
   collection   UserCardCollection[]
   createdTeam  Team?          @relation("TeamCreator")
   teamMemberships TeamMember[]
@@ -678,87 +675,6 @@ model UserRanking {
   @@unique([userId, format])
   @@index([format, eloRanked]) // Pour leaderboards
   @@index([format, eloUnranked]) // Pour matchmaking
-}
-
-// ============================================
-// PARTIES
-// ============================================
-
-model Match {
-  id String @id @default(cuid())
-
-  // Joueurs
-  player1Id String
-  player2Id String
-
-  // Configuration
-  format  DeckFormat
-  ranked  Boolean
-
-  // Résultat
-  winnerId  String?
-  status    MatchStatus @default(IN_PROGRESS)
-
-  // Changements ELO (si ranked)
-  player1EloChange Int?
-  player2EloChange Int?
-
-  // Durée
-  startedAt   DateTime  @default(now())
-  completedAt DateTime?
-
-  // Relations
-  player1      User           @relation("Player1", fields: [player1Id], references: [id])
-  player2      User           @relation("Player2", fields: [player2Id], references: [id])
-  matchHistory MatchHistory[]
-
-  @@index([player1Id])
-  @@index([player2Id])
-  @@index([status])
-  @@index([format, ranked])
-  @@index([startedAt])
-}
-
-model MatchHistory {
-  id      String @id @default(cuid())
-  matchId String
-  userId  String
-
-  // Détails de la partie
-  deckUsed     Json // Snapshot du deck utilisé
-  finalLore    Int  // Lore final du joueur
-  turnsPlayed  Int
-
-  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
-  user  User  @relation("UserMatches", fields: [userId], references: [id])
-
-  @@unique([matchId, userId])
-  @@index([userId])
-}
-
-enum MatchStatus {
-  IN_PROGRESS
-  COMPLETED
-  ABANDONED
-}
-
-// ============================================
-// LOGS DE PARTIE (optionnel, pour replay)
-// ============================================
-
-model GameAction {
-  id      String   @id @default(cuid())
-  matchId String
-
-  turn        Int
-  playerId    String
-  actionType  String // "PLAY_CARD", "QUEST", "CHALLENGE", etc.
-  actionData  Json   // Données spécifiques à l'action
-
-  timestamp DateTime @default(now())
-
-  @@index([matchId, turn])
-  @@index([timestamp])
 }
 
 // ============================================
