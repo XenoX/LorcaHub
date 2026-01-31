@@ -834,6 +834,12 @@ export function DuelPlayerArea({
                           onAddMarker={() => onAddMarker(card)}
                           onEditDamage={() => onEditDamage?.(card)}
                           onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
+                          onBoostFromDeck={() => onBoostFromDeck?.(card)}
+                          onBoostFromHand={() => onBoostFromHand?.(card)}
+                          onBoostFromDiscard={() => onBoostFromDiscard?.(card)}
+                          onBoostFromBoard={() => onBoostFromBoard?.(card)}
+                          onViewStackedCards={() => onViewStackedCards?.(card)}
+                          onAlter={() => onAlter?.(card)}
                           onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                         />
                         {/* Quick action buttons on hover (hidden on touch devices) */}
@@ -947,6 +953,12 @@ export function DuelPlayerArea({
                         onAddMarker={() => onAddMarker(card)}
                         onEditDamage={() => onEditDamage?.(card)}
                         onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
+                        onBoostFromDeck={() => onBoostFromDeck?.(card)}
+                        onBoostFromHand={() => onBoostFromHand?.(card)}
+                        onBoostFromDiscard={() => onBoostFromDiscard?.(card)}
+                        onBoostFromBoard={() => onBoostFromBoard?.(card)}
+                        onViewStackedCards={() => onViewStackedCards?.(card)}
+                        onAlter={() => onAlter?.(card)}
                         onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                       />
                       {/* Quick action buttons on hover (hidden on touch devices) - using CSS group hover, z-[60] to be above hand */}
