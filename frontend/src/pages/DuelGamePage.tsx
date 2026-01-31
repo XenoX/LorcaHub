@@ -2282,6 +2282,17 @@ export function DuelGamePage() {
     }
   }, [phase, myState, room, hasDrawnStartingHand, isSpectator, drawStartingHand, refreshRandomPlaymat]);
 
+  // Recovery mechanism: if hand is drawn but phase is still 'starting', refresh state
+  // This handles the race condition where both players draw simultaneously
+  useEffect(() => {
+    if (!isSpectator && myState?.hand?.length === 7 && phase === 'starting') {
+      const recoveryTimer = setTimeout(() => {
+        fetchGameState();
+      }, 1000);
+      return () => clearTimeout(recoveryTimer);
+    }
+  }, [phase, myState?.hand?.length, isSpectator, fetchGameState]);
+
   // Send playmat to server when connected as a player
   useEffect(() => {
     // Only send playmat if we have gameState (to know if we're a spectator or not)
@@ -3050,7 +3061,7 @@ export function DuelGamePage() {
       )}
 
       {/* Mulligan modal - not for spectators */}
-      {!isSpectator && (phase === 'mulligan' || showMulliganCountdown) && myState && (
+      {!isSpectator && (phase === 'mulligan' || showMulliganCountdown || (phase === 'starting' && myState?.hand?.length === 7)) && myState && (
         <DuelMulliganModal
           hand={myState.hand}
           isWaitingForOpponent={myMulliganReady}
