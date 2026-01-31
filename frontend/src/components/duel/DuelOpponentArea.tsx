@@ -1009,6 +1009,7 @@ export function DuelOpponentArea({
                           isOpponent
                           disableZoom={selectedBoardIds.length > 0}
                           hideZoomButton={isTouchDevice}
+                          onViewStackedCards={() => onViewStackedCards?.(card)}
                           onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                         />
                         {/* Quick target button on hover (hidden when selection active or on touch devices) */}
@@ -1073,6 +1074,7 @@ export function DuelOpponentArea({
                         isOpponent
                         disableZoom={selectedBoardIds.length > 0}
                         hideZoomButton={isTouchDevice}
+                        onViewStackedCards={() => onViewStackedCards?.(card)}
                         onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                       />
                       {/* Quick target button on hover (hidden on touch devices) - positioned inside card bounds due to overflow clipping */}
