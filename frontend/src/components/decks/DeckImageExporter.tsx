@@ -234,7 +234,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         useCORS: true,
         allowTaint: true,
         logging: false,
-        scale: 1 / window.devicePixelRatio, // Force scale 1 regardless of Retina display
+        scale: 1, // Force scale 1 for consistent 72 DPI output regardless of device pixel ratio
       } as any);
 
       // Create a new canvas with opaque background to ensure JPEG export works
