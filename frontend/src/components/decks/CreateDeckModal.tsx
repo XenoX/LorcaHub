@@ -702,7 +702,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 </button>
                 <button
                   type="submit"
-                  disabled={!name.trim() || name.length > 50 || createMutation.isPending}
+                  disabled={!name.trim() || name.length > 60 || createMutation.isPending}
                   className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {createMutation.isPending ? '...' : t.decks.createDeck}
