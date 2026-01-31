@@ -21,6 +21,7 @@ import {
   Scale,
   Users,
   BarChart3,
+  Droplet,
 } from 'lucide-react';
 import { CardStackIcon } from '../cards/CardStackIcon';
 
@@ -45,6 +46,10 @@ interface DuelSidebarProps {
   playerConnectionStatus?: { player1Connected: boolean; player2Connected: boolean };
   myHandCount?: number;
   opponentHandCount?: number;
+  myInkCount?: number;
+  myInkUntapped?: number;
+  opponentInkCount?: number;
+  opponentInkUntapped?: number;
 }
 
 export function DuelSidebar({
@@ -67,6 +72,10 @@ export function DuelSidebar({
   playerConnectionStatus = { player1Connected: true, player2Connected: true },
   myHandCount = 0,
   opponentHandCount = 0,
+  myInkCount = 0,
+  myInkUntapped = 0,
+  opponentInkCount = 0,
+  opponentInkUntapped = 0,
 }: DuelSidebarProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -259,49 +268,53 @@ export function DuelSidebar({
               className="absolute inset-0 w-full h-full object-contain opacity-20 pointer-events-none"
               style={{ filter: 'brightness(1.5) sepia(1) hue-rotate(15deg) saturate(2)' }}
             />
-            {/* Top row: Avatar left + Hand count right (expanded) OR Avatar centered (collapsed) */}
+            {/* Top row: Hand count left + Ink counter right (expanded) OR Hand count centered (collapsed) */}
             <div className={`relative flex items-center z-20 mb-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-              {/* Avatar with connection status border */}
-              {(() => {
-                const topPlayer = isSpectator ? room.host : opponentPlayer;
-                const isConnected = isSpectator ? playerConnectionStatus.player1Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player2Connected : playerConnectionStatus.player1Connected);
-                const borderColor = isConnected ? 'border-green-500' : 'border-red-500';
-                return topPlayer?.avatar ? (
-                  <img
-                    src={topPlayer.avatar}
-                    alt=""
-                    className={`rounded-full border-2 ${borderColor} object-cover ${isExpanded ? 'w-9 h-9' : 'w-8 h-8'}`}
-                  />
-                ) : (
-                  <div className={`rounded-full border-2 ${borderColor} bg-gray-700 flex items-center justify-center ${isExpanded ? 'w-9 h-9' : 'w-8 h-8'}`}>
-                    <User className={`text-gray-400 ${isExpanded ? 'w-5 h-5' : 'w-4 h-4'}`} />
-                  </div>
-                );
-              })()}
-              {/* Hand count - only in expanded mode at top */}
+              {/* Hand count - left in expanded, centered in collapsed */}
+              <div className="flex items-center gap-1.5">
+                <CardStackIcon className={`text-blue-400 ${isExpanded ? 'w-6 h-6' : 'w-5 h-5'}`} />
+                <span className={`font-bold text-blue-300 ${isExpanded ? 'text-lg' : 'text-sm'}`}>{opponentHandCount}</span>
+              </div>
+              {/* Ink counter - only in expanded mode at right */}
               {isExpanded && (
-                <div className="flex items-center gap-1.5">
-                  <CardStackIcon className="w-6 h-6 text-blue-400" />
-                  <span className="text-lg font-bold text-blue-300">{opponentHandCount}</span>
+                <div className="flex items-center gap-1">
+                  <Droplet className="w-4 h-4 text-cyan-400 fill-cyan-400/30" />
+                  <span className="text-sm font-bold">
+                    <span className="text-cyan-300">{opponentInkUntapped}</span>
+                    <span style={{ color: '#9CA3AF' }}>/{opponentInkCount}</span>
+                  </span>
                 </div>
               )}
             </div>
             {/* Lore score - centered */}
-            <div className={`relative flex items-center justify-center z-10 ${isExpanded ? 'pt-6 pb-2' : 'pt-3 pb-2'}`}>
+            <div className={`relative flex items-center justify-center z-10 ${isExpanded ? 'pt-10 pb-2' : 'pt-9 pb-2'}`}>
               <span className={`${isExpanded ? 'text-4xl' : 'text-2xl'} font-black text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.5)]`}>
                 {isSpectator ? player1Lore : opponentLore}
               </span>
             </div>
-            {/* Player name (expanded) OR Hand count (collapsed) */}
+            {/* Player name with avatar (expanded) OR Avatar only (collapsed) */}
             <div className={`relative text-sm truncate text-center flex items-center justify-center gap-1.5 mt-2 ${activePlayer === topPlayerNumber ? 'font-bold' : ''} ${topPlayerColor} ${isSpectator ? (isPlayer1Deleted ? 'italic' : '') : (isOpponentDeleted ? 'italic' : '')}`}>
-              {isExpanded ? (
-                <>{isSpectator ? player1Name : opponentName}</>
-              ) : (
-                <div className="flex items-center gap-1">
-                  <CardStackIcon className="w-5 h-5 text-blue-400" />
-                  <span className="text-sm font-bold text-blue-300">{opponentHandCount}</span>
-                </div>
-              )}
+              {(() => {
+                const topPlayer = isSpectator ? room.host : opponentPlayer;
+                const isConnected = isSpectator ? playerConnectionStatus.player1Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player2Connected : playerConnectionStatus.player1Connected);
+                const borderColor = isConnected ? 'border-green-500' : 'border-red-500';
+                return (
+                  <div className="flex items-center gap-2">
+                    {topPlayer?.avatar ? (
+                      <img
+                        src={topPlayer.avatar}
+                        alt=""
+                        className={`rounded-full border-2 ${borderColor} object-cover ${isExpanded ? 'w-6 h-6' : 'w-8 h-8'} flex-shrink-0`}
+                      />
+                    ) : (
+                      <div className={`rounded-full border-2 ${borderColor} bg-gray-700 flex items-center justify-center ${isExpanded ? 'w-6 h-6' : 'w-8 h-8'} flex-shrink-0`}>
+                        <User className={`text-gray-400 ${isExpanded ? 'w-3 h-3' : 'w-4 h-4'}`} />
+                      </div>
+                    )}
+                    {isExpanded && <span className="truncate">{isSpectator ? player1Name : opponentName}</span>}
+                  </div>
+                );
+              })()}
             </div>
             {/* Match score stars */}
             {isMatchFormat && (
@@ -365,49 +378,53 @@ export function DuelSidebar({
                 </button>
               </>
             )}
-            {/* Top row: Avatar left + Hand count right (expanded) OR Avatar centered (collapsed) */}
+            {/* Top row: Hand count left + Ink counter right (expanded) OR Hand count centered (collapsed) */}
             <div className={`relative flex items-center z-20 mb-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-              {/* Avatar with connection status border */}
-              {(() => {
-                const bottomPlayer = isSpectator ? room.guest : myPlayer;
-                const isConnected = isSpectator ? playerConnectionStatus.player2Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player1Connected : playerConnectionStatus.player2Connected);
-                const borderColor = isConnected ? 'border-green-500' : 'border-red-500';
-                return bottomPlayer?.avatar ? (
-                  <img
-                    src={bottomPlayer.avatar}
-                    alt=""
-                    className={`rounded-full border-2 ${borderColor} object-cover ${isExpanded ? 'w-9 h-9' : 'w-8 h-8'}`}
-                  />
-                ) : (
-                  <div className={`rounded-full border-2 ${borderColor} bg-gray-700 flex items-center justify-center ${isExpanded ? 'w-9 h-9' : 'w-8 h-8'}`}>
-                    <User className={`text-gray-400 ${isExpanded ? 'w-5 h-5' : 'w-4 h-4'}`} />
-                  </div>
-                );
-              })()}
-              {/* Hand count - only in expanded mode at top */}
+              {/* Hand count - left in expanded, centered in collapsed */}
+              <div className="flex items-center gap-1.5">
+                <CardStackIcon className={`text-blue-400 ${isExpanded ? 'w-6 h-6' : 'w-5 h-5'}`} />
+                <span className={`font-bold text-blue-300 ${isExpanded ? 'text-lg' : 'text-sm'}`}>{myHandCount}</span>
+              </div>
+              {/* Ink counter - only in expanded mode at right */}
               {isExpanded && (
-                <div className="flex items-center gap-1.5">
-                  <CardStackIcon className="w-6 h-6 text-blue-400" />
-                  <span className="text-lg font-bold text-blue-300">{myHandCount}</span>
+                <div className="flex items-center gap-1">
+                  <Droplet className="w-4 h-4 text-cyan-400 fill-cyan-400/30" />
+                  <span className="text-sm font-bold">
+                    <span className="text-cyan-300">{myInkUntapped}</span>
+                    <span style={{ color: '#9CA3AF' }}>/{myInkCount}</span>
+                  </span>
                 </div>
               )}
             </div>
             {/* Lore score - centered */}
-            <div className={`relative flex items-center justify-center z-10 pointer-events-none ${isExpanded ? 'pt-6 pb-2' : 'pt-3 pb-2'}`}>
+            <div className={`relative flex items-center justify-center z-10 pointer-events-none ${isExpanded ? 'pt-10 pb-2' : 'pt-9 pb-2'}`}>
               <span className={`${isExpanded ? 'text-4xl' : 'text-2xl'} font-black text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.5)]`}>
                 {isSpectator ? player2Lore : myLore}
               </span>
             </div>
-            {/* Player name (expanded) OR Hand count (collapsed) */}
+            {/* Player name with avatar (expanded) OR Avatar only (collapsed) */}
             <div className={`relative text-sm truncate text-center flex items-center justify-center gap-1.5 mt-2 ${activePlayer === bottomPlayerNumber ? 'font-bold' : ''} ${bottomPlayerColor} ${isSpectator ? (isPlayer2Deleted ? 'italic' : '') : ''}`}>
-              {isExpanded ? (
-                <>{isSpectator ? player2Name : myName}</>
-              ) : (
-                <div className="flex items-center gap-1">
-                  <CardStackIcon className="w-5 h-5 text-blue-400" />
-                  <span className="text-sm font-bold text-blue-300">{myHandCount}</span>
-                </div>
-              )}
+              {(() => {
+                const bottomPlayer = isSpectator ? room.guest : myPlayer;
+                const isConnected = isSpectator ? playerConnectionStatus.player2Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player1Connected : playerConnectionStatus.player2Connected);
+                const borderColor = isConnected ? 'border-green-500' : 'border-red-500';
+                return (
+                  <div className="flex items-center gap-2">
+                    {bottomPlayer?.avatar ? (
+                      <img
+                        src={bottomPlayer.avatar}
+                        alt=""
+                        className={`rounded-full border-2 ${borderColor} object-cover ${isExpanded ? 'w-6 h-6' : 'w-8 h-8'} flex-shrink-0`}
+                      />
+                    ) : (
+                      <div className={`rounded-full border-2 ${borderColor} bg-gray-700 flex items-center justify-center ${isExpanded ? 'w-6 h-6' : 'w-8 h-8'} flex-shrink-0`}>
+                        <User className={`text-gray-400 ${isExpanded ? 'w-3 h-3' : 'w-4 h-4'}`} />
+                      </div>
+                    )}
+                    {isExpanded && <span className="truncate">{isSpectator ? player2Name : myName}</span>}
+                  </div>
+                );
+              })()}
             </div>
             {/* Match score stars */}
             {isMatchFormat && (
