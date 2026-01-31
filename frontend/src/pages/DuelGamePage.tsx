@@ -2845,6 +2845,7 @@ export function DuelGamePage() {
             isDraggingFromHand={isDraggingFromHand}
             teamLogoUrl={getTeamLogoFullUrl(isSpectator ? room?.host?.team?.logoUrl : (myPlayerNumber === 1 ? room?.guest?.team?.logoUrl : room?.host?.team?.logoUrl))}
             playmatUrl={isSpectator ? playmats.player1 : (myPlayerNumber === 1 ? playmats.player2 : playmats.player1)}
+            inkedThisTurn={isSpectator ? undefined : opponentInkedThisTurn}
           />
 
           {/* Notification bar - replaces separator */}

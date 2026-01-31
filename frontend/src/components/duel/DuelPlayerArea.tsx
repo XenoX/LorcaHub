@@ -16,7 +16,8 @@ const XL_BREAKPOINT = 1280;
 // Board card size based on window width (same for player and opponent)
 type BoardCardSize = 'medium' | 'large' | 'xlarge' | 'xxlarge';
 const getBoardCardSize = (windowWidth: number): BoardCardSize => {
-  if (windowWidth >= 1280) return 'xxlarge';
+  if (windowWidth >= 1440) return 'xxlarge';
+  if (windowWidth >= 1280) return 'xlarge';
   if (windowWidth >= 1024) return 'xlarge';
   if (windowWidth >= 768) return 'large';
   return 'medium';
