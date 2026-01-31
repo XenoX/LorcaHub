@@ -31,6 +31,7 @@ import {
   Lightbulb,
   GraduationCap,
   BarChart3,
+  X,
 } from 'lucide-react';
 import { ColorIcons } from '../components/cards/ColorIcon';
 import { formatRelativeDateTime } from '../utils/dateUtils';
@@ -104,6 +105,7 @@ export function DuelLobbyPage() {
     queryKey: ['duel-active-rooms'],
     queryFn: duelService.getMyActiveRooms,
     enabled: isAuthenticated,
+    refetchOnMount: 'always',
   });
 
   // Fetch room history
@@ -122,6 +124,18 @@ export function DuelLobbyPage() {
     },
     onError: (error: Error) => {
       showToast(error.message || t.duel.lobby.failedToCreate, 'error');
+    },
+  });
+
+  // Close room mutation
+  const closeRoomMutation = useMutation({
+    mutationFn: duelService.closeRoom,
+    onSuccess: () => {
+      showToast(t.duel.lobby.roomClosed || 'Room closed', 'success');
+      refetchActiveRooms();
+    },
+    onError: (error: Error) => {
+      showToast(error.message || t.duel.lobby.failedToClose || 'Failed to close room', 'error');
     },
   });
 
@@ -328,6 +342,19 @@ export function DuelLobbyPage() {
                           <Eye className="w-4 h-4" />
                           {room.spectatorCount}
                         </span>
+                      )}
+                      {room.host.id === user?.id && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            closeRoomMutation.mutate(room.id);
+                          }}
+                          disabled={closeRoomMutation.isPending}
+                          className="p-1 text-gray-500 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors"
+                          title={t.duel.lobby.closeRoom || 'Close room'}
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
                       )}
                       <ArrowRight className="w-5 h-5" />
                     </div>
