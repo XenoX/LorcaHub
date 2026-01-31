@@ -204,6 +204,7 @@ export function DuelCard({
 
   // Check if this card is a character (can move to locations)
   const isCharacter = card.card.type === CardType.CHARACTER;
+  const isItem = card.card.type === CardType.ITEM;
 
   // Get current location marker (if the character is at a location)
   const locationMarker = card.markers?.find(m => m.type === 'location');
@@ -284,7 +285,10 @@ export function DuelCard({
         <button
           onClick={(e) => { e.stopPropagation(); onViewStackedCards?.(); }}
           className={`absolute left-1/2 -translate-x-1/2 bg-cyan-600 hover:bg-cyan-500 rounded-full flex items-center justify-center text-white font-bold shadow-lg z-10 cursor-pointer transition-colors ${
-            size === 'small' || size === 'medium'
+            // Lower position for own Location and Item cards
+            !isOpponent && (isLocation || isItem)
+              ? 'top-1/3 w-6 h-6 text-xs'
+              : size === 'small' || size === 'medium'
               ? 'top-1 w-6 h-6 text-xs'
               : size === 'large'
               ? 'top-1.5 w-8 h-8 text-sm'
