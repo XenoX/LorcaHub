@@ -25,7 +25,8 @@ const XL_BREAKPOINT = 1280;
 // Board card size based on window width (same for player and opponent)
 type BoardCardSize = 'medium' | 'large' | 'xlarge' | 'xxlarge';
 const getBoardCardSize = (windowWidth: number): BoardCardSize => {
-  if (windowWidth >= 1280) return 'xxlarge';
+  if (windowWidth >= 1440) return 'xxlarge';
+  if (windowWidth >= 1280) return 'xlarge';
   if (windowWidth >= 1024) return 'xlarge';
   if (windowWidth >= 768) return 'large';
   return 'medium';
@@ -66,6 +67,8 @@ interface DuelOpponentAreaProps {
   teamLogoUrl?: string | null;
   // Custom playmat URL (overrides team logo if set)
   playmatUrl?: string | null;
+  // Number of cards inked this turn (for +X display)
+  inkedThisTurn?: number;
 }
 
 export function DuelOpponentArea({
@@ -89,6 +92,7 @@ export function DuelOpponentArea({
   isDraggingFromHand = false,
   teamLogoUrl,
   playmatUrl,
+  inkedThisTurn = 0,
 }: DuelOpponentAreaProps) {
   const { t, language } = useLanguage();
   const [showDiscardPile, setShowDiscardPile] = useState(false);
@@ -877,8 +881,8 @@ export function DuelOpponentArea({
               )}
             </>
           )}
-          {/* Board - Center (no sidebar, full width) */}
-          <div className="flex-1 flex flex-col gap-2">
+          {/* Board - Center */}
+          <div className="flex-1 flex flex-col gap-2 min-w-0">
             {/* Board zones container - always column, locations always at bottom */}
             <div className="flex-1 flex flex-col min-h-0 gap-2 relative">
               {/* Reveal drop zone - shown when dragging from hand (player's own board) */}
@@ -1105,6 +1109,106 @@ export function DuelOpponentArea({
             </div>
           </div>
 
+          {/* Opponent Ink Sidebar - display only, no actions */}
+          {opponentState.inkZone.length > 0 && (() => {
+            const tappedInkCount = opponentState.inkZone.filter(c => 'isTapped' in c && c.isTapped).length;
+            const untappedInkCount = opponentState.inkZone.length - tappedInkCount;
+            const stackOffset = 7;
+            const cardWidth = 88;
+            const cardHeight = cardWidth * (3.5 / 2.5);
+            const containerHeight = Math.max(120, cardHeight + (opponentState.inkZone.length - 1) * stackOffset + 16);
+            const untappedInkCards = opponentState.inkZone.filter(c => !('isTapped' in c) || !c.isTapped);
+            const tappedInkCards = opponentState.inkZone.filter(c => 'isTapped' in c && c.isTapped);
+
+            // For player 2 (bottom in spectator view): counter on top, cards below, cards upright
+            // For opponent (top): cards on top, counter below, cards rotated 180deg
+            const cardRotation = isPlayer2 ? '' : 'rotate(180deg)';
+
+            const counterElement = (
+              <div className={`flex items-center gap-1.5 ${isPlayer2 ? 'mb-2' : 'mt-2'}`}>
+                <div className="text-lg font-bold">
+                  <span className="text-cyan-300">{untappedInkCount}</span>
+                  <span className="text-gray-500">/</span>
+                  <span className="text-gray-400">{opponentState.inkZone.length}</span>
+                </div>
+                {/* Inked this turn badge */}
+                {inkedThisTurn > 0 && (
+                  <span className="text-sm font-medium text-green-400">
+                    (+{inkedThisTurn})
+                  </span>
+                )}
+              </div>
+            );
+
+            const cardsElement = (
+              <div
+                className="relative w-full flex items-start justify-center"
+                style={{ height: `${containerHeight}px` }}
+              >
+                {/* Untapped cards - vertical stack */}
+                {untappedInkCards.map((card, idx) => (
+                  <div
+                    key={card.instanceId}
+                    className="absolute transition-all duration-200 rounded overflow-hidden border border-cyan-500/50"
+                    style={{
+                      width: `${cardWidth}px`,
+                      aspectRatio: '2.5 / 3.5',
+                      top: '4px',
+                      transform: `translateY(${idx * stackOffset}px) ${cardRotation}`,
+                      zIndex: idx,
+                    }}
+                  >
+                    <img
+                      src="/card-back.png"
+                      alt="Opponent Ink"
+                      className="w-full h-full object-cover rounded"
+                      style={{ filter: 'brightness(0.35) sepia(1) hue-rotate(180deg) saturate(3)' }}
+                    />
+                  </div>
+                ))}
+                {/* Tapped cards - rotated 90° on top of the stack */}
+                {tappedInkCards.map((card, idx) => {
+                  const baseOffset = untappedInkCards.length;
+                  return (
+                    <div
+                      key={card.instanceId}
+                      className="absolute transition-all duration-200 rounded overflow-hidden border border-cyan-500/50"
+                      style={{
+                        width: `${cardWidth}px`,
+                        aspectRatio: '2.5 / 3.5',
+                        top: '4px',
+                        transform: `translateY(${(baseOffset + idx) * stackOffset}px) ${cardRotation} rotate(90deg)`,
+                        zIndex: baseOffset + idx,
+                      }}
+                    >
+                      <img
+                        src="/card-back.png"
+                        alt="Opponent Tapped Ink"
+                        className="w-full h-full object-cover rounded"
+                        style={{ filter: 'brightness(0.35) sepia(1) hue-rotate(180deg) saturate(3)' }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            );
+
+            return (
+              <div className={`w-36 flex flex-col items-center ${isPlayer2 ? 'justify-start pt-2' : 'justify-end pb-2'} flex-shrink-0`}>
+                {isPlayer2 ? (
+                  <>
+                    {counterElement}
+                    {cardsElement}
+                  </>
+                ) : (
+                  <>
+                    {cardsElement}
+                    {counterElement}
+                  </>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Lasso selection rectangle - using portal to escape rotation context */}

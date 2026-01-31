@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { DuelRoom, DuelGameState, SpectatorGameState } from '../../types/duel.types';
 import { getPlayerDisplayName, isDeletedUser } from '../../types/duel.types';
@@ -16,26 +16,13 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  Droplet,
   Star,
+  User,
   Scale,
-  X,
   Users,
   BarChart3,
 } from 'lucide-react';
-
-// Custom card stack icon
-function CardStackIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 1000 1000" className={className} fill="none">
-      <path
-        stroke="currentColor"
-        strokeWidth="40"
-        d="M637.15 146.22c-8.89 2.7-17.2 7.92-24.15 15.07l-6.95 7.15-88.68-10.24c-56.99-6.57-91.19-9.85-96.02-8.89-7.73 1.35-17.97 6.38-25.69 12.56-4.06 3.28-19.9 5.99-90.8 16.42-47.33 6.96-89.64 13.91-94.28 15.65-8.5 3.09-24.34 17.58-26.47 23.76-1.16 4.06-.97 4.06-86.55 36.13-29.75 11.21-57.19 21.83-61.24 23.96-17.77 9.08-29.17 32.26-25.69 52.16C12.36 340 187.2 807.91 194.93 822.79c4.83 9.66 17.77 20.29 29.37 24.15 17.19 5.6 23.57 3.86 127.9-35.55 90.8-34.39 97.95-36.71 116.88-39.03 17-1.93 23.76-1.93 41.54.58l21.25 2.9 63.75 37.67c35.16 20.67 67.23 38.64 71.48 39.8 17.2 4.83 34.97.38 48.11-11.98 6.76-6.38 36.71-55.64 139.48-230.29C926.56 488.75 986.64 385 988.19 380.17c5.6-17.39-2.32-42.7-16.42-53.71-10.43-7.92-296.94-176.19-305.25-179.28-7.92-2.7-21.83-3.28-29.37-.96zm170.79 111.09c90.42 53.32 150.3 89.84 152.43 92.93 6.18 8.31 6.38 19.9.58 31.1-2.71 5.21-62.02 106.26-131.95 224.68-78.05 132.14-129.05 216.76-132.34 219.08-2.71 2.13-9.27 4.25-14.49 4.64-9.08.97-10.24.39-81.72-41.92-39.8-23.57-74.96-44.44-77.86-46.17-82.69-48.11-146.25-86.17-149.73-89.83-6.18-5.99-8.5-17.39-5.41-26.08 1.93-5.8 128.09-221.02 238.98-408.03 26.86-45.21 29.37-48.11 45.21-48.11 6.77 0 27.05 11.59 156.3 87.71zm-293.85-74.77c43.28 5.02 78.44 9.66 78.24 10.43-.96 2.51-234.15 397.59-234.54 397.21-.58-.58 45.4-392.38 46.56-396.82 1.35-5.41 10.24-16.04 15.26-17.97 6.77-2.89 13.14-2.32 94.48 7.15zm-135.82 13.91c0 2.13-12.94 115.72-28.98 252.7-15.84 136.78-28.98 252.89-28.98 257.72 0 12.56 9.47 30.72 19.9 38.44 9.08 6.76 23.57 11.59 34.39 11.59 4.06 0 7.73.77 8.31 1.54 1.16 1.74-67.04 11.98-80.37 11.98-7.53 0-10.43-1.16-16.03-5.99-3.67-3.29-7.53-9.08-8.69-12.94-1.16-4.06-18.55-120.17-38.64-258.5-36.32-249.03-36.71-251.35-33.62-260.23 5.41-15.84 5.22-15.84 89.26-28.4 41.15-6.18 76.7-11.2 79.21-11.4 2.89-.18 4.24.98 4.24 3.49zm-198.21 61.44c.77 4.06 17.19 117.27 36.9 251.73 19.71 134.46 37.09 248.25 38.83 252.89 4.06 10.63 14.49 22.41 24.73 27.82 6.57 3.48 11.01 4.25 26.66 4.25 10.24-.19 18.55 0 18.35.19-2.71 2.71-80.56 29.75-85.59 29.75a28.41 28.41 0 0 1-20.48-9.08c-1.93-1.93-12.94-29.17-24.73-60.47C81.72 455.33 34.39 327.63 34.39 322.41c0-7.15 3.67-15.07 9.27-20.09 3.67-3.28 127.7-51.39 133.11-51.58 1.16 0 2.71 3.28 3.29 7.15zm240.52 452.65c29.95 17.39 53.52 32.07 52.36 32.46-4.44 1.55-107.42-11.59-113.41-14.49-3.48-1.54-8.11-5.99-10.43-9.66-3.86-6.18-4.06-8.5-2.9-25.7.58-10.24 1.74-21.25 2.32-24.34l1.16-5.6 8.11 7.73c4.64 4.25 32.85 22.02 62.79 39.6z"
-      />
-    </svg>
-  );
-}
+import { CardStackIcon } from '../cards/CardStackIcon';
 
 interface DuelSidebarProps {
   room: DuelRoom;
@@ -54,11 +41,10 @@ interface DuelSidebarProps {
   showProbabilitiesButton?: boolean;
   onOpenShortcuts: () => void;
   onUpdateLore?: (delta: number) => void;
-  onRevealFullHand?: () => void;
   shortcuts?: ShortcutConfig[];
-  myInkedThisTurn?: number;
-  opponentInkedThisTurn?: number;
   playerConnectionStatus?: { player1Connected: boolean; player2Connected: boolean };
+  myHandCount?: number;
+  opponentHandCount?: number;
 }
 
 export function DuelSidebar({
@@ -77,18 +63,28 @@ export function DuelSidebar({
   showProbabilitiesButton = false,
   onOpenShortcuts,
   onUpdateLore,
-  onRevealFullHand,
   shortcuts = [],
-  myInkedThisTurn = 0,
-  opponentInkedThisTurn = 0,
   playerConnectionStatus = { player1Connected: true, player2Connected: true },
+  myHandCount = 0,
+  opponentHandCount = 0,
 }: DuelSidebarProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
-  const [showRevealConfirm, setShowRevealConfirm] = useState(false);
   const [isCompactHeight, setIsCompactHeight] = useState(false);
+  const isLoreUpdatingRef = useRef(false);
+
+  // Debounced lore update to prevent double-taps on touch devices
+  const handleUpdateLore = useCallback((delta: number) => {
+    if (isLoreUpdatingRef.current || !onUpdateLore) return;
+    isLoreUpdatingRef.current = true;
+    onUpdateLore(delta);
+    // Reset after a short delay to allow next update
+    setTimeout(() => {
+      isLoreUpdatingRef.current = false;
+    }, 300);
+  }, [onUpdateLore]);
 
   // Detect compact height mode (< 700px)
   useEffect(() => {
@@ -142,33 +138,6 @@ export function DuelSidebar({
   const player2Name = getPlayerDisplayName(room.guest, 'Player 2', t.duel.lobby.deletedUser);
   const isPlayer1Deleted = isDeletedUser(room.host);
   const isPlayer2Deleted = isDeletedUser(room.guest);
-
-  // Get ink counts (available / total)
-  const player1InkZone = spectatorState?.player1State?.inkZone || (gameState && 'myState' in gameState && myPlayerNumber === 1 ? gameState.myState.inkZone : gameState && 'myState' in gameState ? gameState.opponentState.inkZone : []);
-  const player2InkZone = spectatorState?.player2State?.inkZone || (gameState && 'myState' in gameState && myPlayerNumber === 2 ? gameState.myState.inkZone : gameState && 'myState' in gameState ? gameState.opponentState.inkZone : []);
-
-  const player1InkTotal = player1InkZone.length;
-  const player1InkAvailable = player1InkZone.filter((c: any) => !c.isTapped).length;
-  const player2InkTotal = player2InkZone.length;
-  const player2InkAvailable = player2InkZone.filter((c: any) => !c.isTapped).length;
-
-  const myInkTotal = myPlayerNumber === 1 ? player1InkTotal : player2InkTotal;
-  const myInkAvailable = myPlayerNumber === 1 ? player1InkAvailable : player2InkAvailable;
-  const opponentInkTotal = myPlayerNumber === 1 ? player2InkTotal : player1InkTotal;
-  const opponentInkAvailable = myPlayerNumber === 1 ? player2InkAvailable : player1InkAvailable;
-
-  // Get hand counts - spectator state can be PlayerState (with hand array) or OpponentState (with handCount)
-  const getHandCount = (state: any): number => {
-    if (!state) return 0;
-    if ('handCount' in state) return state.handCount;
-    if ('hand' in state && Array.isArray(state.hand)) return state.hand.length;
-    return 0;
-  };
-  const player1HandCount = spectatorState ? getHandCount(spectatorState.player1State) : (gameState && 'myState' in gameState && myPlayerNumber === 1 ? gameState.myState.hand.length : gameState && 'opponentState' in gameState ? gameState.opponentState.handCount : 0);
-  const player2HandCount = spectatorState ? getHandCount(spectatorState.player2State) : (gameState && 'myState' in gameState && myPlayerNumber === 2 ? gameState.myState.hand.length : gameState && 'opponentState' in gameState ? gameState.opponentState.handCount : 0);
-
-  const myHandCount = myPlayerNumber === 1 ? player1HandCount : player2HandCount;
-  const opponentHandCount = myPlayerNumber === 1 ? player2HandCount : player1HandCount;
 
   const handleSurrender = () => {
     setShowSurrenderConfirm(false);
@@ -264,14 +233,10 @@ export function DuelSidebar({
             {/* Turn indicator */}
             <div className="p-2 border-b border-gray-700">
               <div className="bg-gray-700/50 p-2 rounded-lg text-center">
-                {isExpanded ? (
-                  <span className="text-white font-bold">
-                    <span className="text-gray-400 text-xs mr-1">{t.duel.header.turn}</span>
-                    <span className="text-lg">{currentTurn}</span>
-                  </span>
-                ) : (
-                  <span className="text-white font-bold text-lg">{currentTurn}</span>
-                )}
+                <span className="text-xs text-gray-500 uppercase tracking-wider">{t.duel.header.turn}</span>
+                <div className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-400">
+                  {currentTurn}
+                </div>
               </div>
             </div>
           </>
@@ -286,17 +251,61 @@ export function DuelSidebar({
             const topPlayerNumber = isSpectator ? 1 : opponentPlayerNumber;
             const topPlayerColor = topPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400';
             return (
-          <div className={`p-2 rounded-lg ${activePlayer === topPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center flex items-center justify-center gap-1.5 ${activePlayer === topPlayerNumber ? 'font-bold' : ''} ${topPlayerColor} ${isSpectator ? (isPlayer1Deleted ? 'italic' : '') : (isOpponentDeleted ? 'italic' : '')}`}>
-              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                (isSpectator ? playerConnectionStatus.player1Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player2Connected : playerConnectionStatus.player1Connected))
-                  ? 'bg-green-500' : 'bg-red-500'
-              }`} />
-              {isExpanded ? (isSpectator ? player1Name : opponentName) : (isSpectator ? 'P1' : 'Adv')}
+          <div className={`px-2 py-3 rounded-lg relative overflow-hidden ${activePlayer === topPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
+            {/* Lore icon background - covers entire player card */}
+            <img
+              src="/assets/icons/lore.png"
+              alt=""
+              className="absolute inset-0 w-full h-full object-contain opacity-20 pointer-events-none"
+              style={{ filter: 'brightness(1.5) sepia(1) hue-rotate(15deg) saturate(2)' }}
+            />
+            {/* Top row: Avatar left + Hand count right (expanded) OR Avatar centered (collapsed) */}
+            <div className={`relative flex items-center z-20 mb-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
+              {/* Avatar with connection status border */}
+              {(() => {
+                const topPlayer = isSpectator ? room.host : opponentPlayer;
+                const isConnected = isSpectator ? playerConnectionStatus.player1Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player2Connected : playerConnectionStatus.player1Connected);
+                const borderColor = isConnected ? 'border-green-500' : 'border-red-500';
+                return topPlayer?.avatar ? (
+                  <img
+                    src={topPlayer.avatar}
+                    alt=""
+                    className={`rounded-full border-2 ${borderColor} object-cover ${isExpanded ? 'w-9 h-9' : 'w-8 h-8'}`}
+                  />
+                ) : (
+                  <div className={`rounded-full border-2 ${borderColor} bg-gray-700 flex items-center justify-center ${isExpanded ? 'w-9 h-9' : 'w-8 h-8'}`}>
+                    <User className={`text-gray-400 ${isExpanded ? 'w-5 h-5' : 'w-4 h-4'}`} />
+                  </div>
+                );
+              })()}
+              {/* Hand count - only in expanded mode at top */}
+              {isExpanded && (
+                <div className="flex items-center gap-1.5">
+                  <CardStackIcon className="w-6 h-6 text-blue-400" />
+                  <span className="text-lg font-bold text-blue-300">{opponentHandCount}</span>
+                </div>
+              )}
+            </div>
+            {/* Lore score - centered */}
+            <div className={`relative flex items-center justify-center z-10 ${isExpanded ? 'pt-6 pb-2' : 'pt-3 pb-2'}`}>
+              <span className={`${isExpanded ? 'text-4xl' : 'text-2xl'} font-black text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.5)]`}>
+                {isSpectator ? player1Lore : opponentLore}
+              </span>
+            </div>
+            {/* Player name (expanded) OR Hand count (collapsed) */}
+            <div className={`relative text-sm truncate text-center flex items-center justify-center gap-1.5 mt-2 ${activePlayer === topPlayerNumber ? 'font-bold' : ''} ${topPlayerColor} ${isSpectator ? (isPlayer1Deleted ? 'italic' : '') : (isOpponentDeleted ? 'italic' : '')}`}>
+              {isExpanded ? (
+                <>{isSpectator ? player1Name : opponentName}</>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <CardStackIcon className="w-5 h-5 text-blue-400" />
+                  <span className="text-sm font-bold text-blue-300">{opponentHandCount}</span>
+                </div>
+              )}
             </div>
             {/* Match score stars */}
             {isMatchFormat && (
-              <div className="flex justify-center gap-0.5 mt-1">
+              <div className="relative flex justify-center gap-0.5 mt-2">
                 {Array(isSpectator ? room.player1Wins : opponentWins).fill(0).map((_, i) => (
                   <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
                 ))}
@@ -305,42 +314,16 @@ export function DuelSidebar({
                 ))}
               </div>
             )}
-            <div className="mt-2 space-y-1">
-              {/* Lore */}
-              <div className={`flex items-center bg-amber-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-                {isExpanded && <span className="text-[10px] text-amber-500/70">Lore</span>}
-                <span className="text-2xl font-bold text-amber-400">{isSpectator ? player1Lore : opponentLore}</span>
-              </div>
-              {/* Ink */}
-              <div className={`flex items-center bg-cyan-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-                {isExpanded && (
-                  <span className="text-[10px] text-cyan-500/70 flex items-center gap-0.5"><Droplet className="w-2.5 h-2.5" />Encre</span>
-                )}
-                <div className="flex items-center gap-1">
-                  <span className="text-lg font-bold text-cyan-400">{isSpectator ? player1InkAvailable : opponentInkAvailable}</span>
-                  <span className="text-gray-500 text-xs">/</span>
-                  <span className="text-gray-400 text-sm">{isSpectator ? player1InkTotal : opponentInkTotal}</span>
-                  {isExpanded && !isSpectator && (
-                    <span className={`text-xs font-medium ${opponentInkedThisTurn > 0 ? 'text-green-400' : 'text-gray-600'}`}>
-                      (+{opponentInkedThisTurn})
-                    </span>
-                  )}
-                </div>
-              </div>
-              {/* Hand */}
-              <div className={`flex items-center bg-purple-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-                {isExpanded && (
-                  <span className="text-[10px] text-purple-500/70 flex items-center gap-0.5"><CardStackIcon className="w-3 h-3" />Main</span>
-                )}
-                <span className="text-lg font-bold text-purple-400">{isSpectator ? player1HandCount : opponentHandCount}</span>
-              </div>
-            </div>
           </div>
             );
           })()}
 
           {/* VS separator */}
-          <div className="text-center text-gray-500 text-xs">vs</div>
+          <div className="text-center py-2">
+            <span className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 drop-shadow-lg tracking-wider">
+              VS
+            </span>
+          </div>
 
           {/* Bottom player */}
           {/* Bottom player number: spectator sees P2, player sees themselves */}
@@ -348,126 +331,93 @@ export function DuelSidebar({
             const bottomPlayerNumber = isSpectator ? 2 : myPlayerNumber;
             const bottomPlayerColor = bottomPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400';
             return (
-          <div className={`p-2 rounded-lg ${activePlayer === bottomPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center flex items-center justify-center gap-1.5 ${activePlayer === bottomPlayerNumber ? 'font-bold' : ''} ${bottomPlayerColor} ${isSpectator ? (isPlayer2Deleted ? 'italic' : '') : ''}`}>
-              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                (isSpectator ? playerConnectionStatus.player2Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player1Connected : playerConnectionStatus.player2Connected))
-                  ? 'bg-green-500' : 'bg-red-500'
-              }`} />
-              {isExpanded ? (isSpectator ? player2Name : myName) : (isSpectator ? 'P2' : 'Moi')}
+          <div className={`px-2 py-3 rounded-lg relative overflow-hidden ${activePlayer === bottomPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
+            {/* Lore icon background - covers entire player card */}
+            <img
+              src="/assets/icons/lore.png"
+              alt=""
+              className="absolute inset-0 w-full h-full object-contain opacity-20 pointer-events-none"
+              style={{ filter: 'brightness(1.5) sepia(1) hue-rotate(15deg) saturate(2)' }}
+            />
+            {/* 50/50 buttons for lore +/- (player only, not spectator) */}
+            {!isSpectator && (
+              <>
+                {/* Left half: decrease lore */}
+                <button
+                  onClick={() => handleUpdateLore(-1)}
+                  disabled={myLore <= 0}
+                  className={`absolute left-0 top-0 w-1/2 h-full z-30 flex items-center justify-start pl-1 pt-4 transition-colors rounded-l-lg ${
+                    myLore <= 0
+                      ? 'cursor-not-allowed'
+                      : 'hover:bg-amber-900/30'
+                  }`}
+                  title="-1 Lore"
+                >
+                  {isExpanded && <kbd className={`text-sm px-2 py-1 rounded font-bold ${myLore <= 0 ? 'bg-gray-700/50 text-gray-500' : 'bg-amber-900/50 text-amber-400'}`}>{decreaseLoreKey}</kbd>}
+                </button>
+                {/* Right half: increase lore */}
+                <button
+                  onClick={() => handleUpdateLore(1)}
+                  className="absolute right-0 top-0 w-1/2 h-full z-30 flex items-center justify-end pr-1 pt-4 transition-colors hover:bg-amber-900/30 rounded-r-lg"
+                  title="+1 Lore"
+                >
+                  {isExpanded && <kbd className="text-sm px-2 py-1 rounded font-bold bg-amber-900/50 text-amber-400">{increaseLoreKey}</kbd>}
+                </button>
+              </>
+            )}
+            {/* Top row: Avatar left + Hand count right (expanded) OR Avatar centered (collapsed) */}
+            <div className={`relative flex items-center z-20 mb-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
+              {/* Avatar with connection status border */}
+              {(() => {
+                const bottomPlayer = isSpectator ? room.guest : myPlayer;
+                const isConnected = isSpectator ? playerConnectionStatus.player2Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player1Connected : playerConnectionStatus.player2Connected);
+                const borderColor = isConnected ? 'border-green-500' : 'border-red-500';
+                return bottomPlayer?.avatar ? (
+                  <img
+                    src={bottomPlayer.avatar}
+                    alt=""
+                    className={`rounded-full border-2 ${borderColor} object-cover ${isExpanded ? 'w-9 h-9' : 'w-8 h-8'}`}
+                  />
+                ) : (
+                  <div className={`rounded-full border-2 ${borderColor} bg-gray-700 flex items-center justify-center ${isExpanded ? 'w-9 h-9' : 'w-8 h-8'}`}>
+                    <User className={`text-gray-400 ${isExpanded ? 'w-5 h-5' : 'w-4 h-4'}`} />
+                  </div>
+                );
+              })()}
+              {/* Hand count - only in expanded mode at top */}
+              {isExpanded && (
+                <div className="flex items-center gap-1.5">
+                  <CardStackIcon className="w-6 h-6 text-blue-400" />
+                  <span className="text-lg font-bold text-blue-300">{myHandCount}</span>
+                </div>
+              )}
+            </div>
+            {/* Lore score - centered */}
+            <div className={`relative flex items-center justify-center z-10 pointer-events-none ${isExpanded ? 'pt-6 pb-2' : 'pt-3 pb-2'}`}>
+              <span className={`${isExpanded ? 'text-4xl' : 'text-2xl'} font-black text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.5)]`}>
+                {isSpectator ? player2Lore : myLore}
+              </span>
+            </div>
+            {/* Player name (expanded) OR Hand count (collapsed) */}
+            <div className={`relative text-sm truncate text-center flex items-center justify-center gap-1.5 mt-2 ${activePlayer === bottomPlayerNumber ? 'font-bold' : ''} ${bottomPlayerColor} ${isSpectator ? (isPlayer2Deleted ? 'italic' : '') : ''}`}>
+              {isExpanded ? (
+                <>{isSpectator ? player2Name : myName}</>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <CardStackIcon className="w-5 h-5 text-blue-400" />
+                  <span className="text-sm font-bold text-blue-300">{myHandCount}</span>
+                </div>
+              )}
             </div>
             {/* Match score stars */}
             {isMatchFormat && (
-              <div className="flex justify-center gap-0.5 mt-1">
+              <div className="relative flex justify-center gap-0.5 mt-2">
                 {Array(isSpectator ? room.player2Wins : myWins).fill(0).map((_, i) => (
                   <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
                 ))}
                 {Array(maxWins - (isSpectator ? room.player2Wins : myWins)).fill(0).map((_, i) => (
                   <Star key={`empty-${i}`} className="w-4 h-4 text-gray-600" />
                 ))}
-              </div>
-            )}
-            {isSpectator ? (
-              <div className="mt-2 space-y-1">
-                {/* Player 2 Lore */}
-                <div className={`flex items-center bg-amber-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-                  {isExpanded && <span className="text-[10px] text-amber-500/70">Lore</span>}
-                  <span className="text-2xl font-bold text-amber-400">{player2Lore}</span>
-                </div>
-                {/* Player 2 Ink */}
-                <div className={`flex items-center bg-cyan-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-                  {isExpanded && (
-                    <span className="text-[10px] text-cyan-500/70 flex items-center gap-0.5"><Droplet className="w-2.5 h-2.5" />Encre</span>
-                  )}
-                  <div className="flex items-center gap-1">
-                    <span className="text-lg font-bold text-cyan-400">{player2InkAvailable}</span>
-                    <span className="text-gray-500 text-xs">/</span>
-                    <span className="text-gray-400 text-sm">{player2InkTotal}</span>
-                  </div>
-                </div>
-                {/* Player 2 Hand */}
-                <div className={`flex items-center bg-purple-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-                  {isExpanded && (
-                    <span className="text-[10px] text-purple-500/70 flex items-center gap-0.5"><CardStackIcon className="w-3 h-3" />Main</span>
-                  )}
-                  <span className="text-lg font-bold text-purple-400">{player2HandCount}</span>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-2 space-y-1">
-                {/* My Lore */}
-                {isExpanded ? (
-                  <div className="flex items-center bg-amber-900/20 rounded px-2 py-1 justify-between">
-                    <span className="text-[10px] text-amber-500/70">Lore</span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => onUpdateLore?.(-1)}
-                        disabled={myLore <= 0}
-                        className={`flex items-center justify-center rounded transition-colors ${
-                          myLore <= 0
-                            ? 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
-                            : 'bg-amber-900/50 hover:bg-amber-800 text-amber-400'
-                        }`}
-                      >
-                        <kbd className="text-[10px] px-1.5 py-0.5 rounded">{decreaseLoreKey}</kbd>
-                      </button>
-                      <span className="text-2xl font-bold text-amber-400 min-w-[2ch] text-center">{myLore}</span>
-                      <button
-                        onClick={() => onUpdateLore?.(1)}
-                        className="flex items-center justify-center bg-amber-900/50 hover:bg-amber-800 rounded text-amber-400 transition-colors"
-                      >
-                        <kbd className="text-[10px] px-1.5 py-0.5 rounded">{increaseLoreKey}</kbd>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => onUpdateLore?.(1)}
-                    className="w-full flex items-center justify-center bg-amber-900/20 hover:bg-amber-900/40 rounded px-2 py-1 transition-colors"
-                    title="+1 Lore"
-                  >
-                    <span className="text-2xl font-bold text-amber-400">{myLore}</span>
-                  </button>
-                )}
-                {/* My Ink */}
-                <div className={`flex items-center bg-cyan-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-                  {isExpanded && (
-                    <span className="text-[10px] text-cyan-500/70 flex items-center gap-0.5"><Droplet className="w-2.5 h-2.5" />Encre</span>
-                  )}
-                  <div className="flex items-center gap-1">
-                    <span className="text-lg font-bold text-cyan-400">{myInkAvailable}</span>
-                    <span className="text-gray-500 text-xs">/</span>
-                    <span className="text-gray-400 text-sm">{myInkTotal}</span>
-                    {isExpanded && (
-                      <span className={`text-xs font-medium ${myInkedThisTurn > 0 ? 'text-green-400' : 'text-gray-600'}`}>
-                        (+{myInkedThisTurn})
-                      </span>
-                    )}
-                  </div>
-                </div>
-                {/* My Hand */}
-                <div className={`flex items-center bg-purple-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-                  {isExpanded && (
-                    <span className="text-[10px] text-purple-500/70 flex items-center gap-0.5"><CardStackIcon className="w-3 h-3" />Main</span>
-                  )}
-                  <div className="flex items-center gap-1">
-                    <span className="text-lg font-bold text-purple-400">{myHandCount}</span>
-                    {onRevealFullHand && (
-                      <button
-                        onClick={() => setShowRevealConfirm(true)}
-                        disabled={myHandCount === 0}
-                        className={`p-1 rounded transition-colors ${
-                          myHandCount === 0
-                            ? 'text-gray-600 cursor-not-allowed'
-                            : 'text-yellow-500 hover:text-yellow-400 hover:bg-yellow-900/30'
-                        }`}
-                        title={t.duel.hand.revealAllDesc}
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
               </div>
             )}
           </div>
@@ -655,46 +605,6 @@ export function DuelSidebar({
         </div>
       )}
 
-      {/* Reveal hand confirmation modal */}
-      {showRevealConfirm && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-          onClick={() => setShowRevealConfirm(false)}
-        >
-          <div
-            className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowRevealConfirm(false)}
-              className="absolute top-4 right-4 p-1 text-gray-400 hover:text-white transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <h3 className="text-xl font-bold text-white mb-4 pr-8">{t.duel.hand.revealAllConfirm}</h3>
-            <p className="text-gray-400 mb-6">
-              {t.duel.hand.revealAllDesc}
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowRevealConfirm(false)}
-                className="flex-1 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
-              >
-                {t.duel.lobby.cancel}
-              </button>
-              <button
-                onClick={() => {
-                  setShowRevealConfirm(false);
-                  onRevealFullHand?.();
-                }}
-                className="flex-1 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
-              >
-                {t.duel.hand.revealAll}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }
