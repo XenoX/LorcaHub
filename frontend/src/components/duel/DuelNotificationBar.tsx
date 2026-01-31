@@ -14,6 +14,7 @@ import {
   Target,
   Tag,
   Layers2,
+  Sparkle,
   LayersPlus,
   MapPin,
   MessageSquare,
@@ -97,7 +98,7 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   TAP_CARD: RotateCw,
   UNTAP_CARD: RotateCcw,
   // Lore
-  UPDATE_LORE: Target,
+  UPDATE_LORE: Sparkle,
   // Markers
   ADD_MARKER: Tag,
   REMOVE_MARKER: Tag,
