@@ -259,6 +259,7 @@ export type ColorTranslations = {
 /**
  * Get the current chapter number based on set pre-release dates
  * Returns the number of the latest set whose pre-release date has passed
+ * Used for tournaments where legality is based on pre-release date
  */
 export async function getCurrentChapterNumber(): Promise<number | null> {
   try {
@@ -289,6 +290,27 @@ export async function getCurrentChapterNumber(): Promise<number | null> {
 }
 
 /**
+ * Get the latest chapter number that has cards available
+ * Returns the number of the latest set that has at least 1 card
+ * Used for deck creation (cards are available ~1 month before pre-release)
+ */
+export async function getLatestChapterWithCards(): Promise<number | null> {
+  try {
+    const sets = await setService.getAllSets();
+
+    // Filter to expansion sets with cards and sort by setCode (chapter number) descending
+    const expansionSetsWithCards = sets
+      .filter(set => set.type === 'expansion' && set.cardCount > 0 && !isNaN(parseInt(set.setCode)))
+      .sort((a, b) => parseInt(b.setCode) - parseInt(a.setCode));
+
+    // Return the highest chapter number that has cards
+    return expansionSetsWithCards.length > 0 ? parseInt(expansionSetsWithCards[0].setCode) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Generate a deck name from selected colors and archetypes (for deck creation)
  * Format: "Set X - Color1/Color2 - Archetype1/Archetype2" (e.g., "Set 10 - Ambre/Acier - Aggro/Fun")
  * @param colors - Selected colors
@@ -300,7 +322,7 @@ export async function generateDeckNameFromSelection(
   archetypes: string[],
   colorTranslations?: ColorTranslations
 ): Promise<string> {
-  const chapterNumber = await getCurrentChapterNumber();
+  const chapterNumber = await getLatestChapterWithCards();
   const parts: string[] = [];
 
   // Set prefix
@@ -340,8 +362,8 @@ export async function generateDeckName(cards: CardSearchResult[], colorTranslati
     return 'Imported Deck';
   }
 
-  // Get current chapter number
-  const chapterNumber = await getCurrentChapterNumber();
+  // Get latest chapter with cards available
+  const chapterNumber = await getLatestChapterWithCards();
   const chapterPrefix = chapterNumber ? `Set ${chapterNumber} - ` : '';
 
   // Get colors and translate them if translations are provided
