@@ -441,6 +441,13 @@ export class DuelRoomService {
           completedAt: new Date(),
         },
       });
+      // Clear history and chat messages when match is completed by surrender
+      await prisma.duelHistory.deleteMany({
+        where: { roomId },
+      });
+      await prisma.duelChatMessage.deleteMany({
+        where: { roomId },
+      });
     }
   }
 
@@ -1088,6 +1095,10 @@ export class DuelRoomService {
       });
       // Clear history when match is completed
       await prisma.duelHistory.deleteMany({
+        where: { roomId },
+      });
+      // Clear chat messages when match is completed
+      await prisma.duelChatMessage.deleteMany({
         where: { roomId },
       });
       return { matchComplete: true, matchWinnerId };
