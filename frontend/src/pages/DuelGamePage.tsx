@@ -854,7 +854,32 @@ export function DuelGamePage() {
           const untapCardImage = action.data?.cardImageUrl
             ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
             : undefined;
-          addDuelNotification('UNTAP_CARD', '', untapCardImage, action.playerNumber);
+
+          // Check if the last notification is a TAP_CARD for the same card - if so, remove it and don't add untap
+          setDuelNotifications(prev => {
+            if (prev.length > 0) {
+              const lastNotif = prev[0];
+              if (lastNotif.actionType === 'TAP_CARD' &&
+                  lastNotif.playerNumber === action.playerNumber &&
+                  lastNotif.imageUrl === untapCardImage) {
+                // Remove the tap notification, don't add untap
+                return prev.slice(1);
+              }
+            }
+            // Otherwise add the untap notification normally
+            const notification: DuelNotification = {
+              id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+              actionType: 'UNTAP_CARD',
+              label: '',
+              imageUrl: untapCardImage,
+              playerNumber: action.playerNumber,
+              playerName: action.playerNumber
+                ? (action.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest))
+                : undefined,
+              timestamp: Date.now(),
+            };
+            return [notification, ...prev].slice(0, 30);
+          });
         }
 
         // Scry notification (for all players including the one scrying)
