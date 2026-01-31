@@ -92,7 +92,7 @@ export function DuelSidebar({
     // Reset after a short delay to allow next update
     setTimeout(() => {
       isLoreUpdatingRef.current = false;
-    }, 300);
+    }, 100);
   }, [onUpdateLore]);
 
   // Detect compact height mode (< 700px)
