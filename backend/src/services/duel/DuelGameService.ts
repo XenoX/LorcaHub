@@ -3857,7 +3857,8 @@ export class DuelGameService {
     const hasAccess =
       room.hostId === userId ||
       room.guestId === userId ||
-      room.spectators.length > 0;
+      room.spectators.length > 0 ||
+      room.allowSpectators; // Public rooms allow anyone to view
 
     if (!hasAccess) throw new Error('NOT_AUTHORIZED');
 
