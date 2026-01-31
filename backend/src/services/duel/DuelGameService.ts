@@ -692,8 +692,25 @@ export class DuelGameService {
       count: 7,
     });
 
-    // Check if both players have drawn, move to mulligan
-    const otherState = this.getPlayerState(gameState, playerNumber === 1 ? 2 : 1);
+    // RE-FETCH fresh state to check other player's hand (prevents race condition)
+    const freshDbState = await prisma.duelGameState.findUnique({
+      where: { roomId },
+    });
+    if (!freshDbState) throw new Error('GAME_STATE_NOT_FOUND');
+
+    // Cast to proper types (same as getGameStateForPlayer)
+    const freshGameState: DuelGameStateData = {
+      player1State: freshDbState.player1State as unknown as PlayerState,
+      player2State: freshDbState.player2State as unknown as PlayerState,
+      currentTurn: freshDbState.currentTurn,
+      activePlayer: freshDbState.activePlayer as 1 | 2,
+      phase: freshDbState.phase as 'starting' | 'mulligan' | 'playing',
+      victoryClaimBy: freshDbState.victoryClaimBy as 1 | 2 | null,
+      drawClaimBy: freshDbState.drawClaimBy as 1 | 2 | null,
+    };
+
+    // Check with fresh data if both players have drawn, move to mulligan
+    const otherState = this.getPlayerState(freshGameState, playerNumber === 1 ? 2 : 1);
     if (otherState.hand.length > 0) {
       await prisma.duelGameState.update({
         where: { roomId },
@@ -3840,7 +3857,8 @@ export class DuelGameService {
     const hasAccess =
       room.hostId === userId ||
       room.guestId === userId ||
-      room.spectators.length > 0;
+      room.spectators.length > 0 ||
+      room.allowSpectators; // Public rooms allow anyone to view
 
     if (!hasAccess) throw new Error('NOT_AUTHORIZED');
 

@@ -136,8 +136,9 @@ export class DuelChatService {
 
     const isPlayer = room.hostId === userId || room.guestId === userId;
     const isSpectator = room.spectators.length > 0;
+    const canViewAsPublic = room.allowSpectators; // Public rooms allow anyone to view
 
-    if (!isPlayer && !isSpectator) {
+    if (!isPlayer && !isSpectator && !canViewAsPublic) {
       throw new Error('NOT_AUTHORIZED');
     }
 

@@ -2282,6 +2282,17 @@ export function DuelGamePage() {
     }
   }, [phase, myState, room, hasDrawnStartingHand, isSpectator, drawStartingHand, refreshRandomPlaymat]);
 
+  // Recovery mechanism: if hand is drawn but phase is still 'starting', refresh state
+  // This handles the race condition where both players draw simultaneously
+  useEffect(() => {
+    if (!isSpectator && myState?.hand?.length === 7 && phase === 'starting') {
+      const recoveryTimer = setTimeout(() => {
+        fetchGameState();
+      }, 1000);
+      return () => clearTimeout(recoveryTimer);
+    }
+  }, [phase, myState?.hand?.length, isSpectator, fetchGameState]);
+
   // Send playmat to server when connected as a player
   useEffect(() => {
     // Only send playmat if we have gameState (to know if we're a spectator or not)
@@ -2811,6 +2822,22 @@ export function DuelGamePage() {
           ? ('handCount' in ((gameState as SpectatorGameState)?.player1State || {}) ? ((gameState as SpectatorGameState).player1State as any).handCount : 0)
           : (opponentState?.handCount || 0)
         }
+        myInkCount={isSpectator
+          ? ((gameState as SpectatorGameState)?.player2State?.inkZone?.length || 0)
+          : (myState?.inkZone?.length || 0)
+        }
+        myInkUntapped={isSpectator
+          ? ((gameState as SpectatorGameState)?.player2State?.inkZone?.filter((c: any) => !c.isTapped)?.length || 0)
+          : (myState?.inkZone?.filter(c => !c.isTapped)?.length || 0)
+        }
+        opponentInkCount={isSpectator
+          ? ((gameState as SpectatorGameState)?.player1State?.inkZone?.length || 0)
+          : (opponentState?.inkZone?.length || 0)
+        }
+        opponentInkUntapped={isSpectator
+          ? ((gameState as SpectatorGameState)?.player1State?.inkZone?.filter((c: any) => !c.isTapped)?.length || 0)
+          : (opponentState?.inkZone?.filter((c: any) => !c.isTapped)?.length || 0)
+        }
       />
 
       {/* Main content area */}
@@ -3034,7 +3061,7 @@ export function DuelGamePage() {
       )}
 
       {/* Mulligan modal - not for spectators */}
-      {!isSpectator && (phase === 'mulligan' || showMulliganCountdown) && myState && (
+      {!isSpectator && (phase === 'mulligan' || showMulliganCountdown || (phase === 'starting' && myState?.hand?.length === 7)) && myState && (
         <DuelMulliganModal
           hand={myState.hand}
           isWaitingForOpponent={myMulliganReady}
