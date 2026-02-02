@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useDraggable } from '@dnd-kit/core';
 import type { PlayerState, CardInGame } from '../../types/duel.types';
@@ -14,12 +14,11 @@ import { useIsTouchDevice } from '../../hooks/useInputMethod';
 const XL_BREAKPOINT = 1280;
 
 // Board card size based on window width (same for player and opponent)
-type BoardCardSize = 'small' | 'medium' | 'large' | 'xlarge';
+type BoardCardSize = 'small' | 'medium' | 'large';
 const getBoardCardSize = (windowWidth: number): BoardCardSize => {
-  if (windowWidth >= 1440) return 'xlarge';
-  if (windowWidth >= 1280) return 'large';
-  if (windowWidth >= 1024) return 'large';
-  if (windowWidth >= 768) return 'medium';
+  if (windowWidth >= 1440) return 'large';
+  if (windowWidth >= 1280) return 'medium';
+  if (windowWidth >= 1024) return 'medium';
   return 'small';
 };
 import type { ClickModifier } from './DuelKeyboardShortcutsModal';
@@ -495,6 +494,12 @@ export function DuelPlayerArea({
     [playerState.board]
   );
 
+  // Combined board cards: characters first, then locations
+  const combinedBoardCards = useMemo(
+    () => [...mainBoardCards, ...locationCards],
+    [mainBoardCards, locationCards]
+  );
+
   // Calculate lasso rectangle for rendering
   const lassoRect = lassoStart && lassoEnd ? {
     left: Math.min(lassoStart.x, lassoEnd.x),
@@ -584,11 +589,11 @@ export function DuelPlayerArea({
       {/* Board area */}
       <div className="flex-1 p-2 flex gap-2 min-h-0 relative">
         {/* Board - Center */}
-        <div className="flex-1 flex flex-col gap-4">
+        <div className="flex-1 flex flex-col gap-4 min-w-0">
           {/* Board zones container - always column, locations always at bottom */}
           <div
             ref={allZonesRef}
-            className="flex-1 flex flex-col min-h-0 gap-2 relative select-none"
+            className="flex-1 flex flex-col min-h-0 min-w-0 gap-2 relative select-none"
             onMouseDown={handleBoardMouseDown}
             onMouseMove={handleBoardMouseMove}
             onMouseUp={handleBoardMouseUp}
@@ -622,13 +627,16 @@ export function DuelPlayerArea({
             )}
             {/* Main board and items row */}
             <div className={`flex-1 flex min-h-0 gap-2 ${itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
-            {/* Cards on board - Main zone for Characters only */}
+            {/* Cards on board - Combined zone for Characters and Locations */}
             <div
               ref={boardRef}
               className="flex-1 rounded-lg p-2 overflow-auto min-h-0 relative select-none"
             >
             <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full`}>
-              {mainBoardCards.map((card) => {
+              {combinedBoardCards.map((card, index) => {
+                const isLocation = card.card.type === CardType.LOCATION;
+                // Check if this is the first location card to add a line break
+                const isFirstLocation = isLocation && (index === 0 || combinedBoardCards[index - 1].card.type !== CardType.LOCATION);
                 const isSelected = selectedCards.has(card.instanceId);
                 const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
                 const isSelfTargeted = selfTargetedBoardCardIds?.includes(card.instanceId);
@@ -636,10 +644,18 @@ export function DuelPlayerArea({
                 // Find location marker if the card is at a location
                 const locationMarker = card.markers?.find(m => m.type === 'location');
 
-                const tapRotation = croppedCards ? 90 : 33;
+                // Card size and cropping based on type
+                const cardSize = isLocation
+                  ? (isSmallScreen ? 'xsmall' : 'small')
+                  : boardCardSize;
+                const isCropped = isLocation ? isSmallScreen : croppedCards;
+                const tapRotation = isCropped ? 90 : 33;
 
                 return (
-                  <DraggableBoardCard key={card.instanceId} card={card}>
+                  <React.Fragment key={card.instanceId}>
+                  {/* Line break before first location */}
+                  {isFirstLocation && <div className="w-full h-0" />}
+                  <DraggableBoardCard card={card}>
                   <div
                     data-card
                     ref={(el) => {
@@ -659,26 +675,30 @@ export function DuelPlayerArea({
                   >
                     <DuelCard
                       card={card}
-                      size={boardCardSize}
-                      cropped={croppedCards}
+                      size={cardSize}
+                      cropped={isCropped}
                       tapRotation={0}
+                      isLocation={isLocation}
                       hideLore={!showLoreOnCards}
-                      onClick={(e) => {
-                        // Don't tap if multi-select modifier is pressed
-                        const isMultiSelectPressed =
-                          (multiSelectModifier === 'alt' && e?.altKey) ||
-                          (multiSelectModifier === 'shift' && e?.shiftKey) ||
-                          (multiSelectModifier === 'ctrl' && (e?.ctrlKey || e?.metaKey));
-                        if (selectedCards.size === 0 && !isMultiSelectPressed) {
-                          onTapCard(card);
+                      onClick={isLocation
+                        ? () => setZoomCard({ url: getLocalizedImageUrl(card.card, language), isLocation: true })
+                        : (e) => {
+                          // Don't tap if multi-select modifier is pressed
+                          const isMultiSelectPressed =
+                            (multiSelectModifier === 'alt' && e?.altKey) ||
+                            (multiSelectModifier === 'shift' && e?.shiftKey) ||
+                            (multiSelectModifier === 'ctrl' && (e?.ctrlKey || e?.metaKey));
+                          if (selectedCards.size === 0 && !isMultiSelectPressed) {
+                            onTapCard(card);
+                          }
                         }
-                      }}
+                      }
                       onContextMenu={(e) => {
                         e.preventDefault();
                         // Show context menu
                       }}
                       showActions={selectedCards.size === 0}
-                      onTap={() => onTapCard(card)}
+                      onTap={isLocation ? undefined : () => onTapCard(card)}
                       onDiscard={() => onMoveToDiscard(card)}
                       onMoveToInk={() => onMoveToInk(card)}
                       onReturnToHand={() => onReturnToHand(card)}
@@ -692,13 +712,13 @@ export function DuelPlayerArea({
                       onBoostFromBoard={() => onBoostFromBoard?.(card)}
                       onViewStackedCards={() => onViewStackedCards?.(card)}
                       onAlter={() => onAlter?.(card)}
-                      locationCards={locationCards}
-                      onMoveToLocation={(locationCard) => onMoveToLocation?.(card, locationCard)}
-                      onLeaveLocation={() => onLeaveLocation?.(card)}
+                      locationCards={isLocation ? undefined : locationCards}
+                      onMoveToLocation={isLocation ? undefined : (locationCard) => onMoveToLocation?.(card, locationCard)}
+                      onLeaveLocation={isLocation ? undefined : () => onLeaveLocation?.(card)}
                       onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                     />
-                    {/* Location marker indicator */}
-                    {locationMarker && (
+                    {/* Location marker indicator (only for non-location cards) */}
+                    {!isLocation && locationMarker && (
                       <div
                         className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-7 h-7 rounded-full text-white border-2 border-white z-10"
                         style={{
@@ -711,22 +731,22 @@ export function DuelPlayerArea({
                     )}
                     {/* Quick action buttons on hover */}
                     {selectedCards.size === 0 && (
-                      <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
+                      <div className={`absolute ${isLocation ? 'top-1 right-1' : '-top-2 -right-2'} flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity z-20`}>
                         {onTargetOwnBoardCards && (
                           <button
                             onClick={(e) => { e.stopPropagation(); onTargetOwnBoardCards([card.instanceId]); }}
-                            className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1.5 shadow-lg transition-colors"
+                            className={`bg-cyan-500 hover:bg-cyan-400 rounded-full ${isLocation ? 'p-1' : 'p-1.5'} shadow-lg transition-colors`}
                             title={t.duel.opponentArea.target}
                           >
-                            <Target className="w-4 h-4 text-white" />
+                            <Target className={`${isLocation ? 'w-3 h-3' : 'w-4 h-4'} text-white`} />
                           </button>
                         )}
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
-                          className="bg-orange-500 hover:bg-orange-400 rounded-full p-1.5 shadow-lg transition-colors"
+                          className={`bg-orange-500 hover:bg-orange-400 rounded-full ${isLocation ? 'p-1' : 'p-1.5'} shadow-lg transition-colors`}
                           title={t.duel.playerArea.addMarker}
                         >
-                          <Tag className="w-4 h-4 text-white" />
+                          <Tag className={`${isLocation ? 'w-3 h-3' : 'w-4 h-4'} text-white`} />
                         </button>
                         {hasMarkers && (
                           <button
@@ -740,18 +760,18 @@ export function DuelPlayerArea({
                                 }
                               }
                             }}
-                            className="bg-orange-700 hover:bg-orange-600 rounded-full p-1.5 shadow-lg transition-colors"
+                            className={`bg-orange-700 hover:bg-orange-600 rounded-full ${isLocation ? 'p-1' : 'p-1.5'} shadow-lg transition-colors`}
                             title={t.duel.playerArea.clearAllMarkers}
                           >
-                            <Eraser className="w-4 h-4 text-white" />
+                            <Eraser className={`${isLocation ? 'w-3 h-3' : 'w-4 h-4'} text-white`} />
                           </button>
                         )}
                         <button
                           onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
-                          className="bg-red-500 hover:bg-red-400 rounded-full p-1.5 shadow-lg transition-colors"
+                          className={`bg-red-500 hover:bg-red-400 rounded-full ${isLocation ? 'p-1' : 'p-1.5'} shadow-lg transition-colors`}
                           title={t.duel.playerArea.discard}
                         >
-                          <Trash className="w-4 h-4 text-white" />
+                          <Trash className={`${isLocation ? 'w-3 h-3' : 'w-4 h-4'} text-white`} />
                         </button>
                       </div>
                     )}
@@ -773,6 +793,7 @@ export function DuelPlayerArea({
                     )}
                   </div>
                   </DraggableBoardCard>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -911,118 +932,6 @@ export function DuelPlayerArea({
               </div>
             )}
             </div>
-            {/* Location cards zone - Always horizontal, at bottom of board, right to left */}
-            {locationCards.length > 0 && (
-              <div className="h-28 p-2 flex-shrink-0 overflow-visible relative z-50">
-                <div className="flex flex-row gap-3 items-center justify-start h-full overflow-x-auto overflow-y-visible">
-                {locationCards.map((card) => {
-                  const isSelected = selectedCards.has(card.instanceId);
-                  const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
-                  const isSelfTargeted = selfTargetedBoardCardIds?.includes(card.instanceId);
-
-                  return (
-                    <DraggableBoardCard key={card.instanceId} card={card}>
-                    <div
-                      data-card
-                      ref={(el) => {
-                        if (el) {
-                          cardRefs.current.set(card.instanceId, el);
-                        } else {
-                          cardRefs.current.delete(card.instanceId);
-                        }
-                      }}
-                      className={`relative flex-shrink-0 overflow-visible group/location z-[51] ${
-                        isSelected
-                          ? 'ring-2 ring-purple-500 rounded-lg'
-                          : ''
-                      }`}
-                      onClick={(e) => handleCardSelect(card.instanceId, e)}
-                    >
-                      <DuelCard
-                        card={card}
-                        size={isSmallScreen ? 'xsmall' : 'small'}
-                        cropped={isSmallScreen}
-                        isLocation
-                        showActions={selectedCards.size === 0}
-                        onClick={() => setZoomCard({ url: getLocalizedImageUrl(card.card, language), isLocation: true })}
-                        onDiscard={() => onMoveToDiscard(card)}
-                        onMoveToInk={() => onMoveToInk(card)}
-                        onReturnToHand={() => onReturnToHand(card)}
-                        onMoveToDeck={(position) => onMoveToDeck(card, position)}
-                        onAddMarker={() => onAddMarker(card)}
-                        onEditDamage={() => onEditDamage?.(card)}
-                        onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
-                        onBoostFromDeck={() => onBoostFromDeck?.(card)}
-                        onBoostFromHand={() => onBoostFromHand?.(card)}
-                        onBoostFromDiscard={() => onBoostFromDiscard?.(card)}
-                        onBoostFromBoard={() => onBoostFromBoard?.(card)}
-                        onViewStackedCards={() => onViewStackedCards?.(card)}
-                        onAlter={() => onAlter?.(card)}
-                        onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
-                      />
-                      {/* Quick action buttons on hover - using CSS group hover, z-[60] to be above hand */}
-                      {selectedCards.size === 0 && (
-                        <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/location:opacity-100 transition-opacity z-[60]">
-                          {onTargetOwnBoardCards && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); onTargetOwnBoardCards([card.instanceId]); }}
-                              className="bg-cyan-500 hover:bg-cyan-400 rounded-full p-1.5 shadow-lg transition-colors"
-                              title={t.duel.opponentArea.target}
-                            >
-                              <Target className="w-4 h-4 text-white" />
-                            </button>
-                          )}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
-                            className="bg-orange-500 hover:bg-orange-400 rounded-full p-1.5 shadow-lg transition-colors"
-                            title={t.duel.playerArea.addMarker}
-                          >
-                            <Tag className="w-4 h-4 text-white" />
-                          </button>
-                          {card.markers && card.markers.length > 0 && (
-                            <button
-                              onClick={async (e) => {
-                                e.stopPropagation();
-                                if (card.markers) {
-                                  for (const marker of card.markers) {
-                                    onRemoveMarker(card, marker.id);
-                                    await new Promise(resolve => setTimeout(resolve, 50));
-                                  }
-                                }
-                              }}
-                              className="bg-orange-700 hover:bg-orange-600 rounded-full p-1.5 shadow-lg transition-colors"
-                              title={t.duel.playerArea.clearAllMarkers}
-                            >
-                              <Eraser className="w-4 h-4 text-white" />
-                            </button>
-                          )}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
-                            className="bg-red-500 hover:bg-red-400 rounded-full p-1.5 shadow-lg transition-colors"
-                            title={t.duel.playerArea.discard}
-                          >
-                            <Trash className="w-4 h-4 text-white" />
-                          </button>
-                        </div>
-                      )}
-                      {/* Sonar targeting effect - orange for opponent targeting, cyan for self-targeting */}
-                      {(isTargeted || isSelfTargeted) && (
-                        <>
-                          <div className={`absolute inset-0 rounded-lg animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''} ${isSelfTargeted ? 'bg-cyan-500/30' : 'bg-orange-500/30'}`} />
-                          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
-                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
-                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.4s] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
-                            <div className={`absolute w-12 h-12 rounded-full border-4 animate-[sonar_1.2s_ease-out_infinite_0.8s] ${isSelfTargeted ? 'border-cyan-400' : 'border-orange-400'}`} />
-                          </div>
-                        </>
-                      )}
-                    </div>
-                    </DraggableBoardCard>
-                  );
-                })}
-                </div>
-              </div>
-            )}
           </div>
 
         </div>
