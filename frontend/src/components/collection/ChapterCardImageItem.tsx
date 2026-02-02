@@ -159,13 +159,31 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
                 onClick={(e) => handleQuantityChange(quantity - 1, e)}
                 className="w-7 h-7 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-base text-white"
                 disabled={quantity === 0}
+                tabIndex={-1}
               >
                 −
               </button>
-              <span className="w-6 text-sm font-bold text-white text-center">{quantity}</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={quantity}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  if (!isNaN(val) && val >= 0) handleQuantityChange(val);
+                  else if (e.target.value === '') handleQuantityChange(0);
+                }}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.currentTarget.blur();
+                }}
+                className="w-8 text-sm font-bold text-white text-center bg-transparent border border-transparent rounded focus:border-gray-500 focus:outline-none focus:bg-gray-700 transition-all"
+                data-quantity-input="normal"
+              />
               <button
                 onClick={(e) => handleQuantityChange(quantity + 1, e)}
                 className="w-7 h-7 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-base text-white"
+                tabIndex={-1}
               >
                 +
               </button>
@@ -185,13 +203,31 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
                 onClick={(e) => handleFoilQuantityChange(foilQuantity - 1, e)}
                 className="w-7 h-7 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-base text-white"
                 disabled={foilQuantity === 0}
+                tabIndex={-1}
               >
                 −
               </button>
-              <span className="w-6 text-sm font-bold text-white text-center">{foilQuantity}</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={foilQuantity}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  if (!isNaN(val) && val >= 0) handleFoilQuantityChange(val);
+                  else if (e.target.value === '') handleFoilQuantityChange(0);
+                }}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.currentTarget.blur();
+                }}
+                className="w-8 text-sm font-bold text-white text-center bg-transparent border border-transparent rounded focus:border-purple-500 focus:outline-none focus:bg-gray-700 transition-all"
+                data-quantity-input="foil"
+              />
               <button
                 onClick={(e) => handleFoilQuantityChange(foilQuantity + 1, e)}
                 className="w-7 h-7 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-base text-white"
+                tabIndex={-1}
               >
                 +
               </button>
