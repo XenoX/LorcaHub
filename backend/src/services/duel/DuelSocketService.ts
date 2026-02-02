@@ -653,6 +653,37 @@ export class DuelSocketService {
   }
 
   // ============================================
+  // ACTION CARD EVENTS
+  // ============================================
+
+  /**
+   * Emit when an action card becomes active (played and stays visible)
+   */
+  static emitActionCardActive(
+    roomId: string,
+    card: any,
+    ownerPlayerNumber: 1 | 2,
+    playedAtTurn: number
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:action-card-active', {
+      card,
+      ownerPlayerNumber,
+      playedAtTurn,
+    });
+  }
+
+  /**
+   * Emit when an action card is dismissed
+   */
+  static emitActionCardDismissed(roomId: string, dismissedBy: 1 | 2): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:action-card-dismissed', {
+      dismissedBy,
+    });
+  }
+
+  // ============================================
   // ERROR EVENTS
   // ============================================
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
+import { getLocalizedImageUrl, getCardName } from '../../utils/cardImageUtils';
 import {
   RotateCw,
   RotateCcw,
@@ -405,7 +405,7 @@ export function DuelCard({
             {/* Target */}
             {onTarget && (
               <button
-                onClick={() => { onTarget(); setShowMenu(false); }}
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); onTarget(); setShowMenu(false); }}
                 className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
               >
                 <Target className="w-4 h-4 text-cyan-400" />
@@ -557,7 +557,7 @@ export function DuelCard({
                   <span className="ml-auto text-gray-500">▶</span>
                 </button>
                 {showLocationSubmenu && locationCards && locationCards.length > 0 && (
-                  <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-48">
+                  <div className="absolute left-full bottom-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-48">
                     {/* Leave current location option */}
                     {locationMarker && (
                       <button
@@ -581,7 +581,7 @@ export function DuelCard({
                           className="w-3 h-3 rounded-full flex-shrink-0"
                           style={{ backgroundColor: loc.locationColor || '#888' }}
                         />
-                        <span className="truncate">{loc.card.name}</span>
+                        <span className="truncate">{getCardName(loc, language)}</span>
                       </button>
                     ))}
                   </div>

@@ -383,11 +383,14 @@ export function DuelOpponentArea({
     setContextMenu({ x: clientX, y: clientY, cardId });
   };
 
-  const handleContextMenuTarget = () => {
+  const handleContextMenuTarget = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (contextMenu && onChooseBoardCards) {
       onChooseBoardCards([contextMenu.cardId]);
     }
-    setContextMenu(null);
+    // Delay closing menu to prevent ghost click on touch devices
+    setTimeout(() => setContextMenu(null), 50);
   };
 
   const handleLongPressStart = (cardId: string, e: React.TouchEvent) => {
@@ -1319,9 +1322,19 @@ export function DuelOpponentArea({
               top: Math.min(contextMenu.y, window.innerHeight - 50),
             }}
             onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
           >
             <button
               onClick={handleContextMenuTarget}
+              onTouchEnd={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (contextMenu && onChooseBoardCards) {
+                  onChooseBoardCards([contextMenu.cardId]);
+                }
+                setTimeout(() => setContextMenu(null), 50);
+              }}
               className="w-full px-4 py-2 text-left text-sm text-white hover:bg-orange-500/20 flex items-center gap-2"
             >
               <Target className="w-4 h-4 text-orange-400" />

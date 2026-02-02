@@ -846,6 +846,11 @@ export const duel = {
     deckChangedBy: '{{player}} ha cambiato il mazzo',
   },
 
+  // Persistent action card
+  persistentAction: {
+    resolve: 'Risolvi',
+  },
+
   // Turn overlay animations
   turnOverlay: {
     yourTurn: 'TOCCA A TE',
