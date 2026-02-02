@@ -548,7 +548,7 @@ export function DuelGamePage() {
 
         // Actions from hand that we track for chosen card verification
         if (action.type === 'PLAY_CARD' && card) {
-          addDuelNotification('PLAY_CARD', '', cardImage, action.playerNumber);
+          addDuelNotification('PLAY_CARD', t.duel.notificationLabels.play, cardImage, action.playerNumber);
           if (isOpponentAction && wasChosenByMe) {
             // Remove from chosen list
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
@@ -572,7 +572,7 @@ export function DuelGamePage() {
           }
         }
         if (action.type === 'DISCARD_CARD' && card) {
-          addDuelNotification('DISCARD_CARD', '', cardImage, action.playerNumber);
+          addDuelNotification('DISCARD_CARD', t.duel.notificationLabels.discard, cardImage, action.playerNumber);
           if (isOpponentAction && wasChosenByMe) {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
@@ -598,7 +598,7 @@ export function DuelGamePage() {
           }
         }
         if (action.type === 'INK_CARD_FROM_HAND') {
-          addDuelNotification('INK_CARD', '', cardImage, action.playerNumber);
+          addDuelNotification('INK_CARD', t.duel.notificationLabels.ink, cardImage, action.playerNumber);
           if (isOpponentAction && card && wasChosenByMe) {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
@@ -630,7 +630,7 @@ export function DuelGamePage() {
           addDuelNotification('MOVE_TO_HAND', t.duel.notificationLabels.toHand, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DISCARD') {
-          addDuelNotification('MOVE_TO_DISCARD', '', cardImage, action.playerNumber);
+          addDuelNotification('MOVE_TO_DISCARD', t.duel.notificationLabels.discard, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DECK') {
           // Use different arrows based on deck position: ↑ top, ↓ bottom, → shuffle
@@ -910,7 +910,7 @@ export function DuelGamePage() {
           const tapCardImage = action.data?.cardImageUrl
             ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
             : undefined;
-          addDuelNotification('TAP_CARD', '', tapCardImage, action.playerNumber);
+          addDuelNotification('TAP_CARD', t.duel.notificationLabels.tap, tapCardImage, action.playerNumber);
         }
 
         if (action.type === 'UNTAP_CARD' && action.data?.from === 'board') {
@@ -933,7 +933,7 @@ export function DuelGamePage() {
             const notification: DuelNotification = {
               id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
               actionType: 'UNTAP_CARD',
-              label: '',
+              label: t.duel.notificationLabels.untap,
               imageUrl: untapCardImage,
               playerNumber: action.playerNumber,
               playerName: action.playerNumber

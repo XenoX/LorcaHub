@@ -225,15 +225,15 @@ function useResponsiveMaxVisible() {
     const updateMaxVisible = () => {
       const width = window.innerWidth;
       if (width >= 1536) {
-        setMaxVisible(30); // 2xl
+        setMaxVisible(12); // 2xl
       } else if (width >= 1280) {
-        setMaxVisible(25); // xl
+        setMaxVisible(10); // xl
       } else if (width >= 1024) {
-        setMaxVisible(12); // lg
+        setMaxVisible(8); // lg
       } else if (width >= 768) {
-        setMaxVisible(8); // md
+        setMaxVisible(6); // md
       } else {
-        setMaxVisible(5); // mobile
+        setMaxVisible(4); // mobile
       }
     };
 
@@ -350,6 +350,7 @@ function NotificationItem({
 }) {
   const [showZoom, setShowZoom] = useState(false);
   const isTouchDevice = useIsTouchDevice();
+  const { t } = useLanguage();
 
   const Icon = ACTION_ICONS[notification.actionType] || MessageSquare;
   // Use red for damage markers (ADD_MARKER with label starting with "+")
@@ -377,6 +378,9 @@ function NotificationItem({
     }
   };
 
+  // Special styling for NEXT_TURN notification
+  const isNextTurn = notification.actionType === 'NEXT_TURN';
+
   return (
     <>
       <div
@@ -388,10 +392,12 @@ function NotificationItem({
             notificationRefs.current.delete(notification.id);
           }
         }}
-        className={`flex items-center ${isTall ? 'h-8 gap-2 px-3 text-base' : 'h-6 gap-1.5 px-2 text-sm'} rounded border-l-2
+        className={`flex items-center ${isTall ? 'h-8 gap-2 px-3 text-base' : 'h-6 gap-1.5 px-2 text-sm'} rounded
           whitespace-nowrap
-          ${index === 0 ? 'bg-gray-700/80' : 'bg-gray-800/60'}
-          ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}
+          ${isNextTurn
+            ? 'bg-gradient-to-r from-emerald-700 to-emerald-600 border-2 border-emerald-500/50 shadow-[0_0_8px_rgba(52,211,153,0.3)] font-bold'
+            : `border-l-2 ${index === 0 ? 'bg-gray-700/80' : 'bg-gray-800/60'} ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}`
+          }
           ${isExiting ? 'absolute pointer-events-none' : ''}
           ${isTouchDevice && hasVisibleImage ? 'cursor-pointer active:bg-gray-600/80' : ''}`}
         style={{
@@ -445,6 +451,22 @@ function NotificationItem({
                 <span className="text-white">{notification.scryDestinations.toDiscard}</span>
               </span>
             )}
+          </>
+        ) : isNextTurn ? (
+          <>
+            <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-white`} />
+            <span className="text-white">Tour {notification.label}</span>
+          </>
+        ) : notification.actionType === 'DRAW_CARD' ? (
+          <>
+            <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 ${iconColor}`} />
+            <span className="text-white">{t.duel.notificationLabels.draw} {notification.label}</span>
+          </>
+        ) : notification.id.startsWith('ink-action-') ? (
+          <>
+            <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 ${iconColor}`} />
+            <Droplet className={`${isTall ? 'w-4 h-4' : 'w-3 h-3'} text-cyan-400`} />
+            <span className="text-white">{notification.label}</span>
           </>
         ) : (
           <>
