@@ -56,7 +56,6 @@ import {
   MessageSquare,
   History,
   X,
-  AlertTriangle,
   Hand,
   Trash,
   Play,
@@ -3307,23 +3306,25 @@ export function DuelGamePage() {
         return null;
       })()}
 
-      {/* Victory claim modal */}
-      {showVictoryModal && victoryClaimBy && victoryClaimBy !== myPlayerNumber && (
+      {/* Victory claim modal - show for opponent/spectator to respond, or for claimer to see pending state */}
+      {victoryClaimBy && (showVictoryModal || victoryClaimBy === myPlayerNumber) && (
         <DuelVictoryModal
           claimedBy={victoryClaimBy}
           claimerName={victoryClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
           isSpectator={isSpectator}
+          isPending={!isSpectator && victoryClaimBy === myPlayerNumber}
           onConfirm={() => handleVictoryResponse(true)}
           onReject={() => handleVictoryResponse(false)}
         />
       )}
 
-      {/* Draw claim modal */}
-      {showDrawModal && drawClaimBy && drawClaimBy !== myPlayerNumber && (
+      {/* Draw claim modal - show for opponent/spectator to respond, or for claimer to see pending state */}
+      {drawClaimBy && (showDrawModal || drawClaimBy === myPlayerNumber) && (
         <DuelDrawModal
           claimedBy={drawClaimBy}
           claimerName={drawClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
           isSpectator={isSpectator}
+          isPending={!isSpectator && drawClaimBy === myPlayerNumber}
           onConfirm={() => handleDrawResponse(true)}
           onReject={() => handleDrawResponse(false)}
         />
@@ -3645,22 +3646,6 @@ export function DuelGamePage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Victory claim pending indicator - not for spectators */}
-      {!isSpectator && victoryClaimBy && victoryClaimBy === myPlayerNumber && (
-        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-yellow-500" />
-          <span className="text-yellow-400">Waiting for opponent to confirm victory...</span>
-        </div>
-      )}
-
-      {/* Draw claim pending indicator - not for spectators */}
-      {!isSpectator && drawClaimBy && drawClaimBy === myPlayerNumber && (
-        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-yellow-500" />
-          <span className="text-yellow-400">{t.duel.draw?.pending || 'Waiting for opponent to confirm draw...'}</span>
         </div>
       )}
 

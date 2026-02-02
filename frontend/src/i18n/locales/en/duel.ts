@@ -425,6 +425,8 @@ export const duel = {
     rejectInfo: 'If you reject, the game will continue.',
     rejected: 'Victory rejected',
     waitingForResponse: 'Waiting for opponent response...',
+    pendingDescription: 'Your victory claim has been sent to your opponent.',
+    waitingForOpponent: 'Waiting for opponent to accept...',
   },
 
   // Draw modal
@@ -440,6 +442,8 @@ export const duel = {
     pending: 'Waiting for opponent to confirm draw...',
     rejected: 'Draw rejected',
     waitingForResponse: 'Waiting for opponent response...',
+    pendingDescription: 'Your draw request has been sent to your opponent.',
+    waitingForOpponent: 'Waiting for opponent to accept...',
   },
 
   // Game end screen
