@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import { DuelActionButton } from './DuelActionButton';
@@ -19,14 +19,6 @@ import {
   Search,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
-
-// Hook to detect touch device
-function useIsTouchDevice() {
-  return useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  }, []);
-}
 
 interface DuelInkSidebarProps {
   inkCards: CardInGame[];
@@ -58,9 +50,11 @@ export function DuelInkSidebar({
   inkedThisTurn = 0,
 }: DuelInkSidebarProps) {
   const { t } = useLanguage();
-  const isTouchDevice = useIsTouchDevice();
   const tappedCount = inkCards.filter(c => c.isTapped).length;
   const untappedCount = inkCards.length - tappedCount;
+
+  // Track last touch to prevent double-fire from touch + synthetic click
+  const lastTouchTimeRef = useRef(0);
 
   // Modal state
   const [showInkModal, setShowInkModal] = useState(false);
@@ -222,11 +216,16 @@ export function DuelInkSidebar({
                       hoverZone === 'left' && tappedCount > 0 ? 'bg-cyan-400/20' : ''
                     } ${tappedCount === 0 ? 'cursor-not-allowed opacity-30' : ''}`}
                     onMouseEnter={() => setHoverZone('left')}
-                    onClick={isTouchDevice ? undefined : () => tappedCount > 0 && onQuickUntap?.()}
-                    onTouchEnd={isTouchDevice ? (e) => {
-                      e.preventDefault();
+                    onClick={() => {
+                      // Ignore click if it's a synthetic click from touch
+                      if (Date.now() - lastTouchTimeRef.current < 500) return;
                       if (tappedCount > 0) onQuickUntap?.();
-                    } : undefined}
+                    }}
+                    onTouchEnd={(e) => {
+                      e.preventDefault();
+                      lastTouchTimeRef.current = Date.now();
+                      if (tappedCount > 0) onQuickUntap?.();
+                    }}
                     title={t.duel.inkZone.clickToUntap || t.duel.inkZone.untapOne}
                   >
                     <div className="relative">
@@ -240,11 +239,16 @@ export function DuelInkSidebar({
                       hoverZone === 'right' && untappedCount > 0 ? 'bg-cyan-400/20' : ''
                     } ${untappedCount === 0 ? 'cursor-not-allowed opacity-30' : ''}`}
                     onMouseEnter={() => setHoverZone('right')}
-                    onClick={isTouchDevice ? undefined : () => untappedCount > 0 && onQuickTap?.()}
-                    onTouchEnd={isTouchDevice ? (e) => {
-                      e.preventDefault();
+                    onClick={() => {
+                      // Ignore click if it's a synthetic click from touch
+                      if (Date.now() - lastTouchTimeRef.current < 500) return;
                       if (untappedCount > 0) onQuickTap?.();
-                    } : undefined}
+                    }}
+                    onTouchEnd={(e) => {
+                      e.preventDefault();
+                      lastTouchTimeRef.current = Date.now();
+                      if (untappedCount > 0) onQuickTap?.();
+                    }}
                     title={t.duel.inkZone.clickToTap || t.duel.inkZone.tapOne}
                   >
                     <div className="relative">

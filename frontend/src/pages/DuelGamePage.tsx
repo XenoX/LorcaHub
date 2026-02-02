@@ -46,7 +46,7 @@ import {
   type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { useIsTouchDevice } from '../hooks/useIsTouchDevice';
+import { useIsTouchDevice } from '../hooks/useInputMethod';
 import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
 import type { DuelShortcutAction } from '../config/duelKeyboardShortcuts';
