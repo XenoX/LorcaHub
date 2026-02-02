@@ -17,19 +17,19 @@ import {
   MapPin,
 } from 'lucide-react';
 import type { ClickModifier } from './DuelKeyboardShortcutsModal';
-import { useIsTouchDevice } from '../../hooks/useIsTouchDevice';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 
 // Tailwind xl breakpoint
 const XL_BREAKPOINT = 1280;
 
 // Board card size based on window width (same for player and opponent)
-type BoardCardSize = 'medium' | 'large' | 'xlarge' | 'xxlarge';
+type BoardCardSize = 'small' | 'medium' | 'large' | 'xlarge';
 const getBoardCardSize = (windowWidth: number): BoardCardSize => {
-  if (windowWidth >= 1440) return 'xxlarge';
-  if (windowWidth >= 1280) return 'xlarge';
-  if (windowWidth >= 1024) return 'xlarge';
-  if (windowWidth >= 768) return 'large';
-  return 'medium';
+  if (windowWidth >= 1440) return 'xlarge';
+  if (windowWidth >= 1280) return 'large';
+  if (windowWidth >= 1024) return 'large';
+  if (windowWidth >= 768) return 'medium';
+  return 'small';
 };
 
 interface RevealedHandCard {
@@ -944,8 +944,8 @@ export function DuelOpponentArea({
                           <MapPin className="w-4 h-4" />
                         </div>
                       )}
-                      {/* Quick target button on hover (hidden when selection active or on touch devices) */}
-                      {!isTouchDevice && !isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                      {/* Quick target button on hover (hidden when selection active) */}
+                      {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
                           className="absolute -top-2 -right-2 bg-orange-500 hover:bg-orange-600 rounded-full p-1.5 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
@@ -1012,8 +1012,8 @@ export function DuelOpponentArea({
                           onViewStackedCards={() => onViewStackedCards?.(card)}
                           onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                         />
-                        {/* Quick target button on hover (hidden when selection active or on touch devices) */}
-                        {!isTouchDevice && !isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                        {/* Quick target button on hover (hidden when selection active) */}
+                        {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                           <button
                             onClick={(e) => handleQuickTarget(card.instanceId, e)}
                             className="absolute -top-1 -right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
@@ -1046,10 +1046,10 @@ export function DuelOpponentArea({
               )}
               </div>
 
-              {/* Location cards zone - Always horizontal, always at bottom */}
+              {/* Location cards zone - Always horizontal, always at bottom, right to left */}
               {locationCards.length > 0 && (
                 <div className="h-28 p-2 flex-shrink-0 overflow-visible">
-                  <div className="flex gap-3 items-center h-full overflow-x-auto overflow-y-visible">
+                  <div className="flex flex-row gap-3 items-center justify-start h-full overflow-x-auto overflow-y-visible">
                   {locationCards.map((card) => (
                     <div
                       key={card.instanceId}
@@ -1068,7 +1068,7 @@ export function DuelOpponentArea({
                     >
                       <DuelCard
                         card={card}
-                        size={isSmallScreen ? 'small' : 'medium'}
+                        size={isSmallScreen ? 'xsmall' : 'small'}
                         cropped={isSmallScreen}
                         isLocation
                         isOpponent
@@ -1077,8 +1077,8 @@ export function DuelOpponentArea({
                         onViewStackedCards={() => onViewStackedCards?.(card)}
                         onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                       />
-                      {/* Quick target button on hover (hidden on touch devices) - positioned inside card bounds due to overflow clipping */}
-                      {!isTouchDevice && !isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                      {/* Quick target button on hover - positioned inside card bounds due to overflow clipping */}
+                      {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
                           className="absolute top-1 right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1.5 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"

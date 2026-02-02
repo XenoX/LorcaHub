@@ -8,19 +8,19 @@ import { DuelInkSidebar } from './DuelInkSidebar';
 import { DuelActionButton } from './DuelActionButton';
 import { DuelDropZone } from './DuelDropZone';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { useIsTouchDevice } from '../../hooks/useIsTouchDevice';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 
 // Tailwind xl breakpoint
 const XL_BREAKPOINT = 1280;
 
 // Board card size based on window width (same for player and opponent)
-type BoardCardSize = 'medium' | 'large' | 'xlarge' | 'xxlarge';
+type BoardCardSize = 'small' | 'medium' | 'large' | 'xlarge';
 const getBoardCardSize = (windowWidth: number): BoardCardSize => {
-  if (windowWidth >= 1440) return 'xxlarge';
-  if (windowWidth >= 1280) return 'xlarge';
-  if (windowWidth >= 1024) return 'xlarge';
-  if (windowWidth >= 768) return 'large';
-  return 'medium';
+  if (windowWidth >= 1440) return 'xlarge';
+  if (windowWidth >= 1280) return 'large';
+  if (windowWidth >= 1024) return 'large';
+  if (windowWidth >= 768) return 'medium';
+  return 'small';
 };
 import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 import { getLocalizedImageUrl, getCardName } from '../../utils/cardImageUtils';
@@ -621,7 +621,7 @@ export function DuelPlayerArea({
               />
             )}
             {/* Main board and items row */}
-            <div className={`flex-1 flex min-h-0 gap-2 ${itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'} ${locationCards.length > 0 ? 'xl:max-h-[65%]' : ''}`}>
+            <div className={`flex-1 flex min-h-0 gap-2 ${itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
             {/* Cards on board - Main zone for Characters only */}
             <div
               ref={boardRef}
@@ -709,8 +709,8 @@ export function DuelPlayerArea({
                         <MapPin className="w-4 h-4" />
                       </div>
                     )}
-                    {/* Quick action buttons on hover (hidden on touch devices) */}
-                    {!isTouchDevice && selectedCards.size === 0 && (
+                    {/* Quick action buttons on hover */}
+                    {selectedCards.size === 0 && (
                       <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
                         {onTargetOwnBoardCards && (
                           <button
@@ -842,8 +842,8 @@ export function DuelPlayerArea({
                           onAlter={() => onAlter?.(card)}
                           onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                         />
-                        {/* Quick action buttons on hover (hidden on touch devices) */}
-                        {!isTouchDevice && selectedCards.size === 0 && (
+                        {/* Quick action buttons on hover */}
+                        {selectedCards.size === 0 && (
                           <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
                             {onTargetOwnBoardCards && (
                               <button
@@ -911,11 +911,10 @@ export function DuelPlayerArea({
               </div>
             )}
             </div>
-
-            {/* Location cards zone - Always horizontal, always at bottom, z-50 to be above hand (z-40) */}
+            {/* Location cards zone - Always horizontal, at bottom of board, right to left */}
             {locationCards.length > 0 && (
               <div className="h-28 p-2 flex-shrink-0 overflow-visible relative z-50">
-                <div className="flex gap-3 items-center h-full overflow-x-auto overflow-y-visible">
+                <div className="flex flex-row gap-3 items-center justify-start h-full overflow-x-auto overflow-y-visible">
                 {locationCards.map((card) => {
                   const isSelected = selectedCards.has(card.instanceId);
                   const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
@@ -941,7 +940,7 @@ export function DuelPlayerArea({
                     >
                       <DuelCard
                         card={card}
-                        size={isSmallScreen ? 'small' : 'medium'}
+                        size={isSmallScreen ? 'xsmall' : 'small'}
                         cropped={isSmallScreen}
                         isLocation
                         showActions={selectedCards.size === 0}
@@ -961,8 +960,8 @@ export function DuelPlayerArea({
                         onAlter={() => onAlter?.(card)}
                         onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                       />
-                      {/* Quick action buttons on hover (hidden on touch devices) - using CSS group hover, z-[60] to be above hand */}
-                      {!isTouchDevice && selectedCards.size === 0 && (
+                      {/* Quick action buttons on hover - using CSS group hover, z-[60] to be above hand */}
+                      {selectedCards.size === 0 && (
                         <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/location:opacity-100 transition-opacity z-[60]">
                           {onTargetOwnBoardCards && (
                             <button
