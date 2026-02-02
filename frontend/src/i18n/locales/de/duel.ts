@@ -846,6 +846,11 @@ export const duel = {
     deckChangedBy: '{{player}} hat das Deck gewechselt',
   },
 
+  // Persistent action card
+  persistentAction: {
+    resolve: 'Abschließen',
+  },
+
   // Turn overlay animations
   turnOverlay: {
     yourTurn: 'DU BIST DRAN',

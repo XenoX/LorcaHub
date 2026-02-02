@@ -1403,6 +1403,9 @@ model DuelGameState {
   // Demande d'égalité en attente
   drawClaimBy     Int?     // 1 ou 2, null si pas de demande en cours
 
+  // Active action card (ACTION card visible au centre jusqu'à dismiss)
+  activeActionCard Json?   // { card: CardInGame, ownerPlayerNumber: 1|2, playedAtTurn: number } ou null
+
   // TOSS - Tirage au sort du premier joueur
   tossMethod      String?   // 'random' | 'manual'
   firstPlayer     Int?      // 1 ou 2 - Qui commence la partie

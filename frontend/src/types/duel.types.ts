@@ -178,6 +178,12 @@ export interface ScryState {
   toDiscard: CardInGame[];
 }
 
+export interface ActiveActionCard {
+  card: CardInGame;
+  ownerPlayerNumber: 1 | 2;
+  playedAtTurn: number;
+}
+
 export interface PlayerState {
   deck: CardInGame[];
   hand: CardInGame[];
@@ -208,6 +214,7 @@ export interface DuelGameState {
   victoryClaimBy: 1 | 2 | null;
   drawClaimBy: 1 | 2 | null;
   myPlayerNumber: 1 | 2;
+  activeActionCard: ActiveActionCard | null;
 }
 
 export interface SpectatorGameState {
@@ -219,6 +226,7 @@ export interface SpectatorGameState {
   victoryClaimBy: 1 | 2 | null;
   drawClaimBy: 1 | 2 | null;
   isSpectator: true;
+  activeActionCard: ActiveActionCard | null;
 }
 
 // ============================================

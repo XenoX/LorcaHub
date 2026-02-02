@@ -452,6 +452,10 @@ export function setupDuelSocketHandlers(io: Server) {
             );
             break;
 
+          case 'dismiss-action-card':
+            await DuelGameService.dismissActionCard(roomId, socket.userId);
+            break;
+
           default:
             socket.emit('error', { message: 'UNKNOWN_ACTION' });
         }

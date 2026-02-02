@@ -891,6 +891,11 @@ export const duel = {
     fromDeck: 'Deck',
   },
 
+  // Persistent action card
+  persistentAction: {
+    resolve: 'Resolve',
+  },
+
   // Turn overlay animations
   turnOverlay: {
     yourTurn: 'YOUR TURN',
