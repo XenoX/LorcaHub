@@ -425,6 +425,8 @@ export const duel = {
     rejectInfo: 'Se rifiuti, la partita continuerà.',
     rejected: 'Vittoria rifiutata',
     waitingForResponse: 'In attesa della risposta dell\'avversario...',
+    pendingDescription: 'La tua dichiarazione di vittoria è stata inviata al tuo avversario.',
+    waitingForOpponent: 'In attesa della risposta dell\'avversario...',
   },
 
   // Draw modal
@@ -440,6 +442,8 @@ export const duel = {
     pending: "In attesa della conferma dell'avversario...",
     rejected: 'Pareggio rifiutato',
     waitingForResponse: 'In attesa della risposta dell\'avversario...',
+    pendingDescription: 'La tua richiesta di pareggio è stata inviata al tuo avversario.',
+    waitingForOpponent: 'In attesa della risposta dell\'avversario...',
   },
 
   // Game end screen
@@ -844,6 +848,11 @@ export const duel = {
     gameEndedDraw: 'La partita è finita in pareggio',
     nextGameReady: 'Prossima partita pronta - Partita {{number}}',
     deckChangedBy: '{{player}} ha cambiato il mazzo',
+  },
+
+  // Persistent action card
+  persistentAction: {
+    resolve: 'Risolvi',
   },
 
   // Turn overlay animations

@@ -11,6 +11,7 @@ import type {
   DuelRoomStatus,
   GamePhase,
   TossResult,
+  CardInGame,
 } from '../types/duel.types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -56,6 +57,8 @@ export interface DuelSocketEvents {
   onRematchCreated?: (data: { newRoomId: string; initiatorId: string; initiatorName: string }) => void;
   onRoomOptionsChanged?: (data: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; trainingMode: boolean; revealedHands: boolean; decksReset?: boolean }) => void;
   onPlaymatUpdated?: (data: { playerNumber: 1 | 2; playmatUrl: string | null }) => void;
+  onActionCardActive?: (data: { card: CardInGame; ownerPlayerNumber: 1 | 2; playedAtTurn: number }) => void;
+  onActionCardDismissed?: (data: { dismissedBy: 1 | 2 }) => void;
   onError?: (error: { code?: string; message: string }) => void;
 }
 
@@ -301,6 +304,15 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       eventsRef.current?.onRoomOptionsChanged?.(data);
     });
 
+    // Action card events
+    newSocket.on('duel:action-card-active', (data: { card: CardInGame; ownerPlayerNumber: 1 | 2; playedAtTurn: number }) => {
+      eventsRef.current?.onActionCardActive?.(data);
+    });
+
+    newSocket.on('duel:action-card-dismissed', (data: { dismissedBy: 1 | 2 }) => {
+      eventsRef.current?.onActionCardDismissed?.(data);
+    });
+
     // Error events
     newSocket.on('error', (error: { message: string }) => {
       setError(error.message);
@@ -412,6 +424,8 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
     sendAction('draw-response', { confirm });
   }, [sendAction]);
 
+  const dismissActionCard = useCallback(() => sendAction('dismiss-action-card'), [sendAction]);
+
   // Playmat update
   const updatePlaymat = useCallback((playmatUrl: string | null) => {
     if (socketRef.current && currentRoomId) {
@@ -460,6 +474,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       respondToVictory,
       declareDraw,
       respondToDraw,
+      dismissActionCard,
     },
   };
 }

@@ -34,6 +34,7 @@ import { DuelCardReference } from '../components/duel/DuelCardReference';
 import { DuelActionButton } from '../components/duel/DuelActionButton';
 import { DuelNotificationBar, type DuelNotification } from '../components/duel/DuelNotificationBar';
 import { FloatingActionCard } from '../components/duel/FloatingActionCard';
+import { PersistentActionCard } from '../components/duel/PersistentActionCard';
 import { DuelHandDraggedCard } from '../components/duel/DuelHandDragOverlay';
 import { Confetti } from '../components/ui/Confetti';
 import {
@@ -46,8 +47,8 @@ import {
   type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { useIsTouchDevice } from '../hooks/useIsTouchDevice';
-import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
+import { useIsTouchDevice } from '../hooks/useInputMethod';
+import type { CardInGame, SpectatorGameState, DuelActionType, ScryState, ActiveActionCard } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
 import type { DuelShortcutAction } from '../config/duelKeyboardShortcuts';
 import {
@@ -55,7 +56,6 @@ import {
   MessageSquare,
   History,
   X,
-  AlertTriangle,
   Hand,
   Trash,
   Play,
@@ -176,6 +176,8 @@ export function DuelGamePage() {
   // Discard pile modal state
   const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
+  // Persistent action card state (ACTION cards that stay visible until dismissed)
+  const [activeActionCard, setActiveActionCard] = useState<ActiveActionCard | null>(null);
   // Drag state from hand - passed to child components for contextual drop zones
   const [isDraggingFromHand, setIsDraggingFromHand] = useState(false);
   const [draggedCard, setDraggedCard] = useState<CardInGame | null>(null);
@@ -492,12 +494,18 @@ export function DuelGamePage() {
     isConnected,
     playmats,
     updatePlaymat,
+    actions: socketActions,
   } = useDuelSocket({
     roomId: roomId,
     events: {
       onStateSync: (state) => {
         // State is now sent directly via Socket.IO after each action
         updateStateFromSync(state);
+
+        // Restore activeActionCard from state (for reconnection)
+        if (state.activeActionCard) {
+          setActiveActionCard(state.activeActionCard);
+        }
 
         // Prefetch card names for all cards in the game state to ensure
         // translated names are cached before any card reveal actions
@@ -539,34 +547,31 @@ export function DuelGamePage() {
 
         // Actions from hand that we track for chosen card verification
         if (action.type === 'PLAY_CARD' && card) {
-          addDuelNotification('PLAY_CARD', '', cardImage, action.playerNumber);
+          addDuelNotification('PLAY_CARD', t.duel.notificationLabels.play, cardImage, action.playerNumber);
           if (isOpponentAction && wasChosenByMe) {
             // Remove from chosen list
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
 
-          // Show floating card for all played cards
+          // Show floating card for non-ACTION played cards
+          // ACTION cards (goesToDiscard) are handled by PersistentActionCard
           const goesToDiscard = action.data?.goesToDiscard as boolean;
-          if (cardImage) {
+          if (cardImage && !goesToDiscard) {
             const isMyAction = action.playerNumber === myPlayerNumber;
             const position = isSpectator
               ? (action.playerNumber === 1 ? 'top' : 'bottom')
               : (isMyAction ? 'bottom' : 'top');
 
-            // ACTION cards (goesToDiscard): 5s, other cards: 2s
-            const variant = goesToDiscard ? 'action' : 'played';
-            const duration = goesToDiscard ? 5000 : 2000;
-
-            const cardId = `${variant}-${Date.now()}`;
-            setFloatingActionCards(prev => [...prev, { id: cardId, imageUrl: cardImage, position, variant }]);
+            const cardId = `played-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, { id: cardId, imageUrl: cardImage, position, variant: 'played' }]);
 
             setTimeout(() => {
               setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
-            }, duration);
+            }, 2000);
           }
         }
         if (action.type === 'DISCARD_CARD' && card) {
-          addDuelNotification('DISCARD_CARD', '', cardImage, action.playerNumber);
+          addDuelNotification('DISCARD_CARD', t.duel.notificationLabels.discard, cardImage, action.playerNumber);
           if (isOpponentAction && wasChosenByMe) {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
@@ -592,7 +597,7 @@ export function DuelGamePage() {
           }
         }
         if (action.type === 'INK_CARD_FROM_HAND') {
-          addDuelNotification('INK_CARD', '', cardImage, action.playerNumber);
+          addDuelNotification('INK_CARD', t.duel.notificationLabels.ink, cardImage, action.playerNumber);
           if (isOpponentAction && card && wasChosenByMe) {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
@@ -624,7 +629,7 @@ export function DuelGamePage() {
           addDuelNotification('MOVE_TO_HAND', t.duel.notificationLabels.toHand, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DISCARD') {
-          addDuelNotification('MOVE_TO_DISCARD', '', cardImage, action.playerNumber);
+          addDuelNotification('MOVE_TO_DISCARD', t.duel.notificationLabels.discard, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DECK') {
           // Use different arrows based on deck position: ↑ top, ↓ bottom, → shuffle
@@ -680,8 +685,10 @@ export function DuelGamePage() {
         if (action.type === 'MOVE_FROM_DISCARD_TO_BOARD') {
           addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', '← ' + t.duel.notificationLabels.fromDiscard, cardImage, action.playerNumber);
 
-          // Show floating card for play from discard
-          if (cardImage) {
+          // Show floating card for non-ACTION cards played from discard
+          // ACTION cards (goesToDiscard) are handled by PersistentActionCard
+          const goesToDiscard = action.data?.goesToDiscard as boolean;
+          if (cardImage && !goesToDiscard) {
             const isMyAction = action.playerNumber === myPlayerNumber;
             const position = isSpectator
               ? (action.playerNumber === 1 ? 'top' : 'bottom')
@@ -719,6 +726,29 @@ export function DuelGamePage() {
         if (action.type === 'MOVE_FROM_INK_TO_BOARD') {
           // Show card image - board is public
           addDuelNotification('MOVE_FROM_INK_TO_BOARD', '← ' + t.duel.notificationLabels.fromInk, cardImage, action.playerNumber);
+
+          // Show floating card for non-ACTION cards played from ink
+          // ACTION cards (goesToDiscard) are handled by PersistentActionCard
+          const goesToDiscard = action.data?.goesToDiscard as boolean;
+          if (cardImage && !goesToDiscard) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `played-ink-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: cardImage,
+              position,
+              variant: 'played',
+              label: t.duel.notificationLabels.fromInk
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 2000);
+          }
         }
 
         // Boost notifications (cardImageUrl is the target card being boosted)
@@ -733,6 +763,38 @@ export function DuelGamePage() {
             'BOOST_FROM_BOARD': t.duel.notificationLabels.boostBoard,
           };
           addDuelNotification(action.type, boostLabels[action.type] || t.duel.notificationLabels.boost, boostCardImage, action.playerNumber);
+        }
+
+        // Move stacked card to board notification
+        if (action.type === 'MOVE_STACKED_TO_BOARD') {
+          const stackedCard = action.data?.stackedCard as CardInGame | undefined;
+          const stackedCardImage = stackedCard?.card?.imageUrl
+            ? getLocalizedImageUrl({ imageUrl: stackedCard.card.imageUrl, imageUrls: stackedCard.card.imageUrls }, language)
+            : undefined;
+          addDuelNotification('MOVE_STACKED_TO_BOARD', '← Boost', stackedCardImage, action.playerNumber);
+
+          // Show floating card for non-ACTION cards played from stacked cards
+          // ACTION cards (goesToDiscard) are handled by PersistentActionCard
+          const goesToDiscard = action.data?.goesToDiscard as boolean;
+          if (stackedCardImage && !goesToDiscard) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `played-stacked-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, {
+              id: cardId,
+              imageUrl: stackedCardImage,
+              position,
+              variant: 'played',
+              label: 'Boost'
+            }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 2000);
+          }
         }
 
         // Alter notification (newCardImageUrl is the card played from hand)
@@ -847,7 +909,7 @@ export function DuelGamePage() {
           const tapCardImage = action.data?.cardImageUrl
             ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
             : undefined;
-          addDuelNotification('TAP_CARD', '', tapCardImage, action.playerNumber);
+          addDuelNotification('TAP_CARD', t.duel.notificationLabels.tap, tapCardImage, action.playerNumber);
         }
 
         if (action.type === 'UNTAP_CARD' && action.data?.from === 'board') {
@@ -870,7 +932,7 @@ export function DuelGamePage() {
             const notification: DuelNotification = {
               id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
               actionType: 'UNTAP_CARD',
-              label: '',
+              label: t.duel.notificationLabels.untap,
               imageUrl: untapCardImage,
               playerNumber: action.playerNumber,
               playerName: action.playerNumber
@@ -1612,6 +1674,16 @@ export function DuelGamePage() {
           setRematchInvite({ newRoomId: data.newRoomId, initiatorName: data.initiatorName });
         }
         setRematchPending(false);
+      },
+      onActionCardActive: (data) => {
+        setActiveActionCard({
+          card: data.card,
+          ownerPlayerNumber: data.ownerPlayerNumber,
+          playedAtTurn: data.playedAtTurn,
+        });
+      },
+      onActionCardDismissed: () => {
+        setActiveActionCard(null);
       },
       onError: (err) => {
         showToast(err.message || 'An error occurred', 'error');
@@ -3234,23 +3306,25 @@ export function DuelGamePage() {
         return null;
       })()}
 
-      {/* Victory claim modal */}
-      {showVictoryModal && victoryClaimBy && victoryClaimBy !== myPlayerNumber && (
+      {/* Victory claim modal - show for opponent/spectator to respond, or for claimer to see pending state */}
+      {victoryClaimBy && (showVictoryModal || victoryClaimBy === myPlayerNumber) && (
         <DuelVictoryModal
           claimedBy={victoryClaimBy}
           claimerName={victoryClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
           isSpectator={isSpectator}
+          isPending={!isSpectator && victoryClaimBy === myPlayerNumber}
           onConfirm={() => handleVictoryResponse(true)}
           onReject={() => handleVictoryResponse(false)}
         />
       )}
 
-      {/* Draw claim modal */}
-      {showDrawModal && drawClaimBy && drawClaimBy !== myPlayerNumber && (
+      {/* Draw claim modal - show for opponent/spectator to respond, or for claimer to see pending state */}
+      {drawClaimBy && (showDrawModal || drawClaimBy === myPlayerNumber) && (
         <DuelDrawModal
           claimedBy={drawClaimBy}
           claimerName={drawClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
           isSpectator={isSpectator}
+          isPending={!isSpectator && drawClaimBy === myPlayerNumber}
           onConfirm={() => handleDrawResponse(true)}
           onReject={() => handleDrawResponse(false)}
         />
@@ -3575,22 +3649,6 @@ export function DuelGamePage() {
         </div>
       )}
 
-      {/* Victory claim pending indicator - not for spectators */}
-      {!isSpectator && victoryClaimBy && victoryClaimBy === myPlayerNumber && (
-        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-yellow-500" />
-          <span className="text-yellow-400">Waiting for opponent to confirm victory...</span>
-        </div>
-      )}
-
-      {/* Draw claim pending indicator - not for spectators */}
-      {!isSpectator && drawClaimBy && drawClaimBy === myPlayerNumber && (
-        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-yellow-500" />
-          <span className="text-yellow-400">{t.duel.draw?.pending || 'Waiting for opponent to confirm draw...'}</span>
-        </div>
-      )}
-
       {/* Ink cards revealed modal */}
       {revealedInkCards.length > 0 && (
         <div
@@ -3872,6 +3930,20 @@ export function DuelGamePage() {
           onComplete={() => setFloatingActionCards(prev => prev.filter(c => c.id !== ac.id))}
         />
       ))}
+
+      {/* Persistent action card (ACTION cards that stay visible until dismissed) */}
+      {activeActionCard && (
+        <PersistentActionCard
+          card={activeActionCard.card}
+          isOwner={!isSpectator && activeActionCard.ownerPlayerNumber === myPlayerNumber}
+          onDismiss={socketActions.dismissActionCard}
+          position={
+            isSpectator
+              ? (activeActionCard.ownerPlayerNumber === 1 ? 'bottom' : 'top')
+              : (activeActionCard.ownerPlayerNumber === myPlayerNumber ? 'top' : 'bottom')
+          }
+        />
+      )}
 
       {/* Turn overlay animations - your turn on your board (lower), opponent turn on their board (higher) */}
       {showYourTurnOverlay && (

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
+import { getLocalizedImageUrl, getCardName } from '../../utils/cardImageUtils';
 import {
   RotateCw,
   RotateCcw,
@@ -27,7 +27,7 @@ import {
 
 interface DuelCardProps {
   card: CardInGame;
-  size?: 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge' | 'fill';
+  size?: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge' | 'fill';
   cropped?: boolean;
   hideLore?: boolean;
   isLocation?: boolean;
@@ -149,7 +149,8 @@ export function DuelCard({
   };
 
   const sizeClasses = {
-    small: 'w-20',
+    xsmall: 'w-12',
+    small: 'w-16',
     medium: 'w-28',
     large: 'w-36',
     xlarge: 'w-48',
@@ -164,24 +165,25 @@ export function DuelCard({
     e.preventDefault();
     e.stopPropagation();
     if (!isOpponent && showActions) {
-      // Calculate menu position based on click coordinates
-      const menuHeight = 400; // Approximate max menu height
       const menuWidth = 176; // w-44 = 11rem = 176px
-      let x = e.clientX;
-      let y = e.clientY;
 
-      // Adjust if menu would go off right edge
+      // Position menu at bottom-right of the card element (menu opens upward)
+      const cardRect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      let x = cardRect.right + 4;
+      let bottom = window.innerHeight - cardRect.bottom; // Distance from bottom of viewport
+
+      // Adjust if menu would go off right edge - show on left side of card
       if (x + menuWidth > window.innerWidth) {
-        x = window.innerWidth - menuWidth - 10;
+        x = cardRect.left - menuWidth - 4;
       }
       // Also adjust if menu would go off left edge
       if (x < 10) {
         x = 10;
       }
 
-      // Check if menu would go off bottom edge
-      if (y + menuHeight > window.innerHeight) {
-        y = Math.max(10, window.innerHeight - menuHeight - 10);
+      // Check if menu would go off top edge
+      if (bottom > window.innerHeight - 50) {
+        bottom = window.innerHeight - 50;
       }
 
       // Reset submenus
@@ -189,8 +191,8 @@ export function DuelCard({
       setShowBoostSubmenu(false);
       setShowLocationSubmenu(false);
 
-      // Always open menu at new position
-      setMenuPosition({ x, y });
+      // Always open menu at new position (store bottom instead of top)
+      setMenuPosition({ x, y: bottom });
       setShowMenu(true);
     }
     onContextMenu?.(e);
@@ -398,14 +400,14 @@ export function DuelCard({
             onContextMenu={(e) => { e.preventDefault(); setShowMenu(false); setShowDeckSubmenu(false); setShowBoostSubmenu(false); setShowLocationSubmenu(false); }}
           />
           <div
-            className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10001] w-44"
-            style={{ left: menuPosition.x, top: menuPosition.y }}
+            className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10001] w-44 flex flex-col-reverse"
+            style={{ left: menuPosition.x, bottom: menuPosition.y }}
           >
             {/* Target */}
             {onTarget && (
               <button
-                onClick={() => { onTarget(); setShowMenu(false); }}
-                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); onTarget(); setShowMenu(false); }}
+                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-b-lg"
               >
                 <Target className="w-4 h-4 text-cyan-400" />
                 {t.duel.card.target || 'Target'}
@@ -415,7 +417,7 @@ export function DuelCard({
             {!isLocation && (
               <button
                 onClick={() => { onTap?.(); setShowMenu(false); }}
-                className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${!onTarget ? 'rounded-t-lg' : ''}`}
+                className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${!onTarget ? 'rounded-b-lg' : ''}`}
               >
                 {card.isTapped ? (
                   <RotateCcw className="w-4 h-4 text-green-400" />
@@ -427,7 +429,7 @@ export function DuelCard({
             )}
             <button
               onClick={() => { onReturnToHand?.(); setShowMenu(false); }}
-              className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${isLocation && !onTarget ? 'rounded-t-lg' : ''}`}
+              className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${isLocation && !onTarget ? 'rounded-b-lg' : ''}`}
             >
               <Hand className="w-4 h-4 text-blue-400" />
               {t.duel.card.returnToHand}
@@ -441,7 +443,7 @@ export function DuelCard({
             </button>
             <div className="relative">
               <button
-                onClick={() => setShowDeckSubmenu(!showDeckSubmenu)}
+                onClick={() => { setShowDeckSubmenu(!showDeckSubmenu); setShowBoostSubmenu(false); setShowLocationSubmenu(false); }}
                 className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
               >
                 <Layers className="w-4 h-4 text-purple-400" />
@@ -490,7 +492,7 @@ export function DuelCard({
             </button>
             <div className="relative">
               <button
-                onClick={() => setShowBoostSubmenu(!showBoostSubmenu)}
+                onClick={() => { setShowBoostSubmenu(!showBoostSubmenu); setShowDeckSubmenu(false); setShowLocationSubmenu(false); }}
                 className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
               >
                 <LayersPlus className="w-4 h-4 text-green-400" />
@@ -498,7 +500,7 @@ export function DuelCard({
                 <span className="ml-auto text-gray-500">▶</span>
               </button>
               {showBoostSubmenu && (
-                <div className="absolute left-full bottom-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-44">
+                <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-44">
                   <button
                     onClick={() => { onBoostFromDeck?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
                     className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
@@ -543,7 +545,7 @@ export function DuelCard({
             {isCharacter && (
               <div className="relative">
                 <button
-                  onClick={() => setShowLocationSubmenu(!showLocationSubmenu)}
+                  onClick={() => { setShowLocationSubmenu(!showLocationSubmenu); setShowDeckSubmenu(false); setShowBoostSubmenu(false); }}
                   disabled={!locationCards || locationCards.length === 0}
                   className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 ${
                     !locationCards || locationCards.length === 0
@@ -580,7 +582,7 @@ export function DuelCard({
                           className="w-3 h-3 rounded-full flex-shrink-0"
                           style={{ backgroundColor: loc.locationColor || '#888' }}
                         />
-                        <span className="truncate">{loc.card.name}</span>
+                        <span className="truncate">{getCardName(loc, language)}</span>
                       </button>
                     ))}
                   </div>
@@ -588,7 +590,7 @@ export function DuelCard({
               </div>
             )}
             {card.markers && card.markers.length > 0 && (
-              <div className="border-t border-gray-700">
+              <div className="border-b border-gray-700">
                 <span className="px-3 py-1 text-xs text-gray-500 block">{t.duel.card.removeMarker}</span>
                 {card.markers.map((marker) => (
                   <button
@@ -610,7 +612,7 @@ export function DuelCard({
             )}
             <button
               onClick={() => { onDiscard?.(); setShowMenu(false); }}
-              className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-gray-700 flex items-center gap-2 border-t border-gray-700 rounded-b-lg"
+              className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-gray-700 flex items-center gap-2 border-b border-gray-700 rounded-t-lg"
             >
               <Trash className="w-4 h-4" />
               {t.duel.card.discard}

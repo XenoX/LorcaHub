@@ -1,10 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import type { CardInGame } from '../../types/duel.types';
 import { Tag, Minus, Plus, X } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { DuelCardReference } from './DuelCardReference';
-import { useIsTouchDevice } from '../../hooks/useIsTouchDevice';
-
 interface DuelMarkerModalProps {
   card: CardInGame;
   cardCount?: number;
@@ -27,9 +25,11 @@ const COLORS = [
 
 export function DuelMarkerModal({ card, cardCount = 1, editMode = false, initialDamageValue, onAddMarker, onClose }: DuelMarkerModalProps) {
   const { t } = useLanguage();
-  const isTouchDevice = useIsTouchDevice();
   const [tab, setTab] = useState<'damage' | 'color'>('damage');
   const [damageValue, setDamageValue] = useState(initialDamageValue ?? 1);
+
+  // Track last touch to prevent double-fire from touch + synthetic click
+  const lastTouchTimeRef = useRef(0);
 
   const handleAddDamage = () => {
     if (damageValue >= 0 && (!editMode || damageValue !== initialDamageValue)) {
@@ -113,8 +113,15 @@ export function DuelMarkerModal({ card, cardCount = 1, editMode = false, initial
           <div className="space-y-4">
             <div className="flex items-center justify-center gap-4">
               <button
-                onClick={!isTouchDevice ? () => setDamageValue(Math.max(editMode ? 0 : 1, damageValue - 1)) : undefined}
-                onTouchEnd={isTouchDevice ? (e) => { e.preventDefault(); setDamageValue(Math.max(editMode ? 0 : 1, damageValue - 1)); } : undefined}
+                onClick={() => {
+                  if (Date.now() - lastTouchTimeRef.current < 500) return;
+                  setDamageValue(Math.max(editMode ? 0 : 1, damageValue - 1));
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  lastTouchTimeRef.current = Date.now();
+                  setDamageValue(Math.max(editMode ? 0 : 1, damageValue - 1));
+                }}
                 className="w-10 h-10 bg-gray-700 rounded-lg hover:bg-gray-600 flex items-center justify-center"
               >
                 <Minus className="w-5 h-5 text-white" />
@@ -123,8 +130,15 @@ export function DuelMarkerModal({ card, cardCount = 1, editMode = false, initial
                 <span className="text-4xl font-bold text-red-400">{damageValue}</span>
               </div>
               <button
-                onClick={!isTouchDevice ? () => setDamageValue(damageValue + 1) : undefined}
-                onTouchEnd={isTouchDevice ? (e) => { e.preventDefault(); setDamageValue(damageValue + 1); } : undefined}
+                onClick={() => {
+                  if (Date.now() - lastTouchTimeRef.current < 500) return;
+                  setDamageValue(damageValue + 1);
+                }}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  lastTouchTimeRef.current = Date.now();
+                  setDamageValue(damageValue + 1);
+                }}
                 className="w-10 h-10 bg-gray-700 rounded-lg hover:bg-gray-600 flex items-center justify-center"
               >
                 <Plus className="w-5 h-5 text-white" />

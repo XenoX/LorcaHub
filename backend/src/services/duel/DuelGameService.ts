@@ -1,5 +1,5 @@
 import { prisma } from '../../config/database';
-import { DuelRoomStatus, DuelActionType, CardType, DeckFormat } from '@prisma/client';
+import { DuelRoomStatus, DuelActionType, CardType, DeckFormat, Prisma } from '@prisma/client';
 import { DuelSocketService } from './DuelSocketService';
 import { DuelRoomService } from './DuelRoomService';
 import { randomUUID } from 'crypto';
@@ -78,6 +78,12 @@ export interface ScryState {
   toDiscard: CardInGame[];
 }
 
+export interface ActiveActionCard {
+  card: CardInGame;
+  ownerPlayerNumber: 1 | 2;
+  playedAtTurn: number;
+}
+
 export interface DuelGameStateData {
   player1State: PlayerState;
   player2State: PlayerState;
@@ -86,6 +92,7 @@ export interface DuelGameStateData {
   phase: 'starting' | 'mulligan' | 'playing';
   victoryClaimBy: 1 | 2 | null;
   drawClaimBy: 1 | 2 | null;
+  activeActionCard: ActiveActionCard | null;
 }
 
 export interface MulliganDecision {
@@ -707,6 +714,7 @@ export class DuelGameService {
       phase: freshDbState.phase as 'starting' | 'mulligan' | 'playing',
       victoryClaimBy: freshDbState.victoryClaimBy as 1 | 2 | null,
       drawClaimBy: freshDbState.drawClaimBy as 1 | 2 | null,
+      activeActionCard: (freshDbState as any).activeActionCard as ActiveActionCard | null,
     };
 
     // Check with fresh data if both players have drawn, move to mulligan
@@ -931,6 +939,13 @@ export class DuelGameService {
     if (isAction) {
       // Actions go to discard after being played
       state.discard.push(card);
+
+      // Set active action card (replaces any existing one)
+      gameState.activeActionCard = {
+        card,
+        ownerPlayerNumber: playerNumber,
+        playedAtTurn: gameState.currentTurn,
+      };
     } else {
       // Characters, Items, Locations go to board
       card.isTapped = false;
@@ -971,6 +986,11 @@ export class DuelGameService {
       data: { card, goesToDiscard: isAction },
       timestamp: new Date(),
     });
+
+    // Emit action card active event for ACTION cards
+    if (isAction) {
+      DuelSocketService.emitActionCardActive(roomId, card, playerNumber, gameState.currentTurn);
+    }
 
     // Emit state to all players
     await this.emitStateToAllPlayers(roomId);
@@ -1755,6 +1775,13 @@ export class DuelGameService {
     if (goesToDiscard) {
       // Put it back in discard (ACTION cards can't go to board)
       state.discard.push(card);
+
+      // Set active action card (replaces any existing one)
+      gameState.activeActionCard = {
+        card,
+        ownerPlayerNumber: playerNumber,
+        playedAtTurn: gameState.currentTurn,
+      };
     } else {
       state.board.push(card);
     }
@@ -1904,6 +1931,13 @@ export class DuelGameService {
     const goesToDiscard = card.card.type === CardType.ACTION;
     if (goesToDiscard) {
       state.discard.push(card);
+
+      // Set active action card (replaces any existing one)
+      gameState.activeActionCard = {
+        card,
+        ownerPlayerNumber: playerNumber,
+        playedAtTurn: gameState.currentTurn,
+      };
     } else {
       state.board.push(card);
     }
@@ -3253,6 +3287,41 @@ export class DuelGameService {
   // ============================================
 
   /**
+   * Dismiss active action card
+   * Only the owner of the action card can dismiss it
+   */
+  static async dismissActionCard(roomId: string, userId: string): Promise<void> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+
+    // Check if there is an active action card
+    if (!gameState.activeActionCard) {
+      throw new Error('NO_ACTIVE_ACTION_CARD');
+    }
+
+    // Check if the player is the owner
+    if (gameState.activeActionCard.ownerPlayerNumber !== playerNumber) {
+      throw new Error('NOT_ACTION_CARD_OWNER');
+    }
+
+    // Clear the active action card
+    gameState.activeActionCard = null;
+
+    // Save the state
+    await prisma.duelGameState.update({
+      where: { roomId },
+      data: {
+        activeActionCard: Prisma.JsonNull,
+      },
+    });
+
+    // Emit dismiss event
+    DuelSocketService.emitActionCardDismissed(roomId, playerNumber);
+
+    // Emit state to all players
+    await this.emitStateToAllPlayers(roomId);
+  }
+
+  /**
    * Go to next turn
    */
   static async nextTurn(roomId: string, userId: string): Promise<{ turn: number; activePlayer: 1 | 2 }> {
@@ -3260,6 +3329,12 @@ export class DuelGameService {
 
     const newTurn = gameState.currentTurn + 1;
     const newActivePlayer = gameState.activePlayer === 1 ? 2 : 1;
+
+    // Auto-dismiss action card if owned by the player passing their turn
+    if (gameState.activeActionCard && gameState.activeActionCard.ownerPlayerNumber === playerNumber) {
+      gameState.activeActionCard = null;
+      DuelSocketService.emitActionCardDismissed(roomId, playerNumber);
+    }
 
     // Untap all ink for the next player (who is starting their turn)
     const nextPlayerState = this.getPlayerState(gameState, newActivePlayer);
@@ -3276,6 +3351,7 @@ export class DuelGameService {
         activePlayer: newActivePlayer,
         player1State: gameState.player1State as any,
         player2State: gameState.player2State as any,
+        activeActionCard: gameState.activeActionCard ? (gameState.activeActionCard as any) : Prisma.JsonNull,
       },
     });
 
@@ -3598,6 +3674,7 @@ export class DuelGameService {
         phase: room.gameState.phase as 'starting' | 'mulligan' | 'playing',
         victoryClaimBy: room.gameState.victoryClaimBy as 1 | 2 | null,
         drawClaimBy: room.gameState.drawClaimBy as 1 | 2 | null,
+        activeActionCard: (room.gameState as any).activeActionCard as ActiveActionCard | null,
       },
       playerNumber,
     };
@@ -3631,6 +3708,8 @@ export class DuelGameService {
     const player1State = gameState.player1State as unknown as PlayerState;
     const player2State = gameState.player2State as unknown as PlayerState;
 
+    const activeActionCard = (gameState as any).activeActionCard as ActiveActionCard | null;
+
     if (isHost) {
       return {
         myState: this.sanitizeMyState(player1State, trainingMode),
@@ -3641,6 +3720,7 @@ export class DuelGameService {
         victoryClaimBy: gameState.victoryClaimBy,
         drawClaimBy: gameState.drawClaimBy,
         myPlayerNumber: 1,
+        activeActionCard,
       };
     } else if (isGuest) {
       return {
@@ -3652,6 +3732,7 @@ export class DuelGameService {
         victoryClaimBy: gameState.victoryClaimBy,
         drawClaimBy: gameState.drawClaimBy,
         myPlayerNumber: 2,
+        activeActionCard,
       };
     } else if (isSpectator) {
       // Spectators can only see hands if spectatorCanSeeHands is enabled
@@ -3667,6 +3748,7 @@ export class DuelGameService {
         victoryClaimBy: gameState.victoryClaimBy,
         drawClaimBy: gameState.drawClaimBy,
         isSpectator: true,
+        activeActionCard,
       };
     }
 
@@ -3742,6 +3824,8 @@ export class DuelGameService {
       where: { roomId },
       data: {
         [`player${playerNumber}State`]: state as any,
+        // Also save activeActionCard if it changed
+        activeActionCard: gameState.activeActionCard ? (gameState.activeActionCard as any) : Prisma.JsonNull,
       },
     });
   }
@@ -3787,6 +3871,8 @@ export class DuelGameService {
     const trainingMode = room.trainingMode; // Training mode: players can see their deck for probability calculations
     const revealedHands = room.revealedHands; // Revealed hands: both players see each other's hands
 
+    const activeActionCard = (gameState as any).activeActionCard as ActiveActionCard | null;
+
     // Send to host (player 1)
     if (room.hostId) {
       const hostState = {
@@ -3798,6 +3884,7 @@ export class DuelGameService {
         victoryClaimBy: gameState.victoryClaimBy,
         drawClaimBy: gameState.drawClaimBy,
         myPlayerNumber: 1,
+        activeActionCard,
       };
       DuelSocketService.emitStateToPlayer(roomId, room.hostId, hostState);
     }
@@ -3813,6 +3900,7 @@ export class DuelGameService {
         victoryClaimBy: gameState.victoryClaimBy,
         drawClaimBy: gameState.drawClaimBy,
         myPlayerNumber: 2,
+        activeActionCard,
       };
       DuelSocketService.emitStateToPlayer(roomId, room.guestId, guestState);
     }
@@ -3833,6 +3921,7 @@ export class DuelGameService {
         victoryClaimBy: gameState.victoryClaimBy,
         drawClaimBy: gameState.drawClaimBy,
         isSpectator: true,
+        activeActionCard,
       };
       DuelSocketService.emitStateToSpectators(roomId, spectatorState, canSeeHands);
     }
@@ -4387,7 +4476,18 @@ export class DuelGameService {
       case 'board':
         stackedCard.isRevealed = false;
         stackedCard.stackedCards = [];
-        state.board.push(stackedCard);
+        // ACTION cards go to discard instead of board
+        if (stackedCard.card.type === CardType.ACTION) {
+          state.discard.push(stackedCard);
+          // Set active action card (replaces any existing one)
+          gameState.activeActionCard = {
+            card: stackedCard,
+            ownerPlayerNumber: playerNumber,
+            playedAtTurn: gameState.currentTurn,
+          };
+        } else {
+          state.board.push(stackedCard);
+        }
         actionType = DuelActionType.MOVE_STACKED_TO_BOARD;
         break;
       case 'ink':
@@ -4398,6 +4498,9 @@ export class DuelGameService {
         throw new Error('INVALID_DESTINATION');
     }
 
+    // Check if card went to discard (for ACTION cards played to board)
+    const goesToDiscard = destination === 'board' && stackedCard.card.type === CardType.ACTION;
+
     await this.savePlayerState(roomId, playerNumber, gameState);
 
     await this.recordAction(roomId, userId, gameState.currentTurn, actionType, {
@@ -4407,6 +4510,7 @@ export class DuelGameService {
       cardImageUrls: stackedCard.card.imageUrls,
       destination,
       deckPosition,
+      goesToDiscard,
     });
 
     DuelSocketService.emitActionPerformed(roomId, {
@@ -4414,7 +4518,7 @@ export class DuelGameService {
       playerId: userId,
       playerNumber,
       turn: gameState.currentTurn,
-      data: { parentCard, stackedCard, destination, deckPosition },
+      data: { parentCard, stackedCard, destination, deckPosition, goesToDiscard },
       timestamp: new Date(),
     });
 

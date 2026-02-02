@@ -425,6 +425,8 @@ export const duel = {
     rejectInfo: 'Bei Ablehnung wird das Spiel fortgesetzt.',
     rejected: 'Sieg abgelehnt',
     waitingForResponse: 'Warten auf Antwort des Gegners...',
+    pendingDescription: 'Deine Siegeserklärung wurde an deinen Gegner gesendet.',
+    waitingForOpponent: 'Warten auf Bestätigung des Gegners...',
   },
 
   // Draw modal
@@ -440,6 +442,8 @@ export const duel = {
     pending: 'Warten auf Bestätigung des Gegners...',
     rejected: 'Unentschieden abgelehnt',
     waitingForResponse: 'Warten auf Antwort des Gegners...',
+    pendingDescription: 'Deine Unentschieden-Anfrage wurde an deinen Gegner gesendet.',
+    waitingForOpponent: 'Warten auf Bestätigung des Gegners...',
   },
 
   // Game end screen
@@ -844,6 +848,11 @@ export const duel = {
     gameEndedDraw: 'Spiel endete unentschieden',
     nextGameReady: 'Nächstes Spiel bereit - Spiel {{number}}',
     deckChangedBy: '{{player}} hat das Deck gewechselt',
+  },
+
+  // Persistent action card
+  persistentAction: {
+    resolve: 'Abschließen',
   },
 
   // Turn overlay animations
