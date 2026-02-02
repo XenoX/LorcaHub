@@ -40,6 +40,23 @@ function useResponsiveCardLayout() {
   return layout;
 }
 
+// Hook to detect small window height
+function useSmallHeight(threshold = 900) {
+  const [isSmallHeight, setIsSmallHeight] = useState(false);
+
+  useEffect(() => {
+    const checkHeight = () => {
+      setIsSmallHeight(window.innerHeight < threshold);
+    };
+
+    checkHeight();
+    window.addEventListener('resize', checkHeight);
+    return () => window.removeEventListener('resize', checkHeight);
+  }, [threshold]);
+
+  return isSmallHeight;
+}
+
 interface DuelMulliganModalProps {
   hand: CardInGame[];
   isWaitingForOpponent: boolean;
@@ -61,6 +78,7 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
   const originalCardIds = originalCardIdsProp || localOriginalCardIds;
   const [countdown, setCountdown] = useState<number | null>(null);
   const { overlap, zigzag } = useResponsiveCardLayout();
+  const isSmallHeight = useSmallHeight(900);
   // For combined probability selection in training mode
   const [selectedProbCards, setSelectedProbCards] = useState<Set<number>>(new Set());
 
@@ -234,8 +252,12 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
   };
 
   return (
-    <div className="fixed inset-0 bg-black/90 md:bg-black/70 flex items-center justify-center z-50 p-0 md:p-4">
-      <div className="bg-gray-800 md:rounded-xl p-2 md:p-6 w-full h-full md:h-auto md:max-w-7xl border-0 md:border border-gray-700 flex flex-col overflow-hidden">
+    <div className={`fixed inset-0 bg-black/90 md:bg-black/70 z-50 ${isSmallHeight ? '' : 'flex items-center justify-center p-0 md:p-4'}`}>
+      <div className={`bg-gray-800 w-full flex flex-col ${
+        isSmallHeight
+          ? 'h-full p-2 overflow-y-auto'
+          : 'md:rounded-xl p-2 md:p-6 h-full md:h-auto md:max-w-7xl border-0 md:border border-gray-700 overflow-hidden'
+      }`}>
         {/* Compact header: Title + Who starts + Status */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-4 mb-2">
           <h2 className="text-lg md:text-2xl font-bold text-white text-center md:text-left">
@@ -338,7 +360,9 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
 
         {/* Draw probabilities section (training mode only) */}
         {trainingMode && deck && (
-          <div className="bg-gray-900/50 rounded-lg p-2 md:p-3 mx-2 md:mx-0 mb-2 md:mb-3 flex-1 overflow-y-auto min-h-[180px] md:min-h-[350px]">
+          <div className={`bg-gray-900/50 rounded-lg p-2 md:p-3 mx-2 md:mx-0 mb-2 md:mb-3 overflow-y-auto ${
+            isSmallHeight ? 'flex-shrink-0' : 'flex-1 min-h-[180px] md:min-h-[350px]'
+          }`}>
             <h3 className="text-xs md:text-sm font-semibold text-white mb-1.5">
               {t.duel.mulligan.drawProbabilities || 'Draw Probabilities'} ({cardsToDraw} {cardsToDraw === 1 ? (t.duel.mulligan.cardLabel || 'card') : (t.duel.mulligan.cardsLabel || 'cards')})
             </h3>

@@ -27,7 +27,7 @@ import {
 
 interface DuelCardProps {
   card: CardInGame;
-  size?: 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge' | 'fill';
+  size?: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge' | 'fill';
   cropped?: boolean;
   hideLore?: boolean;
   isLocation?: boolean;
@@ -149,7 +149,8 @@ export function DuelCard({
   };
 
   const sizeClasses = {
-    small: 'w-20',
+    xsmall: 'w-12',
+    small: 'w-16',
     medium: 'w-28',
     large: 'w-36',
     xlarge: 'w-48',
