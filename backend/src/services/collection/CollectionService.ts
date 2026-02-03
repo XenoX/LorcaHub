@@ -2186,6 +2186,12 @@ export class CollectionService {
    * Counts how many cards would be imported and returns IDs of failed cards
    */
   async previewImport(userId: string, format: string, data: any[]) {
+    // Invalidate lookup caches before preview to ensure fresh data
+    await Promise.all([
+      redisClient.del(CARD_CACHE_KEY),
+      redisClient.del(TRANSLATION_CACHE_KEY),
+    ]);
+
     let totalSuccess = 0;
     let totalQuantity = 0;
     const failedIds: string[] = [];
@@ -2295,6 +2301,13 @@ export class CollectionService {
    * Searches for cards using cached data and imports them
    */
   async confirmImport(userId: string, mode: 'merge' | 'replace', format: string, data: any[]) {
+    // Invalidate lookup caches before import to ensure fresh data
+    await Promise.all([
+      this.invalidateStatsCache(userId),
+      redisClient.del(CARD_CACHE_KEY),
+      redisClient.del(TRANSLATION_CACHE_KEY),
+    ]);
+
     // If replace mode, clear the collection first
     if (mode === 'replace') {
       await prisma.userCardCollection.deleteMany({
@@ -2454,7 +2467,7 @@ export class CollectionService {
       }
     }
 
-    // Invalidate stats cache for this user after import
+    // Invalidate stats cache after import to reflect new data
     await this.invalidateStatsCache(userId);
 
     return {
