@@ -199,11 +199,11 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
       // Send the raw data to the backend (it will search for cards again and import)
       await collectionService.confirmImport(importMode, detectedFormat, parsedData);
 
-      // Refresh collection
+      // Refresh all collection-related queries
       queryClient.invalidateQueries({ queryKey: ['userCollection'] });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
-
-      // Invalidate decks to refresh collection percentage
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
+      queryClient.invalidateQueries({ queryKey: ['specialCards'] });
       queryClient.invalidateQueries({ queryKey: ['decks'] });
 
       if (onSuccess) {
