@@ -2262,13 +2262,7 @@ export class CollectionService {
         const key = `${normalizedSetCode}:${cardNumber}:${normalizedVariant}`;
         cardId = cardCache.get(key);
 
-        // If not found and we had a variant, try without variant (fallback)
-        if (!cardId && normalizedVariant) {
-          const keyNoVariant = `${normalizedSetCode}:${cardNumber}:`;
-          cardId = cardCache.get(keyNoVariant);
-        }
-
-        // If still not found and we have a name, try searching by name
+        // If not found and we have a name, try searching by name
         if (!cardId && name) {
           const normalizedName = name
             .toLowerCase()
