@@ -485,6 +485,10 @@ export class DuelGameService {
 
     if (!room || !room.gameState) throw new Error('GAME_STATE_NOT_FOUND');
 
+    if (!room.gameState.player1DeckId || !room.gameState.player2DeckId) {
+      throw new Error('DECK_NOT_FOUND');
+    }
+
     // Load both decks with cards
     const [deck1, deck2] = await Promise.all([
       this.loadDeckWithCards(room.gameState.player1DeckId),
