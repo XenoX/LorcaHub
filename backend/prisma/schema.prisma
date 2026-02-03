@@ -1378,11 +1378,11 @@ model DuelGameState {
 
   // État joueur 1 (Host) - JSON sérialisé
   player1State    Json     // { deck: [], hand: [], board: [], inkZone: [], discard: [], lore: 0, scryState: null }
-  player1DeckId   String
+  player1DeckId   String?
 
   // État joueur 2 (Guest) - JSON sérialisé
   player2State    Json
-  player2DeckId   String
+  player2DeckId   String?
 
   // Deck IDs de la partie précédente (pour avertissement de changement en BO3/BO5)
   previousPlayer1DeckId  String?
@@ -1423,8 +1423,8 @@ model DuelGameState {
 
   // Relations
   room            DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  player1Deck     Deck     @relation("Player1DuelDecks", fields: [player1DeckId], references: [id])
-  player2Deck     Deck     @relation("Player2DuelDecks", fields: [player2DeckId], references: [id])
+  player1Deck     Deck?    @relation("Player1DuelDecks", fields: [player1DeckId], references: [id], onDelete: SetNull)
+  player2Deck     Deck?    @relation("Player2DuelDecks", fields: [player2DeckId], references: [id], onDelete: SetNull)
 
   @@index([roomId])
 }
