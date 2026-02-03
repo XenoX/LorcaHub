@@ -161,7 +161,7 @@ export class DuelTrackingService {
     const firstPlayer = gameState.firstPlayer || 1;
 
     // Process tracking for player 1 (host)
-    if (gameState.player1TrackingSessionId) {
+    if (gameState.player1TrackingSessionId && gameState.player1DeckId) {
       await this.processPlayerTracking(
         roomId,
         1,
@@ -176,12 +176,12 @@ export class DuelTrackingService {
         gameNumber,
         room.matchFormat,
         room.guest.username || room.guest.discordUsername || 'Unknown',
-        gameState.player2DeckId
+        gameState.player2DeckId || undefined
       );
     }
 
     // Process tracking for player 2 (guest)
-    if (gameState.player2TrackingSessionId) {
+    if (gameState.player2TrackingSessionId && gameState.player2DeckId) {
       await this.processPlayerTracking(
         roomId,
         2,
@@ -196,7 +196,7 @@ export class DuelTrackingService {
         gameNumber,
         room.matchFormat,
         room.host.username || room.host.discordUsername || 'Unknown',
-        gameState.player1DeckId
+        gameState.player1DeckId || undefined
       );
     }
   }
@@ -218,7 +218,7 @@ export class DuelTrackingService {
     gameNumber: number,
     matchFormat: MatchFormat,
     opponentName: string,
-    opponentDeckId: string
+    opponentDeckId?: string
   ): Promise<void> {
     let matchId = existingMatchId;
     let actualSessionId = sessionId;
