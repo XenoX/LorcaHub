@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
@@ -61,7 +61,7 @@ interface DuelCardProps {
   onLeaveLocation?: () => void;
 }
 
-export function DuelCard({
+export const DuelCard = React.memo(function DuelCard({
   card,
   size = 'medium',
   cropped = false,
@@ -649,4 +649,4 @@ export function DuelCard({
       )}
     </div>
   );
-}
+});

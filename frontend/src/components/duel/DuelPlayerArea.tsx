@@ -10,6 +10,37 @@ import { DuelDropZone } from './DuelDropZone';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useIsTouchDevice } from '../../hooks/useInputMethod';
 
+// Draggable wrapper for board cards (desktop only) - extracted to module level for stable identity
+const DraggableBoardCard = React.memo(function DraggableBoardCard({
+  card,
+  children,
+  isTouchDevice,
+}: {
+  card: CardInGame;
+  children: React.ReactNode;
+  isTouchDevice: boolean;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: card.instanceId,
+    disabled: isTouchDevice,
+  });
+
+  if (isTouchDevice) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      style={{ opacity: isDragging ? 0.5 : 1 }}
+    >
+      {children}
+    </div>
+  );
+});
+
 // Tailwind xl breakpoint
 const XL_BREAKPOINT = 1280;
 
@@ -508,35 +539,6 @@ export function DuelPlayerArea({
     height: Math.abs(lassoEnd.y - lassoStart.y),
   } : null;
 
-  // Draggable wrapper for board cards (desktop only)
-  function DraggableBoardCard({
-    card,
-    children,
-  }: {
-    card: CardInGame;
-    children: React.ReactNode;
-  }) {
-    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-      id: card.instanceId,
-      disabled: isTouchDevice,
-    });
-
-    if (isTouchDevice) {
-      return <>{children}</>;
-    }
-
-    return (
-      <div
-        ref={setNodeRef}
-        {...listeners}
-        {...attributes}
-        style={{ opacity: isDragging ? 0.5 : 1 }}
-      >
-        {children}
-      </div>
-    );
-  }
-
   return (
     <div ref={rootRef} className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40 board-bg relative z-10">
       {/* Custom playmat background - covers entire player zone including hand */}
@@ -655,7 +657,7 @@ export function DuelPlayerArea({
                   <React.Fragment key={card.instanceId}>
                   {/* Line break before first location */}
                   {isFirstLocation && <div className="w-full h-0" />}
-                  <DraggableBoardCard card={card}>
+                  <DraggableBoardCard card={card} isTouchDevice={isTouchDevice}>
                   <div
                     data-card
                     ref={(el) => {
@@ -812,7 +814,7 @@ export function DuelPlayerArea({
                     const itemTapRotation = itemCropped ? 90 : 33;
 
                     return (
-                      <DraggableBoardCard key={card.instanceId} card={card}>
+                      <DraggableBoardCard key={card.instanceId} card={card} isTouchDevice={isTouchDevice}>
                       <div
                         data-card
                         ref={(el) => {

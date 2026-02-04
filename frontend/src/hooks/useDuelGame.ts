@@ -356,264 +356,242 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   const drawCard = useCallback(async () => {
     try {
       const result = await duelService.drawCard(roomId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to draw card';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const playCard = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.playCard(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to play card';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const inkCard = useCallback(async (source: 'hand' | 'deck' | 'board', instanceId?: string, reveal?: boolean) => {
     try {
       const result = await duelService.inkCard(roomId, source, instanceId, reveal);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to ink card';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const tapCard = useCallback(async (instanceId: string, tap: boolean) => {
     try {
       await duelService.tapCard(roomId, instanceId, tap);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to tap card';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const discardCard = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.discardCard(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to discard card';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveFromHandToDeck = useCallback(async (instanceId: string, position: 'top' | 'bottom' | 'shuffle') => {
     try {
       const result = await duelService.moveFromHandToDeck(roomId, instanceId, position);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card to deck';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveToDiscard = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.moveToDiscard(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card to discard';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const returnToHand = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.returnToHand(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to return card to hand';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveToDeck = useCallback(async (instanceId: string, position: 'top' | 'bottom' | 'shuffle') => {
     try {
       const result = await duelService.moveToDeck(roomId, instanceId, position);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card to deck';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   // Move from discard actions
   const moveFromDiscardToHand = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.moveFromDiscardToHand(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card from discard to hand';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveFromDiscardToInk = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.moveFromDiscardToInk(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card from discard to ink';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveFromDiscardToDeck = useCallback(async (instanceId: string, position: 'top' | 'bottom' | 'shuffle') => {
     try {
       const result = await duelService.moveFromDiscardToDeck(roomId, instanceId, position);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card from discard to deck';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveFromDiscardToBoard = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.moveFromDiscardToBoard(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card from discard to board';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   // Move from ink actions
   const moveFromInkToHand = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.moveFromInkToHand(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card from ink to hand';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveFromInkToDiscard = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.moveFromInkToDiscard(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card from ink to discard';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveFromInkToBoard = useCallback(async (instanceId: string) => {
     try {
       const result = await duelService.moveFromInkToBoard(roomId, instanceId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card from ink to board';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveFromInkToDeck = useCallback(async (instanceId: string, position: 'top' | 'bottom' | 'shuffle') => {
     try {
       const result = await duelService.moveFromInkToDeck(roomId, instanceId, position);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move card from ink to deck';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const addMarker = useCallback(async (instanceId: string, type: 'damage' | 'color', value: number | string) => {
     try {
       const result = await duelService.addMarker(roomId, instanceId, type, value);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to add marker';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const removeMarker = useCallback(async (instanceId: string, markerId: string) => {
     try {
       await duelService.removeMarker(roomId, instanceId, markerId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to remove marker';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const modifyDamage = useCallback(async (instanceId: string, newDamageValue: number) => {
     try {
       await duelService.modifyDamage(roomId, instanceId, newDamageValue);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to modify damage';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   // Location actions
   const moveToLocation = useCallback(async (cardInstanceId: string, locationInstanceId: string) => {
     try {
       await duelService.moveToLocation(roomId, cardInstanceId, locationInstanceId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move to location';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const leaveLocation = useCallback(async (cardInstanceId: string) => {
     try {
       await duelService.leaveLocation(roomId, cardInstanceId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to leave location';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   // Scry actions
   const startScry = useCallback(async (count: number) => {
@@ -884,13 +862,12 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   const shuffleDeck = useCallback(async () => {
     try {
       await duelService.shuffleDeck(roomId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to shuffle deck';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const startSearchDeck = useCallback(async () => {
     try {
@@ -908,14 +885,13 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   ) => {
     try {
       const result = await duelService.searchDeckAction(roomId, action, cardId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to search deck';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const revealInkCards = useCallback(async () => {
     try {
@@ -930,26 +906,24 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   const nextTurn = useCallback(async () => {
     try {
       const result = await duelService.nextTurn(roomId);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to go to next turn';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const updateLore = useCallback(async (delta: number) => {
     try {
       const result = await duelService.updateLore(roomId, delta);
-      await fetchGameState();
       return result;
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to update lore';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   // End game actions
   const surrender = useCallback(async () => {
@@ -966,13 +940,12 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   const declareVictory = useCallback(async () => {
     try {
       await duelService.declareVictory(roomId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to declare victory';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const respondToVictoryClaim = useCallback(async (confirm: boolean) => {
     try {
@@ -988,13 +961,12 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   const declareDraw = useCallback(async () => {
     try {
       await duelService.declareDraw(roomId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to declare draw';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const respondToDrawClaim = useCallback(async (confirm: boolean) => {
     try {
@@ -1011,57 +983,52 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   const boostFromDeck = useCallback(async (targetInstanceId: string) => {
     try {
       await duelService.boostFromDeck(roomId, targetInstanceId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to boost from deck';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const boostFromHand = useCallback(async (cardInstanceId: string, targetInstanceId: string) => {
     try {
       await duelService.boostFromHand(roomId, cardInstanceId, targetInstanceId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to boost from hand';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const boostFromDiscard = useCallback(async (cardInstanceId: string, targetInstanceId: string) => {
     try {
       await duelService.boostFromDiscard(roomId, cardInstanceId, targetInstanceId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to boost from discard';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const boostFromBoard = useCallback(async (cardInstanceId: string, targetInstanceId: string) => {
     try {
       await duelService.boostFromBoard(roomId, cardInstanceId, targetInstanceId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to boost from board';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const revealStackedCard = useCallback(async (parentInstanceId: string, stackedInstanceId: string) => {
     try {
       await duelService.revealStackedCard(roomId, parentInstanceId, stackedInstanceId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to reveal stacked card';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const moveStackedCard = useCallback(async (
     parentInstanceId: string,
@@ -1071,24 +1038,22 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   ) => {
     try {
       await duelService.moveStackedCard(roomId, parentInstanceId, stackedInstanceId, destination, deckPosition);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to move stacked card';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   const alterFromHand = useCallback(async (handCardInstanceId: string, targetBoardInstanceId: string) => {
     try {
       await duelService.alterFromHand(roomId, handCardInstanceId, targetBoardInstanceId);
-      await fetchGameState();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to alter from hand';
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, fetchGameState, onErrorRef]);
+  }, [roomId, onErrorRef]);
 
   // Chat
   const sendChatMessage = useCallback(async (content: string) => {

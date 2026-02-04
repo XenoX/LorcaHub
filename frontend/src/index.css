@@ -42,6 +42,17 @@ body {
   position: relative;
 }
 
+/* Hand card hover lift - uses CSS instead of React state to avoid re-renders */
+.hand-card-hover-lift {
+  transition: transform 0.2s ease-out;
+}
+.hand-card-visual:hover .hand-card-hover-lift {
+  transform: translateY(-10%);
+}
+.hand-card-visual:hover {
+  z-index: 48 !important;
+}
+
 /* Shine animation for homepage hero */
 @keyframes shine {
   0% {
