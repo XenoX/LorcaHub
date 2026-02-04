@@ -28,7 +28,8 @@ export function DuelCardReference({ cardId, fallbackName, cardNames, imageUrl, i
   const [showTouchModal, setShowTouchModal] = useState(false);
   const isTouchDevice = useIsTouchDevice();
 
-  // Fetch card details by card ID to get translated name
+  // Only fetch card details if we don't already have name and image from props
+  const needsFetch = !!cardId && !imageUrl && !(cardNames && cardNames[language]);
   const { data: card } = useQuery<Card>({
     queryKey: ['card', cardId, language],
     queryFn: async () => {
@@ -40,7 +41,7 @@ export function DuelCardReference({ cardId, fallbackName, cardNames, imageUrl, i
       }
     },
     staleTime: 1000 * 60 * 60, // 1 hour - card data rarely changes
-    enabled: !!cardId, // Don't fetch if cardId is undefined
+    enabled: needsFetch,
   });
 
   // Get translated name: prefer fetched data, then cardNames prop, then fallbackName

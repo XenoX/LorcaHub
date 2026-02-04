@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -24,6 +24,199 @@ import { useDraggable } from '@dnd-kit/core';
 import { useIsTouchDevice } from '../../hooks/useInputMethod';
 import { ActionButton, ACTION_BUTTON_STYLES } from './DuelHandDragOverlay';
 import { DuelDropZoneCompact } from './DuelDropZone';
+
+// Draggable card wrapper - extracted to module level for stable identity
+const DraggableHandCard = React.memo(function DraggableHandCard({
+  card,
+  children,
+  onRightClick,
+  onDragStart,
+}: {
+  card: CardInGame;
+  children: React.ReactNode;
+  onRightClick?: () => void;
+  onDragStart?: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: card.instanceId,
+  });
+
+  useEffect(() => {
+    if (isDragging) {
+      onDragStart?.();
+    }
+  }, [isDragging, onDragStart]);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.button === 2 && onRightClick) {
+      onRightClick();
+      return;
+    }
+    listeners?.onPointerDown?.(e as unknown as PointerEvent);
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      style={{ opacity: isDragging ? 0.5 : 1 }}
+      onPointerDown={handlePointerDown}
+    >
+      {children}
+    </div>
+  );
+});
+
+// Individual hand card - extracted to module level for stable identity
+const HandCard = React.memo(function HandCard({
+  card,
+  index,
+  cardSize,
+  isSelected,
+  isFocused,
+  isHighlighted,
+  isNewlyDrawn,
+  isTouchDevice,
+  isDraggingFromHand,
+  fanStyle,
+  onCardClick,
+  onZoomCard,
+  onHoverPreview,
+  onClearHoverPreview,
+  onDragStart,
+  longPressTimerRef,
+  longPressTriggeredRef,
+}: {
+  card: CardInGame;
+  index: number;
+  cardSize: 'small' | 'medium' | 'large' | 'xlarge';
+  isSelected: boolean;
+  isFocused: boolean;
+  isHighlighted: boolean;
+  isNewlyDrawn: boolean;
+  isTouchDevice: boolean;
+  isDraggingFromHand: boolean;
+  fanStyle: React.CSSProperties;
+  onCardClick: (card: CardInGame) => void;
+  onZoomCard: (card: CardInGame) => void;
+  onHoverPreview: (card: CardInGame, x: number, y: number) => void;
+  onClearHoverPreview: () => void;
+  onDragStart: () => void;
+  longPressTimerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  longPressTriggeredRef: React.MutableRefObject<boolean>;
+}) {
+  const handleCardRightClick = () => {
+    onZoomCard(card);
+  };
+
+  const handleTouchStart = () => {
+    longPressTriggeredRef.current = false;
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      handleCardRightClick();
+    }, 400);
+  };
+
+  const handleTouchEnd = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handleCardClickWithLongPressCheck = () => {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    onCardClick(card);
+  };
+
+  const handleMouseEnterCard = (e: React.MouseEvent) => {
+    if (!isTouchDevice && !isDraggingFromHand) {
+      onHoverPreview(card, e.clientX, e.clientY);
+    }
+  };
+
+  const handleMouseMoveCard = (e: React.MouseEvent) => {
+    if (!isTouchDevice && !isDraggingFromHand) {
+      onHoverPreview(card, e.clientX, e.clientY);
+    }
+  };
+
+  const handleMouseLeaveCard = () => {
+    onClearHoverPreview();
+  };
+
+  const visualCardContent = (
+    <>
+      {isHighlighted && (
+        <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
+          <Hand className="w-3 h-3 text-white" />
+        </div>
+      )}
+      {card.isRevealed && (
+        <div className="absolute -top-2 right-0 bg-yellow-500 rounded-full p-1 z-50" title="Revealed">
+          <Eye className="w-3 h-3 text-white" />
+        </div>
+      )}
+      <div className={`rounded-lg ${
+        isSelected ? 'ring-2 ring-cyan-400' :
+        isHighlighted ? 'ring-2 ring-red-500 animate-pulse' :
+        card.isRevealed ? 'ring-2 ring-yellow-500' :
+        isNewlyDrawn ? 'ring-2 ring-green-500' :
+        ''
+      }`}>
+        <DuelCard
+          card={card}
+          size={cardSize}
+          cropped={false}
+          hideLore
+          isLocation={false}
+          zoomIconPosition="left"
+          onClick={isTouchDevice ? handleCardClickWithLongPressCheck : () => onCardClick(card)}
+        />
+      </div>
+    </>
+  );
+
+  const wrapperContent = (
+    <div
+      className="absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer pointer-events-auto hand-card-visual"
+      style={{
+        ...fanStyle,
+        zIndex: isSelected ? 50 : isFocused ? 49 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
+      }}
+      onClick={(e) => e.stopPropagation()}
+      onContextMenu={() => handleCardRightClick()}
+      onMouseEnter={handleMouseEnterCard}
+      onMouseMove={handleMouseMoveCard}
+      onMouseLeave={handleMouseLeaveCard}
+      onTouchStart={isTouchDevice ? handleTouchStart : undefined}
+      onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
+      onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
+    >
+      <div className="hand-card-hover-lift">
+        {visualCardContent}
+      </div>
+    </div>
+  );
+
+  if (isTouchDevice) {
+    return wrapperContent;
+  }
+
+  return (
+    <DraggableHandCard
+      card={card}
+      onRightClick={handleCardRightClick}
+      onDragStart={onDragStart}
+    >
+      {wrapperContent}
+    </DraggableHandCard>
+  );
+});
 
 interface DuelHandProps {
   hand: CardInGame[];
@@ -96,7 +289,6 @@ export function DuelHand({
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
   const [highlightedIndices, setHighlightedIndices] = useState<number[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   // Detect touch device for different interaction modes
   const isTouchDevice = useIsTouchDevice();
@@ -127,6 +319,37 @@ export function DuelHand({
 
   // Hover preview state - shows card preview above cursor
   const [hoverPreview, setHoverPreview] = useState<{ url: string; x: number; y: number } | null>(null);
+  const lastHoverUpdateRef = useRef(0);
+
+  // Throttled hover preview updater (~30fps)
+  const handleHoverPreview = useCallback((card: CardInGame, x: number, y: number) => {
+    if (selectedCard) return;
+    const now = Date.now();
+    if (now - lastHoverUpdateRef.current < 33) return; // ~30fps
+    lastHoverUpdateRef.current = now;
+    setHoverPreview({
+      url: getLocalizedImageUrl(card.card, language),
+      x,
+      y,
+    });
+  }, [selectedCard, language]);
+
+  const clearHoverPreview = useCallback(() => {
+    setHoverPreview(null);
+  }, []);
+
+  const handleZoomCard = useCallback((card: CardInGame) => {
+    setZoomCard({
+      url: getLocalizedImageUrl(card.card, language),
+      isLocation: false,
+    });
+  }, [language]);
+
+  // Stable drag start handler - clears selection and hover preview
+  const handleDragStart = useCallback(() => {
+    if (selectedCard) setSelectedCard(null);
+    setHoverPreview(null);
+  }, [selectedCard]);
 
   // Track container width for responsive card sizing (not window width)
   const handContainerRef = useRef<HTMLDivElement>(null);
@@ -197,7 +420,7 @@ export function DuelHand({
   }, [chosenByOpponentIndices]);
 
   // Calculate fan transform for each card (responsive to container width)
-  const getFanTransform = (index: number, total: number, _isHovered: boolean, _isSelected: boolean, _isFocused: boolean, isLocation: boolean = false) => {
+  const getFanTransform = (index: number, total: number, isActive: boolean, isLocation: boolean = false) => {
     // Position normalized from -1 to 1 (0 at center)
     const normalizedPos = total > 1 ? (index - (total - 1) / 2) / ((total - 1) / 2) : 0;
 
@@ -222,8 +445,9 @@ export function DuelHand({
     // Rotation angle (no rotation for location cards - they are already rotated 90°)
     const rotation = isLocation ? 0 : normalizedPos * maxAngle;
 
-    // Vertical offset (35% hidden by default, lift slightly on hover or selection)
-    const translateY = (_isHovered || _isSelected) ? 25 : 35; // percentage hidden
+    // Vertical offset (35% hidden by default, lift on selection/focus)
+    // Hover lift is handled by CSS :hover on .hand-card-visual
+    const translateY = isActive ? 25 : 35; // percentage hidden
 
     return {
       transform: `translateY(${translateY}%) translateX(${spreadX}px) rotate(${rotation}deg)`,
@@ -466,43 +690,6 @@ export function DuelHand({
   const cardSize = getCardSize();
   const cardOverlap = getCardOverlap();
 
-  // Draggable card wrapper component
-  function DraggableCard({ card, children, onRightClick }: { card: CardInGame; children: React.ReactNode; onRightClick?: () => void }) {
-    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-      id: card.instanceId,
-    });
-
-    // Close action menu and hover preview when drag starts
-    useEffect(() => {
-      if (isDragging) {
-        if (selectedCard) setSelectedCard(null);
-        setHoverPreview(null);
-      }
-    }, [isDragging]);
-
-    const handlePointerDown = (e: React.PointerEvent) => {
-      // Right-click detection - trigger zoom and don't start drag
-      if (e.button === 2 && onRightClick) {
-        onRightClick();
-        return;
-      }
-      // Let dnd-kit handle left-click
-      listeners?.onPointerDown?.(e as unknown as PointerEvent);
-    };
-
-    return (
-      <div
-        ref={setNodeRef}
-        {...listeners}
-        {...attributes}
-        style={{ opacity: isDragging ? 0.5 : 1 }}
-        onPointerDown={handlePointerDown}
-      >
-        {children}
-      </div>
-    );
-  }
-
   // Main hand content (shared between touch and non-touch)
   const handContent = (
     <>
@@ -643,23 +830,20 @@ export function DuelHand({
             const isNewlyDrawn = card.instanceId === newlyDrawnCardId;
             const isFocused = focusedIndex === index;
             const isSelected = selectedCard?.instanceId === card.instanceId;
-            // Disable hover lift on touch devices - hover doesn't make sense on touch
-            const isHovered = !isTouchDevice && hoveredIndex === index;
             const isHighlighted = highlightedIndices.includes(index);
+            const isActive = isSelected || isFocused || isHighlighted;
 
-            // In hand, all cards display vertically with fan effect (including Location cards)
-            // Fan style without hover lift - we handle lift separately for the visual layer
-            const baseFanStyle = getFanTransform(index, hand.length, false, false, false, false);
-            const activeFanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted, false);
+            // Fan styles: base for layout placeholder, active for visual card
+            const baseFanStyle = getFanTransform(index, hand.length, false, false);
+            const activeFanStyle = getFanTransform(index, hand.length, isActive, false);
 
             return (
-              // Outer wrapper: layout only, no hover detection (pointer-events handled by visual card)
               <div
                 key={card.instanceId}
                 className="relative pointer-events-none"
                 style={{
                   marginLeft: index > 0 ? cardOverlap : '0',
-                  zIndex: index, // Base z-index for layout
+                  zIndex: index,
                 }}
               >
                 {/* Invisible placeholder to maintain layout size */}
@@ -676,128 +860,26 @@ export function DuelHand({
                   />
                 </div>
 
-                {/* Visual card: absolutely positioned with dynamic z-index */}
-                {(() => {
-                  const handleCardRightClick = () => {
-                    setZoomCard({
-                      url: getLocalizedImageUrl(card.card, language),
-                      isLocation: false,
-                    });
-                  };
-
-                  // Long press handlers for touch devices
-                  const handleTouchStart = () => {
-                    longPressTriggeredRef.current = false;
-                    longPressTimerRef.current = setTimeout(() => {
-                      longPressTriggeredRef.current = true;
-                      handleCardRightClick();
-                    }, 400);
-                  };
-
-                  const handleTouchEnd = () => {
-                    if (longPressTimerRef.current) {
-                      clearTimeout(longPressTimerRef.current);
-                      longPressTimerRef.current = null;
-                    }
-                  };
-
-                  const handleCardClickWithLongPressCheck = () => {
-                    if (longPressTriggeredRef.current) {
-                      longPressTriggeredRef.current = false;
-                      return;
-                    }
-                    handleCardClick(card);
-                  };
-
-                  const visualCardContent = (
-                    <>
-                      {isHighlighted && (
-                        <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
-                          <Hand className="w-3 h-3 text-white" />
-                        </div>
-                      )}
-                      {card.isRevealed && (
-                        <div className="absolute -top-2 right-0 bg-yellow-500 rounded-full p-1 z-50" title={t.duel.hand.revealedToOpponent}>
-                          <Eye className="w-3 h-3 text-white" />
-                        </div>
-                      )}
-                      <div className={`rounded-lg ${
-                        isSelected ? 'ring-2 ring-cyan-400' :
-                        isHighlighted ? 'ring-2 ring-red-500 animate-pulse' :
-                        card.isRevealed ? 'ring-2 ring-yellow-500' :
-                        isNewlyDrawn ? 'ring-2 ring-green-500' :
-                        ''
-                      }`}>
-                        <DuelCard
-                          card={card}
-                          size={cardSize}
-                          cropped={false}
-                          hideLore
-                          isLocation={false}
-                          zoomIconPosition="left"
-                          onClick={isTouchDevice ? handleCardClickWithLongPressCheck : () => handleCardClick(card)}
-                        />
-                      </div>
-                    </>
-                  );
-
-                  const handleMouseEnterCard = (e: React.MouseEvent) => {
-                    setHoveredIndex(index);
-                    if (!isTouchDevice && !selectedCard && !isDraggingFromHand) {
-                      setHoverPreview({
-                        url: getLocalizedImageUrl(card.card, language),
-                        x: e.clientX,
-                        y: e.clientY,
-                      });
-                    }
-                  };
-
-                  const handleMouseMoveCard = (e: React.MouseEvent) => {
-                    if (!isTouchDevice && !selectedCard && !isDraggingFromHand && hoveredIndex === index) {
-                      setHoverPreview({
-                        url: getLocalizedImageUrl(card.card, language),
-                        x: e.clientX,
-                        y: e.clientY,
-                      });
-                    }
-                  };
-
-                  const handleMouseLeaveCard = () => {
-                    setHoveredIndex(null);
-                    setHoverPreview(null);
-                  };
-
-                  const wrapperContent = (
-                    <div
-                      className="absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer pointer-events-auto"
-                      style={{
-                        ...activeFanStyle,
-                        zIndex: isSelected ? 50 : isFocused ? 49 : isHovered ? 48 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      onContextMenu={() => handleCardRightClick()}
-                      onMouseEnter={handleMouseEnterCard}
-                      onMouseMove={handleMouseMoveCard}
-                      onMouseLeave={handleMouseLeaveCard}
-                      onTouchStart={isTouchDevice ? handleTouchStart : undefined}
-                      onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
-                      onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
-                    >
-                      {visualCardContent}
-                    </div>
-                  );
-
-                  // Only wrap with DraggableCard on non-touch devices
-                  if (isTouchDevice) {
-                    return wrapperContent;
-                  }
-
-                  return (
-                    <DraggableCard card={card} onRightClick={handleCardRightClick}>
-                      {wrapperContent}
-                    </DraggableCard>
-                  );
-                })()}
+                {/* Visual card */}
+                <HandCard
+                  card={card}
+                  index={index}
+                  cardSize={cardSize}
+                  isSelected={isSelected}
+                  isFocused={isFocused}
+                  isHighlighted={isHighlighted}
+                  isNewlyDrawn={isNewlyDrawn}
+                  isTouchDevice={isTouchDevice}
+                  isDraggingFromHand={isDraggingFromHand}
+                  fanStyle={activeFanStyle}
+                  onCardClick={handleCardClick}
+                  onZoomCard={handleZoomCard}
+                  onHoverPreview={handleHoverPreview}
+                  onClearHoverPreview={clearHoverPreview}
+                  onDragStart={handleDragStart}
+                  longPressTimerRef={longPressTimerRef}
+                  longPressTriggeredRef={longPressTriggeredRef}
+                />
               </div>
             );
           })}
