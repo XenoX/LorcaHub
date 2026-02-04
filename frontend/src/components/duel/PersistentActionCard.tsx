@@ -22,7 +22,14 @@ export function PersistentActionCard({ card, isOwner, onDismiss, position }: Per
 
   const handleCardClick = () => {
     if (isTouchDevice) {
-      setIsPeeking(!isPeeking);
+      // First tap peeks, second tap (while peeking) dismisses if owner
+      if (isPeeking && isOwner) {
+        onDismiss();
+      } else {
+        setIsPeeking(!isPeeking);
+      }
+    } else if (isOwner) {
+      onDismiss();
     }
   };
 
