@@ -141,6 +141,7 @@ export function DeckShareExportModal({
           useCORS: true,
           allowTaint: true,
           logging: false,
+          scale: 1, // Force scale 1 for consistent output regardless of device pixel ratio (Retina)
         } as any);
 
         canvas.toBlob((blob) => {
@@ -299,6 +300,7 @@ export function DeckShareExportModal({
         useCORS: true,
         allowTaint: true,
         logging: false,
+        scale: 1, // Force scale 1 for consistent output regardless of device pixel ratio (Retina)
       } as any);
 
       canvas.toBlob(async (blob) => {
