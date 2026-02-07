@@ -396,6 +396,8 @@ export const duel = {
     remainingToTop: 'Metti sopra il mazzo',
     remainingToBottom: 'Metti sotto il mazzo',
     remainingShuffle: 'Mischia nel mazzo',
+    // Dig deeper
+    digDeeper: '+1 Carta',
   },
 
   // Search deck modal
@@ -600,6 +602,7 @@ export const duel = {
     untapped: 'ha stappato {{card}}',
     lookedAtCards: 'ha guardato {{count}} carte',
     finishedLooking: 'ha finito di guardare le carte',
+    scryDigDeeper: 'ha scavato più a fondo (ora {{count}} carte)',
     scryToHand: '{{count}} in mano',
     scryToTop: '{{count}} in cima',
     scryToBottom: '{{count}} in fondo',

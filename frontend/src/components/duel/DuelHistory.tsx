@@ -56,6 +56,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   UNTAP_CARD: RotateCcw,
   SCRY_START: Eye,
   SCRY_COMPLETE: Eye,
+  SCRY_DIG_DEEPER: Eye,
   REVEAL_TOP_CARD: Eye,
   REVEAL_HAND_CARD: Eye,
   REVEAL_INK_CARDS: Eye,
@@ -118,6 +119,7 @@ const ACTION_COLORS: Record<string, string> = {
   UNTAP_CARD: 'text-green-400',
   SCRY_START: 'text-purple-400',
   SCRY_COMPLETE: 'text-purple-400',
+  SCRY_DIG_DEEPER: 'text-purple-400',
   REVEAL_TOP_CARD: 'text-yellow-400',
   REVEAL_HAND_CARD: 'text-yellow-400',
   REVEAL_INK_CARDS: 'text-cyan-400',
@@ -313,6 +315,8 @@ function formatAction(
       }
       return t.finishedLooking;
     }
+    case 'SCRY_DIG_DEEPER':
+      return (t.scryDigDeeper || 'dug deeper (now {{count}} cards)').replace('{{count}}', String(data.newCount || '?'));
     case 'REVEAL_TOP_CARD':
       return <>{t.revealedCard.replace('{{card}}', '')} {cardInfo.name ? cardElement : t.topCard}</>;
     case 'REVEAL_HAND_CARD':

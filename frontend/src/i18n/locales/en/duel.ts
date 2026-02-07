@@ -396,6 +396,8 @@ export const duel = {
     remainingToTop: 'Put on top of deck',
     remainingToBottom: 'Put on bottom of deck',
     remainingShuffle: 'Shuffle into deck',
+    // Dig deeper
+    digDeeper: '+1 Card',
   },
 
   // Search deck modal
@@ -602,6 +604,7 @@ export const duel = {
     untapped: 'untapped {{card}}',
     lookedAtCards: 'looked at {{count}} cards',
     finishedLooking: 'finished looking at cards',
+    scryDigDeeper: 'dug deeper (now {{count}} cards)',
     scryToHand: '{{count}} to hand',
     scryToTop: '{{count}} to top',
     scryToBottom: '{{count}} to bottom',

@@ -2627,6 +2627,72 @@ export class DuelGameService {
   }
 
   /**
+   * Dig deeper - add one more card to the active scry
+   */
+  static async digDeeperScry(
+    roomId: string,
+    userId: string
+  ): Promise<{ card: CardInGame | null; newCount: number }> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+    const state = this.getPlayerState(gameState, playerNumber);
+
+    if (!state.scryState?.isActive) {
+      throw new Error('NO_ACTIVE_SCRY');
+    }
+
+    // Calculate how many cards are already in the scry (across all zones)
+    const currentScryCardCount =
+      state.scryState.viewedCards.length +
+      state.scryState.toHand.length +
+      state.scryState.toTop.length +
+      state.scryState.toBottom.length +
+      state.scryState.toInk.length +
+      state.scryState.toDiscard.length;
+
+    // Check if there are more cards in the deck to dig
+    if (state.deck.length <= currentScryCardCount) {
+      return { card: null, newCount: state.scryState.count };
+    }
+
+    // Get the next card from the deck (at position currentScryCardCount)
+    const newCard = state.deck[currentScryCardCount];
+    state.scryState.viewedCards.push(newCard);
+    state.scryState.count += 1;
+
+    await this.savePlayerState(roomId, playerNumber, gameState);
+
+    // Record the action in history
+    await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.SCRY_DIG_DEEPER, {
+      newCount: state.scryState.count,
+    });
+
+    // If scry is revealed, sync the new card to spectators/opponent
+    if (state.scryState.revealed) {
+      DuelSocketService.emitRevealedScryState(roomId, userId, playerNumber, state.scryState);
+    }
+
+    // Notify opponent about the dig deeper action
+    DuelSocketService.emitOpponentAction(roomId, userId, {
+      type: 'SCRY_DIG_DEEPER',
+      playerNumber,
+      summary: `dug deeper (now ${state.scryState.count} cards)`,
+      scryCount: state.scryState.count,
+    });
+
+    // Emit action performed for notifications
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.SCRY_DIG_DEEPER,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: { newCount: state.scryState.count },
+      timestamp: new Date(),
+    });
+
+    return { card: newCard, newCount: state.scryState.count };
+  }
+
+  /**
    * Cancel scry - cards stay on top of deck in the same order
    */
   static async cancelScry(roomId: string, userId: string): Promise<void> {
