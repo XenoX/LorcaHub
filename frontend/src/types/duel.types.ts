@@ -272,6 +272,7 @@ export type DuelActionType =
   // Advanced
   | 'SCRY_START'
   | 'SCRY_COMPLETE'
+  | 'SCRY_DIG_DEEPER'
   | 'REVEAL_TOP_CARD'
   | 'REVEAL_HAND_CARD'
   | 'REVEAL_INK_CARDS'

@@ -396,6 +396,8 @@ export const duel = {
     remainingToTop: 'Oben auf das Deck legen',
     remainingToBottom: 'Unten ins Deck legen',
     remainingShuffle: 'Ins Deck mischen',
+    // Dig deeper
+    digDeeper: '+1 Karte',
   },
 
   // Search deck modal
@@ -600,6 +602,7 @@ export const duel = {
     untapped: 'hat {{card}} enttappt',
     lookedAtCards: 'hat {{count}} Karten angesehen',
     finishedLooking: 'hat die Karten fertig angesehen',
+    scryDigDeeper: 'hat tiefer gegraben (jetzt {{count}} Karten)',
     scryToHand: '{{count}} auf die Hand',
     scryToTop: '{{count}} nach oben',
     scryToBottom: '{{count}} nach unten',

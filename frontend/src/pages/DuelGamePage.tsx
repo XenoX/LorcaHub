@@ -372,6 +372,7 @@ export function DuelGamePage() {
     reorderScryZone,
     completeScry,
     cancelScry,
+    digDeeperScry,
     revealScryCard,
     toggleScryRevealed,
     revealTopCard,
@@ -967,6 +968,11 @@ export function DuelGamePage() {
         // Scry notification (for all players including the one scrying)
         if (action.type === 'SCRY_START' && action.data?.count) {
           addDuelNotification('SCRY', String(action.data.count), undefined, action.playerNumber);
+        }
+
+        // Scry dig deeper notification (for all players)
+        if (action.type === 'SCRY_DIG_DEEPER') {
+          addDuelNotification('SCRY_DIG_DEEPER', '', undefined, action.playerNumber);
         }
 
         // Search deck notifications
@@ -3227,6 +3233,8 @@ export function DuelGamePage() {
           isScryRevealed={localScryState?.revealed || false}
           shortcuts={shortcuts}
           onMinimize={() => setIsScryMinimized(true)}
+          onDigDeeper={digDeeperScry}
+          canDigDeeper={myState ? myState.deck.length > localScryState.count : false}
         />
       )}
 

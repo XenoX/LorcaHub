@@ -24,6 +24,7 @@ import {
   GripVertical,
   Monitor,
   Shuffle,
+  Plus,
 } from 'lucide-react';
 
 // Hook to detect touch device
@@ -58,6 +59,8 @@ interface DuelScryPanelProps {
   playerName?: string;
   shortcuts?: ShortcutConfig[];
   onMinimize?: () => void;
+  onDigDeeper?: () => Promise<{ card: CardInGame | null; newCount: number } | null>;
+  canDigDeeper?: boolean;
 }
 
 interface ZoneProps {
@@ -218,10 +221,9 @@ function Zone({ title, icon: Icon, cards, color, zoneType, subZone, onCardClick,
             }}
             onDragOver={(e) => handleDragOver(e, index)}
             onDragEnd={handleDragEnd}
-            className={`relative cursor-pointer w-20 ${
+            className={`relative cursor-pointer rounded-lg ${
               isDraggable ? 'cursor-grab active:cursor-grabbing' : ''
-            } ${selectedCardId === card.instanceId ? 'ring-2 ring-white ring-offset-2 ring-offset-gray-800 rounded-lg' : ''}`}
-            style={{ aspectRatio: '100/88' }}
+            } ${selectedCardId === card.instanceId ? 'outline outline-2 outline-offset-2 outline-white' : ''}`}
             onClick={() => onCardClick(card)}
             onTouchStart={isTouchDevice ? () => handleTouchStart(card) : undefined}
             onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
@@ -232,7 +234,7 @@ function Zone({ title, icon: Icon, cards, color, zoneType, subZone, onCardClick,
                 <GripVertical className="w-3 h-3" />
               </div>
             )}
-            <DuelCard card={card} size="small" cropped hideLore hideZoomButton={isTouchDevice} />
+            <DuelCard card={card} size="medium" hideLore hideZoomButton={isTouchDevice} />
           </div>
         ))}
         {cards.length === 0 && (
@@ -304,6 +306,8 @@ export function DuelScryPanel({
   playerName,
   shortcuts = [],
   onMinimize,
+  onDigDeeper,
+  canDigDeeper = false,
 }: DuelScryPanelProps) {
   const { t, language } = useLanguage();
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
@@ -427,8 +431,11 @@ export function DuelScryPanel({
   }, [onComplete, remainingAction]);
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-0 md:p-4">
-      <div className={`bg-gray-900 p-4 md:p-6 md:rounded-xl md:max-w-7xl w-full h-full md:h-auto md:max-h-[90vh] overflow-y-auto border-0 md:border-2 ${
+    <>
+    {/* Overlay for bottom area (hand visible but dimmed and non-interactive) */}
+    <div className="fixed inset-x-0 top-auto bottom-0 h-44 bg-black/50 z-[51]" />
+    <div className="fixed inset-x-0 top-0 bottom-44 bg-black/50 flex items-start justify-center z-50 p-0 md:p-4">
+      <div className={`bg-gray-900 p-4 md:p-6 md:rounded-xl w-full h-full overflow-y-auto border-0 md:border-2 ${
         isRevealed ? 'md:border-amber-500' : 'md:border-gray-700'
       }`}>
         <div className="flex items-center justify-between mb-4">
@@ -446,6 +453,16 @@ export function DuelScryPanel({
             )}
           </div>
           <div className="flex items-center gap-2">
+            {/* Button to dig deeper (add one more card) */}
+            {!readOnly && onDigDeeper && canDigDeeper && (
+              <DuelActionButton
+                onClick={() => onDigDeeper()}
+                icon={<Plus className="w-4 h-4" />}
+                label={t.duel.scry.digDeeper || '+1 Card'}
+                color="purple"
+                size="md"
+              />
+            )}
             {/* Button to minimize scry and view board */}
             {!readOnly && onMinimize && (
               <DuelActionButton
@@ -830,13 +847,6 @@ export function DuelScryPanel({
           </div>
         </div>
 
-        {/* Instructions */}
-        {!readOnly && (
-          <div className="text-center text-gray-500 text-sm mb-4">
-            {t.duel.scry.instructions}
-          </div>
-        )}
-
         {/* Actions */}
         <div className="flex justify-end gap-3">
           {readOnly ? (
@@ -951,5 +961,6 @@ export function DuelScryPanel({
         document.body
       )}
     </div>
+    </>
   );
 }

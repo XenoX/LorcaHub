@@ -158,8 +158,8 @@ export const DuelCard = React.memo(function DuelCard({
     fill: 'w-full',
   };
 
-  // Aspect ratio: cropped shows ~63% of card (88/140), full card is 140%
-  const aspectRatio = cropped ? '88%' : '140%';
+  // Aspect ratio: cropped shows ~63% of card, full card uses natural card ratio
+  const aspectRatio = cropped ? '88%' : undefined;
 
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -367,7 +367,7 @@ export const DuelCard = React.memo(function DuelCard({
         <div
           className={`${sizeClasses[size]} relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${card.isRevealed ? 'border-yellow-500' : 'border-gray-600 hover:border-purple-500'}`}
           style={{
-            paddingTop: aspectRatio,
+            ...(aspectRatio ? { paddingTop: aspectRatio } : {}),
             ...(card.isTapped ? { transform: `rotate(${tapRotation}deg)`, transformOrigin: 'center' } : {}),
           }}
           onClick={isOpponent && !disableZoom ? () => setShowZoom(true) : onClick}
@@ -376,15 +376,12 @@ export const DuelCard = React.memo(function DuelCard({
           <img
             src={imageUrl}
             alt={card.card.fullName || card.card.name}
-            className="absolute top-0 left-0 w-full"
+            className={cropped ? "absolute top-0 left-0 w-full" : "w-full h-auto"}
             style={cropped ? {
               height: '159%',
               objectFit: 'cover',
               objectPosition: 'top',
-            } : {
-              height: '100%',
-              objectFit: 'cover',
-            }}
+            } : undefined}
           />
           {cardOverlays}
         </div>
