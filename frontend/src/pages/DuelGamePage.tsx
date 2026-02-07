@@ -970,9 +970,21 @@ export function DuelGamePage() {
           addDuelNotification('SCRY', String(action.data.count), undefined, action.playerNumber);
         }
 
-        // Scry dig deeper notification (for all players)
+        // Scry dig deeper: increment the last SCRY notification count
         if (action.type === 'SCRY_DIG_DEEPER') {
-          addDuelNotification('SCRY_DIG_DEEPER', '', undefined, action.playerNumber);
+          setDuelNotifications(prev => {
+            const lastScryIndex = prev.findIndex(n => n.actionType === 'SCRY');
+            if (lastScryIndex !== -1) {
+              const updated = [...prev];
+              const currentCount = parseInt(updated[lastScryIndex].label) || 0;
+              updated[lastScryIndex] = {
+                ...updated[lastScryIndex],
+                label: String(currentCount + 1),
+              };
+              return updated;
+            }
+            return prev;
+          });
         }
 
         // Search deck notifications
