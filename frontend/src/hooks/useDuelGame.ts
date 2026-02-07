@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import type {
   DuelRoom,
@@ -50,6 +50,9 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
 
   // Local UI state
   const [localScryState, setLocalScryState] = useState<LocalScryState | null>(null);
+  const localScryStateRef = useRef<LocalScryState | null>(null);
+  // Keep ref in sync with state
+  localScryStateRef.current = localScryState;
   const [selectedCards, setSelectedCards] = useState<string[]>([]);
 
   // Derived state
@@ -683,14 +686,16 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
   }, [roomId]);
 
   const completeScry = useCallback(async (remainingCardsAction?: 'top' | 'bottom' | 'shuffle') => {
-    if (!localScryState) return;
+    // Use ref to get the latest scry state (avoids stale closure after digDeeper)
+    const currentScryState = localScryStateRef.current;
+    if (!currentScryState) return;
 
     // Handle remaining cards in viewedCards based on the action
-    let finalState = localScryState;
+    let finalState = currentScryState;
     let shuffledCount = 0;
-    if (localScryState.viewedCards.length > 0 && remainingCardsAction) {
-      finalState = { ...localScryState };
-      const remainingCards = localScryState.viewedCards;
+    if (currentScryState.viewedCards.length > 0 && remainingCardsAction) {
+      finalState = { ...currentScryState };
+      const remainingCards = currentScryState.viewedCards;
       finalState.viewedCards = [];
 
       switch (remainingCardsAction) {
@@ -727,7 +732,7 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
       onErrorRef(errorMessage);
       throw err;
     }
-  }, [roomId, localScryState, fetchGameState, onErrorRef]);
+  }, [roomId, fetchGameState, onErrorRef]);
 
   const cancelScry = useCallback(async () => {
     try {
@@ -740,6 +745,32 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
       setLocalScryState(null);
     }
   }, [roomId, onErrorRef]);
+
+  const digDeeperScry = useCallback(async () => {
+    if (!localScryState) return null;
+
+    try {
+      const result = await duelService.digDeeperScry(roomId);
+
+      if (result.card) {
+        setLocalScryState((prev) =>
+          prev
+            ? {
+                ...prev,
+                count: result.newCount,
+                viewedCards: [...prev.viewedCards, result.card!],
+              }
+            : null
+        );
+      }
+
+      return result;
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to dig deeper';
+      onErrorRef(errorMessage);
+      throw err;
+    }
+  }, [roomId, localScryState, onErrorRef]);
 
   const revealScryCard = useCallback(async (cardInstanceId: string) => {
     try {
@@ -1156,6 +1187,7 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     reorderScryZone,
     completeScry,
     cancelScry,
+    digDeeperScry,
     revealScryCard,
     revealScry,
     hideScry,

@@ -1196,6 +1196,23 @@ router.post('/:roomId/scry/cancel', async (req: AuthRequest, res) => {
 });
 
 /**
+ * POST /api/duels/:roomId/scry/dig-deeper
+ * Add one more card to the active scry
+ */
+router.post('/:roomId/scry/dig-deeper', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.user!.id;
+
+    const result = await DuelGameService.digDeeperScry(roomId, userId);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Error digging deeper in scry:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
  * POST /api/duels/:roomId/scry/reveal-card
  * Reveal a specific card from an active scry
  */

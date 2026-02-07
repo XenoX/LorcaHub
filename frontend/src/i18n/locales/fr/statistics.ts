@@ -23,11 +23,11 @@ export const statistics = {
   winRates: 'Taux de victoire',
   winRatesDescription: 'Taux de victoire par combinaison de couleurs (minimum 10 matchs)',
   deckTrends: 'Tendances par couleur',
-  deckTrendsDescription: 'Nombre de decks créés par semaine et par couleur',
-  deckTrendsDescriptionMonthly: 'Nombre de decks créés par mois et par couleur',
+  deckTrendsDescription: 'Répartition des couleurs par semaine',
+  deckTrendsDescriptionMonthly: 'Répartition des couleurs par mois',
   archetypeTrends: 'Tendances par archétype',
-  archetypeTrendsDescription: 'Nombre de decks créés par semaine et par archétype',
-  archetypeTrendsDescriptionMonthly: 'Nombre de decks créés par mois et par archétype',
+  archetypeTrendsDescription: 'Répartition des archétypes par semaine',
+  archetypeTrendsDescriptionMonthly: 'Répartition des archétypes par mois',
 
   // Bi-color chart
   decks: 'decks',

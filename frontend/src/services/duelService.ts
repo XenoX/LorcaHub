@@ -598,6 +598,18 @@ export async function cancelScry(roomId: string): Promise<void> {
 }
 
 /**
+ * Dig deeper in scry - add one more card from deck to the active scry
+ */
+export async function digDeeperScry(
+  roomId: string
+): Promise<{ card: import('../types/duel.types').CardInGame | null; newCount: number }> {
+  const response = await api.post<{ card: import('../types/duel.types').CardInGame | null; newCount: number }>(
+    `${BASE_URL}/${roomId}/scry/dig-deeper`
+  );
+  return response.data;
+}
+
+/**
  * Reveal a specific card from an active scry to opponent/spectators
  */
 export async function revealScryCard(roomId: string, cardInstanceId: string): Promise<void> {

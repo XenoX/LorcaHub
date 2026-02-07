@@ -94,6 +94,7 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   REVEAL_HAND_CARD: Eye,
   SCRY: Eye,
   SCRY_COMPLETE: Eye,
+  SCRY_DIG_DEEPER: Eye,
   // Tap
   TAP_CARD: RotateCw,
   UNTAP_CARD: RotateCcw,
@@ -173,6 +174,7 @@ const ACTION_COLORS: Record<string, string> = {
   REVEAL_HAND_CARD: 'text-yellow-400',
   SCRY: 'text-purple-400',
   SCRY_COMPLETE: 'text-purple-400',
+  SCRY_DIG_DEEPER: 'text-purple-400',
   // Tap - Yellow / Untap - Green
   TAP_CARD: 'text-yellow-400',
   UNTAP_CARD: 'text-green-400',
@@ -412,6 +414,11 @@ function NotificationItem({
             className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} rounded-full flex-shrink-0`}
             style={{ backgroundColor: notification.label }}
           />
+        ) : notification.actionType === 'SCRY_DIG_DEEPER' ? (
+          <>
+            <Eye className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-purple-400`} />
+            <span className="text-purple-400 font-bold">+1</span>
+          </>
         ) : notification.actionType === 'SCRY_COMPLETE' && notification.scryDestinations ? (
           <>
             <Eye className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-purple-400`} />

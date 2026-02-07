@@ -52,15 +52,28 @@ export function PersistentActionCard({ card, isOwner, onDismiss, position }: Per
           isPeeking ? 'bg-purple-500/40 blur-xl' : ''
         }`} />
 
-        {/* Card image with gradient border */}
+        {/* Card image with animated rotating gradient border */}
         <div className="relative">
-          {/* Gradient border wrapper */}
+          {/* Rotating gradient border wrapper */}
           <div
             className={`rounded-xl transition-all duration-300 ease-out ${isPeeking ? 'p-1' : 'p-0.5'}`}
             style={{
-              background: 'linear-gradient(135deg, #F9A825, #9C27B0, #4CAF50, #E53935, #1E88E5, #78909C)',
-            }}
+              background: 'conic-gradient(from var(--border-angle), #F9A825, #9C27B0, #4CAF50, #E53935, #1E88E5, #78909C, #F9A825)',
+              animation: 'rotateBorder 3s linear infinite',
+            } as React.CSSProperties}
           >
+            <style>{`
+              @property --border-angle {
+                syntax: '<angle>';
+                initial-value: 0deg;
+                inherits: false;
+              }
+              @keyframes rotateBorder {
+                to {
+                  --border-angle: 360deg;
+                }
+              }
+            `}</style>
             <img
               src={imageUrl}
               alt={card.card.fullName}
