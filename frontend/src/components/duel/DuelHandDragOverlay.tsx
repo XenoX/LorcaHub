@@ -112,6 +112,7 @@ export function DuelHandDraggedCard({ card, velocity = { x: 0, y: 0 } }: DuelHan
         transform: `perspective(400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) rotateZ(${rotation}deg) scale(1.15)`,
         transition: 'transform 80ms ease-out',
         willChange: 'transform',
+        opacity: 0.7,
         boxShadow: `
           0 ${elevation}px ${shadowBlur}px rgba(0, 0, 0, 0.6),
           0 ${elevation / 2}px ${shadowBlur / 2}px rgba(0, 0, 0, 0.4),
