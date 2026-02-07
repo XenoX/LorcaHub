@@ -76,24 +76,63 @@ export const ACTION_BUTTON_STYLES = {
 
 interface DuelHandDraggedCardProps {
   card: CardInGame;
+  velocity?: { x: number; y: number };
 }
 
 /**
  * The card visual shown in the DragOverlay - follows the cursor
- * Position is controlled by the modifier in DuelHand.tsx
+ * Applies natural 3D rotation and lighting effects based on movement velocity
  */
-export function DuelHandDraggedCard({ card }: DuelHandDraggedCardProps) {
+export function DuelHandDraggedCard({ card, velocity = { x: 0, y: 0 } }: DuelHandDraggedCardProps) {
   const { language } = useLanguage();
   const imageUrl = getLocalizedImageUrl(card.card, language);
   const cardName = getLocalizedCardName(card.card, language);
 
-  // Use a simple img instead of DuelCard to avoid overflow issues
+  // Calculate rotation based on horizontal velocity (like tilting a card while moving)
+  const rotation = Math.max(-20, Math.min(20, velocity.x * 1.2));
+
+  // Calculate 3D tilt based on velocity for depth effect
+  const tiltX = Math.max(-40, Math.min(40, -velocity.y * 2.5)); // Tilt forward/back
+  const tiltY = Math.max(-40, Math.min(40, velocity.x * 2.5));  // Tilt left/right
+
+  // Dynamic shadow based on movement (faster = more elevated look)
+  const speed = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
+  const elevation = Math.min(40, 15 + speed * 2);
+  const shadowBlur = Math.min(60, 30 + speed * 3);
+
+  // Light reflection position based on tilt
+  const lightX = 50 - tiltY * 2;
+  const lightY = 50 - tiltX * 2;
+  const lightIntensity = Math.min(0.5, 0.2 + speed * 0.03);
+
   return (
-    <img
-      src={imageUrl}
-      alt={cardName}
-      className="w-36 h-auto rounded-lg shadow-2xl opacity-80"
-      style={{ pointerEvents: 'none' }}
-    />
+    <div
+      className="relative inline-block rounded-lg overflow-hidden"
+      style={{
+        transform: `perspective(400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) rotateZ(${rotation}deg) scale(1.15)`,
+        transition: 'transform 80ms ease-out',
+        willChange: 'transform',
+        boxShadow: `
+          0 ${elevation}px ${shadowBlur}px rgba(0, 0, 0, 0.6),
+          0 ${elevation / 2}px ${shadowBlur / 2}px rgba(0, 0, 0, 0.4),
+          0 2px 8px rgba(0, 0, 0, 0.3)
+        `,
+        pointerEvents: 'none',
+      }}
+    >
+      <img
+        src={imageUrl}
+        alt={cardName}
+        className="w-36 h-auto block"
+      />
+      {/* Light reflection */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `radial-gradient(ellipse 80% 50% at ${lightX}% ${lightY}%, rgba(255, 255, 255, ${lightIntensity}) 0%, transparent 60%)`,
+          pointerEvents: 'none',
+        }}
+      />
+    </div>
   );
 }

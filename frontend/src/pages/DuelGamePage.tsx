@@ -182,6 +182,8 @@ export function DuelGamePage() {
   const [isDraggingFromHand, setIsDraggingFromHand] = useState(false);
   const [draggedCard, setDraggedCard] = useState<CardInGame | null>(null);
   const [dragPointerPosition, setDragPointerPosition] = useState<{ x: number; y: number } | null>(null);
+  const [dragVelocity, setDragVelocity] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const lastDragPositionRef = useRef<{ x: number; y: number; time: number } | null>(null);
   // Drag state from board - for dragging board cards to other zones
   const [isDraggingFromBoard, setIsDraggingFromBoard] = useState(false);
   const [draggedBoardCard, setDraggedBoardCard] = useState<CardInGame | null>(null);
@@ -198,15 +200,33 @@ export function DuelGamePage() {
     })
   );
 
-  // Track pointer position during drag for DragOverlay positioning
+  // Track pointer position and velocity during drag for natural DragOverlay effect
   useEffect(() => {
     if (!draggedCard && !draggedBoardCard) {
       setDragPointerPosition(null);
+      setDragVelocity({ x: 0, y: 0 });
+      lastDragPositionRef.current = null;
       return;
     }
 
     const handlePointerMove = (e: PointerEvent) => {
-      setDragPointerPosition({ x: e.clientX, y: e.clientY });
+      const now = Date.now();
+      const newPos = { x: e.clientX, y: e.clientY };
+
+      // Calculate velocity based on position delta
+      if (lastDragPositionRef.current) {
+        const dt = Math.max(1, now - lastDragPositionRef.current.time);
+        const vx = (newPos.x - lastDragPositionRef.current.x) / dt * 16; // Normalize to ~60fps
+        const vy = (newPos.y - lastDragPositionRef.current.y) / dt * 16;
+        // Smooth velocity with exponential moving average
+        setDragVelocity(prev => ({
+          x: prev.x * 0.7 + vx * 0.3,
+          y: prev.y * 0.7 + vy * 0.3,
+        }));
+      }
+
+      lastDragPositionRef.current = { ...newPos, time: now };
+      setDragPointerPosition(newPos);
     };
 
     window.addEventListener('pointermove', handlePointerMove);
@@ -4010,7 +4030,7 @@ export function DuelGamePage() {
           transform: 'none',
         } : undefined}
       >
-        {(draggedCard || draggedBoardCard) && <DuelHandDraggedCard card={draggedCard || draggedBoardCard!} />}
+        {(draggedCard || draggedBoardCard) && <DuelHandDraggedCard card={draggedCard || draggedBoardCard!} velocity={dragVelocity} />}
       </DragOverlay>
     </DndContext>
   );
