@@ -1301,7 +1301,10 @@ export function DuelOpponentArea({
             className="fixed pointer-events-none z-[9998]"
             style={{
               left: hoverZoomPosition.x + 20,
-              top: hoverZoomPosition.y + 20,
+              // Show above cursor if in bottom half of screen
+              top: hoverZoomPosition.y > window.innerHeight / 2
+                ? hoverZoomPosition.y - 470
+                : hoverZoomPosition.y + 20,
             }}
           >
             <img
