@@ -318,24 +318,29 @@ export function DuelHand({
   const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
 
   // Hover preview state - shows card preview above cursor
-  const [hoverPreview, setHoverPreview] = useState<{ url: string; x: number; y: number } | null>(null);
-  const lastHoverUpdateRef = useRef(0);
+  // Split into URL (causes re-render) and position (ref, no re-render)
+  const [hoverPreviewUrl, setHoverPreviewUrl] = useState<string | null>(null);
+  const hoverPositionRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const hoverPreviewRef = useRef<HTMLDivElement>(null);
 
-  // Throttled hover preview updater (~30fps)
+  // Update hover preview - only re-render when card changes, position updates via ref
   const handleHoverPreview = useCallback((card: CardInGame, x: number, y: number) => {
     if (selectedCard) return;
-    const now = Date.now();
-    if (now - lastHoverUpdateRef.current < 33) return; // ~30fps
-    lastHoverUpdateRef.current = now;
-    setHoverPreview({
-      url: getLocalizedImageUrl(card.card, language),
-      x,
-      y,
-    });
+
+    // Update position via ref (no re-render)
+    hoverPositionRef.current = { x, y };
+    if (hoverPreviewRef.current) {
+      hoverPreviewRef.current.style.left = `${x}px`;
+      hoverPreviewRef.current.style.top = `${y - 20}px`;
+    }
+
+    // Only update state if card URL changes (causes re-render only when hovering new card)
+    const newUrl = getLocalizedImageUrl(card.card, language);
+    setHoverPreviewUrl(prev => prev === newUrl ? prev : newUrl);
   }, [selectedCard, language]);
 
   const clearHoverPreview = useCallback(() => {
-    setHoverPreview(null);
+    setHoverPreviewUrl(null);
   }, []);
 
   const handleZoomCard = useCallback((card: CardInGame) => {
@@ -348,7 +353,7 @@ export function DuelHand({
   // Stable drag start handler - clears selection and hover preview
   const handleDragStart = useCallback(() => {
     if (selectedCard) setSelectedCard(null);
-    setHoverPreview(null);
+    setHoverPreviewUrl(null);
   }, [selectedCard]);
 
   // Track container width for responsive card sizing (not window width)
@@ -457,7 +462,7 @@ export function DuelHand({
 
   const handleCardClick = (card: CardInGame) => {
     // Close hover preview when clicking
-    setHoverPreview(null);
+    setHoverPreviewUrl(null);
     if (selectedCard?.instanceId === card.instanceId) {
       // Deselect: clear both selection and focus
       setSelectedCard(null);
@@ -1144,17 +1149,18 @@ export function DuelHand({
       </div>
 
       {/* Hover preview - shows card above cursor */}
-      {hoverPreview && !selectedCard && (
+      {hoverPreviewUrl && !selectedCard && (
         <div
+          ref={hoverPreviewRef}
           className="fixed pointer-events-none z-[55]"
           style={{
-            left: hoverPreview.x,
-            top: hoverPreview.y - 20,
+            left: hoverPositionRef.current.x,
+            top: hoverPositionRef.current.y - 20,
             transform: 'translate(-50%, -100%)',
           }}
         >
           <img
-            src={hoverPreview.url}
+            src={hoverPreviewUrl}
             alt="Card preview"
             className="h-80 w-auto object-contain rounded-xl shadow-2xl border-2 border-gray-600"
           />

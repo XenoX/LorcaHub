@@ -67,15 +67,22 @@ export function ArchetypeTrendsChart({ data }: ArchetypeTrendsChartProps) {
       return date.toLocaleDateString(language, { day: 'numeric', month: 'short' });
     };
 
-    // Prepare chart data with archetype values
+    // Prepare chart data with archetype percentages
     const formattedData = data.map((item) => {
       const periodData: Record<string, any> = {
         periodLabel: formatPeriod(item.periodStart, item.periodType),
         period: item.period,
       };
 
+      // Calculate total archetypes for this period
+      const totalArchetypes = Object.values(item.archetypes).reduce((sum, count) => sum + count, 0);
+
+      // Calculate percentages for each archetype
       for (const archetype of topArchetypes) {
-        periodData[archetype] = item.archetypes[archetype] || 0;
+        const count = item.archetypes[archetype] || 0;
+        periodData[archetype] = totalArchetypes > 0
+          ? Math.round((count / totalArchetypes) * 1000) / 10  // Round to 1 decimal
+          : 0;
       }
 
       return periodData;
@@ -115,7 +122,7 @@ export function ArchetypeTrendsChart({ data }: ArchetypeTrendsChartProps) {
           {sortedPayload.map((entry: any, index: number) => (
             <p key={index} className="text-sm flex items-center gap-2" style={{ color: entry.color }}>
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-              {entry.name}: {entry.value}
+              {entry.name}: {entry.value}%
             </p>
           ))}
         </div>
@@ -161,7 +168,8 @@ export function ArchetypeTrendsChart({ data }: ArchetypeTrendsChartProps) {
               fontSize={12}
               tickLine={false}
               axisLine={false}
-              width={40}
+              width={45}
+              tickFormatter={(value) => `${value}%`}
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend

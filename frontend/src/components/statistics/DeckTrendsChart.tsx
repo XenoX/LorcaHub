@@ -34,7 +34,7 @@ export function DeckTrendsChart({ data }: DeckTrendsChartProps) {
   // Determine period type from data
   const periodType = data.length > 0 ? data[0].periodType : 'week';
 
-  // Prepare chart data with formatted labels
+  // Prepare chart data with formatted labels and percentages
   const chartData = useMemo(() => {
     return data.map((item) => {
       const date = new Date(item.periodStart);
@@ -46,8 +46,20 @@ export function DeckTrendsChart({ data }: DeckTrendsChartProps) {
         periodLabel = date.toLocaleDateString(language, { day: 'numeric', month: 'short' });
       }
 
+      // Calculate total color occurrences for this period
+      const totalColors = COLOR_ORDER.reduce((sum, color) => sum + (item[color] || 0), 0);
+
+      // Calculate percentages for each color
+      const percentages: Record<string, number> = {};
+      for (const color of COLOR_ORDER) {
+        percentages[color] = totalColors > 0
+          ? Math.round((item[color] / totalColors) * 1000) / 10  // Round to 1 decimal
+          : 0;
+      }
+
       return {
         ...item,
+        ...percentages,
         periodLabel,
       };
     });
@@ -82,7 +94,7 @@ export function DeckTrendsChart({ data }: DeckTrendsChartProps) {
           {sortedPayload.map((entry: any, index: number) => (
             <p key={index} className="text-sm flex items-center gap-2" style={{ color: entry.color }}>
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-              {entry.name}: {entry.value}
+              {entry.name}: {entry.value}%
             </p>
           ))}
         </div>
@@ -128,7 +140,8 @@ export function DeckTrendsChart({ data }: DeckTrendsChartProps) {
               fontSize={12}
               tickLine={false}
               axisLine={false}
-              width={40}
+              width={45}
+              tickFormatter={(value) => `${value}%`}
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend
