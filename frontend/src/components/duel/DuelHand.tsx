@@ -1162,7 +1162,7 @@ export function DuelHand({
           <img
             src={hoverPreviewUrl}
             alt="Card preview"
-            className="h-80 w-auto object-contain rounded-xl shadow-2xl border-2 border-gray-600"
+            className="h-96 w-auto object-contain rounded-xl shadow-2xl border-2 border-gray-600"
           />
         </div>
       )}
