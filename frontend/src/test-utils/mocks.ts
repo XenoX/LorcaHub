@@ -1,5 +1,5 @@
 import { CardType, CardRarity, DeckFormat } from '@/types/card.types';
-import type { Card } from '@/types/card.types';
+import type { Card, CardTranslation } from '@/types/card.types';
 import type { DeckCard, DeckWithCards } from '@/types/deck.types';
 
 /**
@@ -86,6 +86,27 @@ export const createMockDeck = (
   createdAt: new Date('2024-01-01'),
   updatedAt: new Date('2024-01-01'),
   deckCards: [],
+  ...overrides,
+});
+
+/**
+ * Create a mock card translation with minimal required fields
+ */
+export const createMockCardTranslation = (
+  overrides: Partial<CardTranslation> = {}
+): CardTranslation => ({
+  id: 'trans-1',
+  cardId: 'card-1',
+  language: 'en',
+  name: 'Test Card',
+  version: 'Hero',
+  fullName: 'Test Card - Hero',
+  text: 'Test card text',
+  flavorText: null,
+  imageUrl: 'https://example.com/card.jpg',
+  abilities: [],
+  keywordAbilities: [],
+  subtypes: [],
   ...overrides,
 });
 
