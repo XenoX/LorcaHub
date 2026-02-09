@@ -455,7 +455,7 @@ export function CardDetailPage() {
         throw new Error('Clipboard API not available');
       }
 
-      const proxyUrl = getProxiedImageUrl(translation.imageUrl);
+      const proxyUrl = getProxiedImageUrl(translation.imageUrl, true);
 
       // Fetch image through backend proxy to avoid CORS issues
       const response = await fetch(proxyUrl);
