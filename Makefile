@@ -1,7 +1,7 @@
 # Makefile for LorcaHub Project
 
 .PHONY: help start stop test fresh install backend frontend docker-up docker-down clean import-decks decks migrate
-.PHONY: rollback audit ts restore-prod
+.PHONY: rollback audit ts restore-prod test-e2e test-e2e-ui
 
 # Default target
 help:
@@ -20,6 +20,8 @@ help:
 	@echo "  make test         - Run all tests (backend + frontend)"
 	@echo "  make test-backend - Run backend tests only"
 	@echo "  make test-frontend- Run frontend tests only"
+	@echo "  make test-e2e     - Run E2E tests (Playwright)"
+	@echo "  make test-e2e-ui  - Run E2E tests with Playwright UI"
 	@echo ""
 	@echo "🔄 Database:"
 	@echo "  make migrate      - Run database migrations (dev or prod)"
@@ -114,6 +116,16 @@ test-backend:
 test-frontend:
 	@echo "🧪 Running frontend tests..."
 	cd frontend && npm run test:run
+
+# Run E2E tests with Playwright
+test-e2e:
+	@echo "🎭 Running E2E tests..."
+	cd frontend && npx playwright test --config=e2e/playwright.config.ts
+
+# Run E2E tests with Playwright UI
+test-e2e-ui:
+	@echo "🎭 Running E2E tests with UI..."
+	cd frontend && npx playwright test --config=e2e/playwright.config.ts --ui
 
 # Run database migrations (detects dev vs prod)
 migrate:
