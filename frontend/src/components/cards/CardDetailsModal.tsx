@@ -492,7 +492,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
       const imageUrl = primaryTranslation.imageUrl;
 
       // Use backend proxy to bypass CORS issues (same as PDF generation)
-      const proxyUrl = getProxiedImageUrl(imageUrl);
+      const proxyUrl = getProxiedImageUrl(imageUrl, true);
 
       // Fetch image through backend proxy
       const response = await fetch(proxyUrl);
