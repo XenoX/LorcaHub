@@ -3188,8 +3188,12 @@ export class DuelGameService {
    */
   static async startSearchDeck(roomId: string, userId: string): Promise<void> {
     const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+    const state = this.getPlayerState(gameState, playerNumber);
 
     await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.SEARCH_DECK_START, {});
+
+    // Send deck cards to the player so they can browse and pick a card
+    DuelSocketService.emitSearchDeckCards(userId, state.deck);
 
     DuelSocketService.emitActionPerformed(roomId, {
       type: DuelActionType.SEARCH_DECK_START,

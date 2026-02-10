@@ -171,6 +171,7 @@ export function DuelGamePage() {
   const [showPlaymatModal, setShowPlaymatModal] = useState(false);
   const [showSearchDeck, setShowSearchDeck] = useState(false);
   const [isSearchDeckMinimized, setIsSearchDeckMinimized] = useState(false);
+  const [searchDeckCards, setSearchDeckCards] = useState<CardInGame[] | null>(null);
   const [handCardSelected, setHandCardSelected] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   // Discard pile modal state
@@ -337,6 +338,7 @@ export function DuelGamePage() {
     opponentState,
     localScryState,
     updateStateFromSync,
+    updateRoomOptions,
     addSpectator,
     removeSpectator,
     addHistoryEntry,
@@ -1723,6 +1725,13 @@ export function DuelGamePage() {
       },
       onActionCardDismissed: () => {
         setActiveActionCard(null);
+      },
+      onRoomOptionsChanged: (data) => {
+        updateRoomOptions(data);
+      },
+      onSearchDeckCards: (data) => {
+        setSearchDeckCards(data.deck);
+        setShowSearchDeck(true);
       },
       onError: (err) => {
         showToast(err.message || 'An error occurred', 'error');
@@ -3198,7 +3207,7 @@ export function DuelGamePage() {
           onRevealTop={revealTopCard}
           onStartScry={startScry}
           onShuffle={shuffleDeck}
-          onSearchDeck={() => { startSearchDeck(); setShowSearchDeck(true); }}
+          onSearchDeck={() => { startSearchDeck(); }}
           isDraggingFromHand={isDraggingFromHand}
           isDraggingFromBoard={isDraggingFromBoard}
           teamLogoBackgroundColor={playerLogoBackgroundColor}
@@ -3275,18 +3284,19 @@ export function DuelGamePage() {
       )}
 
       {/* Search deck panel */}
-      {showSearchDeck && myState && !isSearchDeckMinimized && (
+      {showSearchDeck && myState && searchDeckCards && !isSearchDeckMinimized && (
         <DuelSearchDeckPanel
-          deck={myState.deck}
+          deck={searchDeckCards}
           onAction={async (cardId, action) => {
             try {
               await searchDeckAction(action, cardId);
               setShowSearchDeck(false);
+              setSearchDeckCards(null);
             } catch (err) {
               // Error is already handled by the hook
             }
           }}
-          onClose={() => setShowSearchDeck(false)}
+          onClose={() => { setShowSearchDeck(false); setSearchDeckCards(null); }}
           onMinimize={() => setIsSearchDeckMinimized(true)}
         />
       )}

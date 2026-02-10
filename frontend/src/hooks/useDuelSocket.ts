@@ -57,6 +57,7 @@ export interface DuelSocketEvents {
   onRematchCreated?: (data: { newRoomId: string; initiatorId: string; initiatorName: string }) => void;
   onRoomOptionsChanged?: (data: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; trainingMode: boolean; revealedHands: boolean; decksReset?: boolean }) => void;
   onPlaymatUpdated?: (data: { playerNumber: 1 | 2; playmatUrl: string | null }) => void;
+  onSearchDeckCards?: (data: { deck: CardInGame[] }) => void;
   onActionCardActive?: (data: { card: CardInGame; ownerPlayerNumber: 1 | 2; playedAtTurn: number }) => void;
   onActionCardDismissed?: (data: { dismissedBy: 1 | 2 }) => void;
   onError?: (error: { code?: string; message: string }) => void;
@@ -302,6 +303,11 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
 
     newSocket.on('duel:room-options-changed', (data: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; trainingMode: boolean; revealedHands: boolean; decksReset?: boolean }) => {
       eventsRef.current?.onRoomOptionsChanged?.(data);
+    });
+
+    // Search deck cards event
+    newSocket.on('duel:search-deck-cards', (data: { deck: CardInGame[] }) => {
+      eventsRef.current?.onSearchDeckCards?.(data);
     });
 
     // Action card events

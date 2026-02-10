@@ -211,6 +211,18 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     setRoom((prev) => prev ? { ...prev, status } : null);
   }, []);
 
+  const updateRoomOptions = useCallback((options: { format: string; matchFormat: string; allowSpectators: boolean; spectatorCanSeeHands: boolean; trainingMode: boolean; revealedHands: boolean }) => {
+    setRoom((prev) => prev ? {
+      ...prev,
+      format: options.format as DuelRoom['format'],
+      matchFormat: options.matchFormat as DuelRoom['matchFormat'],
+      allowSpectators: options.allowSpectators,
+      spectatorCanSeeHands: options.spectatorCanSeeHands,
+      trainingMode: options.trainingMode,
+      revealedHands: options.revealedHands,
+    } : null);
+  }, []);
+
   const addSpectator = useCallback((spectator: { id: string; username: string | null; discordUsername: string | null }) => {
     setRoom((prev) => prev ? {
       ...prev,
@@ -1137,6 +1149,7 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     // State updaters (for socket events)
     updateStateFromSync,
     updateRoomStatus,
+    updateRoomOptions,
     addSpectator,
     removeSpectator,
     addHistoryEntry,

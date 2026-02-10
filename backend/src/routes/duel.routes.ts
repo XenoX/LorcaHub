@@ -219,6 +219,11 @@ router.patch('/:roomId/options', async (req: AuthRequest, res) => {
       decksReset,
     });
 
+    // Re-emit game state to all players so spectators get updated hand visibility
+    if (updatedRoom.status === 'IN_PROGRESS' || updatedRoom.status === 'STARTING_HANDS' || updatedRoom.status === 'MULLIGAN') {
+      await DuelGameService.emitStateToAllPlayers(roomId);
+    }
+
     res.json(updatedRoom);
   } catch (error: any) {
     console.error('Error updating room options:', error);
