@@ -72,8 +72,6 @@ import {
   MapPin,
   Target,
   SkipForward,
-  Eye,
-  EyeOff,
 } from 'lucide-react';
 
 interface DuelPlayerAreaProps {
@@ -1005,8 +1003,8 @@ export function DuelPlayerArea({
               <div className="absolute top-0 left-0 right-0 bottom-10 flex flex-col rounded-lg border-2 border-dashed border-cyan-500 bg-cyan-500/10 overflow-hidden z-50">
                 <DuelDropZone
                   id="ink-revealed"
-                  label={t.duel.hand.revealed}
-                  icon={<Eye className="w-5 h-5" />}
+                  label={t.duel.hand.ink}
+                  icon={<Droplet className="w-5 h-5" />}
                   color="cyan"
                   isVisible={true}
                   className="flex-[2] !relative !inset-auto !rounded-none !border-0 !border-b !border-dashed !border-cyan-500/50"
@@ -1014,7 +1012,7 @@ export function DuelPlayerArea({
                 <DuelDropZone
                   id="ink-hidden"
                   label={t.duel.hand.hidden}
-                  icon={<EyeOff className="w-5 h-5" />}
+                  icon={<Droplet className="w-5 h-5" />}
                   color="orange"
                   isVisible={true}
                   className="flex-1 !relative !inset-auto !rounded-none !border-0"
