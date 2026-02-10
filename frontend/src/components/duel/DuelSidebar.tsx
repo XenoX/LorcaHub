@@ -42,6 +42,7 @@ interface DuelSidebarProps {
   showProbabilitiesButton?: boolean;
   onOpenShortcuts: () => void;
   onUpdateLore?: (delta: number) => void;
+  onRevealFullHand?: () => void;
   shortcuts?: ShortcutConfig[];
   playerConnectionStatus?: { player1Connected: boolean; player2Connected: boolean };
   myHandCount?: number;
@@ -68,6 +69,7 @@ export function DuelSidebar({
   showProbabilitiesButton = false,
   onOpenShortcuts,
   onUpdateLore,
+  onRevealFullHand,
   shortcuts = [],
   playerConnectionStatus = { player1Connected: true, player2Connected: true },
   myHandCount = 0,
@@ -81,6 +83,7 @@ export function DuelSidebar({
   const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
+  const [showRevealConfirm, setShowRevealConfirm] = useState(false);
   const [isCompactHeight, setIsCompactHeight] = useState(false);
   const isLoreUpdatingRef = useRef(false);
 
@@ -548,6 +551,16 @@ export function DuelSidebar({
                 </button>
                 {!isSpectator && (
                   <>
+                    {onRevealFullHand && (
+                      <button
+                        onClick={() => { setShowMenu(false); setShowRevealConfirm(true); }}
+                        disabled={myHandCount === 0}
+                        className={`w-full px-4 py-3 flex items-center gap-3 transition-colors border-t border-gray-700 ${myHandCount === 0 ? 'text-gray-600 cursor-not-allowed' : 'text-yellow-400 hover:bg-gray-700'}`}
+                      >
+                        <Eye className="w-5 h-5" />
+                        {t.duel.hand?.revealAll || 'Reveal full hand'}
+                      </button>
+                    )}
                     <button
                       onClick={handleDeclareVictory}
                       className="w-full px-4 py-3 flex items-center gap-3 text-green-400 hover:bg-gray-700 transition-colors border-t border-gray-700"
@@ -595,6 +608,35 @@ export function DuelSidebar({
           )}
         </div>
       </aside>
+
+      {/* Reveal full hand confirmation modal */}
+      {showRevealConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700">
+            <h3 className="text-xl font-bold text-white mb-4">{t.duel.hand?.revealAllConfirm || 'Reveal your hand?'}</h3>
+            <p className="text-gray-400 mb-6">
+              {t.duel.hand?.revealAllDesc || 'Reveal your entire hand to opponent'}
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowRevealConfirm(false)}
+                className="flex-1 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
+              >
+                {t.duel.lobby.cancel}
+              </button>
+              <button
+                onClick={() => {
+                  setShowRevealConfirm(false);
+                  onRevealFullHand?.();
+                }}
+                className="flex-1 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
+              >
+                {t.duel.hand?.revealAll || 'Reveal full hand'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Surrender confirmation modal */}
       {showSurrenderConfirm && (

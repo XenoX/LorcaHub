@@ -189,7 +189,7 @@ export const duel = {
     ink: 'Tinten',
     inkForce: 'Tinten!',
     notInkable: 'Diese Karte ist nicht tintbar (Tinten erzwingen)',
-    revealed: 'Aufgedeckt',
+    revealed: 'Karte aufdecken',
     revealedToOpponent: 'Dem Gegner aufgedeckt',
     hidden: 'Verdeckt',
     discard: 'Abwerfen',

@@ -9,7 +9,6 @@ import {
   Droplet,
   Trash,
   Eye,
-  EyeOff,
   Hand,
   ArrowUp,
   ArrowDown,
@@ -224,6 +223,7 @@ interface DuelHandProps {
   onInkCard: (card: CardInGame, reveal?: boolean) => void;
   onDiscardCard: (card: CardInGame) => void;
   onRevealCard: (card: CardInGame) => void;
+  onRevealFullHand?: () => void;
   onMoveToDeck?: (card: CardInGame, position: 'top' | 'bottom' | 'shuffle') => void;
   chosenByOpponentIndices?: number[];
   newlyDrawnCardId?: string | null;
@@ -261,6 +261,7 @@ export function DuelHand({
   onInkCard,
   onDiscardCard,
   onRevealCard,
+  onRevealFullHand,
   onMoveToDeck,
   chosenByOpponentIndices,
   newlyDrawnCardId,
@@ -319,6 +320,7 @@ export function DuelHand({
 
   // Hover preview state - shows card preview above cursor
   // Split into URL (causes re-render) and position (ref, no re-render)
+  const [showRevealHandConfirm, setShowRevealHandConfirm] = useState(false);
   const [hoverPreviewUrl, setHoverPreviewUrl] = useState<string | null>(null);
   const hoverPositionRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const hoverPreviewRef = useRef<HTMLDivElement>(null);
@@ -746,7 +748,7 @@ export function DuelHand({
               <ActionButton
                 id="click-ink-hidden"
                 label={t.duel.hand.hidden}
-                icon={<EyeOff className="w-4 h-4" />}
+                icon={<Droplet className="w-4 h-4" />}
                 {...ACTION_BUTTON_STYLES.inkHidden}
                 shortcut={getShortcut('handInkHidden') ? formatShortcut(getShortcut('handInkHidden')!.shortcut) : 'H'}
                 onClick={() => handleInk(false)}
@@ -762,14 +764,25 @@ export function DuelHand({
             </div>
 
             {/* Reveal */}
-            <ActionButton
-              id="click-reveal"
-              label={t.duel.hand.revealed}
-              icon={<Eye className="w-4 h-4" />}
-              {...ACTION_BUTTON_STYLES.reveal}
-              shortcut={getShortcut('handReveal') ? formatShortcut(getShortcut('handReveal')!.shortcut) : 'R'}
-              onClick={handleReveal}
-            />
+            <div className="flex flex-col gap-1">
+              {onRevealFullHand && (
+                <ActionButton
+                  id="click-reveal-all"
+                  label={t.duel.hand.revealAll}
+                  icon={<Eye className="w-4 h-4" />}
+                  {...ACTION_BUTTON_STYLES.reveal}
+                  onClick={() => setShowRevealHandConfirm(true)}
+                />
+              )}
+              <ActionButton
+                id="click-reveal"
+                label={t.duel.hand.revealed}
+                icon={<Eye className="w-4 h-4" />}
+                {...ACTION_BUTTON_STYLES.reveal}
+                shortcut={getShortcut('handReveal') ? formatShortcut(getShortcut('handReveal')!.shortcut) : 'R'}
+                onClick={handleReveal}
+              />
+            </div>
 
             {/* Discard */}
             <ActionButton
@@ -1192,6 +1205,37 @@ export function DuelHand({
         </div>
       )}
       </div>
+
+      {/* Reveal full hand confirmation modal */}
+      {showRevealHandConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700">
+            <h3 className="text-xl font-bold text-white mb-4">{t.duel.hand?.revealAllConfirm || 'Reveal your hand?'}</h3>
+            <p className="text-gray-400 mb-6">
+              {t.duel.hand?.revealAllDesc || 'Reveal your entire hand to opponent'}
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowRevealHandConfirm(false)}
+                className="flex-1 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
+              >
+                {t.duel.lobby.cancel}
+              </button>
+              <button
+                onClick={() => {
+                  setShowRevealHandConfirm(false);
+                  onRevealFullHand?.();
+                  setSelectedCard(null);
+                  setFocusedIndex(null);
+                }}
+                className="flex-1 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
+              >
+                {t.duel.hand?.revealAll || 'Reveal full hand'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 
