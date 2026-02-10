@@ -189,7 +189,7 @@ export const duel = {
     ink: 'Inchiostro',
     inkForce: 'Inchiostro!',
     notInkable: 'Questa carta non è inchiostrabile (forza inchiostro)',
-    revealed: 'Rivelata',
+    revealed: 'Rivela carta',
     revealedToOpponent: 'Rivelata all\'avversario',
     hidden: 'Nascosta',
     discard: 'Scarta',
