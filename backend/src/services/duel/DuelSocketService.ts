@@ -216,6 +216,14 @@ export class DuelSocketService {
   }
 
   /**
+   * Emit deck cards to a specific player (for search deck feature)
+   */
+  static emitSearchDeckCards(playerId: string, deck: any[]): void {
+    const io = this.getIo();
+    io.to(`user:${playerId}`).emit('duel:search-deck-cards', { deck });
+  }
+
+  /**
    * Emit action performed (visible to opponent)
    * Used for actions that affect visible game state
    */
