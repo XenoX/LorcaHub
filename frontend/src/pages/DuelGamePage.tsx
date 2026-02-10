@@ -377,6 +377,7 @@ export function DuelGamePage() {
     toggleScryRevealed,
     revealTopCard,
     revealHandCard,
+    revealFullHand,
     chooseOpponentHandCards,
     chooseOpponentBoardCards,
     chooseOwnBoardCards,
@@ -1978,6 +1979,15 @@ export function DuelGamePage() {
     }
   }, [revealHandCard]);
 
+  const handleRevealFullHand = useCallback(async () => {
+    try {
+      await revealFullHand();
+      addDuelNotification('REVEAL_HAND', t.duel.notificationLabels.revealHand, undefined, myPlayerNumber ?? undefined);
+    } catch {
+      // Error handled by hook
+    }
+  }, [revealFullHand, addDuelNotification, t.duel.notificationLabels.revealHand, myPlayerNumber]);
+
   // Handle scry complete with ink tracking
   const handleCompleteScry = useCallback(async (remainingCardsAction?: 'top' | 'bottom' | 'shuffle') => {
     // Track scry summary before completing
@@ -2947,6 +2957,7 @@ export function DuelGamePage() {
         showProbabilitiesButton={!!room?.trainingMode && !isSpectator}
         onOpenShortcuts={() => setShowShortcutsModal(true)}
         onUpdateLore={updateLore}
+        onRevealFullHand={handleRevealFullHand}
         shortcuts={shortcuts}
         playerConnectionStatus={playerConnectionStatus}
         myHandCount={isSpectator
@@ -3192,6 +3203,7 @@ export function DuelGamePage() {
           isDraggingFromBoard={isDraggingFromBoard}
           teamLogoBackgroundColor={playerLogoBackgroundColor}
           playmatUrl={currentPlaymatUrl}
+          onRevealFullHand={handleRevealFullHand}
         />
       )}
 

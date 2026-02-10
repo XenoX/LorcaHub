@@ -189,7 +189,7 @@ export const duel = {
     ink: 'Ink',
     inkForce: 'Ink!',
     notInkable: 'This card is not inkable (force ink)',
-    revealed: 'Revealed',
+    revealed: 'Reveal card',
     revealedToOpponent: 'Revealed to opponent',
     hidden: 'Hidden',
     discard: 'Discard',
