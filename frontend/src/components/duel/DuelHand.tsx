@@ -9,7 +9,6 @@ import {
   Droplet,
   Trash,
   Eye,
-  EyeOff,
   Hand,
   ArrowUp,
   ArrowDown,
@@ -749,7 +748,7 @@ export function DuelHand({
               <ActionButton
                 id="click-ink-hidden"
                 label={t.duel.hand.hidden}
-                icon={<EyeOff className="w-4 h-4" />}
+                icon={<Droplet className="w-4 h-4" />}
                 {...ACTION_BUTTON_STYLES.inkHidden}
                 shortcut={getShortcut('handInkHidden') ? formatShortcut(getShortcut('handInkHidden')!.shortcut) : 'H'}
                 onClick={() => handleInk(false)}
