@@ -8,12 +8,16 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 const CANVAS_WIDTH_DESKTOP = 2400;
 const CANVAS_WIDTH_MOBILE = 1200;
 
+export type ListSortMode = 'type' | 'cost' | 'name';
+
 interface CollectionListImageExporterProps {
   cards: UserCardCollection[];
   language: string;
   listType: 'wishlist' | 'trade';
   title?: string;
   columns?: number;
+  sortMode?: ListSortMode;
+  cropCards?: boolean;
   onExportComplete?: () => void;
 }
 
@@ -24,7 +28,7 @@ export interface CollectionListImageExporterRef {
 }
 
 export const CollectionListImageExporter = forwardRef<CollectionListImageExporterRef, CollectionListImageExporterProps>(
-  ({ cards, language, listType, title, columns = 6, onExportComplete }, ref) => {
+  ({ cards, language, listType, title, columns = 6, sortMode = 'cost', cropCards = false, onExportComplete }, ref) => {
     const isMobile = useIsMobile(768);
 
     // Use reduced resolution on mobile to prevent memory crashes
@@ -47,17 +51,37 @@ export const CollectionListImageExporter = forwardRef<CollectionListImageExporte
       };
     };
 
-    // Sort cards by cost then by name
+    // Card type order for sorting
+    const TYPE_ORDER: Record<string, number> = {
+      'CHARACTER': 1,
+      'ACTION': 2,
+      'ITEM': 3,
+      'LOCATION': 4,
+    };
+
+    const getTranslation = (item: UserCardCollection) =>
+      item.card.translations?.find(t => t.language === language) || item.card.translations?.[0];
+
+    // Sort cards based on sortMode
     const sortedCards = [...cards].sort((a, b) => {
-      // 1. By cost
-      if (a.card.cost !== b.card.cost) {
-        return a.card.cost - b.card.cost;
+      if (sortMode === 'type') {
+        const aTypeOrder = TYPE_ORDER[a.card.type] || 999;
+        const bTypeOrder = TYPE_ORDER[b.card.type] || 999;
+        if (aTypeOrder !== bTypeOrder) return aTypeOrder - bTypeOrder;
+        if (a.card.cost !== b.card.cost) return a.card.cost - b.card.cost;
+        const aName = getTranslation(a)?.fullName || '';
+        const bName = getTranslation(b)?.fullName || '';
+        return aName.localeCompare(bName);
       }
-      // 2. By name
-      const aTranslation = a.card.translations?.find(t => t.language === language) || a.card.translations?.[0];
-      const bTranslation = b.card.translations?.find(t => t.language === language) || b.card.translations?.[0];
-      const aName = aTranslation?.fullName || aTranslation?.name || '';
-      const bName = bTranslation?.fullName || bTranslation?.name || '';
+      if (sortMode === 'name') {
+        const aName = getTranslation(a)?.fullName || '';
+        const bName = getTranslation(b)?.fullName || '';
+        return aName.localeCompare(bName);
+      }
+      // Default: cost
+      if (a.card.cost !== b.card.cost) return a.card.cost - b.card.cost;
+      const aName = getTranslation(a)?.fullName || '';
+      const bName = getTranslation(b)?.fullName || '';
       return aName.localeCompare(bName);
     });
 
@@ -227,12 +251,17 @@ export const CollectionListImageExporter = forwardRef<CollectionListImageExporte
 
               return (
                 <div key={item.id} className="relative">
-                  <div className="relative w-full overflow-hidden rounded-xl shadow-lg" style={{ paddingTop: '140%' }}>
+                  <div className="relative w-full overflow-hidden rounded-xl shadow-lg" style={{ paddingTop: cropCards ? '88%' : '140%' }}>
                     <img
                       src={imageUrl}
                       alt={cardName}
                       className="absolute top-0 left-0 w-full"
-                      style={{ imageRendering: 'auto' }}
+                      style={cropCards ? {
+                        height: '159%',
+                        objectFit: 'cover',
+                        objectPosition: 'top',
+                        imageRendering: 'auto',
+                      } : { imageRendering: 'auto' }}
                     />
                   </div>
 

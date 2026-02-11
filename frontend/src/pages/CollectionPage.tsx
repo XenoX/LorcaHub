@@ -21,6 +21,7 @@ import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useCollectionFilters } from '@/hooks/useCollectionFilters';
 import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
 import { countActiveCollectionFilters } from '@/utils/collectionFiltersUtils';
+import { SEO } from '@/components/common/SEO';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
 
 type CollectionTabType = 'collection' | 'wishlist' | 'trade';
@@ -93,6 +94,12 @@ export function CollectionPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <SEO
+        title={t.seo.collection.title}
+        description={t.seo.collection.description}
+        path="/collection"
+        keywords={t.seo.collection.keywords}
+      />
       <Header />
 
       <div className={`container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>

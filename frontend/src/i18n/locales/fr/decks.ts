@@ -396,6 +396,7 @@ export const decks = {
     categoryTextDesc: 'Liste, JSON, liens externes',
     categoryPdf: 'PDF',
     categoryPdfDesc: 'Proxy et fiche tournoi',
+    categoryPdfDescList: 'Impression de proxies',
     copyToClipboard: 'Copier',
     downloadImage: 'Télécharger',
     imageCopied: 'Image copiée !',
@@ -404,6 +405,7 @@ export const decks = {
     previewUnavailable: 'Aperçu non disponible',
     proxyTitle: 'Imprimer des Proxies',
     proxyDesc: 'Générez un PDF de proxy pour vos cartes (tout le deck ou manquantes)',
+    proxyDescList: 'Générez un PDF de proxy pour les cartes de votre liste',
     openProxyModal: 'Imprimer des Proxies',
   },
   sort: {
