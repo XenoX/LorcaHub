@@ -1,4 +1,53 @@
 /**
+ * Set names mapping
+ * Maps set codes to their full CardMarket names
+ */
+export const SET_NAMES: Record<string, string> = {
+  '1': 'The First Chapter',
+  '2': 'Rise of the Floodborn',
+  '3': 'Into the Inklands',
+  '4': 'Ursula\'s Return',
+  '5': 'Shimmering Skies',
+  '6': 'Azurite Sea',
+  '7': 'Archazia\'s Island',
+  '8': 'Reign of Jafar',
+  '9': 'Fabled',
+  '10': 'Whispers In The Well',
+  '11': 'Winterspell',
+  'Q1': 'Illumineer\'s Quest: Deep Trouble',
+  'Q2': 'Illumineer\'s Quest: Palace Heist',
+  'D23': 'D23 Expo 2024 Collector\'s Set',
+  'C1': 'Lorcana Challenge Promos Year 1',
+  'C2': 'Lorcana Challenge Promos Year 3',
+};
+
+/**
+ * Get the CardMarket set suffix for a given set code and variant
+ * When a variant exists (e.g. "P2", "C1", "D23"), use the variant as the key.
+ * When no variant, use the setCode for the regular chapter name.
+ * Returns "(Set Name)" for regular sets and "(Promos Year X)" for promo sets
+ */
+export function getSetSuffix(setCode: string, variant?: string | null, rarity?: string | null): string {
+  const code = (variant || setCode).toUpperCase();
+  const v2Rarities = ['ENCHANTED', 'ICONIC', 'EPIC'];
+  const v2Prefix = rarity && v2Rarities.includes(rarity) ? '(V.2) ' : '';
+
+  // Promo sets: P1, P2, P3...
+  const promoMatch = code.match(/^P(\d+)$/);
+  if (promoMatch) {
+    return `${v2Prefix}(Promos Year ${promoMatch[1]})`;
+  }
+
+  // Named sets (regular chapters, Q1, Q2, C1, C2, D23...)
+  const name = SET_NAMES[code];
+  if (name) {
+    return `${v2Prefix}(${name})`;
+  }
+
+  return v2Prefix.trim();
+}
+
+/**
  * Set acronyms mapping
  * Maps set codes to their 3-letter acronyms
  */
