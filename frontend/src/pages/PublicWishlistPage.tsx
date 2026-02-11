@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
@@ -10,8 +9,10 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { UserCardCollection } from '@/types/collection.types';
 import { sortColors } from '@/components/cards/ColorIcon';
-import { RaritiesFilter } from '@/components/collection/filters/RaritiesFilter';
-import { Card, CardRarity } from '@/types/card.types';
+import { CardFiltersComponent } from '@/components/cards/CardFilters';
+import { useListFilters } from '@/hooks/useListFilters';
+import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
+import { Card } from '@/types/card.types';
 
 // Helper to get card trend prices for a language (with fallback to low prices if trend is 0)
 const getCardPrices = (card: Card, language: string) => {
@@ -52,8 +53,7 @@ export function PublicWishlistPage() {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { formatPrice } = useCurrency();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRarities, setSelectedRarities] = useState<CardRarity[]>([]);
+  const { filters, setFilters, displayOptions } = useListFilters();
 
   // Fetch public user profile
   const { data: userProfile } = useQuery({
@@ -101,23 +101,10 @@ export function PublicWishlistPage() {
     return colorMap[color] || '#FFB800';
   };
 
-  // Filter wishlist by search query and rarity
-  const filteredWishlist = wishlist?.filter((item: UserCardCollection) => {
-    // Search filter
-    if (searchQuery) {
-      const cardInfo = getCardInfo(item);
-      if (!cardInfo.name.toLowerCase().includes(searchQuery.toLowerCase())) {
-        return false;
-      }
-    }
-    // Rarity filter
-    if (selectedRarities.length > 0) {
-      if (!selectedRarities.includes(item.card.rarity as CardRarity)) {
-        return false;
-      }
-    }
-    return true;
-  }) || [];
+  // Filter and sort wishlist
+  const filteredWishlist = wishlist
+    ? filterAndSortCollectionCards(wishlist, filters, language)
+    : [];
 
   // Redirect on error
   if (isError) {
@@ -191,38 +178,12 @@ export function PublicWishlistPage() {
         </div>
 
         {/* Filters */}
-        <div className="mb-6 space-y-3">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            {/* Search */}
-            <div className="relative flex-shrink-0 lg:w-64">
-              <input
-                type="text"
-                placeholder={t.collection?.searchCards || 'Search cards...'}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 pl-10 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-500"
-              />
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-
-            {/* Rarities */}
-            <div className="flex items-center gap-3 flex-wrap">
-              <RaritiesFilter
-                value={selectedRarities}
-                onChange={setSelectedRarities}
-              />
-              {(selectedRarities.length > 0 || searchQuery) && (
-                <button
-                  onClick={() => { setSelectedRarities([]); setSearchQuery(''); }}
-                  className="text-xs text-gray-400 hover:text-white transition"
-                >
-                  {t.collection?.bulkAdd?.deselectAll || 'Clear'}
-                </button>
-              )}
-            </div>
-          </div>
+        <div className="mb-6">
+          <CardFiltersComponent
+            filters={filters}
+            onChange={setFilters}
+            displayOptions={displayOptions}
+          />
         </div>
 
         {/* Loading */}
@@ -269,7 +230,7 @@ export function PublicWishlistPage() {
               </svg>
             </div>
             <div className="text-gray-400 text-xl mb-2">
-              {searchQuery
+              {filters.query
                 ? (t.collection?.noSearchResults || 'No cards match your search')
                 : (t.collection?.emptyWishlist || 'This wishlist is empty')}
             </div>

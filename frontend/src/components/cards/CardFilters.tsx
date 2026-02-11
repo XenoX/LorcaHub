@@ -23,10 +23,10 @@ interface CardFiltersProps {
   openFiltersUpward?: boolean;
   // Display options
   displayOptions?: {
-    limit: number;
+    limit?: number;
     sortBy: 'set' | 'name' | 'cost' | 'color';
     sortOrder: SortOrder;
-    onLimitChange: (limit: number) => void;
+    onLimitChange?: (limit: number) => void;
     onSortByChange: (sortBy: 'set' | 'name' | 'cost' | 'color') => void;
     onSortOrderChange: (sortOrder: SortOrder) => void;
     showLimitOption?: boolean;
