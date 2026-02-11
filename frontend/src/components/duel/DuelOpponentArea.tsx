@@ -147,6 +147,7 @@ export function DuelOpponentArea({
   // Context menu state for touch devices
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; cardId: string } | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressFiredRef = useRef(false);
   // Long press for revealed hand cards zoom
   const handCardLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handCardTouchStartRef = useRef<{ imageUrl: string; isLocation: boolean } | null>(null);
@@ -398,7 +399,9 @@ export function DuelOpponentArea({
 
   const handleLongPressStart = (cardId: string, e: React.TouchEvent | React.MouseEvent) => {
     const el = (e.currentTarget as HTMLElement);
+    longPressFiredRef.current = false;
     longPressTimerRef.current = setTimeout(() => {
+      longPressFiredRef.current = true;
       const cardRect = el.getBoundingClientRect();
       const menuWidth = 140;
       let x = cardRect.right + 4;
@@ -408,6 +411,15 @@ export function DuelOpponentArea({
       if (x < 10) x = 10;
       setContextMenu({ x, y: cardRect.top, cardId });
     }, 400);
+  };
+
+  // Capture click after long press to prevent zoom from firing
+  const handleLongPressClickCapture = (e: React.MouseEvent) => {
+    if (longPressFiredRef.current) {
+      e.stopPropagation();
+      e.preventDefault();
+      longPressFiredRef.current = false;
+    }
   };
 
   const handleLongPressEnd = () => {
@@ -937,7 +949,7 @@ export function DuelOpponentArea({
                     <div
                       ref={(el) => { if (el) cardRefs.current.set(card.instanceId, el); }}
                       data-card
-                      onClickCapture={(e) => handleBoardCardClickCapture(card.instanceId, e)}
+                      onClickCapture={(e) => { if (isTouchDevice) handleLongPressClickCapture(e); handleBoardCardClickCapture(card.instanceId, e); }}
                       onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                       onTouchStart={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
                       onTouchEnd={isTouchDevice ? handleLongPressEnd : undefined}
@@ -1021,7 +1033,7 @@ export function DuelOpponentArea({
                         key={card.instanceId}
                         ref={(el) => { if (el) cardRefs.current.set(card.instanceId, el); }}
                         data-card
-                        onClickCapture={(e) => handleBoardCardClickCapture(card.instanceId, e)}
+                        onClickCapture={(e) => { if (isTouchDevice) handleLongPressClickCapture(e); handleBoardCardClickCapture(card.instanceId, e); }}
                         onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                         onTouchStart={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
                         onTouchEnd={isTouchDevice ? handleLongPressEnd : undefined}
