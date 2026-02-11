@@ -5,14 +5,16 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-import { ShareModal } from '@/components/common/ShareModal';
+import { ListShareExportModal } from '@/components/collection/ListShareExportModal';
 import { UserCardCollection } from '@/types/collection.types';
 import { sortColors } from '@/components/cards/ColorIcon';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { BulkAddModal } from '@/components/collection/BulkAddModal';
 import { ListPriceModal } from '@/components/collection/ListPriceModal';
-import { RaritiesFilter } from '@/components/collection/filters/RaritiesFilter';
-import { Card, CardRarity } from '@/types/card.types';
+import { CardFiltersComponent } from '@/components/cards/CardFilters';
+import { useListFilters } from '@/hooks/useListFilters';
+import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
+import { Card } from '@/types/card.types';
 
 
 // Helper to get card trend prices for a language (with fallback to low prices if trend is 0)
@@ -197,8 +199,7 @@ export function ForTradeTab() {
   const { formatPrice } = useCurrency();
   const { user, toggleTradeVisibility } = useAuth();
   const queryClient = useQueryClient();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRarities, setSelectedRarities] = useState<CardRarity[]>([]);
+  const { filters, setFilters, displayOptions } = useListFilters();
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isBulkAddModalOpen, setIsBulkAddModalOpen] = useState(false);
@@ -269,23 +270,10 @@ export function ForTradeTab() {
     return colorMap[color] || '#FFB800';
   };
 
-  // Filter trade list by search query and rarity
-  const filteredTradeList = tradeList?.filter((item: UserCardCollection) => {
-    // Search filter
-    if (searchQuery) {
-      const cardInfo = getCardInfo(item);
-      if (!cardInfo.name.toLowerCase().includes(searchQuery.toLowerCase())) {
-        return false;
-      }
-    }
-    // Rarity filter
-    if (selectedRarities.length > 0) {
-      if (!selectedRarities.includes(item.card.rarity as CardRarity)) {
-        return false;
-      }
-    }
-    return true;
-  }) || [];
+  // Filter and sort trade list
+  const filteredTradeList = tradeList
+    ? filterAndSortCollectionCards(tradeList, filters, language)
+    : [];
 
   // Handle quantity change
   const handleQuantityChange = (item: UserCardCollection, delta: number, isFoil: boolean) => {
@@ -428,48 +416,12 @@ export function ForTradeTab() {
       {/* SECTION 2: Filtres + Batch */}
       {hasCards && (
         <div className="space-y-3">
-          {/* Recherche + Raretés */}
-          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            {/* Recherche */}
-            <div className="relative flex-shrink-0 lg:w-64">
-              <input
-                type="text"
-                placeholder={t.collection?.searchPlaceholder || 'Search cards...'}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 pl-10 pr-10 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-green-500"
-              />
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 hover:text-white transition-colors"
-                >
-                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              )}
-            </div>
-
-            {/* Raretés */}
-            <div className="flex items-center gap-3 flex-wrap">
-              <RaritiesFilter
-                value={selectedRarities}
-                onChange={setSelectedRarities}
-              />
-              {(selectedRarities.length > 0 || searchQuery) && (
-                <button
-                  onClick={() => { setSelectedRarities([]); setSearchQuery(''); }}
-                  className="text-xs text-gray-400 hover:text-white transition"
-                >
-                  {t.collection?.bulkAdd?.deselectAll || 'Clear'}
-                </button>
-              )}
-            </div>
-          </div>
+          {/* Filtres */}
+          <CardFiltersComponent
+            filters={filters}
+            onChange={setFilters}
+            displayOptions={displayOptions}
+          />
 
           {/* Batch controls */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-gray-700/50">
@@ -606,15 +558,15 @@ export function ForTradeTab() {
       {/* Card Details Modal */}
       <CardDetailsModal card={selectedCard} onClose={() => setSelectedCard(null)} />
 
-      {/* Share Modal */}
-      <ShareModal
+      {/* Share & Export Modal */}
+      <ListShareExportModal
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
         url={tradeUrl}
-        title={t.collection?.publicForTradeTitle || 'Share Trade List'}
+        title={t.collection?.publicForTradeTitle || 'Trade List'}
         shareMessage={t.collection?.shareTwitterMessage || 'Check out my Lorcana trade list!'}
         accentColor="green"
-        cards={tradeList}
+        items={tradeList || []}
         listType="trade"
       />
 
