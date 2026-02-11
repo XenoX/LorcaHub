@@ -24,6 +24,11 @@ export const seo = {
     description: 'Organisieren und nehmen Sie an Disney Lorcana TCG Turnieren teil. Physische oder Online-Events mit Swiss-System, Anmeldungsverwaltung und Echtzeit-Ergebnisverfolgung.',
     keywords: ['Lorcana-Turniere', 'Lorcana-Wettbewerb', 'Lorcana-Events', 'Swiss-System', 'TCG-Turnier'],
   },
+  collection: {
+    title: 'Meine Disney Lorcana Sammlung',
+    description: 'Verwalten Sie Ihre Disney Lorcana TCG Kartensammlung. Verfolgen Sie Ihre Karten, Wunschliste und Tauschliste.',
+    keywords: ['Lorcana-Sammlung', 'Sammlungsverwaltung', 'Kartenverfolgung', 'Wunschliste', 'Tauschliste'],
+  },
   duel: {
     title: 'Disney Lorcana online spielen - Duellmodus',
     description: 'Spielen Sie Disney Lorcana TCG online mit Freunden oder anderen Spielern. Echtzeit-Duellmodus mit vollständiger Spielmechanik. Fordern Sie Gegner heraus und testen Sie Ihre Decks!',

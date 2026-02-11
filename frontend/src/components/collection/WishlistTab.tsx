@@ -5,7 +5,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-import { ShareModal } from '@/components/common/ShareModal';
+import { ListShareExportModal } from '@/components/collection/ListShareExportModal';
 import { UserCardCollection } from '@/types/collection.types';
 import { sortColors } from '@/components/cards/ColorIcon';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
@@ -557,15 +557,15 @@ export function WishlistTab() {
       {/* Card Details Modal */}
       <CardDetailsModal card={selectedCard} onClose={() => setSelectedCard(null)} />
 
-      {/* Share Modal */}
-      <ShareModal
+      {/* Share & Export Modal */}
+      <ListShareExportModal
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
         url={wishlistUrl}
-        title={t.collection?.publicWishlistTitle || 'Share Wishlist'}
+        title={t.collection?.publicWishlistTitle || 'Wishlist'}
         shareMessage={t.collection?.shareTwitterMessage || 'Check out my Lorcana wishlist!'}
         accentColor="pink"
-        cards={wishlist}
+        items={wishlist || []}
         listType="wishlist"
       />
 
