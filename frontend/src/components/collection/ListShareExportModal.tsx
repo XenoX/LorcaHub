@@ -220,7 +220,8 @@ export function ListShareExportModal({
   const handleExportJSON = () => {
     try {
       const json = exportListAsJSON(items, listType, language);
-      const filename = listType === 'wishlist' ? 'wishlist.json' : 'trade_list.json';
+      const date = new Date().toISOString().split('T')[0];
+      const filename = listType === 'wishlist' ? `lorcahub_wishlist_${date}.json` : `lorcahub_trade_list_${date}.json`;
       downloadJSON(json, filename);
       showMessage(t.decks.exportJSONSuccess);
     } catch (error) {
@@ -655,7 +656,7 @@ export function ListShareExportModal({
                         {t.decks.exportCopyToClipboard}
                       </h3>
                       <p className="text-gray-400 text-sm mb-4">
-                        {t.decks.exportCopyToClipboardDesc}
+                        {t.decks.exportCopyToClipboardDescList || t.decks.exportCopyToClipboardDesc}
                       </p>
 
                       {showLanguageChoice ? (
@@ -704,7 +705,7 @@ export function ListShareExportModal({
                         {t.decks.exportJSON}
                       </h3>
                       <p className="text-gray-400 text-sm mb-4">
-                        {t.decks.exportJSONDesc}
+                        {t.decks.exportJSONDescList || t.decks.exportJSONDesc}
                       </p>
                       <button
                         onClick={handleExportJSON}
