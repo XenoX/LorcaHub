@@ -44,4 +44,6 @@ export const cardDetails = {
     alterTargets: 'Bersagli Alter',
     coreFormat: 'CORE',
     infinityOnly: 'Solo INFINITY',
+    myDecks: 'I miei mazzi',
+    myDecksWithCard: 'I miei mazzi con questa carta',
   };

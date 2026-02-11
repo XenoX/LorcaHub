@@ -11,6 +11,7 @@ import { ColorIcons } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
 import { AlterTargets } from './AlterTargets';
+import { CardDecksSection } from './CardDecksSection';
 import strengthIcon from '@/assets/icons/strength.png';
 import willpowerIcon from '@/assets/icons/willpower.png';
 import loreIcon from '@/assets/icons/lore.png';
@@ -1336,6 +1337,8 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                 </div>
               )}
             </div>
+
+            <CardDecksSection cardId={card.id} />
 
             <div>
               <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.set}</h3>

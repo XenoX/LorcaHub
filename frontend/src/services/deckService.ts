@@ -314,6 +314,14 @@ export const deckService = {
   },
 
   /**
+   * Get user's decks containing a specific card
+   */
+  async getMyDecksWithCard(cardId: string): Promise<{ decks: Array<{ id: string; name: string; colors: string[]; format: string }> }> {
+    const response = await api.get<{ decks: Array<{ id: string; name: string; colors: string[]; format: string }> }>(`/decks/by-card/${cardId}`);
+    return response.data;
+  },
+
+  /**
    * Reorder deck cards (custom sort)
    */
   async reorderDeckCards(

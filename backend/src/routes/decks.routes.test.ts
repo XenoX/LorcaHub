@@ -5,6 +5,7 @@ import type { AuthRequest } from '../middleware/auth';
 // Mock all service dependencies
 const mockCreateDeck = vi.fn();
 const mockToggleLike = vi.fn();
+const mockGetUserDecksByCard = vi.fn();
 
 vi.mock('../services/deck/DeckService', () => ({
   DeckService: {
@@ -17,6 +18,7 @@ vi.mock('../services/deck/DeckService', () => ({
     addCardToDeck: vi.fn(),
     removeCardFromDeck: vi.fn(),
     toggleLike: (...args: any[]) => mockToggleLike(...args),
+    getUserDecksByCard: (...args: any[]) => mockGetUserDecksByCard(...args),
     getLikesCount: vi.fn(),
     getPublicDecks: vi.fn(),
     validateDeck: vi.fn(),
@@ -190,6 +192,63 @@ describe('Decks Routes', () => {
         const handler = createRoute.route.stack[createRoute.route.stack.length - 1]?.handle;
         await handler(mockRequest as Request, mockResponse as Response);
         expect(statusMock).toHaveBeenCalledWith(400);
+      }
+    });
+  });
+
+  describe('GET /by-card/:cardId', () => {
+    it('should return user decks containing a specific card', async () => {
+      mockRequest.params = { cardId: 'card-123' };
+      const mockDecks = [
+        { id: 'deck-1', name: 'Amber Steel Aggro', colors: ['Amber', 'Steel'], format: 'CORE' },
+        { id: 'deck-2', name: 'Amber Ruby Midrange', colors: ['Amber', 'Ruby'], format: 'INFINITY' },
+      ];
+      mockGetUserDecksByCard.mockResolvedValue(mockDecks);
+
+      const { default: router } = await import('./decks.routes');
+      const route = router.stack.find(
+        (layer: any) => layer.route?.path === '/by-card/:cardId' && layer.route?.methods?.get
+      );
+
+      expect(route).toBeDefined();
+      if (route) {
+        const handler = route.route.stack[route.route.stack.length - 1]?.handle;
+        await handler(mockRequest as Request, mockResponse as Response);
+        expect(mockGetUserDecksByCard).toHaveBeenCalledWith('user-123', 'card-123');
+        expect(jsonMock).toHaveBeenCalledWith({ decks: mockDecks });
+      }
+    });
+
+    it('should return empty array when no decks contain the card', async () => {
+      mockRequest.params = { cardId: 'card-999' };
+      mockGetUserDecksByCard.mockResolvedValue([]);
+
+      const { default: router } = await import('./decks.routes');
+      const route = router.stack.find(
+        (layer: any) => layer.route?.path === '/by-card/:cardId' && layer.route?.methods?.get
+      );
+
+      if (route) {
+        const handler = route.route.stack[route.route.stack.length - 1]?.handle;
+        await handler(mockRequest as Request, mockResponse as Response);
+        expect(jsonMock).toHaveBeenCalledWith({ decks: [] });
+      }
+    });
+
+    it('should return 500 on service error', async () => {
+      mockRequest.params = { cardId: 'card-123' };
+      mockGetUserDecksByCard.mockRejectedValue(new Error('Database error'));
+
+      const { default: router } = await import('./decks.routes');
+      const route = router.stack.find(
+        (layer: any) => layer.route?.path === '/by-card/:cardId' && layer.route?.methods?.get
+      );
+
+      if (route) {
+        const handler = route.route.stack[route.route.stack.length - 1]?.handle;
+        await handler(mockRequest as Request, mockResponse as Response);
+        expect(statusMock).toHaveBeenCalledWith(500);
+        expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
       }
     });
   });
