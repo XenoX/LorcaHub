@@ -2,17 +2,11 @@ import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 import { cardService } from '../../services/cardService';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import type { Card } from '../../types/card.types';
 
-// Hook to detect touch device
-function useIsTouchDevice() {
-  return useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  }, []);
-}
 
 interface DuelCardReferenceProps {
   cardId: string;

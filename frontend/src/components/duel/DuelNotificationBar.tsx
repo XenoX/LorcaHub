@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 import {
   Hand,
   Play,
@@ -264,13 +265,6 @@ function useTallScreen() {
   return isTall;
 }
 
-// Hook to detect touch device
-function useIsTouchDevice() {
-  return useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  }, []);
-}
 
 // Card image thumbnail with portal-based hover preview
 function CardImagePreview({ imageUrl, isTall, isTouchDevice }: { imageUrl: string; isTall: boolean; isTouchDevice: boolean }) {

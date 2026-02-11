@@ -1,10 +1,11 @@
-import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import type { SearchDeckAction } from '../../services/duelService';
 import { DuelCard } from './DuelCard';
 import { DuelActionButton } from './DuelActionButton';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 import { getCardName, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   Search,
@@ -19,13 +20,6 @@ import {
   Monitor,
 } from 'lucide-react';
 
-// Hook to detect touch device
-function useIsTouchDevice() {
-  return useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  }, []);
-}
 
 interface DuelSearchDeckPanelProps {
   deck: CardInGame[];

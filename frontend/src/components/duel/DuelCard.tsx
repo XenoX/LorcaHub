@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 import { getLocalizedImageUrl, getCardName } from '../../utils/cardImageUtils';
 import {
   RotateCw,
@@ -100,6 +101,7 @@ export const DuelCard = React.memo(function DuelCard({
   // Auto-detect rotation on zoom from card type if not explicitly provided
   const rotateOnZoom = rotateOnZoomProp ?? card.card.type === CardType.LOCATION;
   const { t, language } = useLanguage();
+  const isTouchDevice = useIsTouchDevice();
   const [showMenu, setShowMenu] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ x: 0, y: 0 });
   const [showDeckSubmenu, setShowDeckSubmenu] = useState(false);
@@ -109,6 +111,7 @@ export const DuelCard = React.memo(function DuelCard({
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Get localized image URL based on user's language
   const imageUrl = useMemo(
@@ -157,6 +160,44 @@ export const DuelCard = React.memo(function DuelCard({
     xxlarge: 'w-56',
     fill: 'w-full',
   };
+
+  // Long press handlers for touch context menu
+  const openMenuFromElement = useCallback((el: HTMLElement) => {
+    if (!isOpponent && showActions) {
+      const menuWidth = 176;
+      const cardRect = el.getBoundingClientRect();
+      let x = cardRect.right + 4;
+      const bottom = window.innerHeight - cardRect.bottom;
+
+      if (x + menuWidth > window.innerWidth) {
+        x = cardRect.left - menuWidth - 4;
+      }
+      if (x < 10) {
+        x = 10;
+      }
+
+      setShowDeckSubmenu(false);
+      setShowBoostSubmenu(false);
+      setShowLocationSubmenu(false);
+      setMenuPosition({ x, y: bottom });
+      setShowMenu(true);
+    }
+  }, [isOpponent, showActions]);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent | React.MouseEvent) => {
+    if (!isTouchDevice || isOpponent || !showActions) return;
+    const el = e.currentTarget as HTMLElement;
+    longPressTimerRef.current = setTimeout(() => {
+      openMenuFromElement(el);
+    }, 400);
+  }, [isTouchDevice, isOpponent, showActions, openMenuFromElement]);
+
+  const handleTouchEnd = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
 
   // Aspect ratio: cropped shows ~63% of card, full card uses natural card ratio
   const aspectRatio = cropped ? '88%' : undefined;
@@ -316,8 +357,8 @@ export const DuelCard = React.memo(function DuelCard({
         </div>
       )}
 
-      {/* Zoom button - smaller for small/medium cards */}
-      {!hideZoomButton && (
+      {/* Zoom button - smaller for small/medium cards, hidden on touch */}
+      {!hideZoomButton && !isTouchDevice && (
         <button
           onClick={(e) => { e.stopPropagation(); setShowZoom(true); }}
           className={`absolute ${size === 'small' || size === 'medium' ? 'bottom-1 p-1' : 'bottom-1.5 p-1.5'} ${zoomIconPosition === 'left' ? (size === 'small' || size === 'medium' ? 'left-1' : 'left-1.5') : (size === 'small' || size === 'medium' ? 'right-1' : 'right-1.5')} bg-black/60 hover:bg-black/80 rounded opacity-0 group-hover:opacity-100 transition-opacity`}
@@ -335,7 +376,7 @@ export const DuelCard = React.memo(function DuelCard({
         // Location card: fixed height, image displayed in full
         <div
           className={`relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
-            card.isRevealed ? 'border-yellow-500' : card.locationColor ? '' : 'border-gray-600 hover:border-purple-500'
+            card.isRevealed ? 'border-yellow-500' : card.locationColor ? '' : isTouchDevice ? 'border-gray-600' : 'border-gray-600 hover:border-purple-500'
           }`}
           style={{
             height: '92px',
@@ -347,6 +388,11 @@ export const DuelCard = React.memo(function DuelCard({
           }}
           onClick={isOpponent && !disableZoom ? () => setShowZoom(true) : onClick}
           onContextMenu={handleContextMenu}
+          onMouseDown={isTouchDevice ? handleTouchStart : undefined}
+          onMouseUp={isTouchDevice ? handleTouchEnd : undefined}
+          onTouchStart={isTouchDevice ? handleTouchStart : undefined}
+          onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
+          onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
         >
           <img
             src={imageUrl}
@@ -365,13 +411,18 @@ export const DuelCard = React.memo(function DuelCard({
       ) : (
         // Regular card
         <div
-          className={`${sizeClasses[size]} relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${card.isRevealed ? 'border-yellow-500' : 'border-gray-600 hover:border-purple-500'}`}
+          className={`${sizeClasses[size]} relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${card.isRevealed ? 'border-yellow-500' : isTouchDevice ? 'border-gray-600' : 'border-gray-600 hover:border-purple-500'}`}
           style={{
             ...(aspectRatio ? { paddingTop: aspectRatio } : {}),
             ...(card.isTapped ? { transform: `rotate(${tapRotation}deg)`, transformOrigin: 'center' } : {}),
           }}
           onClick={isOpponent && !disableZoom ? () => setShowZoom(true) : onClick}
           onContextMenu={handleContextMenu}
+          onMouseDown={isTouchDevice ? handleTouchStart : undefined}
+          onMouseUp={isTouchDevice ? handleTouchEnd : undefined}
+          onTouchStart={isTouchDevice ? handleTouchStart : undefined}
+          onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
+          onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
         >
           <img
             src={imageUrl}
@@ -609,11 +660,20 @@ export const DuelCard = React.memo(function DuelCard({
             )}
             <button
               onClick={() => { onDiscard?.(); setShowMenu(false); }}
-              className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-gray-700 flex items-center gap-2 border-b border-gray-700 rounded-t-lg"
+              className={`w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-gray-700 flex items-center gap-2 border-b border-gray-700 ${isTouchDevice ? '' : 'rounded-t-lg'}`}
             >
               <Trash className="w-4 h-4" />
               {t.duel.card.discard}
             </button>
+            {isTouchDevice && (
+              <button
+                onClick={() => { setShowZoom(true); setShowMenu(false); }}
+                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 border-b border-gray-700 rounded-t-lg"
+              >
+                <ZoomIn className="w-4 h-4 text-purple-400" />
+                {t.duel.card.viewCard}
+              </button>
+            )}
           </div>
         </>,
         document.body

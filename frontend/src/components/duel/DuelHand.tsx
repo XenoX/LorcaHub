@@ -182,16 +182,18 @@ const HandCard = React.memo(function HandCard({
 
   const wrapperContent = (
     <div
-      className="absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer pointer-events-auto hand-card-visual"
+      className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer pointer-events-auto ${isTouchDevice ? '' : 'hand-card-visual'}`}
       style={{
         ...fanStyle,
         zIndex: isSelected ? 50 : isFocused ? 49 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
       }}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={() => handleCardRightClick()}
-      onMouseEnter={handleMouseEnterCard}
-      onMouseMove={handleMouseMoveCard}
-      onMouseLeave={handleMouseLeaveCard}
+      onMouseEnter={isTouchDevice ? undefined : handleMouseEnterCard}
+      onMouseMove={isTouchDevice ? undefined : handleMouseMoveCard}
+      onMouseLeave={isTouchDevice ? undefined : handleMouseLeaveCard}
+      onMouseDown={isTouchDevice ? handleTouchStart : undefined}
+      onMouseUp={isTouchDevice ? handleTouchEnd : undefined}
       onTouchStart={isTouchDevice ? handleTouchStart : undefined}
       onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
       onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
@@ -739,7 +741,7 @@ export function DuelHand({
               label={t.duel.hand.play}
               icon={<Play className="w-4 h-4" />}
               {...ACTION_BUTTON_STYLES.play}
-              shortcut={getShortcut('handPlay') ? formatShortcut(getShortcut('handPlay')!.shortcut) : 'P'}
+              shortcut={isTouchDevice ? undefined : (getShortcut('handPlay') ? formatShortcut(getShortcut('handPlay')!.shortcut) : 'P')}
               onClick={handlePlay}
             />
 
@@ -750,7 +752,7 @@ export function DuelHand({
                 label={t.duel.hand.hidden}
                 icon={<Droplet className="w-4 h-4" />}
                 {...ACTION_BUTTON_STYLES.inkHidden}
-                shortcut={getShortcut('handInkHidden') ? formatShortcut(getShortcut('handInkHidden')!.shortcut) : 'H'}
+                shortcut={isTouchDevice ? undefined : (getShortcut('handInkHidden') ? formatShortcut(getShortcut('handInkHidden')!.shortcut) : 'H')}
                 onClick={() => handleInk(false)}
               />
               <ActionButton
@@ -758,7 +760,7 @@ export function DuelHand({
                 label={t.duel.hand.ink}
                 icon={<Droplet className="w-4 h-4" />}
                 {...ACTION_BUTTON_STYLES.ink}
-                shortcut={getShortcut('handInkRevealed') ? formatShortcut(getShortcut('handInkRevealed')!.shortcut) : 'I'}
+                shortcut={isTouchDevice ? undefined : (getShortcut('handInkRevealed') ? formatShortcut(getShortcut('handInkRevealed')!.shortcut) : 'I')}
                 onClick={() => handleInk(true)}
               />
             </div>
@@ -779,7 +781,7 @@ export function DuelHand({
                 label={t.duel.hand.revealed}
                 icon={<Eye className="w-4 h-4" />}
                 {...ACTION_BUTTON_STYLES.reveal}
-                shortcut={getShortcut('handReveal') ? formatShortcut(getShortcut('handReveal')!.shortcut) : 'R'}
+                shortcut={isTouchDevice ? undefined : (getShortcut('handReveal') ? formatShortcut(getShortcut('handReveal')!.shortcut) : 'R')}
                 onClick={handleReveal}
               />
             </div>
@@ -790,7 +792,7 @@ export function DuelHand({
               label={t.duel.hand.discard}
               icon={<Trash className="w-4 h-4" />}
               {...ACTION_BUTTON_STYLES.discard}
-              shortcut={getShortcut('handDiscard') ? formatShortcut(getShortcut('handDiscard')!.shortcut) : 'X'}
+              shortcut={isTouchDevice ? undefined : (getShortcut('handDiscard') ? formatShortcut(getShortcut('handDiscard')!.shortcut) : 'X')}
               onClick={handleDiscard}
             />
 
@@ -1068,7 +1070,7 @@ export function DuelHand({
                         <Shuffle className="w-4 h-4 text-gray-400" />
                         {t.duel.playerArea.shuffleDeck}
                       </span>
-                      <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">S</kbd>
+                      {!isTouchDevice && <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">S</kbd>}
                     </button>
                     <button
                       onClick={() => { onInkFromDeck?.(); setShowDeckMenu(false); }}
@@ -1079,7 +1081,7 @@ export function DuelHand({
                         <Droplet className="w-4 h-4 text-cyan-400" />
                         {t.duel.playerArea.inkFromDeck}
                       </span>
-                      <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">B</kbd>
+                      {!isTouchDevice && <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">B</kbd>}
                     </button>
                     <button
                       onClick={() => { onRevealTop?.(); setShowDeckMenu(false); }}
@@ -1090,7 +1092,7 @@ export function DuelHand({
                         <Eye className="w-4 h-4 text-yellow-400" />
                         {t.duel.playerArea.revealTop}
                       </span>
-                      <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">R</kbd>
+                      {!isTouchDevice && <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">R</kbd>}
                     </button>
                     <div className="border-t border-gray-700 px-3 py-2">
                       <div className="flex items-center justify-between mb-2">
@@ -1130,7 +1132,7 @@ export function DuelHand({
                           >
                             <Plus className="w-4 h-4 text-white" />
                           </button>
-                          <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded ml-1">1-9</kbd>
+                          {!isTouchDevice && <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded ml-1">1-9</kbd>}
                         </div>
                       </div>
                       <button
@@ -1150,7 +1152,7 @@ export function DuelHand({
                         <Hand className="w-4 h-4 text-blue-400" />
                         {t.duel.playerArea.drawCard}
                       </span>
-                      <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">D</kbd>
+                      {!isTouchDevice && <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">D</kbd>}
                     </button>
                   </div>
                 </>,
