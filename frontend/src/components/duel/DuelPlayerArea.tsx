@@ -669,7 +669,7 @@ export function DuelPlayerArea({
                       isSelected
                         ? 'ring-2 ring-purple-500 rounded-lg'
                         : ''
-                    } ${card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20'}`}
+                    } ${isTouchDevice ? (card.isTapped ? 'z-0' : 'z-10') : (card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20')}`}
                     style={card.isTapped ? { transform: `rotate(${tapRotation}deg)`, transformOrigin: 'center' } : undefined}
                     onClick={(e) => handleCardSelect(card.instanceId, e)}
                   >
@@ -729,8 +729,8 @@ export function DuelPlayerArea({
                         <MapPin className="w-4 h-4" />
                       </div>
                     )}
-                    {/* Quick action buttons on hover */}
-                    {selectedCards.size === 0 && (
+                    {/* Quick action buttons on hover (hidden on touch) */}
+                    {selectedCards.size === 0 && !isTouchDevice && (
                       <div className={`absolute ${isLocation ? 'top-1 right-1' : '-top-2 -right-2'} flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity z-20`}>
                         {onTargetOwnBoardCards && (
                           <button
@@ -826,7 +826,7 @@ export function DuelPlayerArea({
                           isSelected
                             ? 'ring-2 ring-purple-500 rounded-lg'
                             : ''
-                        } ${card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20'}`}
+                        } ${isTouchDevice ? (card.isTapped ? 'z-0' : 'z-10') : (card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20')}`}
                         style={card.isTapped ? { transform: `rotate(${itemTapRotation}deg)`, transformOrigin: 'center' } : undefined}
                         onClick={(e) => handleCardSelect(card.instanceId, e)}
                       >
@@ -863,8 +863,8 @@ export function DuelPlayerArea({
                           onAlter={() => onAlter?.(card)}
                           onTarget={onTargetOwnBoardCards ? () => onTargetOwnBoardCards([card.instanceId]) : undefined}
                         />
-                        {/* Quick action buttons on hover */}
-                        {selectedCards.size === 0 && (
+                        {/* Quick action buttons on hover (hidden on touch) */}
+                        {selectedCards.size === 0 && !isTouchDevice && (
                           <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
                             {onTargetOwnBoardCards && (
                               <button

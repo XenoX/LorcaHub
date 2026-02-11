@@ -45,13 +45,22 @@ export function useInputMethod(): InputMethod {
   return method;
 }
 
+// Module-level override for forcing touch mode from duel options
+let forceTouchModeOverride = false;
+
+export function setForceTouchMode(value: boolean) {
+  forceTouchModeOverride = value;
+}
+
 /**
  * Hook to detect if the user is currently using touch input.
  * Falls back to capability detection if no interaction has occurred yet.
+ * Respects forceTouchMode override when enabled.
  * @returns true if the user is using touch input
  */
 export function useIsTouchDevice(): boolean {
   const method = useInputMethod();
+  if (forceTouchModeOverride) return true;
   // If unknown, fallback to capability detection
   if (method === 'unknown') {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0;

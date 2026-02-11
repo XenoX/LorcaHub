@@ -19,6 +19,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 
 interface DuelInkSidebarProps {
   inkCards: CardInGame[];
@@ -50,6 +51,7 @@ export function DuelInkSidebar({
   inkedThisTurn = 0,
 }: DuelInkSidebarProps) {
   const { t } = useLanguage();
+  const isTouchDevice = useIsTouchDevice();
   const tappedCount = inkCards.filter(c => c.isTapped).length;
   const untappedCount = inkCards.length - tappedCount;
 
@@ -230,7 +232,7 @@ export function DuelInkSidebar({
                   >
                     <div className="relative">
                       <RotateCcw className="w-8 h-8 text-cyan-300" />
-                      <span className="absolute -top-2 -right-2 w-6 h-6 bg-gray-800 border border-cyan-600 rounded text-xs text-cyan-300 flex items-center justify-center font-mono font-bold">U</span>
+                      {!isTouchDevice && <span className="absolute -top-2 -right-2 w-6 h-6 bg-gray-800 border border-cyan-600 rounded text-xs text-cyan-300 flex items-center justify-center font-mono font-bold">U</span>}
                     </div>
                   </div>
                   {/* Right zone - Tap (60%) */}
@@ -253,7 +255,7 @@ export function DuelInkSidebar({
                   >
                     <div className="relative">
                       <RotateCw className="w-8 h-8 text-cyan-300" />
-                      <span className="absolute -top-2 -left-2 w-6 h-6 bg-gray-800 border border-cyan-600 rounded text-xs text-cyan-300 flex items-center justify-center font-mono font-bold">I</span>
+                      {!isTouchDevice && <span className="absolute -top-2 -left-2 w-6 h-6 bg-gray-800 border border-cyan-600 rounded text-xs text-cyan-300 flex items-center justify-center font-mono font-bold">I</span>}
                     </div>
                   </div>
                 </>

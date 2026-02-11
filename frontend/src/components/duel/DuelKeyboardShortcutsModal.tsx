@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp, PanelLeft, MousePointer, Image } from 'lucide-react';
+import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp, PanelLeft, MousePointer, Image, Smartphone } from 'lucide-react';
 import {
   ShortcutConfig,
   DuelShortcutAction,
@@ -14,6 +14,7 @@ export type ClickModifier = 'alt' | 'shift' | 'ctrl';
 export interface DuelOptions {
   showLoreOnCards: boolean;
   croppedCards: boolean;
+  forceTouchMode: boolean;
   quickTargetModifier: ClickModifier;
   multiSelectModifier: ClickModifier;
 }
@@ -21,6 +22,7 @@ export interface DuelOptions {
 export const DEFAULT_DUEL_OPTIONS: DuelOptions = {
   showLoreOnCards: false,
   croppedCards: false,
+  forceTouchMode: false,
   quickTargetModifier: 'alt',
   multiSelectModifier: 'ctrl',
 };
@@ -275,6 +277,38 @@ export function DuelOptionsModal({
                   </button>
                 </label>
               )}
+            </div>
+          </div>
+
+          {/* Touch Mode Section */}
+          <div className="bg-gray-800/50 rounded-xl border border-gray-700/50 p-4">
+            <h4 className="flex items-center gap-2 text-purple-400 text-sm font-semibold uppercase tracking-wider mb-4">
+              <Smartphone className="w-4 h-4" />
+              {optionsTranslations?.touchSection || 'Touch'}
+            </h4>
+            <div className="space-y-3">
+              <label className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-gray-700/50 cursor-pointer">
+                <div className="flex-1">
+                  <div className="text-white text-sm font-medium">
+                    {optionsTranslations?.forceTouchMode || 'Force touch mode'}
+                  </div>
+                  <div className="text-gray-500 text-xs">
+                    {optionsTranslations?.forceTouchModeDesc || 'Enable touch mode even if your device is not detected as a touch device'}
+                  </div>
+                </div>
+                <button
+                  onClick={() => onUpdateOptions({ ...options, forceTouchMode: !options.forceTouchMode })}
+                  className={`relative w-11 h-6 rounded-full transition-colors ${
+                    options.forceTouchMode ? 'bg-purple-600' : 'bg-gray-600'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                      options.forceTouchMode ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </label>
             </div>
           </div>
 

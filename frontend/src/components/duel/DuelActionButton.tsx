@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 
 // Color style mappings
 const COLOR_STYLES = {
@@ -43,6 +44,7 @@ export function DuelActionButton({
   suffix,
 }: DuelActionButtonProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const isTouchDevice = useIsTouchDevice();
   const styles = COLOR_STYLES[color];
 
   const sizeClasses = size === 'sm'
@@ -76,7 +78,7 @@ export function DuelActionButton({
           {suffix}
         </span>
       )}
-      {shortcut && (
+      {shortcut && !isTouchDevice && (
         <kbd className="text-[10px] text-white/70 bg-white/10 px-1.5 py-0.5 rounded">
           {shortcut}
         </kbd>

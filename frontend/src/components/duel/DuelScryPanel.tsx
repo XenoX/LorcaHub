@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardInGame, ScryState } from '../../types/duel.types';
 import { DuelCard } from './DuelCard';
 import { DuelActionButton } from './DuelActionButton';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 import { getCardName, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   ShortcutConfig,
@@ -27,13 +28,6 @@ import {
   Plus,
 } from 'lucide-react';
 
-// Hook to detect touch device
-function useIsTouchDevice() {
-  return useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  }, []);
-}
 
 type ZoneType = 'viewed' | 'hand' | 'top' | 'bottom' | 'ink' | 'discard';
 
@@ -199,7 +193,7 @@ function Zone({ title, icon: Icon, cards, color, zoneType, subZone, onCardClick,
       <div className="flex items-center gap-2 mb-1">
         <Icon className="w-4 h-4" />
         <span className="text-sm font-medium">{title}</span>
-        {shortcut && (
+        {shortcut && !isTouchDevice && (
           <kbd className="px-1.5 py-0.5 bg-gray-700 rounded text-xs text-gray-400">{shortcut}</kbd>
         )}
         <span className="text-xs text-gray-500">({cards.length})</span>

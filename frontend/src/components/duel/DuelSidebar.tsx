@@ -5,6 +5,7 @@ import { getPlayerDisplayName, isDeletedUser } from '../../types/duel.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { ShortcutConfig } from '../../config/duelKeyboardShortcuts';
 import { formatShortcut } from '../../config/duelKeyboardShortcuts';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 import {
   Home,
   MessageSquare,
@@ -22,6 +23,7 @@ import {
   Users,
   BarChart3,
   Droplet,
+  Smartphone,
 } from 'lucide-react';
 import { CardStackIcon } from '../cards/CardStackIcon';
 
@@ -51,6 +53,8 @@ interface DuelSidebarProps {
   myInkUntapped?: number;
   opponentInkCount?: number;
   opponentInkUntapped?: number;
+  forceTouchMode?: boolean;
+  onToggleForceTouchMode?: () => void;
 }
 
 export function DuelSidebar({
@@ -78,6 +82,8 @@ export function DuelSidebar({
   myInkUntapped = 0,
   opponentInkCount = 0,
   opponentInkUntapped = 0,
+  forceTouchMode = false,
+  onToggleForceTouchMode,
 }: DuelSidebarProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -86,6 +92,7 @@ export function DuelSidebar({
   const [showRevealConfirm, setShowRevealConfirm] = useState(false);
   const [isCompactHeight, setIsCompactHeight] = useState(false);
   const isLoreUpdatingRef = useRef(false);
+  const isTouchDevice = useIsTouchDevice();
 
   // Debounced lore update to prevent double-taps on touch devices
   const handleUpdateLore = useCallback((delta: number) => {
@@ -231,6 +238,16 @@ export function DuelSidebar({
                     <span className="text-xs">{spectatorCount}</span>
                   </span>
                 )}
+                {/* Home button - expanded mode only, next to connection status */}
+                {isExpanded && (
+                  <button
+                    onClick={() => navigate('/duel')}
+                    className={`p-1 text-gray-400 hover:text-white transition-colors rounded flex-shrink-0 ${spectatorCount > 0 ? '' : 'ml-auto'}`}
+                    title={t.duel.header.backToSite || 'Back to site'}
+                  >
+                    <Home className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               {/* Spectator badge */}
@@ -369,7 +386,7 @@ export function DuelSidebar({
                   }`}
                   title="-1 Lore"
                 >
-                  {isExpanded && <kbd className={`text-sm px-2 py-1 rounded font-bold ${myLore <= 0 ? 'bg-gray-700/50 text-gray-500' : 'bg-amber-900/50 text-amber-400'}`}>{decreaseLoreKey}</kbd>}
+                  {isExpanded && !isTouchDevice && <kbd className={`text-sm px-2 py-1 rounded font-bold ${myLore <= 0 ? 'bg-gray-700/50 text-gray-500' : 'bg-amber-900/50 text-amber-400'}`}>{decreaseLoreKey}</kbd>}
                 </button>
                 {/* Right half: increase lore */}
                 <button
@@ -377,7 +394,7 @@ export function DuelSidebar({
                   className="absolute right-0 top-0 w-1/2 h-full z-30 flex items-center justify-end pr-1 pt-4 transition-colors hover:bg-amber-900/30 rounded-r-lg"
                   title="+1 Lore"
                 >
-                  {isExpanded && <kbd className="text-sm px-2 py-1 rounded font-bold bg-amber-900/50 text-amber-400">{increaseLoreKey}</kbd>}
+                  {isExpanded && !isTouchDevice && <kbd className="text-sm px-2 py-1 rounded font-bold bg-amber-900/50 text-amber-400">{increaseLoreKey}</kbd>}
                 </button>
               </>
             )}
@@ -447,65 +464,126 @@ export function DuelSidebar({
 
         {/* Bottom section - Action buttons */}
         <div className="p-2 border-t border-gray-700 space-y-1">
-          {/* Chat and History buttons - hidden in compact mode */}
+          {/* Force touch mode toggle - expanded sidebar only */}
+          {isExpanded && onToggleForceTouchMode && (
+            <button
+              onClick={onToggleForceTouchMode}
+              className={`w-full p-2 rounded-lg transition-colors flex items-center gap-2 ${
+                forceTouchMode ? 'text-purple-400 bg-purple-500/10 hover:bg-purple-500/20' : 'text-gray-400 hover:text-white hover:bg-gray-700'
+              }`}
+              title={(t.duel.options as Record<string, string>)?.forceTouchMode || 'Force touch mode'}
+            >
+              <Smartphone className="w-5 h-5 flex-shrink-0" />
+              <span className="text-sm truncate">{(t.duel.options as Record<string, string>)?.touchSection || 'Touch'}</span>
+              <div className={`ml-auto relative w-8 h-4 rounded-full transition-colors flex-shrink-0 ${forceTouchMode ? 'bg-purple-600' : 'bg-gray-600'}`}>
+                <span className={`absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform ${forceTouchMode ? 'translate-x-4' : 'translate-x-0'}`} />
+              </div>
+            </button>
+          )}
+
+          {/* Quick game actions row - expanded sidebar only */}
+          {isExpanded && !isSpectator && (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={handleDeclareVictory}
+                className="flex-1 p-2 text-green-400 hover:text-green-300 hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                title={t.duel.header.declareVictory}
+              >
+                <Trophy className="w-5 h-5" />
+              </button>
+              <button
+                onClick={handleDeclareDraw}
+                className="flex-1 p-2 text-yellow-400 hover:text-yellow-300 hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                title={t.duel.draw?.button || 'Declare draw'}
+              >
+                <Scale className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setShowSurrenderConfirm(true)}
+                className="flex-1 p-2 text-red-400 hover:text-red-300 hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                title={t.duel.header.surrender}
+              >
+                <Flag className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+
+          {/* Chat, History, Options (+ Probabilities) buttons - hidden in compact mode */}
           {!isCompactHeight && (
             <>
-              <button
-                onClick={onToggleChat}
-                className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
-                title={`${t.duel.header.chat} (${toggleChatKey})`}
-              >
-                <MessageSquare className="w-5 h-5 flex-shrink-0" />
-                {isExpanded && (
-                  <>
-                    <span className="text-sm truncate">{t.duel.header.chat}</span>
-                    <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-400 ml-auto">{toggleChatKey}</kbd>
-                  </>
-                )}
-              </button>
-
-              <button
-                onClick={onToggleHistory}
-                className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
-                title={`${t.duel.header.history} (${toggleHistoryKey})`}
-              >
-                <History className="w-5 h-5 flex-shrink-0" />
-                {isExpanded && (
-                  <>
-                    <span className="text-sm truncate">{t.duel.header.history}</span>
-                    <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-400 ml-auto">{toggleHistoryKey}</kbd>
-                  </>
-                )}
-              </button>
-
-              {/* Probabilities button - only visible if training mode is enabled */}
-              {showProbabilitiesButton && onToggleProbabilities && (
-                <button
-                  onClick={onToggleProbabilities}
-                  className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
-                  title={`${t.duel.header.statistics || 'Statistiques'} (${toggleProbabilitiesKey})`}
-                >
-                  <BarChart3 className="w-5 h-5 flex-shrink-0" />
-                  {isExpanded && (
-                    <>
-                      <span className="text-sm truncate">{t.duel.header.statistics || 'Statistiques'}</span>
-                      <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-400 ml-auto">{toggleProbabilitiesKey}</kbd>
-                    </>
+              {isExpanded ? (
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={onToggleChat}
+                    className="flex-1 p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                    title={`${t.duel.header.chat} (${toggleChatKey})`}
+                  >
+                    <MessageSquare className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={onToggleHistory}
+                    className="flex-1 p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                    title={`${t.duel.header.history} (${toggleHistoryKey})`}
+                  >
+                    <History className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={onOpenShortcuts}
+                    className="flex-1 p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                    title={t.duel.header.options}
+                  >
+                    <Settings className="w-5 h-5" />
+                  </button>
+                  {showProbabilitiesButton && onToggleProbabilities && (
+                    <button
+                      onClick={onToggleProbabilities}
+                      className="flex-1 p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                      title={`${t.duel.header.statistics || 'Statistiques'} (${toggleProbabilitiesKey})`}
+                    >
+                      <BarChart3 className="w-5 h-5" />
+                    </button>
                   )}
-                </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    onClick={onToggleChat}
+                    className="w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                    title={`${t.duel.header.chat} (${toggleChatKey})`}
+                  >
+                    <MessageSquare className="w-5 h-5 flex-shrink-0" />
+                  </button>
+                  <button
+                    onClick={onToggleHistory}
+                    className="w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                    title={`${t.duel.header.history} (${toggleHistoryKey})`}
+                  >
+                    <History className="w-5 h-5 flex-shrink-0" />
+                  </button>
+                  {showProbabilitiesButton && onToggleProbabilities && (
+                    <button
+                      onClick={onToggleProbabilities}
+                      className="w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                      title={`${t.duel.header.statistics || 'Statistiques'} (${toggleProbabilitiesKey})`}
+                    >
+                      <BarChart3 className="w-5 h-5 flex-shrink-0" />
+                    </button>
+                  )}
+                </>
               )}
             </>
           )}
 
           <div className="relative">
-            <button
-              onClick={() => setShowMenu(!showMenu)}
-              className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
-              title={t.duel.header.menu || 'Menu'}
-            >
-              <Menu className="w-5 h-5 flex-shrink-0" />
-              {isExpanded && <span className="text-sm truncate">{t.duel.header.menu || 'Menu'}</span>}
-            </button>
+            {!isExpanded && (
+              <button
+                onClick={() => setShowMenu(!showMenu)}
+                className="w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center"
+                title={t.duel.header.menu || 'Menu'}
+              >
+                <Menu className="w-5 h-5 flex-shrink-0" />
+              </button>
+            )}
 
             {/* Menu dropdown - opens to the right */}
             {showMenu && (

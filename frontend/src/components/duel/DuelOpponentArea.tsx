@@ -15,6 +15,7 @@ import {
   X,
   Target,
   MapPin,
+  ZoomIn,
 } from 'lucide-react';
 import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 import { useIsTouchDevice } from '../../hooks/useInputMethod';
@@ -372,10 +373,12 @@ export function DuelOpponentArea({
     }
   };
 
-  // Context menu for targeting on touch devices
+  // Context menu for targeting on touch devices (right-click only, not long press)
   const handleCardContextMenu = (cardId: string, e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    // In touch mode, context menu is handled by long press - skip right-click handler
+    if (isTouchDevice) return;
     if (isSpectator || !onChooseBoardCards) return;
 
     const clientX = 'touches' in e ? e.touches[0]?.clientX ?? 0 : e.clientX;
@@ -393,11 +396,17 @@ export function DuelOpponentArea({
     setTimeout(() => setContextMenu(null), 50);
   };
 
-  const handleLongPressStart = (cardId: string, e: React.TouchEvent) => {
-    if (isSpectator || !onChooseBoardCards) return;
-    const touch = e.touches[0];
+  const handleLongPressStart = (cardId: string, e: React.TouchEvent | React.MouseEvent) => {
+    const el = (e.currentTarget as HTMLElement);
     longPressTimerRef.current = setTimeout(() => {
-      setContextMenu({ x: touch.clientX, y: touch.clientY, cardId });
+      const cardRect = el.getBoundingClientRect();
+      const menuWidth = 140;
+      let x = cardRect.right + 4;
+      if (x + menuWidth > window.innerWidth) {
+        x = cardRect.left - menuWidth - 4;
+      }
+      if (x < 10) x = 10;
+      setContextMenu({ x, y: cardRect.top, cardId });
     }, 400);
   };
 
@@ -933,11 +942,13 @@ export function DuelOpponentArea({
                       onTouchStart={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
                       onTouchEnd={isTouchDevice ? handleLongPressEnd : undefined}
                       onTouchMove={isTouchDevice ? handleLongPressEnd : undefined}
+                      onMouseDown={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
+                      onMouseUp={isTouchDevice ? handleLongPressEnd : undefined}
                       className={`relative transition-all group/card cursor-pointer ${
                         selectedBoardIds.includes(card.instanceId)
                           ? 'ring-2 ring-orange-400 rounded-lg scale-105'
                           : ''
-                      } ${card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20'}`}
+                      } ${isTouchDevice ? (card.isTapped ? 'z-0' : 'z-10') : (card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20')}`}
                       style={card.isTapped ? { transform: `rotate(${tapRotation}deg)`, transformOrigin: 'center' } : undefined}
                     >
                       <DuelCard
@@ -965,8 +976,8 @@ export function DuelOpponentArea({
                           <MapPin className="w-4 h-4" />
                         </div>
                       )}
-                      {/* Quick target button on hover (hidden when selection active) */}
-                      {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                      {/* Quick target button on hover (hidden on touch and when selection active) */}
+                      {!isSpectator && !isTouchDevice && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
                           className={`absolute ${isLocation ? 'top-1 right-1' : '-top-2 -right-2'} bg-orange-500 hover:bg-orange-600 rounded-full ${isLocation ? 'p-1' : 'p-1.5'} z-20 opacity-0 group-hover/card:opacity-100 transition-opacity`}
@@ -1015,11 +1026,13 @@ export function DuelOpponentArea({
                         onTouchStart={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
                         onTouchEnd={isTouchDevice ? handleLongPressEnd : undefined}
                         onTouchMove={isTouchDevice ? handleLongPressEnd : undefined}
+                        onMouseDown={isTouchDevice ? (e) => handleLongPressStart(card.instanceId, e) : undefined}
+                        onMouseUp={isTouchDevice ? handleLongPressEnd : undefined}
                         className={`relative group/card flex-shrink-0 cursor-pointer transition-transform ${
                           selectedBoardIds.includes(card.instanceId)
                             ? 'ring-2 ring-orange-400 rounded-lg scale-105'
                             : ''
-                        } ${card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20'}`}
+                        } ${isTouchDevice ? (card.isTapped ? 'z-0' : 'z-10') : (card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20')}`}
                         style={card.isTapped ? { transform: `rotate(${itemTapRotation}deg)`, transformOrigin: 'center' } : undefined}
                       >
                         <DuelCard
@@ -1034,8 +1047,8 @@ export function DuelOpponentArea({
                           onViewStackedCards={() => onViewStackedCards?.(card)}
                           onContextMenu={(e) => handleCardContextMenu(card.instanceId, e)}
                         />
-                        {/* Quick target button on hover (hidden when selection active) */}
-                        {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                        {/* Quick target button on hover (hidden on touch and when selection active) */}
+                        {!isSpectator && !isTouchDevice && selectedBoardIds.length === 0 && onChooseBoardCards && (
                           <button
                             onClick={(e) => handleQuickTarget(card.instanceId, e)}
                             className="absolute -top-1 -right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
@@ -1316,33 +1329,61 @@ export function DuelOpponentArea({
           document.body
         )}
 
-        {/* Context menu for targeting on touch devices */}
+        {/* Context menu for touch devices - targeting and zoom */}
         {contextMenu && createPortal(
           <div
             className="fixed z-[10000] bg-gray-800 rounded-lg shadow-xl border border-gray-700 py-1 min-w-[120px]"
             style={{
               left: Math.min(contextMenu.x, window.innerWidth - 140),
-              top: Math.min(contextMenu.y, window.innerHeight - 50),
+              top: Math.min(contextMenu.y, window.innerHeight - 100),
             }}
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
             onTouchEnd={(e) => e.stopPropagation()}
           >
+            {/* Zoom entry */}
             <button
-              onClick={handleContextMenuTarget}
+              onClick={() => {
+                const card = opponentState.board.find(c => c.instanceId === contextMenu.cardId);
+                if (card) {
+                  const isLoc = card.card.type === CardType.LOCATION;
+                  setZoomCard({ url: getCardImageUrl(card, language), isLocation: isLoc });
+                }
+                setContextMenu(null);
+              }}
               onTouchEnd={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (contextMenu && onChooseBoardCards) {
-                  onChooseBoardCards([contextMenu.cardId]);
+                const card = opponentState.board.find(c => c.instanceId === contextMenu.cardId);
+                if (card) {
+                  const isLoc = card.card.type === CardType.LOCATION;
+                  setZoomCard({ url: getCardImageUrl(card, language), isLocation: isLoc });
                 }
                 setTimeout(() => setContextMenu(null), 50);
               }}
-              className="w-full px-4 py-2 text-left text-sm text-white hover:bg-orange-500/20 flex items-center gap-2"
+              className="w-full px-4 py-2 text-left text-sm text-white hover:bg-purple-500/20 flex items-center gap-2"
             >
-              <Target className="w-4 h-4 text-orange-400" />
-              {t.duel.opponentArea.target}
+              <ZoomIn className="w-4 h-4 text-purple-400" />
+              {t.duel.card.viewCard}
             </button>
+            {/* Target entry - only when targeting is available */}
+            {!isSpectator && onChooseBoardCards && (
+              <button
+                onClick={handleContextMenuTarget}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (contextMenu && onChooseBoardCards) {
+                    onChooseBoardCards([contextMenu.cardId]);
+                  }
+                  setTimeout(() => setContextMenu(null), 50);
+                }}
+                className="w-full px-4 py-2 text-left text-sm text-white hover:bg-orange-500/20 flex items-center gap-2"
+              >
+                <Target className="w-4 h-4 text-orange-400" />
+                {t.duel.opponentArea.target}
+              </button>
+            )}
           </div>,
           document.body
         )}
