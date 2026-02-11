@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ExternalLink, Copy, Check, Info } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import { formatSetReference } from '@/utils/sets';
+import { formatSetReference, getSetSuffix } from '@/utils/sets';
 import type { UserCardCollection } from '@/types/collection.types';
 import type { Card } from '@/types/card.types';
 
@@ -119,7 +119,7 @@ export function ListPriceModal({
     0
   );
 
-  // Generate want list string for CardMarket (format: "quantity fullName" per line)
+  // Generate want list string for CardMarket (format: "quantity fullName (Set Name)" per line)
   const generateWantListString = (): string => {
     return cardsWithPrices
       .map((c) => {
@@ -127,7 +127,8 @@ export function ListPriceModal({
         const englishTranslation = c.item.card.translations?.find(tr => tr.language === 'en');
         const fullName = englishTranslation?.fullName || c.item.card.translations?.[0]?.fullName || 'Unknown Card';
         const totalQty = c.quantity + c.foilQuantity;
-        return `${totalQty} ${fullName}`;
+        const suffix = getSetSuffix(c.item.card.setCode, c.item.card.variant, c.item.card.rarity);
+        return `${totalQty} ${fullName}${suffix ? ` ${suffix}` : ''}`;
       })
       .join('\n');
   };

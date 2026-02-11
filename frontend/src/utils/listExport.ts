@@ -1,5 +1,6 @@
 import type { UserCardCollection } from '../types/collection.types';
 import { copyToClipboard, downloadJSON } from './deckExport';
+import { getSetSuffix } from './sets';
 
 /**
  * Export a wishlist/trade list as text format (for clipboard)
@@ -25,11 +26,15 @@ export function exportListAsText(
     const qty = listType === 'wishlist' ? item.wishQuantity : item.tradeQuantity;
     const foilQty = listType === 'wishlist' ? item.wishFoilQuantity : item.tradeFoilQuantity;
 
+    // Append set name suffix for CardMarket compatibility
+    const suffix = getSetSuffix(item.card.setCode, item.card.variant, item.card.rarity);
+    const setSuffix = suffix ? ` ${suffix}` : '';
+
     if (qty > 0) {
-      lines.push(`${qty}x ${fullName}`);
+      lines.push(`${qty}x ${fullName}${setSuffix}`);
     }
     if (foilQty > 0) {
-      foilLines.push(`${foilQty}x ${fullName} (Foil)`);
+      foilLines.push(`${foilQty}x ${fullName}${setSuffix} (Foil)`);
     }
   });
 
