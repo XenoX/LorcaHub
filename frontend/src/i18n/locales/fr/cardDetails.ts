@@ -44,4 +44,6 @@ export const cardDetails = {
   alterTargets: 'Cibles d\'Alter',
   coreFormat: 'CORE',
   infinityOnly: 'INFINITY uniquement',
+  myDecks: 'Mes decks',
+  myDecksWithCard: 'Mes decks avec cette carte',
 };
