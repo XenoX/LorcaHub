@@ -28,6 +28,7 @@ import { DuelDrawModal } from '../components/duel/DuelDrawModal';
 import { DuelMarkerModal } from '../components/duel/DuelMarkerModal';
 import { StackedCardsModal } from '../components/duel/StackedCardsModal';
 import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../components/duel/DuelKeyboardShortcutsModal';
+import { setForceTouchMode } from '../hooks/useInputMethod';
 import { PlaymatSelectionModal } from '../components/duel/PlaymatSelectionModal';
 import { usePlaymatPreference } from '../hooks/usePlaymatPreference';
 import { DuelCardReference } from '../components/duel/DuelCardReference';
@@ -263,6 +264,12 @@ export function DuelGamePage() {
     setDuelOptions(newOptions);
     localStorage.setItem('duelOptions', JSON.stringify(newOptions));
   }, []);
+
+  // Sync forceTouchMode option with the module-level override
+  useEffect(() => {
+    setForceTouchMode(duelOptions.forceTouchMode);
+    return () => setForceTouchMode(false);
+  }, [duelOptions.forceTouchMode]);
 
   // Responsive sidebar: collapse on smaller screens
   useEffect(() => {
@@ -2993,6 +3000,8 @@ export function DuelGamePage() {
           ? ((gameState as SpectatorGameState)?.player1State?.inkZone?.filter((c: any) => !c.isTapped)?.length || 0)
           : (opponentState?.inkZone?.filter((c: any) => !c.isTapped)?.length || 0)
         }
+        forceTouchMode={duelOptions.forceTouchMode}
+        onToggleForceTouchMode={() => handleUpdateOptions({ ...duelOptions, forceTouchMode: !duelOptions.forceTouchMode })}
       />
 
       {/* Main content area */}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
+import { useIsTouchDevice } from '../../hooks/useInputMethod';
 import type { CardInGame } from '../../types/duel.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getLocalizedImageUrl, getLocalizedCardName } from '../../utils/cardImageUtils';
@@ -32,6 +33,7 @@ export function ActionButton({
 }: ActionButtonProps) {
   const { setNodeRef } = useDroppable({ id, disabled: !isDroppable });
   const [isMouseHovered, setIsMouseHovered] = useState(false);
+  const isTouchDevice = useIsTouchDevice();
 
   const isActive = isHovered || isMouseHovered;
 
@@ -55,7 +57,7 @@ export function ActionButton({
       <span className="text-base text-white font-medium whitespace-nowrap">
         {label}
       </span>
-      {shortcut && (
+      {shortcut && !isTouchDevice && (
         <kbd className="text-[10px] text-white/70 bg-white/10 px-1.5 py-0.5 rounded">
           {shortcut}
         </kbd>
