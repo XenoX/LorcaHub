@@ -129,6 +129,17 @@ router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) 
   }
 });
 
+// Get user's decks containing a specific card
+router.get('/by-card/:cardId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { cardId } = req.params;
+    const decks = await DeckService.getUserDecksByCard(req.userId!, cardId);
+    res.json({ decks });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Public route: Get deck by ID (no authentication required)
 router.get('/:id', async (req: Request, res: Response) => {
   try {

@@ -2266,6 +2266,22 @@ export class DeckService {
   /**
    * Get deck by sessions share token (public access)
    */
+  static async getUserDecksByCard(userId: string, cardId: string) {
+    return prisma.deck.findMany({
+      where: {
+        userId,
+        deckCards: { some: { cardId } },
+      },
+      select: {
+        id: true,
+        name: true,
+        colors: true,
+        format: true,
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
   static async getDeckBySessionsShareToken(shareToken: string) {
     const deck = await prisma.deck.findUnique({
       where: { sessionsShareToken: shareToken },

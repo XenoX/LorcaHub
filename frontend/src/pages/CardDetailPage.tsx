@@ -13,6 +13,7 @@ import { ColorIcons } from '../components/cards/ColorIcon';
 import { RarityIcon } from '../components/cards/RarityIcon';
 import { InkCost } from '../components/cards/InkCost';
 import { AlterTargets } from '../components/cards/AlterTargets';
+import { CardDecksSection } from '../components/cards/CardDecksSection';
 import { getProxiedImageUrl } from '../utils/imageProxy';
 import { formatSetReference } from '../utils/sets';
 
@@ -1315,6 +1316,8 @@ export function CardDetailPage() {
                 </div>
               )}
             </div>
+
+            <CardDecksSection cardId={card.id} />
 
             {/* Additional info */}
             <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700 space-y-3">

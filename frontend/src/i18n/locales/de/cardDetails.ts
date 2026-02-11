@@ -44,4 +44,6 @@ export const cardDetails = {
   alterTargets: 'Alter-Ziele',
   coreFormat: 'CORE',
   infinityOnly: 'Nur INFINITY',
+  myDecks: 'Meine Decks',
+  myDecksWithCard: 'Meine Decks mit dieser Karte',
 };
