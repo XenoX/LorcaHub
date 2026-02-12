@@ -202,12 +202,12 @@ export function DuelLobbyPage() {
             <Swords className="w-10 h-10 text-purple-400 drop-shadow-[0_0_12px_rgba(168,85,247,0.5)]" />
             <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">{t.duel.lobby.title}</h1>
           </div>
-          <p className="text-gray-400 max-w-2xl mx-auto">
+          <p className="text-gray-400">
             {t.duel.lobby.description}
           </p>
 
           {/* Tips carousel */}
-          <div className="mt-6 flex items-center justify-center gap-3 text-sm max-w-4xl mx-auto">
+          <div className="mt-6 flex items-center justify-center gap-3 text-sm">
             <Lightbulb className="w-5 h-5 text-yellow-500 flex-shrink-0" />
             <span className="text-yellow-500 font-medium whitespace-nowrap">{t.duel.lobby.tips.title} :</span>
             <span className="text-gray-300 transition-opacity duration-300">
