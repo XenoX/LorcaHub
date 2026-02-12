@@ -610,7 +610,7 @@ export function CardDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left column - Card image */}
           <div className="lg:col-span-1">
-            <div className="sticky top-8">
+            <div className="sticky top-8 2xl:max-w-[460px] 2xl:mx-auto">
               <div
                 ref={cardRef}
                 className="relative group"
