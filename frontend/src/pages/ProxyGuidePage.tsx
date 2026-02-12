@@ -26,7 +26,7 @@ export function ProxyGuidePage() {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
         <Header />
 
-        <main className="flex-1 container mx-auto py-8">
+        <main className="flex-1 container mx-auto max-w-7xl py-8">
           {/* Header */}
           <div className="text-center mb-12">
             <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl mb-6 shadow-lg shadow-purple-500/30">

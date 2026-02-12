@@ -40,7 +40,7 @@ export function BrandKitPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900">
-      <div className="container py-12">
+      <div className="container mx-auto max-w-7xl py-12">
         {/* Back to site link */}
         <div className="mb-8">
           <a
