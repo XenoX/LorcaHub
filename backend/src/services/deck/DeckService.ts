@@ -1705,6 +1705,18 @@ export class DeckService {
     return true;
   }
 
+  static async deleteAllUserDecks(userId: string) {
+    if (!userId) {
+      throw new Error('userId is required');
+    }
+
+    const result = await prisma.deck.deleteMany({
+      where: { userId },
+    });
+
+    return result.count;
+  }
+
   static async duplicateDeck(deckId: string, userId: string) {
     // Try to find in regular decks first
     const regularDeck = await prisma.deck.findUnique({

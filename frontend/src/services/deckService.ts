@@ -121,6 +121,13 @@ export const deckService = {
   },
 
   /**
+   * Delete all decks for the current user
+   */
+  async deleteAllMyDecks(): Promise<void> {
+    await api.delete('/decks');
+  },
+
+  /**
    * Add a card to a deck
    */
   async addCardToDeck(deckId: string, data: AddCardToDeckRequest): Promise<DeckWithCards> {
