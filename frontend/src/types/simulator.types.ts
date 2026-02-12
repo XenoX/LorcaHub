@@ -1,6 +1,32 @@
 import { Card } from './card.types';
 
 /**
+ * Marker on a card (damage, color indicator, location association)
+ */
+export interface CardMarker {
+  id: string;
+  type: 'damage' | 'color' | 'location';
+  value: number | string;
+  locationInstanceId?: string;
+}
+
+/**
+ * State for browsing/searching the deck
+ */
+export interface SearchDeckState {
+  isActive: boolean;
+  cards: CardInGame[];
+}
+
+/**
+ * Active action card being displayed
+ */
+export interface ActiveActionCard {
+  card: CardInGame;
+  playedAtTurn: number;
+}
+
+/**
  * Represents a card instance in the game simulator
  * Each physical card in the deck gets a unique instance
  */
@@ -9,6 +35,8 @@ export interface CardInGame {
   instanceId: string;
   /** Reference to the DeckCard ID */
   deckCardId: string;
+  /** Reference to the card.id */
+  cardId?: string;
   /** Full card data */
   card: Card;
   /** Whether this card was seen (placed on top of deck manually) */
@@ -17,6 +45,14 @@ export interface CardInGame {
   isSeenBottom?: boolean;
   /** Whether this card is tapped (rotated 90°) */
   isTapped?: boolean;
+  /** Whether the card is revealed (face up) */
+  isRevealed?: boolean;
+  /** Markers on the card (damage, color, location) */
+  markers?: CardMarker[];
+  /** Cards stacked/boosted onto this card */
+  stackedCards?: CardInGame[];
+  /** Color assigned when this is a LOCATION card */
+  locationColor?: string;
 }
 
 /**
@@ -48,7 +84,23 @@ export type GameActionType =
   | 'scry_start'
   | 'scry_complete'
   | 'tap_card'
-  | 'untap_card';
+  | 'untap_card'
+  | 'add_marker'
+  | 'remove_marker'
+  | 'modify_damage'
+  | 'boost_card'
+  | 'unstack_card'
+  | 'move_to_location'
+  | 'leave_location'
+  | 'search_deck_start'
+  | 'search_deck_action'
+  | 'alter'
+  | 'reveal_top_card'
+  | 'ink_from_deck'
+  | 'move_discard_to_board'
+  | 'move_discard_to_ink'
+  | 'move_discard_to_deck'
+  | 'dig_deeper_scry';
 
 /**
  * Represents a single action in the game history
@@ -117,6 +169,12 @@ export interface GameSimulatorState {
   phase: GamePhase;
   /** Scry state (null when not active) */
   scryState: ScryState | null;
+  /** Lore counter */
+  lore: number;
+  /** Search deck state (null when not active) */
+  searchDeckState: SearchDeckState | null;
+  /** Active action card being displayed */
+  activeActionCard: ActiveActionCard | null;
 }
 
 /**

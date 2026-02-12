@@ -7,6 +7,7 @@ import type {
   MulliganDecision,
   ScryDestination,
 } from '../types/simulator.types';
+import { CardType } from '../types/card.types';
 import {
   createDeckInstances,
   drawCards,
@@ -15,6 +16,7 @@ import {
   returnCardToDeck,
   getCardName,
   shouldGoToBoard,
+  assignLocationColor,
 } from '../utils/gameSimulatorUtils';
 
 /**
@@ -34,6 +36,9 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
         history: [],
         phase: 'starting',
         scryState: null,
+        lore: 0,
+        searchDeckState: null,
+        activeActionCard: null,
       };
     }
 
@@ -51,6 +56,9 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       history: [],
       phase: 'starting',
       scryState: null,
+      lore: 0,
+      searchDeckState: null,
+      activeActionCard: null,
     };
   });
 
@@ -73,6 +81,9 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
         history: [],
         phase: 'starting',
         scryState: null,
+        lore: 0,
+        searchDeckState: null,
+        activeActionCard: null,
       });
     }
   }, [deck]);
@@ -370,11 +381,14 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
     (card: CardInGame) => {
       setState((prev) => {
         if (shouldGoToBoard(card)) {
-          // Card goes to board
+          // Assign location color if it's a LOCATION card
+          const boardCard = card.card.type === CardType.LOCATION
+            ? { ...card, locationColor: assignLocationColor(prev.board) }
+            : card;
           return {
             ...prev,
             hand: prev.hand.filter((c) => c.instanceId !== card.instanceId),
-            board: [...prev.board, card],
+            board: [...prev.board, boardCard],
             history: [
               ...prev.history,
               {
@@ -478,21 +492,26 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
    */
   const returnFromBoardToHand = useCallback(
     (card: CardInGame) => {
-      setState((prev) => ({
-        ...prev,
-        board: prev.board.filter((c) => c.instanceId !== card.instanceId),
-        hand: [...prev.hand, card],
-        history: [
-          ...prev.history,
-          {
-            type: 'return_from_board',
-            timestamp: new Date(),
-            turn: prev.turnCounter,
-            translationKey: 'detailReturnedToHand',
-            params: { cardName: getCardName(card, language) },
-          },
-        ],
-      }));
+      setState((prev) => {
+        const stacked = card.stackedCards || [];
+        const cleanCard = { ...card, stackedCards: [] };
+        const allCards = [cleanCard, ...stacked.map(c => ({ ...c, stackedCards: [] }))];
+        return {
+          ...prev,
+          board: prev.board.filter((c) => c.instanceId !== card.instanceId),
+          hand: [...prev.hand, ...allCards],
+          history: [
+            ...prev.history,
+            {
+              type: 'return_from_board',
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: 'detailReturnedToHand',
+              params: { cardName: getCardName(card, language) },
+            },
+          ],
+        };
+      });
     },
     [language]
   );
@@ -503,7 +522,13 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
   const returnFromBoardToDeck = useCallback(
     (card: CardInGame, position: DeckPosition) => {
       setState((prev) => {
-        const newDeck = returnCardToDeck(card, prev.deck, position);
+        const stacked = card.stackedCards || [];
+        const cleanCard = { ...card, stackedCards: [] };
+        const allCards = [cleanCard, ...stacked.map(c => ({ ...c, stackedCards: [] }))];
+        let newDeck = prev.deck;
+        for (const c of allCards) {
+          newDeck = returnCardToDeck(c, newDeck, position);
+        }
         const actionMap = {
           top: 'return_to_deck_top',
           bottom: 'return_to_deck_bottom',
@@ -535,21 +560,26 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
    */
   const discardFromBoard = useCallback(
     (card: CardInGame) => {
-      setState((prev) => ({
-        ...prev,
-        board: prev.board.filter((c) => c.instanceId !== card.instanceId),
-        discard: [...prev.discard, card],
-        history: [
-          ...prev.history,
-          {
-            type: 'discard',
-            timestamp: new Date(),
-            turn: prev.turnCounter,
-            translationKey: 'detailDiscardedFromBoard',
-            params: { cardName: getCardName(card, language) },
-          },
-        ],
-      }));
+      setState((prev) => {
+        const stacked = card.stackedCards || [];
+        const cleanCard = { ...card, stackedCards: [] };
+        const allCards = [cleanCard, ...stacked.map(c => ({ ...c, stackedCards: [] }))];
+        return {
+          ...prev,
+          board: prev.board.filter((c) => c.instanceId !== card.instanceId),
+          discard: [...prev.discard, ...allCards],
+          history: [
+            ...prev.history,
+            {
+              type: 'discard',
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: 'detailDiscardedFromBoard',
+              params: { cardName: getCardName(card, language) },
+            },
+          ],
+        };
+      });
     },
     [language]
   );
@@ -592,21 +622,26 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
    */
   const inkFromBoard = useCallback(
     (card: CardInGame) => {
-      setState((prev) => ({
-        ...prev,
-        board: prev.board.filter((c) => c.instanceId !== card.instanceId),
-        inkZone: [...prev.inkZone, card],
-        history: [
-          ...prev.history,
-          {
-            type: 'ink_card',
-            timestamp: new Date(),
-            turn: prev.turnCounter,
-            translationKey: 'detailInkedFromBoard',
-            params: { cardName: getCardName(card, language) },
-          },
-        ],
-      }));
+      setState((prev) => {
+        const stacked = card.stackedCards || [];
+        const cleanCard = { ...card, stackedCards: [] };
+        const allCards = [cleanCard, ...stacked.map(c => ({ ...c, stackedCards: [] }))];
+        return {
+          ...prev,
+          board: prev.board.filter((c) => c.instanceId !== card.instanceId),
+          inkZone: [...prev.inkZone, ...allCards],
+          history: [
+            ...prev.history,
+            {
+              type: 'ink_card',
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: 'detailInkedFromBoard',
+              params: { cardName: getCardName(card, language) },
+            },
+          ],
+        };
+      });
     },
     [language]
   );
@@ -913,8 +948,9 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
 
       if (!boardCard && !inkCard) return prev;
 
+      const isInk = !!inkCard;
       const card = boardCard || inkCard;
-      const cardName = getCardName(card!, language);
+      const cardName = isInk ? undefined : getCardName(card!, language);
 
       return {
         ...prev,
@@ -930,8 +966,8 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
             type: 'tap_card',
             timestamp: new Date(),
             turn: prev.turnCounter,
-            translationKey: 'actionTappedCard',
-            params: { cardName },
+            translationKey: isInk ? 'actionTappedInk' : 'actionTappedCard',
+            params: cardName ? { cardName } : {},
           },
         ],
       };
@@ -949,8 +985,9 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
 
       if (!boardCard && !inkCard) return prev;
 
+      const isInk = !!inkCard;
       const card = boardCard || inkCard;
-      const cardName = getCardName(card!, language);
+      const cardName = isInk ? undefined : getCardName(card!, language);
 
       return {
         ...prev,
@@ -966,13 +1003,563 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
             type: 'untap_card',
             timestamp: new Date(),
             turn: prev.turnCounter,
-            translationKey: 'actionUntappedCard',
-            params: { cardName },
+            translationKey: isInk ? 'actionUntappedInk' : 'actionUntappedCard',
+            params: cardName ? { cardName } : {},
           },
         ],
       };
     });
   }, [language]);
+
+  /**
+   * Update lore counter
+   */
+  const updateLore = useCallback((delta: number) => {
+    setState((prev) => ({
+      ...prev,
+      lore: Math.max(0, prev.lore + delta),
+    }));
+  }, []);
+
+  /**
+   * Boost (stack) a card from hand onto a board card
+   */
+  const boostFromHand = useCallback(
+    (targetCard: CardInGame, sourceCard: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        hand: prev.hand.filter((c) => c.instanceId !== sourceCard.instanceId),
+        board: prev.board.map((c) =>
+          c.instanceId === targetCard.instanceId
+            ? { ...c, stackedCards: [...(c.stackedCards || []), sourceCard] }
+            : c
+        ),
+        history: [
+          ...prev.history,
+          {
+            type: 'boost_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailBoostedFromHand',
+            params: { cardName: getCardName(targetCard, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Boost from the top of the deck
+   */
+  const boostFromDeck = useCallback(
+    (targetCard: CardInGame) => {
+      setState((prev) => {
+        if (prev.deck.length === 0) return prev;
+        const [topCard, ...remainingDeck] = prev.deck;
+        return {
+          ...prev,
+          deck: remainingDeck,
+          board: prev.board.map((c) =>
+            c.instanceId === targetCard.instanceId
+              ? { ...c, stackedCards: [...(c.stackedCards || []), topCard] }
+              : c
+          ),
+          history: [
+            ...prev.history,
+            {
+              type: 'boost_card',
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: 'detailBoostedFromDeck',
+              params: { cardName: getCardName(targetCard, language) },
+            },
+          ],
+        };
+      });
+    },
+    [language]
+  );
+
+  /**
+   * Boost from discard
+   */
+  const boostFromDiscard = useCallback(
+    (targetCard: CardInGame, sourceCard: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        discard: prev.discard.filter((c) => c.instanceId !== sourceCard.instanceId),
+        board: prev.board.map((c) =>
+          c.instanceId === targetCard.instanceId
+            ? { ...c, stackedCards: [...(c.stackedCards || []), sourceCard] }
+            : c
+        ),
+        history: [
+          ...prev.history,
+          {
+            type: 'boost_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailBoostedFromDiscard',
+            params: { cardName: getCardName(targetCard, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Boost from board (stack one board card onto another)
+   */
+  const boostFromBoard = useCallback(
+    (targetCard: CardInGame, sourceCard: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        board: prev.board
+          .filter((c) => c.instanceId !== sourceCard.instanceId)
+          .map((c) =>
+            c.instanceId === targetCard.instanceId
+              ? { ...c, stackedCards: [...(c.stackedCards || []), sourceCard] }
+              : c
+          ),
+        history: [
+          ...prev.history,
+          {
+            type: 'boost_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailBoostedFromBoard',
+            params: { cardName: getCardName(targetCard, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Move a stacked card to a destination
+   */
+  const moveStackedCard = useCallback(
+    (parentCard: CardInGame, stackedCard: CardInGame, dest: 'hand' | 'discard' | 'board' | 'ink' | 'deck_top' | 'deck_bottom' | 'deck_random') => {
+      setState((prev) => {
+        const newBoard = prev.board.map((c) =>
+          c.instanceId === parentCard.instanceId
+            ? { ...c, stackedCards: (c.stackedCards || []).filter((s) => s.instanceId !== stackedCard.instanceId) }
+            : c
+        );
+
+        let newState = { ...prev, board: newBoard };
+
+        switch (dest) {
+          case 'hand':
+            newState.hand = [...prev.hand, stackedCard];
+            break;
+          case 'discard':
+            newState.discard = [...prev.discard, stackedCard];
+            break;
+          case 'board':
+            newState.board = [...newBoard, stackedCard];
+            break;
+          case 'ink':
+            newState.inkZone = [...prev.inkZone, stackedCard];
+            break;
+          case 'deck_top':
+            newState.deck = [{ ...stackedCard, isSeen: true, isSeenBottom: false }, ...prev.deck];
+            break;
+          case 'deck_bottom':
+            newState.deck = [...prev.deck, { ...stackedCard, isSeen: false, isSeenBottom: true }];
+            break;
+          case 'deck_random':
+            newState.deck = shuffleArray([...prev.deck, { ...stackedCard, isSeen: false, isSeenBottom: false }]);
+            break;
+        }
+
+        newState.history = [
+          ...prev.history,
+          {
+            type: 'unstack_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailUnstackedCard',
+            params: { cardName: getCardName(stackedCard, language) },
+          },
+        ];
+
+        return newState;
+      });
+    },
+    [language]
+  );
+
+  /**
+   * Move a card to a location
+   */
+  const moveToLocation = useCallback(
+    (card: CardInGame, locationCard: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        board: prev.board.map((c) =>
+          c.instanceId === card.instanceId
+            ? { ...c, locationColor: locationCard.locationColor }
+            : c
+        ),
+        history: [
+          ...prev.history,
+          {
+            type: 'move_to_location',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailMovedToLocation',
+            params: { cardName: getCardName(card, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Remove a card from a location
+   */
+  const leaveLocation = useCallback(
+    (card: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        board: prev.board.map((c) =>
+          c.instanceId === card.instanceId
+            ? { ...c, locationColor: undefined }
+            : c
+        ),
+        history: [
+          ...prev.history,
+          {
+            type: 'leave_location',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailLeftLocation',
+            params: { cardName: getCardName(card, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Start browsing the deck
+   */
+  const startSearchDeck = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      searchDeckState: {
+        isActive: true,
+        cards: [...prev.deck],
+      },
+      history: [
+        ...prev.history,
+        {
+          type: 'search_deck_start',
+          timestamp: new Date(),
+          turn: prev.turnCounter,
+          translationKey: 'detailSearchDeckStart',
+        },
+      ],
+    }));
+  }, []);
+
+  /**
+   * Perform an action on a card from search deck
+   */
+  const searchDeckAction = useCallback(
+    (card: CardInGame, action: 'hand' | 'top' | 'bottom' | 'ink' | 'discard') => {
+      setState((prev) => {
+        if (!prev.searchDeckState) return prev;
+
+        // Remove card from deck
+        const newDeck = prev.deck.filter((c) => c.instanceId !== card.instanceId);
+        const newSearchCards = prev.searchDeckState.cards.filter((c) => c.instanceId !== card.instanceId);
+
+        let newState = {
+          ...prev,
+          deck: newDeck,
+          searchDeckState: { ...prev.searchDeckState, cards: newSearchCards },
+        };
+
+        switch (action) {
+          case 'hand':
+            newState.hand = [...prev.hand, card];
+            break;
+          case 'top':
+            newState.deck = [{ ...card, isSeen: true, isSeenBottom: false }, ...newDeck];
+            break;
+          case 'bottom':
+            newState.deck = [...newDeck, { ...card, isSeen: false, isSeenBottom: true }];
+            break;
+          case 'ink':
+            newState.inkZone = [...prev.inkZone, card];
+            break;
+          case 'discard':
+            newState.discard = [...prev.discard, card];
+            break;
+        }
+
+        newState.history = [
+          ...prev.history,
+          {
+            type: 'search_deck_action',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailSearchDeckAction',
+            params: { cardName: getCardName(card, language) },
+          },
+        ];
+
+        return newState;
+      });
+    },
+    [language]
+  );
+
+  /**
+   * Close search deck
+   */
+  const closeSearchDeck = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      searchDeckState: null,
+    }));
+  }, []);
+
+  /**
+   * Reveal the top card of the deck
+   */
+  const revealTopCard = useCallback(() => {
+    setState((prev) => {
+      if (prev.deck.length === 0) return prev;
+      return {
+        ...prev,
+        deck: prev.deck.map((c, i) => (i === 0 ? { ...c, isRevealed: true, isSeen: true } : c)),
+        history: [
+          ...prev.history,
+          {
+            type: 'reveal_top_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailRevealedTopCard',
+            params: { cardName: getCardName(prev.deck[0], language) },
+          },
+        ],
+      };
+    });
+  }, [language]);
+
+  /**
+   * Ink the top card of the deck face down
+   */
+  const inkFromDeck = useCallback(() => {
+    setState((prev) => {
+      if (prev.deck.length === 0) return prev;
+      const [topCard, ...remainingDeck] = prev.deck;
+      return {
+        ...prev,
+        deck: remainingDeck,
+        inkZone: [...prev.inkZone, topCard],
+        history: [
+          ...prev.history,
+          {
+            type: 'ink_from_deck',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'actionInkTopCard',
+          },
+        ],
+      };
+    });
+  }, []);
+
+  /**
+   * Move a card from discard to board
+   */
+  const moveFromDiscardToBoard = useCallback(
+    (card: CardInGame) => {
+      setState((prev) => {
+        const boardCard = card.card.type === CardType.LOCATION
+          ? { ...card, locationColor: assignLocationColor(prev.board) }
+          : card;
+        return {
+          ...prev,
+          discard: prev.discard.filter((c) => c.instanceId !== card.instanceId),
+          board: [...prev.board, boardCard],
+          history: [
+            ...prev.history,
+            {
+              type: 'move_discard_to_board',
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: 'detailMovedFromDiscardToBoard',
+              params: { cardName: getCardName(card, language) },
+            },
+          ],
+        };
+      });
+    },
+    [language]
+  );
+
+  /**
+   * Move a card from discard to ink
+   */
+  const moveFromDiscardToInk = useCallback(
+    (card: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        discard: prev.discard.filter((c) => c.instanceId !== card.instanceId),
+        inkZone: [...prev.inkZone, card],
+        history: [
+          ...prev.history,
+          {
+            type: 'move_discard_to_ink',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailMovedFromDiscardToInk',
+            params: { cardName: getCardName(card, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Move a card from discard to deck
+   */
+  const moveFromDiscardToDeck = useCallback(
+    (card: CardInGame, position: DeckPosition) => {
+      setState((prev) => {
+        const newDeck = returnCardToDeck(card, prev.deck, position);
+        return {
+          ...prev,
+          discard: prev.discard.filter((c) => c.instanceId !== card.instanceId),
+          deck: newDeck,
+          history: [
+            ...prev.history,
+            {
+              type: 'move_discard_to_deck',
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: position === 'top' ? 'detailReturnedToTop' : position === 'bottom' ? 'detailReturnedToBottom' : 'detailReturnedToRandom',
+              params: { cardName: getCardName(card, language), position },
+            },
+          ],
+        };
+      });
+    },
+    [language]
+  );
+
+  /**
+   * Alter: ink a card from hand to play another card
+   */
+  const alterFromHand = useCallback(
+    (targetCard: CardInGame, inkCard: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        hand: prev.hand.filter(
+          (c) => c.instanceId !== targetCard.instanceId && c.instanceId !== inkCard.instanceId
+        ),
+        board: [...prev.board, targetCard],
+        inkZone: [...prev.inkZone, inkCard],
+        history: [
+          ...prev.history,
+          {
+            type: 'alter',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailAltered',
+            params: { cardName: getCardName(targetCard, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Alter a board card: hand card stacks on top, board card goes underneath
+   */
+  const alterBoardCard = useCallback(
+    (boardCard: CardInGame, handCard: CardInGame) => {
+      setState((prev) => {
+        // The hand card replaces the board card, the board card becomes a stacked card underneath
+        const alteredCard: CardInGame = {
+          ...handCard,
+          stackedCards: [...(boardCard.stackedCards || []), boardCard],
+          isTapped: boardCard.isTapped,
+          locationColor: boardCard.locationColor,
+        };
+        // Clean stacked refs from the old board card that's now underneath
+        const stackedBoardCard: CardInGame = {
+          ...boardCard,
+          stackedCards: [],
+          locationColor: undefined,
+        };
+        alteredCard.stackedCards = [...(alteredCard.stackedCards?.filter(c => c.instanceId !== boardCard.instanceId) || []), stackedBoardCard];
+
+        return {
+          ...prev,
+          board: prev.board.map((c) =>
+            c.instanceId === boardCard.instanceId ? alteredCard : c
+          ),
+          hand: prev.hand.filter((c) => c.instanceId !== handCard.instanceId),
+          history: [
+            ...prev.history,
+            {
+              type: 'alter',
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: 'detailAltered',
+              params: { cardName: getCardName(handCard, language) },
+            },
+          ],
+        };
+      });
+    },
+    [language]
+  );
+
+  /**
+   * Dig deeper during scry: view additional cards
+   */
+  const digDeeperScry = useCallback(
+    (count: number) => {
+      setState((prev) => {
+        if (!prev.scryState?.isActive || prev.deck.length === 0) return prev;
+        const additionalCards = prev.deck.slice(0, Math.min(count, prev.deck.length));
+        const remainingDeck = prev.deck.slice(additionalCards.length);
+        return {
+          ...prev,
+          deck: remainingDeck,
+          scryState: {
+            ...prev.scryState,
+            viewedCards: [...prev.scryState.viewedCards, ...additionalCards],
+          },
+          history: [
+            ...prev.history,
+            {
+              type: 'dig_deeper_scry',
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: 'detailDigDeeper',
+              params: { count: additionalCards.length },
+            },
+          ],
+        };
+      });
+    },
+    []
+  );
 
   /**
    * Go back to starting hand selection (from mulligan)
@@ -1013,6 +1600,9 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       history: [],
       phase: 'starting',
       scryState: null,
+      lore: 0,
+      searchDeckState: null,
+      activeActionCard: null,
     });
   }, [deck]);
 
@@ -1049,6 +1639,26 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       untapCard,
       goBackToStarting,
       reset,
+      // New actions
+      updateLore,
+      boostFromHand,
+      boostFromDeck,
+      boostFromDiscard,
+      boostFromBoard,
+      moveStackedCard,
+      moveToLocation,
+      leaveLocation,
+      startSearchDeck,
+      searchDeckAction,
+      closeSearchDeck,
+      revealTopCard,
+      inkFromDeck,
+      moveFromDiscardToBoard,
+      moveFromDiscardToInk,
+      moveFromDiscardToDeck,
+      alterFromHand,
+      alterBoardCard,
+      digDeeperScry,
     },
   };
 }
