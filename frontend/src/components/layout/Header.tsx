@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, ArrowLeftRight } from 'lucide-react';
 import { FR, GB, DE, IT } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,7 +30,7 @@ const languageShortCodes: Record<Language, string> = {
   it: 'IT'
 };
 
-type DropdownType = 'cards' | 'decks' | 'esport' | 'tools' | 'language' | 'user' | null;
+type DropdownType = 'cards' | 'collections' | 'decks' | 'esport' | 'tools' | 'language' | 'user' | null;
 
 export function Header() {
   const { language, setLanguage, t } = useLanguage();
@@ -62,7 +62,8 @@ export function Header() {
   };
 
   // Check if any route in a dropdown is active
-  const isCardsDropdownActive = isActive('/cards') || isActivePath('/collection') || isActive('/popular-cards') || isActive('/statistics');
+  const isCardsDropdownActive = isActive('/cards') || isActive('/popular-cards') || isActive('/statistics');
+  const isCollectionsDropdownActive = isActivePath('/collection');
   const isDecksDropdownActive = isActivePath('/decks');
   const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments') || isActivePath('/duel');
   const isToolsDropdownActive = isActivePath('/tools');
@@ -164,17 +165,73 @@ export function Header() {
                       <PieChart className="w-4 h-4" />
                       {t.statistics.statistics}
                     </Link>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Collections Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => toggleDropdown('collections')}
+                className={`flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 ${
+                  isCollectionsDropdownActive
+                    ? 'text-amber-300 bg-amber-500/10'
+                    : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
+                }`}
+              >
+                {t.nav.collectionsMenu}
+                <svg
+                  className={`w-4 h-4 transition-transform duration-200 ${openDropdown === 'collections' ? 'rotate-180' : ''}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+                {isCollectionsDropdownActive && (
+                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
+                )}
+              </button>
+              {openDropdown === 'collections' && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={closeDropdown}></div>
+                  <div className="absolute left-0 mt-2 w-56 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
                     <Link
                       to="/collection"
                       onClick={closeDropdown}
                       className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
-                        isActivePath('/collection')
+                        isActive('/collection') && !location.search.includes('tab=')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
                       <Library className="w-4 h-4" />
-                      {t.nav.myCollection}
+                      {t.nav.chapters}
+                    </Link>
+                    <Link
+                      to="/collection?tab=wishlist"
+                      onClick={closeDropdown}
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
+                        location.search.includes('tab=wishlist')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      <Heart className="w-4 h-4" />
+                      {t.nav.wishlist}
+                    </Link>
+                    <Link
+                      to="/collection?tab=trade"
+                      onClick={closeDropdown}
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
+                        location.search.includes('tab=trade')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      <ArrowLeftRight className="w-4 h-4" />
+                      {t.nav.trade}
                     </Link>
                   </div>
                 </>
@@ -655,17 +712,48 @@ export function Header() {
                         <PieChart className="w-4 h-4" />
                         {t.statistics.statistics}
                       </Link>
+                    </div>
+                  </div>
+
+                  {/* Collections Section */}
+                  <div>
+                    <p className="text-xs text-amber-400/60 uppercase mb-2 px-2 font-medium">{t.nav.collectionsMenu}</p>
+                    <div className="flex flex-col gap-1">
                       <Link
                         to="/collection"
                         onClick={() => closeMobileMenu()}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          isActivePath('/collection')
+                          isActive('/collection') && !location.search.includes('tab=')
                             ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                             : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                         }`}
                       >
                         <Library className="w-4 h-4" />
-                        {t.nav.myCollection}
+                        {t.nav.chapters}
+                      </Link>
+                      <Link
+                        to="/collection?tab=wishlist"
+                        onClick={() => closeMobileMenu()}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          location.search.includes('tab=wishlist')
+                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                        }`}
+                      >
+                        <Heart className="w-4 h-4" />
+                        {t.nav.wishlist}
+                      </Link>
+                      <Link
+                        to="/collection?tab=trade"
+                        onClick={() => closeMobileMenu()}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          location.search.includes('tab=trade')
+                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                        }`}
+                      >
+                        <ArrowLeftRight className="w-4 h-4" />
+                        {t.nav.trade}
                       </Link>
                     </div>
                   </div>

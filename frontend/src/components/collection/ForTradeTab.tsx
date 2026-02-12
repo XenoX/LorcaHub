@@ -539,7 +539,7 @@ export function ForTradeTab() {
 
       {/* SECTION 3: Card grid */}
       {!isLoading && !isError && filteredTradeList.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
           {filteredTradeList.map((item: UserCardCollection) => (
             <TradeCardItem
               key={item.id}
