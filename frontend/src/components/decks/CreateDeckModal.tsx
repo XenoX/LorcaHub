@@ -18,6 +18,7 @@ import {
   type DeckImportData,
   type CardSearchResult,
   type ColorTranslations,
+  type DeckJSONParseResult,
 } from '@/utils/deckImport';
 
 interface CreateDeckModalProps {
@@ -297,32 +298,48 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
 
       if (Array.isArray(parsed)) {
         // Bulk import - array of decks (analyze only, don't import yet)
-        const decksData = parsed as DeckImportData[];
-
-        if (decksData.length === 0) {
+        if (parsed.length === 0) {
           setImportErrors([t.decks.importNoDecksInArray || 'No decks found in the JSON array.']);
           setIsImporting(false);
           return;
         }
 
-        // Validate decks and separate valid from invalid
+        // Validate and resolve each deck
         const validDecks: DeckImportData[] = [];
         const validationErrors: { deckName: string; error: string }[] = [];
+        const allSearchResults: CardSearchResult[] = [];
+        const allResolutionErrors: string[] = [];
 
-        for (const deckData of decksData) {
-          if (!deckData.name || !deckData.colors || !deckData.cards) {
+        for (const deck of parsed) {
+          try {
+            const result: DeckJSONParseResult = await parseDeckFromJSON(JSON.stringify(deck), language);
+            validDecks.push(result.deckData);
+
+            if (result.cardSearchResults) {
+              allSearchResults.push(...result.cardSearchResults);
+            }
+            if (result.nameResolutionErrors.length > 0) {
+              allResolutionErrors.push(...result.nameResolutionErrors.map(e => `${deck.name}: ${e}`));
+            }
+          } catch (error) {
             validationErrors.push({
-              deckName: deckData.name || 'Unknown',
-              error: t.decks.importInvalidDeckFormat || 'Invalid deck format: missing required fields.',
+              deckName: deck.name || 'Unknown',
+              error: error instanceof Error ? error.message : (t.decks.importInvalidDeckFormat || 'Invalid deck format: missing required fields.'),
             });
-          } else {
-            validDecks.push(deckData);
           }
         }
 
         // Store valid decks for import confirmation
         if (validDecks.length > 0) {
           setBulkDecksToImport(validDecks);
+        }
+
+        // Show name resolution results if any
+        if (allSearchResults.length > 0) {
+          setImportResults(allSearchResults);
+        }
+        if (allResolutionErrors.length > 0) {
+          setImportErrors(allResolutionErrors);
         }
 
         // Show validation errors if any
@@ -335,19 +352,31 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         }
       } else {
         // Single deck import
-        const deckData = await parseDeckFromJSON(jsonContent);
-        setImportedDeckData(deckData);
-        setImportErrors([]);
+        const result = await parseDeckFromJSON(jsonContent, language);
 
-        // Show success message
-        setImportResults([
-          {
-            cardId: '',
-            quantity: 0,
-            name: t.decks.importSuccessMessage || `Deck "${deckData.name}" ready to import with ${deckData.cards.length} cards`,
-            found: true,
-          },
-        ]);
+        if (result.cardSearchResults !== null) {
+          // Name resolution was performed
+          setImportResults(result.cardSearchResults);
+          setImportErrors(result.nameResolutionErrors);
+
+          if (result.deckData.cards.length > 0) {
+            setImportedDeckData(result.deckData);
+          }
+        } else {
+          // All cards had cardId, no resolution needed
+          setImportedDeckData(result.deckData);
+          setImportErrors([]);
+
+          // Show success message
+          setImportResults([
+            {
+              cardId: '',
+              quantity: 0,
+              name: t.decks.importSuccessMessage || `Deck "${result.deckData.name}" ready to import with ${result.deckData.cards.length} cards`,
+              found: true,
+            },
+          ]);
+        }
       }
     } catch (error) {
       if (error instanceof SyntaxError) {
@@ -369,7 +398,8 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setIsImporting(true);
     const result = { success: 0, failed: 0, errors: [] as { deckName: string; error: string }[] };
 
-    for (const deckData of bulkDecksToImport) {
+    // Import in reverse order so that the first deck in the JSON (oldest) gets the earliest createdAt
+    for (const deckData of [...bulkDecksToImport].reverse()) {
       try {
         await bulkCreateDeckMutation.mutateAsync(deckData);
         result.success++;
@@ -380,6 +410,8 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         let errorMessage = 'Failed to import deck.';
         if (error?.response?.status === 429) {
           errorMessage = t.decks.dailyLimitReached || 'Daily deck creation limit reached';
+        } else if (error?.response?.data?.error) {
+          errorMessage = error.response.data.error;
         } else if (error instanceof Error) {
           errorMessage = error.message;
         }

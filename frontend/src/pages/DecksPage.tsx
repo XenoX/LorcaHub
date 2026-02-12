@@ -25,6 +25,8 @@ import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareCont
 import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { Globe, Crown, FolderOpen, UsersRound } from 'lucide-react';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { useToast } from '../contexts/ToastContext';
 
 // Union type for deck list responses
 type DecksListResponse = DecksResponse | DecksSummaryResponse;
@@ -91,6 +93,7 @@ function DecksPageContent() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isInitialized, setIsInitialized] = useState(false);
   const isMobile = useIsMobileDevice();
@@ -314,6 +317,20 @@ function DecksPageContent() {
     deleteMutation.mutate(deckId);
   };
 
+  // Delete all decks
+  const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+
+  const deleteAllMutation = useMutation({
+    mutationFn: () => deckService.deleteAllMyDecks(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+      showToast(t.decks.allDecksDeleted, 'success');
+      setShowDeleteAllConfirm(false);
+      setDeleteConfirmText('');
+    },
+  });
+
   const handleCreateDeckClick = () => {
     if (!user) {
       // Redirect to login if not authenticated
@@ -339,7 +356,7 @@ function DecksPageContent() {
         allDecks.map(deck => deckService.getDeckById(deck.id))
       );
 
-      const jsonContent = exportDecksAsJSON(fullDecks);
+      const jsonContent = exportDecksAsJSON(fullDecks, language);
       const filename = `my_lorcahub_decks_${new Date().toISOString().split('T')[0]}.json`;
       downloadJSON(jsonContent, filename);
     } catch (error) {
@@ -519,6 +536,18 @@ function DecksPageContent() {
                 )}
               </div>
             )}
+
+            {/* Delete all decks link - only in My Decks tab */}
+            {activeTab === 'myDecks' && user && (
+              <div className="flex justify-center pt-4 pb-2">
+                <button
+                  onClick={() => setShowDeleteAllConfirm(true)}
+                  className="text-xs text-gray-600 hover:text-red-500 transition"
+                >
+                  {t.decks.deleteAllMyDecks}
+                </button>
+              </div>
+            )}
           </>
         ) : (
           <div className="text-center py-16">
@@ -599,6 +628,31 @@ function DecksPageContent() {
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={handleDeckCreated}
       />
+
+      {/* Delete all decks confirmation dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteAllConfirm}
+        onClose={() => { setShowDeleteAllConfirm(false); setDeleteConfirmText(''); }}
+        onConfirm={() => deleteAllMutation.mutate()}
+        title={t.decks.deleteAllMyDecks}
+        message={t.decks.confirmDeleteAll}
+        confirmLabel={t.decks.deleteAllMyDecks}
+        variant="danger"
+        confirmDisabled={deleteConfirmText !== t.decks.confirmDeleteAllWord}
+      >
+        <div>
+          <label className="block text-sm text-gray-400 mb-2">
+            {t.decks.confirmDeleteAllInstruction}
+          </label>
+          <input
+            type="text"
+            value={deleteConfirmText}
+            onChange={(e) => setDeleteConfirmText(e.target.value)}
+            className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-red-500"
+            placeholder={t.decks.confirmDeleteAllWord}
+          />
+        </div>
+      </ConfirmDialog>
 
       {/* Floating compare button */}
       <FloatingCompareButton />

@@ -1163,7 +1163,7 @@ export class CardService {
     for (const card of allCachedCards) {
       // Check all translations for matching fullName
       for (const trans of Object.values(card.translations)) {
-        const normalizedFullName = trans.fullName.toLowerCase().trim();
+        const normalizedFullName = trans.fullName.replace(/\u00A0/g, ' ').toLowerCase().trim();
         if (uniqueNames.has(normalizedFullName)) {
           if (!cardsByName.has(normalizedFullName)) {
             cardsByName.set(normalizedFullName, []);
