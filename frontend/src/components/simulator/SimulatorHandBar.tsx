@@ -303,6 +303,15 @@ export function SimulatorHandBar({
                 </div>
               )}
             </div>
+
+            {/* Zoom */}
+            <button
+              onClick={() => selectedCard && handleZoom(selectedCard)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg border-2 border-gray-500/60 bg-gray-900/80 hover:bg-gray-500/20 hover:scale-105 text-gray-300 text-sm font-medium transition-all duration-150"
+            >
+              <Search size={14} />
+              {t.simulator?.zoom || 'Zoom'}
+            </button>
           </div>
         </div>
       )}

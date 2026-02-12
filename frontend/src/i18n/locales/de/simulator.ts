@@ -264,6 +264,7 @@ export const simulator = {
   leaveLocation: 'Standort verlassen',
   selectLocation: 'Standort auswählen',
   noLocationsOnBoard: 'Keine Standorte auf dem Spielfeld',
+  zoom: 'Zoom',
   alter: 'Verändern',
   alterSelectInk: 'Wählen Sie eine Karte zum Tinten für Verändern',
   alterSelectCard: 'Wählen Sie eine Karte aus Ihrer Hand, die oben platziert wird. Die aktuelle Karte wird darunter gelegt.',

@@ -267,6 +267,9 @@ export const simulator = {
   leaveLocation: 'Leave location',
   selectLocation: 'Select a location',
   noLocationsOnBoard: 'No locations on board',
+  // Zoom
+  zoom: 'Zoom',
+
   // Alter
   alter: 'Alter',
   alterSelectInk: 'Select a card to ink for Alter',

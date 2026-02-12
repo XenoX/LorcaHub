@@ -110,7 +110,7 @@ export function SimulatorCard({
       onContextMenu={handleContextMenu}
       className={`relative transition-all cursor-pointer group ${
         isDragging ? 'opacity-50 scale-95' : 'hover:scale-105'
-      } ${card.isTapped ? 'rotate-[20deg] origin-bottom-left' : ''}`}
+      } ${card.isTapped ? 'rotate-[20deg] origin-center' : ''}`}
     >
       {/* Card image */}
       <img

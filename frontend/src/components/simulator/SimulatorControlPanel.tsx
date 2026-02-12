@@ -461,7 +461,10 @@ export function SimulatorControlPanel({
           <RotateCcw className="w-5 h-5 flex-shrink-0" />
           {isExpanded && (
             <span className="text-sm truncate">
-              {t.simulator?.newSimulation || 'New Simulation'}
+              {t.simulator?.newSimulation || 'New Simulation'}{' '}
+              <kbd className="px-1 py-0.5 text-[10px] bg-white/10 rounded">
+                {formatShortcut(shortcuts.newSimulation)}
+              </kbd>
             </span>
           )}
         </button>

@@ -264,6 +264,7 @@ export const simulator = {
   leaveLocation: 'Lascia posizione',
   selectLocation: 'Seleziona una posizione',
   noLocationsOnBoard: 'Nessuna posizione sul campo',
+  zoom: 'Zoom',
   alter: 'Alterare',
   alterSelectInk: 'Seleziona una carta da inchiostrare per Alterare',
   alterSelectCard: 'Scegli una carta dalla tua mano da posizionare sopra. La carta attuale andrà sotto.',
