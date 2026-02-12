@@ -542,7 +542,7 @@ describe('deckExport', () => {
   });
 
   describe('exportDeckAsJSON', () => {
-    it('should export deck as JSON with all required fields', () => {
+    it('should export deck as JSON with all required fields including cardName', () => {
       const result = exportDeckAsJSON(mockDeck);
       const parsed = JSON.parse(result);
 
@@ -552,10 +552,26 @@ describe('deckExport', () => {
         archetypes: ['Aggro'],
         description: 'A test deck',
         cards: [
-          { cardId: 'card-1', quantity: 2 },
-          { cardId: 'card-2', quantity: 4 },
+          { cardId: 'card-1', cardName: 'Mickey Mouse - Brave Little Tailor', quantity: 2 },
+          { cardId: 'card-2', cardName: 'Smash', quantity: 4 },
         ],
       });
+    });
+
+    it('should use French translation when language is fr', () => {
+      const result = exportDeckAsJSON(mockDeck, 'fr');
+      const parsed = JSON.parse(result);
+
+      expect(parsed.cards[0].cardName).toBe('Mickey Mouse - Brave Petit Tailleur');
+      expect(parsed.cards[1].cardName).toBe('Fracas');
+    });
+
+    it('should fall back to English when requested language is not available', () => {
+      const result = exportDeckAsJSON(mockDeck, 'de');
+      const parsed = JSON.parse(result);
+
+      // Should fall back to English
+      expect(parsed.cards[0].cardName).toBe('Mickey Mouse - Brave Little Tailor');
     });
 
     it('should not export format field', () => {
@@ -586,7 +602,7 @@ describe('deckExport', () => {
   });
 
   describe('exportDecksAsJSON', () => {
-    it('should export multiple decks as JSON array', () => {
+    it('should export multiple decks as JSON array with cardName', () => {
       const deck2: DeckWithCards = {
         ...mockDeck,
         id: 'deck-2',
@@ -601,6 +617,7 @@ describe('deckExport', () => {
       expect(Array.isArray(parsed)).toBe(true);
       expect(parsed).toHaveLength(2);
       expect(parsed[0].name).toBe('Test Deck');
+      expect(parsed[0].cards[0].cardName).toBe('Mickey Mouse - Brave Little Tailor');
       expect(parsed[1].name).toBe('Second Deck');
     });
 
