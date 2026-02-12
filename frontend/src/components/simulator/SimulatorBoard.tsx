@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useDroppable, useDraggable } from '@dnd-kit/core';
 import { Droplet, Search, Shuffle, Eye, Hand, Minus, Plus } from 'lucide-react';
 import type { CardInGame } from '@/types/simulator.types';
+import { formatShortcut, type SimulatorShortcuts } from '@/types/keyboardShortcuts';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { SimulatorCard } from './SimulatorCard';
 
@@ -26,6 +27,7 @@ interface SimulatorBoardProps {
   onInkFromDeck?: () => void;
   onRevealTop?: () => void;
   onStartScry?: (count: number) => void;
+  shortcuts?: SimulatorShortcuts;
 }
 
 function DraggableHiddenInkZone({
@@ -47,8 +49,6 @@ function DraggableHiddenInkZone({
     disabled: isMobile || inkZone.length === 0,
   });
 
-  const longPressTriggeredMap = useRef<Map<string, boolean>>(new Map());
-
   const handleClick = () => {
     if (inkZone.length > 0 && onInkCardClick) {
       const randomIndex = Math.floor(Math.random() * inkZone.length);
@@ -57,7 +57,6 @@ function DraggableHiddenInkZone({
   };
 
   const handleCardTapToggle = (cardInstance: CardInGame) => {
-    longPressTriggeredMap.current.set(cardInstance.instanceId, true);
     if (cardInstance.isTapped && onUntapCard) {
       onUntapCard(cardInstance.instanceId);
     } else if (!cardInstance.isTapped && onTapCard) {
@@ -78,10 +77,6 @@ function DraggableHiddenInkZone({
       {inkZone.slice(0, 8).map((cardInstance, index) => {
         const handleCardClick = (e: React.MouseEvent) => {
           e.stopPropagation();
-          if (longPressTriggeredMap.current.get(cardInstance.instanceId)) {
-            longPressTriggeredMap.current.delete(cardInstance.instanceId);
-            return;
-          }
           handleCardTapToggle(cardInstance);
         };
 
@@ -133,6 +128,7 @@ export function SimulatorBoard({
   onInkFromDeck,
   onRevealTop,
   onStartScry,
+  shortcuts,
 }: SimulatorBoardProps) {
   const { t, language } = useLanguage();
   const [showAllInk, setShowAllInk] = useState(false);
@@ -256,9 +252,9 @@ export function SimulatorBoard({
                 {t.simulator?.inkZone || 'Ink'}
               </h4>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  <Droplet className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400/30" />
-                  <span className="text-sm font-bold">
+                <div className="flex items-center gap-1.5">
+                  <Droplet className="w-5 h-5 text-cyan-400 fill-cyan-400/30" />
+                  <span className="text-lg font-bold">
                     <span className="text-cyan-300">{inkZone.filter((c) => !c.isTapped).length}</span>
                     <span className="text-gray-500">/{inkZone.length}</span>
                   </span>
@@ -389,7 +385,8 @@ export function SimulatorBoard({
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-gray-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Shuffle size={15} />
-                  {t.simulator?.shuffle || 'Shuffle Deck'}
+                  <span className="flex-1 text-left">{t.simulator?.shuffle || 'Shuffle Deck'}</span>
+                  {shortcuts && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-gray-500">{formatShortcut(shortcuts.shuffle)}</kbd>}
                 </button>
 
                 <div className="border-t border-gray-700 my-1" />
@@ -401,7 +398,8 @@ export function SimulatorBoard({
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-cyan-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Droplet size={15} />
-                  {t.simulator?.inkFromDeck || 'Ink from deck'}
+                  <span className="flex-1 text-left">{t.simulator?.inkFromDeck || 'Ink from deck'}</span>
+                  {shortcuts && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-cyan-500/70">{formatShortcut(shortcuts.inkTopCard)}</kbd>}
                 </button>
 
                 {/* Reveal Top */}
@@ -455,7 +453,8 @@ export function SimulatorBoard({
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-blue-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Hand size={15} />
-                  {t.simulator?.draw || 'Draw'}
+                  <span className="flex-1 text-left">{t.simulator?.draw || 'Draw'}</span>
+                  {shortcuts && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-blue-500/70">{formatShortcut(shortcuts.draw)}</kbd>}
                 </button>
               </div>
             )}

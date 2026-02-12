@@ -17,7 +17,6 @@ import { SimulatorHandBar } from '../components/simulator/SimulatorHandBar';
 import { SimulatorSidePanels } from '../components/simulator/SimulatorSidePanels';
 import { StartingHandModal } from '../components/simulator/StartingHandModal';
 import { MulliganModal } from '../components/simulator/MulliganModal';
-import { ActionCardAnimation } from '../components/simulator/ActionCardAnimation';
 import { SimulatorScryPanel } from '../components/simulator/SimulatorScryPanel';
 import { SimulatorSearchDeckPanel } from '../components/simulator/SimulatorSearchDeckPanel';
 import { SimulatorStackedCardsModal } from '../components/simulator/SimulatorStackedCardsModal';
@@ -69,6 +68,9 @@ export function DeckSimulatorPage() {
 
   // Alter target (board card to replace)
   const [alterTargetCard, setAlterTargetCard] = useState<CardInGame | null>(null);
+
+  // Card preview (zoom)
+  const [previewCard, setPreviewCard] = useState<CardInGame | null>(null);
 
   // Boost selection
   const [boostSelection, setBoostSelection] = useState<{
@@ -394,6 +396,7 @@ export function DeckSimulatorPage() {
                     onInkFromDeck={actions.inkFromDeck}
                     onRevealTop={handleRevealTopCard}
                     onStartScry={actions.startScry}
+                    shortcuts={shortcuts}
                   />
                 </div>
               </main>
@@ -473,6 +476,23 @@ export function DeckSimulatorPage() {
 
       {/* ── Modals ────────────────────────────────────────── */}
 
+      {/* Card preview (zoom) */}
+      {previewCard && (
+        <div
+          className="fixed inset-0 bg-black/90 flex items-center justify-center z-[100] p-4"
+          onClick={() => setPreviewCard(null)}
+        >
+          <img
+            src={
+              previewCard.card.translations.find((tr) => tr.language === language)?.imageUrl ||
+              previewCard.card.imageUrl
+            }
+            alt="Card preview"
+            className="max-h-[90vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
+          />
+        </div>
+      )}
+
       {/* Starting Hand Modal */}
       <StartingHandModal
         isOpen={state.phase === 'starting'}
@@ -492,10 +512,18 @@ export function DeckSimulatorPage() {
       />
 
       {/* Action Card Animation */}
-      <ActionCardAnimation
-        card={animatingCard}
-        onComplete={handleActionCardComplete}
-      />
+      {animatingCard && (() => {
+        const tr = animatingCard.card.translations.find((tr) => tr.language === language);
+        const imgUrl = tr?.imageUrl || animatingCard.card.imageUrl;
+        return (
+          <FloatingActionCard
+            imageUrl={imgUrl}
+            position="bottom"
+            variant="action"
+            onComplete={handleActionCardComplete}
+          />
+        );
+      })()}
 
       {/* Revealed Top Card */}
       {revealedCardUrl && (
@@ -599,6 +627,7 @@ export function DeckSimulatorPage() {
           onMoveToLocation={(card, locationCard) => actions.moveToLocation(card, locationCard)}
           onLeaveLocation={(card) => actions.leaveLocation(card)}
           onAlter={(card) => setAlterTargetCard(card)}
+          onViewCard={(card) => setPreviewCard(card)}
           onClose={() => setContextMenu(null)}
         />
       )}

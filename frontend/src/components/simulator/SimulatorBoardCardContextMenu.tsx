@@ -14,6 +14,7 @@ import {
   LayersPlus,
   MapPin,
   MapPinOff,
+  Search,
 } from 'lucide-react';
 import type { CardInGame } from '@/types/simulator.types';
 import { CardType } from '@/types/card.types';
@@ -36,6 +37,7 @@ interface SimulatorBoardCardContextMenuProps {
   onMoveToLocation: (card: CardInGame, locationCard: CardInGame) => void;
   onLeaveLocation: (card: CardInGame) => void;
   onAlter: (card: CardInGame) => void;
+  onViewCard: (card: CardInGame) => void;
   onClose: () => void;
 }
 
@@ -56,6 +58,7 @@ export function SimulatorBoardCardContextMenu({
   onMoveToLocation,
   onLeaveLocation,
   onAlter,
+  onViewCard,
   onClose,
 }: SimulatorBoardCardContextMenuProps) {
   const { t } = useLanguage();
@@ -179,6 +182,16 @@ export function SimulatorBoardCardContextMenu({
       style={{ left: menuPosition.x, top: menuPosition.y }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {/* Zoom */}
+      <MenuItem
+        icon={Search}
+        label={t.simulator?.zoom || 'Zoom'}
+        color="text-gray-300"
+        onClick={() => onViewCard(card)}
+      />
+
+      <div className="border-t border-gray-700 my-1" />
+
       {/* Tap/Untap (not for locations) */}
       {!isLocation && (
         <MenuItem

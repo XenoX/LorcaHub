@@ -266,6 +266,9 @@ export const simulator = {
   leaveLocation: 'Quitter la location',
   selectLocation: 'Sélectionner une location',
   noLocationsOnBoard: 'Aucune location sur le plateau',
+  // Zoom
+  zoom: 'Zoom',
+
   // Alter
   alter: 'Altérer',
   alterSelectInk: 'Sélectionnez une carte à encrer pour Altérer',

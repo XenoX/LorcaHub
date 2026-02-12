@@ -153,29 +153,29 @@ function ProbabilitiesPanel({ deck, panelWidth }: { deck: CardInGame[]; panelWid
     <div className="px-3 py-2 space-y-3">
       {/* Ink cost probabilities */}
       <div className="bg-gray-700/30 rounded-lg p-3">
-        <p className="text-xs text-gray-400 mb-2 font-medium">
+        <p className="text-sm text-gray-400 mb-2.5 font-medium">
           {t.simulator?.probabilityByCost || 'Probability by ink cost:'}
         </p>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {inkCostProbabilities.map(({ cost, count, probability }) => (
             <div
               key={cost}
-              className="flex items-center gap-1 px-2 py-1 bg-gray-700 rounded-lg"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-gray-700 rounded-lg"
               title={`${count} ${count > 1 ? (t.simulator?.copies || 'copies') : (t.simulator?.copy || 'copy')}`}
             >
-              <span className="w-4 h-4 flex items-center justify-center bg-blue-600 rounded-full text-[10px] font-bold text-white">
+              <span className="w-5 h-5 flex items-center justify-center bg-blue-600 rounded-full text-xs font-bold text-white">
                 {cost}
               </span>
-              <span className="text-xs font-semibold text-purple-400">{probability.toFixed(0)}%</span>
+              <span className="text-sm font-semibold text-purple-400">{probability.toFixed(0)}%</span>
             </div>
           ))}
           {nonInkableProbability && (
             <div
-              className="flex items-center gap-1 px-2 py-1 bg-gray-700 rounded-lg"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-gray-700 rounded-lg"
               title={`${nonInkableProbability.count} - ${t.simulator?.mulliganNonInkable || 'Non-inkable'}`}
             >
-              <img src={inkcostIcon} alt="" className="w-4 h-4 opacity-50" />
-              <span className="text-xs font-semibold text-purple-400">
+              <img src={inkcostIcon} alt="" className="w-5 h-5 opacity-50" />
+              <span className="text-sm font-semibold text-purple-400">
                 {nonInkableProbability.probability.toFixed(0)}%
               </span>
             </div>
@@ -207,7 +207,7 @@ function ProbabilitiesPanel({ deck, panelWidth }: { deck: CardInGame[]; panelWid
       )}
 
       {/* Card list */}
-      <div className={panelWidth > 450 ? 'grid grid-cols-2 gap-1.5' : 'space-y-1'}>
+      <div className={panelWidth > 450 ? 'grid grid-cols-2 gap-2' : 'space-y-1.5'}>
         {probabilities.map((prob: CardProbability) => {
           const translation = prob.card.translations.find((t) => t.language === language);
           const fullName = translation?.fullName || prob.card.translations[0]?.fullName || '';
@@ -222,20 +222,20 @@ function ProbabilitiesPanel({ deck, panelWidth }: { deck: CardInGame[]; panelWid
             <div
               key={prob.card.globalId}
               onClick={() => toggleCardSelection(prob.card.globalId)}
-              className={`flex items-center justify-between p-1.5 rounded cursor-pointer transition-colors ${
+              className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors ${
                 isSelected
                   ? 'bg-purple-900/40 border border-purple-500/50'
                   : 'bg-gray-700/50 hover:bg-gray-700 border border-transparent'
               }`}
             >
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <img src={imageUrl} alt={cardName} className="w-10 h-auto rounded flex-shrink-0" />
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                <img src={imageUrl} alt={cardName} className="w-12 h-auto rounded flex-shrink-0" />
                 <div className="flex flex-col min-w-0">
-                  <span className="text-xs text-white truncate">{cardName}</span>
+                  <span className="text-sm text-white truncate">{cardName}</span>
                   {cardVersion && (
-                    <span className="text-[10px] text-gray-400 truncate">{cardVersion}</span>
+                    <span className="text-xs text-gray-400 truncate">{cardVersion}</span>
                   )}
-                  <span className="text-[10px] text-gray-500">
+                  <span className="text-xs text-gray-500">
                     {prob.count} {prob.count > 1 ? (t.simulator?.copies || 'copies') : (t.simulator?.copy || 'copy')}
                     {prob.bottomCount !== undefined && prob.bottomCount > 0 && (
                       <span className="text-orange-400 ml-1">
@@ -246,9 +246,9 @@ function ProbabilitiesPanel({ deck, panelWidth }: { deck: CardInGame[]; panelWid
                 </div>
               </div>
               <div className="flex flex-col items-end flex-shrink-0 ml-2">
-                <span className="text-sm font-bold text-purple-400">{prob.probability.toFixed(1)}%</span>
+                <span className="text-base font-bold text-purple-400">{prob.probability.toFixed(1)}%</span>
                 {prob.nextDrawPosition !== undefined && (
-                  <span className="text-[10px] text-green-400 font-medium">
+                  <span className="text-xs text-green-400 font-medium">
                     {prob.nextDrawPosition === 1
                       ? (t.simulator?.nextDraw || 'Next')
                       : `#${prob.nextDrawPosition}`}
