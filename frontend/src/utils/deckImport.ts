@@ -25,11 +25,18 @@ export interface CardSearchResult {
   shortName?: string; // Card name without version (e.g., "Prince Philippe")
 }
 
+export interface DeckJSONParseResult {
+  deckData: DeckImportData;
+  cardSearchResults: CardSearchResult[] | null; // null if no name resolution needed
+  nameResolutionErrors: string[];
+}
+
 /**
  * Parse a JSON file for deck import
  * Format field is optional and will be calculated from cards if not provided
+ * Cards can use cardId (preferred) or cardName (resolved via batch search)
  */
-export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImportData> {
+export async function parseDeckFromJSON(jsonContent: string, language = 'en'): Promise<DeckJSONParseResult> {
   try {
     const data = JSON.parse(jsonContent);
 
@@ -51,31 +58,108 @@ export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImport
       throw new Error('Invalid JSON: missing or invalid "cards" field (must be an array)');
     }
 
-    // Validate and parse cards array
-    const cards = data.cards.map((card: any) => {
-      // Validate card data
+    // Separate cards: prefer cardName resolution when available (cardId may not be valid across instances)
+    const cardsWithIdOnly: { cardId: string; quantity: number; isSideboard?: boolean }[] = [];
+    const cardsNeedingResolution: { cardName: string; quantity: number; isSideboard?: boolean; index: number }[] = [];
+
+    data.cards.forEach((card: any, index: number) => {
+      // Validate quantity
       if (!card.quantity || typeof card.quantity !== 'number' || card.quantity < 1) {
         throw new Error('Invalid JSON: each card must have a valid "quantity" field (number >= 1)');
       }
 
-      if (!card.cardId || typeof card.cardId !== 'string') {
-        throw new Error('Invalid JSON: each card must have a valid "cardId" field (string)');
+      if (card.cardName && typeof card.cardName === 'string') {
+        // Prefer cardName resolution (works across database instances)
+        cardsNeedingResolution.push({
+          cardName: card.cardName,
+          quantity: card.quantity,
+          ...(card.isSideboard && { isSideboard: true }),
+          index,
+        });
+      } else if (card.cardId && typeof card.cardId === 'string') {
+        // Fall back to cardId only when no cardName is available
+        cardsWithIdOnly.push({
+          cardId: card.cardId,
+          quantity: card.quantity,
+          ...(card.isSideboard && { isSideboard: true }),
+        });
+      } else {
+        throw new Error('Invalid JSON: each card must have a valid "cardId" (string) or "cardName" (string)');
       }
+    });
 
+    // Fast path: all cards have only cardId and no cardName, no resolution needed
+    if (cardsNeedingResolution.length === 0) {
       return {
-        cardId: card.cardId,
-        quantity: card.quantity,
-        ...(card.isSideboard && { isSideboard: true }),
+        deckData: {
+          name: data.name,
+          description: data.description,
+          format: data.format,
+          colors: data.colors,
+          archetypes: data.archetypes || [],
+          cards: cardsWithIdOnly,
+        },
+        cardSearchResults: null,
+        nameResolutionErrors: [],
       };
+    }
+
+    // Resolve cardName via batch search
+    const { results } = await cardService.searchCardsByFullName(
+      cardsNeedingResolution.map(c => ({ fullName: c.cardName, quantity: c.quantity })),
+      language
+    );
+
+    const resolvedCards: { cardId: string; quantity: number; isSideboard?: boolean }[] = [...cardsWithIdOnly];
+    const cardSearchResults: CardSearchResult[] = [];
+    const nameResolutionErrors: string[] = [];
+
+    results.forEach((result, i) => {
+      const original = cardsNeedingResolution[i];
+
+      if (result.found && result.card) {
+        const translation = result.card.translations?.find(t => t.language === language)
+          || result.card.translations?.[0];
+
+        resolvedCards.push({
+          cardId: result.card.id,
+          quantity: result.quantity,
+          ...(original.isSideboard && { isSideboard: true }),
+        });
+
+        cardSearchResults.push({
+          cardId: result.card.id,
+          quantity: result.quantity,
+          name: translation?.fullName || result.fullName,
+          found: true,
+          colors: result.card.colors,
+          coreAllowed: result.card.coreAllowed,
+          cost: result.card.cost,
+          fullName: translation?.fullName || result.fullName,
+          shortName: translation?.name || result.fullName,
+        });
+      } else {
+        cardSearchResults.push({
+          cardId: '',
+          quantity: result.quantity,
+          name: result.fullName,
+          found: false,
+        });
+        nameResolutionErrors.push(`Card "${result.fullName}" not found`);
+      }
     });
 
     return {
-      name: data.name,
-      description: data.description,
-      format: data.format, // Optional, will be calculated later if undefined
-      colors: data.colors,
-      archetypes: data.archetypes || [],
-      cards,
+      deckData: {
+        name: data.name,
+        description: data.description,
+        format: data.format,
+        colors: data.colors,
+        archetypes: data.archetypes || [],
+        cards: resolvedCards,
+      },
+      cardSearchResults,
+      nameResolutionErrors,
     };
   } catch (error) {
     if (error instanceof SyntaxError) {

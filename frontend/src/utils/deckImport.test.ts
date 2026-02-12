@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   parseDeckFromJSON,
   detectDeckColorsFromResults,
@@ -7,9 +7,24 @@ import {
   detectDeckFormat,
 } from './deckImport';
 import type { CardSearchResult } from './deckImport';
-import { createMockCard } from '@/test-utils/mocks';
+import { createMockCard, createMockCardTranslation } from '@/test-utils/mocks';
+
+// Mock cardService
+vi.mock('@/services/cardService', () => ({
+  cardService: {
+    searchCardsByFullName: vi.fn(),
+  },
+}));
+
+import { cardService } from '@/services/cardService';
+
+const mockSearchCardsByFullName = vi.mocked(cardService.searchCardsByFullName);
 
 describe('parseDeckFromJSON', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('should parse valid JSON with all fields', async () => {
     const json = JSON.stringify({
       name: 'My Deck',
@@ -24,13 +39,15 @@ describe('parseDeckFromJSON', () => {
     });
 
     const result = await parseDeckFromJSON(json);
-    expect(result.name).toBe('My Deck');
-    expect(result.description).toBe('A great deck');
-    expect(result.format).toBe('CORE');
-    expect(result.colors).toEqual(['Amber', 'Steel']);
-    expect(result.archetypes).toEqual(['Aggro']);
-    expect(result.cards).toHaveLength(2);
-    expect(result.cards[0]).toEqual({ cardId: 'card-1', quantity: 4 });
+    expect(result.deckData.name).toBe('My Deck');
+    expect(result.deckData.description).toBe('A great deck');
+    expect(result.deckData.format).toBe('CORE');
+    expect(result.deckData.colors).toEqual(['Amber', 'Steel']);
+    expect(result.deckData.archetypes).toEqual(['Aggro']);
+    expect(result.deckData.cards).toHaveLength(2);
+    expect(result.deckData.cards[0]).toEqual({ cardId: 'card-1', quantity: 4 });
+    expect(result.cardSearchResults).toBeNull();
+    expect(result.nameResolutionErrors).toEqual([]);
   });
 
   it('should parse JSON without optional format field', async () => {
@@ -41,7 +58,7 @@ describe('parseDeckFromJSON', () => {
     });
 
     const result = await parseDeckFromJSON(json);
-    expect(result.format).toBeUndefined();
+    expect(result.deckData.format).toBeUndefined();
   });
 
   it('should handle sideboard cards', async () => {
@@ -55,8 +72,8 @@ describe('parseDeckFromJSON', () => {
     });
 
     const result = await parseDeckFromJSON(json);
-    expect(result.cards[0]).toEqual({ cardId: 'card-1', quantity: 4, isSideboard: true });
-    expect(result.cards[1]).toEqual({ cardId: 'card-2', quantity: 2 });
+    expect(result.deckData.cards[0]).toEqual({ cardId: 'card-1', quantity: 4, isSideboard: true });
+    expect(result.deckData.cards[1]).toEqual({ cardId: 'card-2', quantity: 2 });
   });
 
   it('should default archetypes to empty array', async () => {
@@ -67,7 +84,260 @@ describe('parseDeckFromJSON', () => {
     });
 
     const result = await parseDeckFromJSON(json);
-    expect(result.archetypes).toEqual([]);
+    expect(result.deckData.archetypes).toEqual([]);
+  });
+
+  describe('cardName resolution', () => {
+    it('should resolve cardName via batch search', async () => {
+      mockSearchCardsByFullName.mockResolvedValue({
+        results: [
+          {
+            fullName: 'Mickey Mouse - Brave Little Tailor',
+            quantity: 4,
+            card: {
+              ...createMockCard({ id: 'resolved-1' }),
+              translations: [
+                {
+                  id: 't1',
+                  cardId: 'resolved-1',
+                  language: 'en',
+                  name: 'Mickey Mouse',
+                  version: 'Brave Little Tailor',
+                  fullName: 'Mickey Mouse - Brave Little Tailor',
+                  text: '',
+                  flavorText: null,
+                  imageUrl: '',
+                  abilities: [],
+                  keywordAbilities: [],
+                  subtypes: [],
+                },
+              ],
+            },
+            found: true,
+          },
+        ],
+      });
+
+      const json = JSON.stringify({
+        name: 'My Deck',
+        colors: ['Amber'],
+        cards: [{ cardName: 'Mickey Mouse - Brave Little Tailor', quantity: 4 }],
+      });
+
+      const result = await parseDeckFromJSON(json, 'en');
+      expect(result.deckData.cards).toHaveLength(1);
+      expect(result.deckData.cards[0].cardId).toBe('resolved-1');
+      expect(result.deckData.cards[0].quantity).toBe(4);
+      expect(result.cardSearchResults).not.toBeNull();
+      expect(result.cardSearchResults![0].found).toBe(true);
+      expect(result.cardSearchResults![0].cardId).toBe('resolved-1');
+      expect(result.nameResolutionErrors).toEqual([]);
+    });
+
+    it('should prioritize cardName when both cardId and cardName are present', async () => {
+      mockSearchCardsByFullName.mockResolvedValue({
+        results: [
+          {
+            fullName: 'Some Name',
+            quantity: 4,
+            card: {
+              ...createMockCard({ id: 'resolved-1' }),
+              translations: [
+                {
+                  ...createMockCardTranslation(),
+                  language: 'en',
+                  fullName: 'Some Name',
+                  name: 'Some',
+                },
+              ],
+            },
+            found: true,
+          },
+        ],
+      });
+
+      const json = JSON.stringify({
+        name: 'My Deck',
+        colors: ['Amber'],
+        cards: [{ cardId: 'card-1', cardName: 'Some Name', quantity: 4 }],
+      });
+
+      const result = await parseDeckFromJSON(json);
+      expect(result.deckData.cards[0].cardId).toBe('resolved-1');
+      expect(result.cardSearchResults).not.toBeNull();
+      expect(mockSearchCardsByFullName).toHaveBeenCalled();
+    });
+
+    it('should ignore stale cardId and resolve via cardName when both are present', async () => {
+      mockSearchCardsByFullName.mockResolvedValue({
+        results: [
+          {
+            fullName: 'Mickey Mouse - Brave Little Tailor',
+            quantity: 4,
+            card: {
+              ...createMockCard({ id: 'new-valid-id' }),
+              translations: [
+                {
+                  ...createMockCardTranslation(),
+                  language: 'en',
+                  fullName: 'Mickey Mouse - Brave Little Tailor',
+                  name: 'Mickey Mouse',
+                },
+              ],
+            },
+            found: true,
+          },
+        ],
+      });
+
+      const json = JSON.stringify({
+        name: 'My Deck',
+        colors: ['Amber'],
+        cards: [{ cardId: 'stale-old-id', cardName: 'Mickey Mouse - Brave Little Tailor', quantity: 4 }],
+      });
+
+      const result = await parseDeckFromJSON(json, 'en');
+      // Should use the resolved ID from name search, not the stale cardId
+      expect(result.deckData.cards[0].cardId).toBe('new-valid-id');
+      expect(result.deckData.cards[0].cardId).not.toBe('stale-old-id');
+      expect(mockSearchCardsByFullName).toHaveBeenCalled();
+    });
+
+    it('should use cardId only when no cardName is available', async () => {
+      const json = JSON.stringify({
+        name: 'My Deck',
+        colors: ['Amber'],
+        cards: [{ cardId: 'card-1', quantity: 3 }],
+      });
+
+      const result = await parseDeckFromJSON(json);
+      expect(result.deckData.cards[0].cardId).toBe('card-1');
+      expect(result.cardSearchResults).toBeNull();
+      expect(mockSearchCardsByFullName).not.toHaveBeenCalled();
+    });
+
+    it('should handle mixed cards (some with cardId, some with cardName)', async () => {
+      mockSearchCardsByFullName.mockResolvedValue({
+        results: [
+          {
+            fullName: 'Smash',
+            quantity: 4,
+            card: {
+              ...createMockCard({ id: 'resolved-smash' }),
+              translations: [
+                {
+                  id: 't1',
+                  cardId: 'resolved-smash',
+                  language: 'en',
+                  name: 'Smash',
+                  version: null,
+                  fullName: 'Smash',
+                  text: '',
+                  flavorText: null,
+                  imageUrl: '',
+                  abilities: [],
+                  keywordAbilities: [],
+                  subtypes: [],
+                },
+              ],
+            },
+            found: true,
+          },
+        ],
+      });
+
+      const json = JSON.stringify({
+        name: 'My Deck',
+        colors: ['Amber', 'Steel'],
+        cards: [
+          { cardId: 'card-1', quantity: 2 },
+          { cardName: 'Smash', quantity: 4 },
+        ],
+      });
+
+      const result = await parseDeckFromJSON(json, 'en');
+      expect(result.deckData.cards).toHaveLength(2);
+      expect(result.deckData.cards[0].cardId).toBe('card-1');
+      expect(result.deckData.cards[1].cardId).toBe('resolved-smash');
+      expect(result.cardSearchResults).not.toBeNull();
+      expect(result.cardSearchResults).toHaveLength(1);
+    });
+
+    it('should report card not found in nameResolutionErrors', async () => {
+      mockSearchCardsByFullName.mockResolvedValue({
+        results: [
+          {
+            fullName: 'Nonexistent Card',
+            quantity: 2,
+            card: null,
+            found: false,
+          },
+        ],
+      });
+
+      const json = JSON.stringify({
+        name: 'My Deck',
+        colors: ['Amber'],
+        cards: [{ cardName: 'Nonexistent Card', quantity: 2 }],
+      });
+
+      const result = await parseDeckFromJSON(json, 'en');
+      expect(result.deckData.cards).toHaveLength(0);
+      expect(result.nameResolutionErrors).toEqual(['Card "Nonexistent Card" not found']);
+      expect(result.cardSearchResults![0].found).toBe(false);
+    });
+
+    it('should preserve isSideboard on cards resolved by name', async () => {
+      mockSearchCardsByFullName.mockResolvedValue({
+        results: [
+          {
+            fullName: 'Smash',
+            quantity: 2,
+            card: {
+              ...createMockCard({ id: 'resolved-smash' }),
+              translations: [
+                {
+                  id: 't1',
+                  cardId: 'resolved-smash',
+                  language: 'en',
+                  name: 'Smash',
+                  version: null,
+                  fullName: 'Smash',
+                  text: '',
+                  flavorText: null,
+                  imageUrl: '',
+                  abilities: [],
+                  keywordAbilities: [],
+                  subtypes: [],
+                },
+              ],
+            },
+            found: true,
+          },
+        ],
+      });
+
+      const json = JSON.stringify({
+        name: 'My Deck',
+        colors: ['Steel'],
+        cards: [{ cardName: 'Smash', quantity: 2, isSideboard: true }],
+      });
+
+      const result = await parseDeckFromJSON(json, 'en');
+      expect(result.deckData.cards[0].isSideboard).toBe(true);
+    });
+
+    it('should throw when card has neither cardId nor cardName', async () => {
+      const json = JSON.stringify({
+        name: 'Deck',
+        colors: ['Amber'],
+        cards: [{ quantity: 4 }],
+      });
+
+      await expect(parseDeckFromJSON(json)).rejects.toThrow(
+        'Invalid JSON: each card must have a valid "cardId" (string) or "cardName" (string)'
+      );
+    });
   });
 
   describe('error handling', () => {
@@ -157,7 +427,7 @@ describe('parseDeckFromJSON', () => {
       );
     });
 
-    it('should throw on card with missing cardId', async () => {
+    it('should throw on card with missing cardId and cardName', async () => {
       const json = JSON.stringify({
         name: 'Deck',
         colors: ['Amber'],
@@ -165,7 +435,7 @@ describe('parseDeckFromJSON', () => {
       });
 
       await expect(parseDeckFromJSON(json)).rejects.toThrow(
-        'Invalid JSON: each card must have a valid "cardId" field'
+        'Invalid JSON: each card must have a valid "cardId" (string) or "cardName" (string)'
       );
     });
   });

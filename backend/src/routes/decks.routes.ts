@@ -505,6 +505,17 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// Delete all user decks
+router.delete('/', async (req: AuthRequest, res: Response) => {
+  try {
+    const count = await DeckService.deleteAllUserDecks(req.userId!);
+
+    res.json({ success: true, count });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Delete deck
 router.delete('/:id', async (req: AuthRequest, res: Response) => {
   try {

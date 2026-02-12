@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, Download, Loader2 } from 'lucide-react';
-import { useTranslation } from '../../i18n/LanguageContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { deckService } from '../../services/deckService';
 import {
   exportTournamentDecksAsJSON,
@@ -23,7 +23,7 @@ export function ExportTournamentDecksModal({
   tournament,
   standings,
 }: ExportTournamentDecksModalProps) {
-  const t = useTranslation();
+  const { t, language } = useLanguage();
   const [topN, setTopN] = useState<string>('');
   const [tournamentName, setTournamentName] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
@@ -95,7 +95,8 @@ export function ExportTournamentDecksModal({
       const json = exportTournamentDecksAsJSON(
         validResults,
         tournamentName || undefined,
-        topNValue
+        topNValue,
+        language
       );
 
       const topSuffix = topNValue ? `_top_${topNValue}` : '';

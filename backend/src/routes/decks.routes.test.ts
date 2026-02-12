@@ -6,6 +6,7 @@ import type { AuthRequest } from '../middleware/auth';
 const mockCreateDeck = vi.fn();
 const mockToggleLike = vi.fn();
 const mockGetUserDecksByCard = vi.fn();
+const mockDeleteAllUserDecks = vi.fn();
 
 vi.mock('../services/deck/DeckService', () => ({
   DeckService: {
@@ -14,6 +15,7 @@ vi.mock('../services/deck/DeckService', () => ({
     createDeck: (...args: any[]) => mockCreateDeck(...args),
     updateDeck: vi.fn(),
     deleteDeck: vi.fn(),
+    deleteAllUserDecks: (...args: any[]) => mockDeleteAllUserDecks(...args),
     duplicateDeck: vi.fn(),
     addCardToDeck: vi.fn(),
     removeCardFromDeck: vi.fn(),
@@ -248,6 +250,41 @@ describe('Decks Routes', () => {
         const handler = route.route.stack[route.route.stack.length - 1]?.handle;
         await handler(mockRequest as Request, mockResponse as Response);
         expect(statusMock).toHaveBeenCalledWith(500);
+        expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      }
+    });
+  });
+
+  describe('DELETE / (delete all user decks)', () => {
+    it('should delete all decks for the authenticated user', async () => {
+      mockDeleteAllUserDecks.mockResolvedValue(5);
+
+      const { default: router } = await import('./decks.routes');
+      const deleteAllRoute = router.stack.find(
+        (layer: any) => layer.route?.path === '/' && layer.route?.methods?.delete
+      );
+
+      expect(deleteAllRoute).toBeDefined();
+      if (deleteAllRoute) {
+        const handler = deleteAllRoute.route.stack[deleteAllRoute.route.stack.length - 1]?.handle;
+        await handler(mockRequest as Request, mockResponse as Response);
+        expect(mockDeleteAllUserDecks).toHaveBeenCalledWith('user-123');
+        expect(jsonMock).toHaveBeenCalledWith({ success: true, count: 5 });
+      }
+    });
+
+    it('should return 400 on service error', async () => {
+      mockDeleteAllUserDecks.mockRejectedValue(new Error('Database error'));
+
+      const { default: router } = await import('./decks.routes');
+      const deleteAllRoute = router.stack.find(
+        (layer: any) => layer.route?.path === '/' && layer.route?.methods?.delete
+      );
+
+      if (deleteAllRoute) {
+        const handler = deleteAllRoute.route.stack[deleteAllRoute.route.stack.length - 1]?.handle;
+        await handler(mockRequest as Request, mockResponse as Response);
+        expect(statusMock).toHaveBeenCalledWith(400);
         expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
       }
     });

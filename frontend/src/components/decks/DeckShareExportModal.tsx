@@ -60,7 +60,7 @@ export function DeckShareExportModal({
   exportCropCards = false,
   onExportCropCardsChange,
 }: DeckShareExportModalProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // Category state
   const [activeCategory, setActiveCategory] = useState<CategoryType>('menu');
@@ -389,7 +389,7 @@ export function DeckShareExportModal({
 
   const handleExportJSON = () => {
     try {
-      const json = exportDeckAsJSON(deck);
+      const json = exportDeckAsJSON(deck, language);
       downloadJSON(json, `${deck.name}.json`);
       showMessage(t.decks.exportJSONSuccess);
     } catch (error) {
