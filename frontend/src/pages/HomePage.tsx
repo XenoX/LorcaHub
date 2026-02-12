@@ -36,7 +36,7 @@ export function HomePage() {
       description: t.home.sections?.simulator?.description || t.home.gameSimulatorDesc,
       href: '/tools/simulator',
       ctaText: t.home.sections?.simulator?.cta || t.home.gameSimulatorCta,
-      previewImage: '/screenshots/simulator.png',
+      previewImage: '/screenshots/simulator.webp',
     },
     {
       icon: Trophy,
