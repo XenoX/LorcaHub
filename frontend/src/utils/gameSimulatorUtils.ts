@@ -3,6 +3,46 @@ import type { CardInGame, CardProbability, DeckPosition } from '../types/simulat
 import { CardType } from '../types/card.types';
 
 /**
+ * Colors assigned to LOCATION cards on the board
+ */
+export const LOCATION_COLORS = [
+  '#FF6B6B', // Red
+  '#4ECDC4', // Teal
+  '#FFE66D', // Yellow
+  '#95E1D3', // Mint
+  '#F38181', // Coral
+  '#AA96DA', // Lavender
+  '#FF9F43', // Orange
+  '#A8E6CF', // Light green
+  '#DDA0DD', // Plum
+  '#87CEEB', // Sky blue
+];
+
+/**
+ * Generate a unique ID for markers
+ */
+export function generateMarkerId(): string {
+  return `marker-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
+}
+
+/**
+ * Assign unique colors to LOCATION cards on the board
+ */
+export function assignLocationColor(board: CardInGame[]): string {
+  const usedColors = board
+    .filter((c) => c.card.type === CardType.LOCATION && c.locationColor)
+    .map((c) => c.locationColor!);
+
+  for (const color of LOCATION_COLORS) {
+    if (!usedColors.includes(color)) {
+      return color;
+    }
+  }
+  // Fallback: cycle through colors
+  return LOCATION_COLORS[usedColors.length % LOCATION_COLORS.length];
+}
+
+/**
  * Generate a unique ID for card instances
  */
 function generateInstanceId(): string {
