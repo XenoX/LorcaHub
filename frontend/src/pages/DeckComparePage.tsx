@@ -49,7 +49,7 @@ function DeckComparePageContent() {
       />
       <Header />
 
-      <div className="container mx-auto px-4 md:px-0 py-8 flex-1">
+      <div className="container mx-auto py-8 flex-1">
         {/* Back button */}
         <button
           onClick={handleBack}

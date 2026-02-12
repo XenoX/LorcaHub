@@ -151,7 +151,7 @@ export function TournamentsPage() {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
         <Header />
 
-        <main className={`flex-1 container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
+        <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
           {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-2 mb-2">
@@ -340,7 +340,7 @@ export function TournamentsPage() {
               <p className="text-red-400 text-lg">{t.tournaments.list.errorLoading}</p>
             </div>
           ) : sortedTournaments.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {sortedTournaments.map((tournament) => (
                 <div
                   key={tournament.id}

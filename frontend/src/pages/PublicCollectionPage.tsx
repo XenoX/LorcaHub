@@ -107,7 +107,7 @@ export function PublicCollectionPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className={`container mx-auto px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Public Collection Badge */}
         <div className="mb-4 flex items-center gap-2">
           <span className="inline-flex items-center gap-2 px-3 py-1 bg-purple-600 bg-opacity-30 border border-purple-500 rounded-lg text-purple-200 text-sm font-semibold">

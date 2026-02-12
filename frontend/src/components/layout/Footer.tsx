@@ -9,7 +9,7 @@ export function Footer() {
 
   return (
     <footer className="bg-gray-950 border-t border-gray-800 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="container py-6">
         {/* Disclaimer */}
         <div className="text-center text-xs text-gray-500 space-y-2 mb-4">
           <p className="font-semibold text-gray-400">{t.footer.disclaimer.title}</p>

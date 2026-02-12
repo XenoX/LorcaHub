@@ -102,7 +102,7 @@ export function CollectionPage() {
       />
       <Header />
 
-      <div className={`container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Title and Overall Stats */}
         <div className="mb-6">
           <div className="flex justify-between items-center gap-4 min-h-[60px] md:min-h-[76px]">
@@ -277,7 +277,7 @@ export function CollectionPage() {
               <>
                 {/* Regular Sets (non-Quest) - Only show sets with at least 1 card */}
                 {stats.filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
                     {stats
                       .filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0))
                       .sort((a, b) => b.setNumber - a.setNumber)
@@ -354,7 +354,7 @@ export function CollectionPage() {
 
                 {/* Quest Sets - Only show sets with at least 1 card */}
                 {stats.filter(s => s.setType === 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
                     {stats
                       .filter(s => s.setType === 'quest' && (s.standardTotal > 0 || s.specialTotal > 0))
                       .sort((a, b) => b.setNumber - a.setNumber)

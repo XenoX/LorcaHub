@@ -100,7 +100,7 @@ export function UserProfilePage() {
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
-      <div className="flex-1 container mx-auto px-4 py-8 max-w-7xl">
+      <div className="flex-1 container mx-auto py-8">
         {/* Profile Header */}
         <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-2xl p-8 mb-8 border border-purple-500/30">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
