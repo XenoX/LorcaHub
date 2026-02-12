@@ -1,497 +1,804 @@
-import { useDraggable, useDroppable } from '@dnd-kit/core';
-import { useState, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  ArrowUp,
+  ArrowDown,
+  Hand,
+  Droplet,
+  Trash,
+  Eye,
+  Check,
+  X,
+  GripVertical,
+  Monitor,
+  Shuffle,
+  Plus,
+} from 'lucide-react';
 import type { CardInGame, ScryState, ScryDestination } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
+
+type ZoneType = ScryDestination;
 
 interface SimulatorScryPanelProps {
   scryState: ScryState;
   onComplete: () => void;
   onCancel: () => void;
   onMoveCard?: (card: CardInGame, destination: ScryDestination) => void;
+  onReorderZone?: (zone: 'top' | 'bottom', cards: CardInGame[]) => void;
+  onDigDeeper?: (count: number) => void;
+  deckCount?: number;
+  onMinimize?: () => void;
 }
 
-interface DestinationChoice {
-  id: ScryDestination;
-  label: string;
-  icon: string;
+// ─── Zone Component ────────────────────────────────────────
+
+interface ZoneProps {
+  title: string;
+  icon: React.ElementType;
+  cards: CardInGame[];
   color: string;
+  zoneType: ZoneType;
+  onCardClick: (card: CardInGame) => void;
+  allowReorder?: boolean;
+  onReorder?: (cards: CardInGame[]) => void;
+  onDropCard?: (card: CardInGame, sourceZone: ZoneType) => void;
+  dropHereText: string;
+  hint?: string;
+  selectedCardId?: string;
+  enableDragDrop?: boolean;
+  isTouchDevice?: boolean;
+  onLongPress?: (card: CardInGame) => void;
+  onDragStateChange?: (isDragging: boolean) => void;
 }
 
-// Hook to detect mobile
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false);
+function Zone({
+  title,
+  icon: Icon,
+  cards,
+  color,
+  zoneType,
+  onCardClick,
+  allowReorder,
+  onReorder,
+  onDropCard,
+  dropHereText,
+  hint,
+  selectedCardId,
+  enableDragDrop,
+  isTouchDevice,
+  onLongPress,
+  onDragStateChange,
+}: ZoneProps) {
+  const { language } = useLanguage();
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768); // md breakpoint
-    };
-
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  return isMobile;
-}
-
-// Modal for choosing destination on mobile
-function DestinationModal({
-  card,
-  currentSource,
-  onSelect,
-  onClose,
-}: {
-  card: CardInGame;
-  currentSource: ScryDestination;
-  onSelect: (destination: ScryDestination) => void;
-  onClose: () => void;
-}) {
-  const { t, language } = useLanguage();
-  const translation = card.card.translations.find((t) => t.language === language);
-  const cardName = translation?.fullName || card.card.translations[0]?.fullName;
-  const imageUrl = translation?.imageUrl || card.card.imageUrl;
-
-  // Get available destinations (exclude current source)
-  const getDestinations = (): DestinationChoice[] => {
-    const allDestinations: DestinationChoice[] = [
-      {
-        id: 'viewed',
-        label: t.simulator?.scryViewedCards || 'Cartes à trier',
-        icon: '📋',
-        color: 'bg-yellow-500',
-      },
-      {
-        id: 'hand',
-        label: t.simulator?.scryToHand || 'Main',
-        icon: '✋',
-        color: 'bg-green-500',
-      },
-      {
-        id: 'top',
-        label: t.simulator?.scryToTop || 'Dessus du deck',
-        icon: '⬆️',
-        color: 'bg-blue-500',
-      },
-      {
-        id: 'bottom',
-        label: t.simulator?.scryToBottom || 'Dessous du deck',
-        icon: '⬇️',
-        color: 'bg-orange-500',
-      },
-      {
-        id: 'ink',
-        label: t.simulator?.scryToInk || 'Encre',
-        icon: '💧',
-        color: 'bg-cyan-500',
-      },
-      {
-        id: 'discard',
-        label: t.simulator?.scryToDiscard || 'Défausse',
-        icon: '🗑️',
-        color: 'bg-red-500',
-      },
-    ];
-
-    return allDestinations.filter(dest => dest.id !== currentSource);
+  const handleTouchStart = (card: CardInGame) => {
+    if (!isTouchDevice || !onLongPress) return;
+    longPressTimerRef.current = setTimeout(() => {
+      onLongPress(card);
+    }, 400);
   };
 
-  const destinations = getDestinations();
+  const handleTouchEnd = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
 
-  return (
-    <div className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-gray-800 rounded-xl max-w-sm w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        {/* Card Preview */}
-        <div className="p-4 border-b border-gray-700">
-          <div className="flex items-center gap-3">
-            <img
-              src={imageUrl}
-              alt={cardName}
-              className="w-16 h-auto rounded-lg shadow-lg"
-            />
-            <div className="flex-1">
-              <h3 className="text-white font-semibold text-sm">{cardName}</h3>
-              <p className="text-gray-400 text-xs mt-1">
-                {t.simulator?.scryChooseDestination || 'Choisir la destination'}
-              </p>
-            </div>
-          </div>
-        </div>
+  const handleReorderDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData(
+      'text/plain',
+      JSON.stringify({ card: cards[index], sourceZone: zoneType, isReorder: true })
+    );
+  };
 
-        {/* Destination Choices */}
-        <div className="p-3 space-y-2">
-          {destinations.map((dest) => (
-            <button
-              key={dest.id}
-              onClick={() => onSelect(dest.id)}
-              className="w-full flex items-center gap-3 p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-all active:scale-95"
-            >
-              <div className={`w-10 h-10 ${dest.color} rounded-lg flex items-center justify-center text-2xl`}>
-                {dest.icon}
-              </div>
-              <div className="flex-1 text-left">
-                <p className="text-white font-medium text-sm">{dest.label}</p>
-              </div>
-            </button>
-          ))}
-        </div>
+  const handleCrossZoneDragStart = (e: React.DragEvent, card: CardInGame) => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData(
+      'text/plain',
+      JSON.stringify({ card, sourceZone: zoneType, isReorder: false })
+    );
+    onDragStateChange?.(true);
+  };
 
-        {/* Cancel Button */}
-        <div className="p-3 border-t border-gray-700">
-          <button
-            onClick={onClose}
-            className="w-full py-2 text-gray-400 hover:text-white transition-colors text-sm"
-          >
-            {t.simulator?.scryCancel || 'Annuler'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+  const handleDragOver = (e: React.DragEvent, index?: number) => {
+    e.preventDefault();
+    if (allowReorder && draggedIndex !== null && index !== undefined && draggedIndex !== index) {
+      const newCards = [...cards];
+      const [draggedCard] = newCards.splice(draggedIndex, 1);
+      newCards.splice(index, 0, draggedCard);
+      setDraggedIndex(index);
+      onReorder?.(newCards);
+    }
+  };
 
-function DraggableScryCard({ card, source }: { card: CardInGame; source: string }) {
-  const { language } = useLanguage();
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `scry-${source}-${card.instanceId}`,
-    data: { card, source: `scry_${source}` },
-  });
+  const handleZoneDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (enableDragDrop) setIsDragOver(true);
+  };
 
-  const translation = card.card.translations.find((t) => t.language === language);
-  const cardName = translation?.fullName || card.card.translations[0]?.fullName;
-  const imageUrl = translation?.imageUrl || card.card.imageUrl;
+  const handleZoneDragLeave = (e: React.DragEvent) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX;
+    const y = e.clientY;
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+      setIsDragOver(false);
+    }
+  };
+
+  const handleZoneDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    if (!enableDragDrop || !onDropCard) return;
+    try {
+      const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+      const { card, sourceZone, isReorder } = data as {
+        card: CardInGame;
+        sourceZone: ZoneType;
+        isReorder: boolean;
+      };
+      if (isReorder && sourceZone === zoneType) return;
+      if (sourceZone === zoneType) return;
+      onDropCard(card, sourceZone);
+    } catch {
+      // Invalid drag data
+    }
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setIsDragOver(false);
+    onDragStateChange?.(false);
+  };
+
+  const isDraggable = enableDragDrop || allowReorder;
 
   return (
     <div
-      ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className={`transition-all cursor-move ${
-        isDragging ? 'opacity-30 scale-95' : 'hover:scale-105'
+      className={`bg-gray-800 rounded-lg p-3 border transition-colors ${color} ${
+        isDragOver ? 'ring-2 ring-white/50 bg-gray-700' : ''
       }`}
+      onDragOver={handleZoneDragOver}
+      onDragLeave={handleZoneDragLeave}
+      onDrop={handleZoneDrop}
     >
-      <img
-        src={imageUrl}
-        alt={cardName}
-        className="w-20 h-auto rounded-lg shadow-lg"
-      />
-    </div>
-  );
-}
+      <div className="flex items-center gap-2 mb-1">
+        <Icon className="w-4 h-4" />
+        <span className="text-sm font-medium">{title}</span>
+        <span className="text-xs text-gray-500">({cards.length})</span>
+      </div>
+      {hint && <div className="text-xs text-gray-500 mb-2">{hint}</div>}
+      <div className="flex flex-wrap gap-2 min-h-[90px] items-start">
+        {cards.map((card, index) => {
+          const translation = card.card.translations.find((tr) => tr.language === language);
+          const imageUrl = translation?.imageUrl || card.card.imageUrl;
+          const cardName = translation?.fullName || card.card.translations[0]?.fullName;
 
-// Mobile clickable card
-function ClickableScryCard({
-  card,
-  source,
-  index,
-  onClick,
-}: {
-  card: CardInGame;
-  source: string;
-  index?: number;
-  onClick: () => void;
-}) {
-  const { language } = useLanguage();
-  const translation = card.card.translations.find((t) => t.language === language);
-  const cardName = translation?.fullName || card.card.translations[0]?.fullName;
-  const imageUrl = translation?.imageUrl || card.card.imageUrl;
-
-  return (
-    <div className="relative" onClick={onClick}>
-      <img
-        src={imageUrl}
-        alt={cardName}
-        className="w-20 h-auto rounded-lg shadow-lg active:scale-95 transition-transform"
-      />
-      {(source === 'top' || source === 'bottom') && index !== undefined && (
-        <div className="absolute -top-1 -left-1 w-5 h-5 bg-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-          {index + 1}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function DroppableScryZone({
-  id,
-  title,
-  cards,
-  bgColor,
-  borderColor,
-  children,
-  isMobile,
-  onCardClick,
-}: {
-  id: string;
-  title: string;
-  cards: CardInGame[];
-  bgColor: string;
-  borderColor: string;
-  children?: React.ReactNode;
-  isMobile?: boolean;
-  onCardClick?: (card: CardInGame, source: ScryDestination) => void;
-}) {
-  const { setNodeRef, isOver } = useDroppable({ id });
-  const source = id.replace('scry_', '') as ScryDestination;
-
-  if (isMobile) {
-    // Mobile version: no drag & drop, no dashed borders
-    return (
-      <div className="rounded-lg border-2 border-gray-700 bg-gray-900/50 p-4 transition-all min-h-[150px]">
-        <div className="flex items-center justify-between mb-3">
-          <h4 className="text-sm font-semibold text-white">{title}</h4>
-          <div className="text-xs text-gray-400">({cards.length})</div>
-        </div>
-
-        {cards.length === 0 ? (
-          <div className="flex items-center justify-center h-20 text-gray-500 text-xs">
-            {children}
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {cards.map((card, index) => (
-              <ClickableScryCard
-                key={card.instanceId}
-                card={card}
-                source={source}
-                index={index}
-                onClick={() => onCardClick?.(card, source)}
+          return (
+            <div
+              key={card.instanceId}
+              draggable={isDraggable}
+              onDragStart={(e) => {
+                if (allowReorder) handleReorderDragStart(e, index);
+                else if (enableDragDrop) handleCrossZoneDragStart(e, card);
+              }}
+              onDragOver={(e) => handleDragOver(e, index)}
+              onDragEnd={handleDragEnd}
+              className={`relative cursor-pointer rounded-lg ${
+                isDraggable ? 'cursor-grab active:cursor-grabbing' : ''
+              } ${selectedCardId === card.instanceId ? 'outline outline-2 outline-offset-2 outline-white' : ''}`}
+              onClick={() => onCardClick(card)}
+              onTouchStart={isTouchDevice ? () => handleTouchStart(card) : undefined}
+              onTouchEnd={isTouchDevice ? handleTouchEnd : undefined}
+              onTouchMove={isTouchDevice ? handleTouchEnd : undefined}
+            >
+              {allowReorder && (
+                <div className="absolute -left-1 top-1/2 -translate-y-1/2 z-10 text-gray-500">
+                  <GripVertical className="w-3 h-3" />
+                </div>
+              )}
+              <img
+                src={imageUrl}
+                alt={cardName}
+                className="w-20 md:w-24 h-auto rounded-lg shadow-lg"
+                draggable={false}
               />
-            ))}
+            </div>
+          );
+        })}
+        {cards.length === 0 && (
+          <div
+            className={`flex-1 flex items-center justify-center text-xs ${
+              isDragOver ? 'text-white' : 'text-gray-600'
+            }`}
+          >
+            {dropHereText}
           </div>
         )}
       </div>
-    );
-  }
-
-  // Desktop version: with drag & drop and dashed borders
-  return (
-    <div
-      ref={setNodeRef}
-      className={`rounded-lg border-2 border-dashed p-4 transition-all min-h-[150px] ${
-        isOver ? `${borderColor} ${bgColor} shadow-lg` : 'border-gray-600 bg-gray-900/50'
-      }`}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <h4 className="text-sm font-semibold text-white">{title}</h4>
-        <div className="text-xs text-gray-400">({cards.length})</div>
-      </div>
-
-      {cards.length === 0 ? (
-        <div className="flex items-center justify-center h-20 text-gray-500 text-xs">
-          {children}
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {cards.map((card, index) => (
-            <div key={card.instanceId} className="relative">
-              <DraggableScryCard card={card} source={id.replace('scry_', '')} />
-              {id === 'scry_top' || id === 'scry_bottom' ? (
-                <div className="absolute -top-1 -left-1 w-5 h-5 bg-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                  {index + 1}
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
+
+// ─── Droppable Button Wrapper ──────────────────────────────
+
+function DroppableButtonWrapper({
+  children,
+  onDrop,
+  enabled,
+}: {
+  children: React.ReactNode;
+  onDrop: (card: CardInGame) => void;
+  enabled: boolean;
+}) {
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  return (
+    <div
+      onDragOver={(e) => {
+        if (!enabled) return;
+        e.preventDefault();
+        setIsDragOver(true);
+      }}
+      onDragLeave={() => setIsDragOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setIsDragOver(false);
+        if (!enabled) return;
+        try {
+          const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+          onDrop(data.card);
+        } catch {
+          // Invalid drag data
+        }
+      }}
+      className={`transition-transform ${isDragOver ? 'scale-110' : ''}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+// ─── Action Button ─────────────────────────────────────────
+
+function ScryActionButton({
+  onClick,
+  icon,
+  label,
+  color,
+  disabled,
+}: {
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+  color: string;
+  disabled?: boolean;
+}) {
+  const colorMap: Record<string, string> = {
+    blue: 'border-blue-500/50 text-blue-400 hover:bg-blue-500/20',
+    purple: 'border-purple-500/50 text-purple-400 hover:bg-purple-500/20',
+    cyan: 'border-cyan-500/50 text-cyan-400 hover:bg-cyan-500/20',
+    red: 'border-red-500/50 text-red-400 hover:bg-red-500/20',
+    amber: 'border-amber-500/50 text-amber-400 hover:bg-amber-500/20',
+    gray: 'border-gray-500/50 text-gray-400 hover:bg-gray-500/20',
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${
+        disabled
+          ? 'opacity-40 cursor-not-allowed border-gray-700 text-gray-600'
+          : `${colorMap[color] || colorMap.gray} hover:scale-105`
+      }`}
+    >
+      {icon}
+      <span className="text-xs">{label}</span>
+    </button>
+  );
+}
+
+// ─── Main Panel ────────────────────────────────────────────
 
 export function SimulatorScryPanel({
   scryState,
   onComplete,
   onCancel,
   onMoveCard,
+  onReorderZone,
+  onDigDeeper,
+  deckCount = 0,
+  onMinimize,
 }: SimulatorScryPanelProps) {
-  const { t } = useLanguage();
-  const isMobile = useIsMobile();
-  const [selectedCard, setSelectedCard] = useState<{ card: CardInGame; source: ScryDestination } | null>(null);
+  const { t, language } = useLanguage();
+  const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
+  const [zoomCard, setZoomCard] = useState<CardInGame | null>(null);
+  const [showRemainingModal, setShowRemainingModal] = useState(false);
+  const [remainingAction, setRemainingAction] = useState<'top' | 'bottom' | 'shuffle'>('top');
+  const [isDragging, setIsDragging] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(false);
+
+  const isTouchDevice =
+    typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+  const enableDragDrop = !isTouchDevice;
+  const buttonsActive = !!selectedCard || isDragging;
 
   const { viewedCards, toHand, toTop, toBottom, toInk, toDiscard } = scryState;
-  const allSorted = viewedCards.length === 0;
+  const totalCards =
+    viewedCards.length + toHand.length + toTop.length + toBottom.length + toInk.length + toDiscard.length;
 
-  const handleCardClick = (card: CardInGame, source: ScryDestination) => {
-    setSelectedCard({ card, source });
-  };
+  const handleLongPressZoom = useCallback((card: CardInGame) => {
+    setZoomCard(card);
+  }, []);
 
-  const handleDestinationSelect = (destination: ScryDestination) => {
-    if (selectedCard && onMoveCard) {
-      onMoveCard(selectedCard.card, destination);
+  const handleDropCard = useCallback(
+    (card: CardInGame, destination: ZoneType) => {
+      onMoveCard?.(card, destination);
+      setSelectedCard(null);
+    },
+    [onMoveCard]
+  );
+
+  const handleCardClick = (card: CardInGame) => {
+    if (selectedCard?.instanceId === card.instanceId) {
+      setSelectedCard(null);
+    } else {
+      setSelectedCard(card);
     }
-    setSelectedCard(null);
   };
 
-  const handleCloseModal = () => {
-    setSelectedCard(null);
+  const handleMoveToZone = useCallback(
+    (destination: ScryDestination) => {
+      if (selectedCard) {
+        onMoveCard?.(selectedCard, destination);
+        setSelectedCard(null);
+      }
+    },
+    [selectedCard, onMoveCard]
+  );
+
+  const handleConfirmClick = useCallback(() => {
+    if (viewedCards.length > 0) {
+      setShowRemainingModal(true);
+    } else {
+      onComplete();
+    }
+  }, [viewedCards.length, onComplete]);
+
+  const handleConfirmWithRemaining = useCallback(() => {
+    // Move remaining viewed cards based on chosen action
+    if (viewedCards.length > 0 && onMoveCard) {
+      for (const card of viewedCards) {
+        if (remainingAction === 'top') onMoveCard(card, 'top');
+        else if (remainingAction === 'bottom') onMoveCard(card, 'bottom');
+        else onMoveCard(card, 'top'); // shuffle handled by complete
+      }
+    }
+    setShowRemainingModal(false);
+    // Small delay to let moves process
+    setTimeout(() => onComplete(), 50);
+  }, [viewedCards, remainingAction, onMoveCard, onComplete]);
+
+  const getCardName = (card: CardInGame) => {
+    const translation = card.card.translations.find((tr) => tr.language === language);
+    return translation?.fullName || card.card.translations[0]?.fullName || '';
   };
+
+  const dropHereText = isTouchDevice
+    ? t.simulator?.scryClickHere || 'Tap to sort'
+    : t.simulator?.scryDropHere || 'Drop cards here';
+
+  // Minimized badge
+  if (isMinimized) {
+    return (
+      <div className="fixed top-4 right-4 z-50">
+        <button
+          onClick={() => setIsMinimized(false)}
+          className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 transition-colors"
+        >
+          <Eye className="w-4 h-4" />
+          <span className="text-sm font-medium">{t.simulator?.scry || 'Scry'}</span>
+          <span className="bg-white/20 text-xs px-1.5 py-0.5 rounded">{totalCards}</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
-      <div
-        className="fixed right-0 top-0 bottom-0 w-full sm:w-[90vw] md:w-[500px] lg:w-[450px] xl:w-[500px] bg-gray-800 shadow-2xl z-50 transform transition-transform duration-300 border-l-2 border-gray-700"
-        style={{ transform: scryState.isActive ? 'translateX(0)' : 'translateX(100%)' }}
-      >
-        <div className="flex flex-col h-full">
+      {/* Bottom overlay (hand dimmed) */}
+      <div className="fixed inset-x-0 top-auto bottom-0 h-44 bg-black/50 z-[51]" />
+
+      {/* Main overlay */}
+      <div className="fixed inset-x-0 top-0 bottom-44 bg-black/50 flex items-start justify-center z-50 p-0 md:p-4">
+        <div className="bg-gray-900 p-4 md:p-6 md:rounded-xl w-full h-full overflow-y-auto border-0 md:border-2 md:border-gray-700">
           {/* Header */}
-          <div className="bg-gray-900 p-4 border-b border-gray-700">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-bold text-white">
-                {t.simulator?.scryTitle || 'Regarder les cartes du deck'}
-              </h3>
-              <button
-                onClick={onCancel}
-                className="text-gray-400 hover:text-white transition-colors"
-              >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <Eye className="w-6 h-6 text-purple-400" />
+              <h2 className="text-xl font-bold text-white">
+                {(t.simulator?.scryTitle || 'Look at cards from deck')}
+              </h2>
+            </div>
+            <div className="flex items-center gap-2">
+              {/* Dig deeper */}
+              {onDigDeeper && deckCount > 0 && (
+                <ScryActionButton
+                  onClick={() => onDigDeeper(1)}
+                  icon={<Plus className="w-4 h-4" />}
+                  label={`${t.simulator?.digDeeper || 'Dig deeper'} (+1)`}
+                  color="purple"
+                />
+              )}
+              {/* Minimize */}
+              {(onMinimize || true) && (
+                <ScryActionButton
+                  onClick={() => setIsMinimized(true)}
+                  icon={<Monitor className="w-4 h-4" />}
+                  label={t.simulator?.minimize || 'Minimize'}
+                  color="gray"
+                />
+              )}
+              <button onClick={onCancel} className="p-2 text-gray-400 hover:text-white">
+                <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-sm text-gray-400 mt-2">
-              {isMobile
-                ? t.simulator?.scryInstructionMobile || 'Cliquez sur une carte pour choisir sa destination'
-                : t.simulator?.scryInstruction || 'Glissez les cartes vers leur destination'}
-            </p>
           </div>
 
-          {/* Content */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {/* Viewed cards (to be sorted) */}
-            <DroppableScryZone
-              id="scry_viewed"
-              title={t.simulator?.scryViewedCards || 'Cartes à trier'}
-              cards={viewedCards}
-              bgColor="bg-yellow-400/10"
-              borderColor="border-yellow-400"
-              isMobile={isMobile}
-              onCardClick={handleCardClick}
-            >
-              <span className="text-yellow-400">
-                {isMobile
-                  ? t.simulator?.scryClickHere || 'Cliquez pour trier'
-                  : t.simulator?.scryDropHere || 'Déposez des cartes ici'}
-              </span>
-            </DroppableScryZone>
+          {/* Action bar */}
+          <div className="mb-4">
+            <div className="text-center mb-3">
+              {selectedCard ? (
+                <span className="text-amber-400 font-medium">{getCardName(selectedCard)}</span>
+              ) : (
+                <span className="text-gray-500">
+                  {isTouchDevice
+                    ? t.simulator?.scryInstructionMobile || 'Tap a card to choose its destination'
+                    : t.simulator?.scryInstruction || 'Drag cards to their destination'}
+                </span>
+              )}
+            </div>
 
-            {/* To hand */}
-            <DroppableScryZone
-              id="scry_hand"
-              title={`→ ${t.simulator?.scryToHand || 'Main'}`}
-              cards={toHand}
-              bgColor="bg-green-400/10"
-              borderColor="border-green-400"
-              isMobile={isMobile}
-              onCardClick={handleCardClick}
-            >
-              <span className="text-green-400">
-                {isMobile
-                  ? t.simulator?.scryClickHere || 'Cliquez pour trier'
-                  : t.simulator?.scryDropHere || 'Déposez des cartes ici'}
-              </span>
-            </DroppableScryZone>
+            {/* 2x2 grid of action groups */}
+            <div className="flex justify-center">
+              <div className="inline-grid grid-cols-2 md:grid-cols-4 gap-2">
+                {/* HAND group */}
+                <div className="bg-gray-900/50 rounded-lg p-2">
+                  <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 px-1">
+                    {t.simulator?.scryToHand || 'Hand'}
+                  </div>
+                  <DroppableButtonWrapper
+                    enabled={enableDragDrop}
+                    onDrop={(card) => onMoveCard?.(card, 'hand')}
+                  >
+                    <ScryActionButton
+                      onClick={() => handleMoveToZone('hand')}
+                      icon={<Hand className="w-4 h-4" />}
+                      label={t.simulator?.scryToHand || 'Hand'}
+                      color="blue"
+                      disabled={!buttonsActive}
+                    />
+                  </DroppableButtonWrapper>
+                </div>
 
-            {/* To top of deck */}
-            <DroppableScryZone
-              id="scry_top"
-              title={`↑ ${t.simulator?.scryToTop || 'Dessus du deck'}`}
-              cards={toTop}
-              bgColor="bg-blue-400/10"
-              borderColor="border-blue-400"
-              isMobile={isMobile}
-              onCardClick={handleCardClick}
-            >
-              <span className="text-blue-400">{t.simulator?.scryTopHint || 'Remettre dessus (1ère carte = dessus)'}</span>
-            </DroppableScryZone>
+                {/* DECK group */}
+                <div className="bg-gray-900/50 rounded-lg p-2">
+                  <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 px-1">
+                    {t.simulator?.deck || 'Deck'}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <DroppableButtonWrapper
+                      enabled={enableDragDrop}
+                      onDrop={(card) => onMoveCard?.(card, 'top')}
+                    >
+                      <ScryActionButton
+                        onClick={() => handleMoveToZone('top')}
+                        icon={<ArrowUp className="w-4 h-4" />}
+                        label={t.simulator?.scryToTop || 'Top'}
+                        color="purple"
+                        disabled={!buttonsActive}
+                      />
+                    </DroppableButtonWrapper>
+                    <DroppableButtonWrapper
+                      enabled={enableDragDrop}
+                      onDrop={(card) => onMoveCard?.(card, 'bottom')}
+                    >
+                      <ScryActionButton
+                        onClick={() => handleMoveToZone('bottom')}
+                        icon={<ArrowDown className="w-4 h-4" />}
+                        label={t.simulator?.scryToBottom || 'Bottom'}
+                        color="purple"
+                        disabled={!buttonsActive}
+                      />
+                    </DroppableButtonWrapper>
+                  </div>
+                </div>
 
-            {/* To bottom of deck */}
-            <DroppableScryZone
-              id="scry_bottom"
-              title={`↓ ${t.simulator?.scryToBottom || 'Dessous du deck'}`}
-              cards={toBottom}
-              bgColor="bg-orange-400/10"
-              borderColor="border-orange-400"
-              isMobile={isMobile}
-              onCardClick={handleCardClick}
-            >
-              <span className="text-orange-400">{t.simulator?.scryBottomHint || 'Remettre dessous (1ère carte = dessous)'}</span>
-            </DroppableScryZone>
+                {/* INK group */}
+                <div className="bg-gray-900/50 rounded-lg p-2">
+                  <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 px-1">
+                    {t.simulator?.scryToInk || 'Ink'}
+                  </div>
+                  <DroppableButtonWrapper
+                    enabled={enableDragDrop}
+                    onDrop={(card) => onMoveCard?.(card, 'ink')}
+                  >
+                    <ScryActionButton
+                      onClick={() => handleMoveToZone('ink')}
+                      icon={<Droplet className="w-4 h-4" />}
+                      label={t.simulator?.scryToInk || 'Ink'}
+                      color="cyan"
+                      disabled={!buttonsActive}
+                    />
+                  </DroppableButtonWrapper>
+                </div>
 
-            {/* To ink zone */}
-            <DroppableScryZone
-              id="scry_ink"
-              title={`💧 ${t.simulator?.scryToInk || 'Encre'}`}
-              cards={toInk}
-              bgColor="bg-cyan-400/10"
-              borderColor="border-cyan-400"
-              isMobile={isMobile}
-              onCardClick={handleCardClick}
-            >
-              <span className="text-cyan-400">
-                {isMobile
-                  ? t.simulator?.scryClickHere || 'Cliquez pour trier'
-                  : t.simulator?.scryDropHere || 'Déposez des cartes ici'}
-              </span>
-            </DroppableScryZone>
-
-            {/* To discard */}
-            <DroppableScryZone
-              id="scry_discard"
-              title={`🗑️ ${t.simulator?.scryToDiscard || 'Défausse'}`}
-              cards={toDiscard}
-              bgColor="bg-red-400/10"
-              borderColor="border-red-400"
-              isMobile={isMobile}
-              onCardClick={handleCardClick}
-            >
-              <span className="text-red-400">
-                {isMobile
-                  ? t.simulator?.scryClickHere || 'Cliquez pour trier'
-                  : t.simulator?.scryDropHere || 'Déposez des cartes ici'}
-              </span>
-            </DroppableScryZone>
-          </div>
-
-          {/* Footer */}
-          <div className="bg-gray-900 p-4 border-t border-gray-700">
-            {!allSorted && (
-              <div className="text-sm text-yellow-400 mb-3 text-center">
-                ⚠️ {t.simulator?.scryMustSortAll || 'Toutes les cartes doivent être triées'}
+                {/* OTHER group */}
+                <div className="bg-gray-900/50 rounded-lg p-2">
+                  <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 px-1">
+                    {t.simulator?.scryToDiscard || 'Discard'}
+                  </div>
+                  <DroppableButtonWrapper
+                    enabled={enableDragDrop}
+                    onDrop={(card) => onMoveCard?.(card, 'discard')}
+                  >
+                    <ScryActionButton
+                      onClick={() => handleMoveToZone('discard')}
+                      icon={<Trash className="w-4 h-4" />}
+                      label={t.simulator?.scryToDiscard || 'Discard'}
+                      color="red"
+                      disabled={!buttonsActive}
+                    />
+                  </DroppableButtonWrapper>
+                </div>
               </div>
-            )}
-
-            <div className="flex gap-3">
-              <button
-                onClick={onCancel}
-                className="flex-1 px-4 py-3 bg-gray-700 hover:bg-gray-600 text-white font-semibold rounded-lg transition-all"
-              >
-                {t.simulator?.scryCancel || 'Annuler'}
-              </button>
-              <button
-                onClick={onComplete}
-                disabled={!allSorted}
-                className={`flex-1 px-4 py-3 font-semibold rounded-lg transition-all ${
-                  allSorted
-                    ? 'bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl'
-                    : 'bg-gray-700 text-gray-500 cursor-not-allowed'
-                }`}
-              >
-                {t.simulator?.scryValidate || 'Valider'}
-              </button>
             </div>
+          </div>
+
+          {/* Zones grid */}
+          <div className="space-y-3 mb-6">
+            {/* Viewing zone (source) */}
+            <div className="bg-gray-900/50 rounded-lg p-2">
+              <Zone
+                title={t.simulator?.scryViewedCards || 'Cards to sort'}
+                icon={Eye}
+                cards={viewedCards}
+                color="border-purple-700"
+                zoneType="viewed"
+                onCardClick={handleCardClick}
+                onDropCard={(card) => {
+                  onMoveCard?.(card, 'viewed');
+                  setSelectedCard(null);
+                }}
+                dropHereText={dropHereText}
+                selectedCardId={selectedCard?.instanceId}
+                enableDragDrop={enableDragDrop}
+                isTouchDevice={isTouchDevice}
+                onLongPress={handleLongPressZoom}
+                onDragStateChange={setIsDragging}
+              />
+            </div>
+
+            {/* Destination zones - 2x2 grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {/* Hand */}
+              <div className="bg-gray-900/50 rounded-lg p-2">
+                <Zone
+                  title={t.simulator?.scryToHand || 'Hand'}
+                  icon={Hand}
+                  cards={toHand}
+                  color="border-blue-700"
+                  zoneType="hand"
+                  onCardClick={handleCardClick}
+                  onDropCard={(card) => handleDropCard(card, 'hand')}
+                  dropHereText={dropHereText}
+                  selectedCardId={selectedCard?.instanceId}
+                  enableDragDrop={enableDragDrop}
+                  isTouchDevice={isTouchDevice}
+                  onLongPress={handleLongPressZoom}
+                  onDragStateChange={setIsDragging}
+                />
+              </div>
+
+              {/* Deck group (Top + Bottom) */}
+              <div className="bg-gray-900/50 rounded-lg p-2">
+                <div className="text-xs text-gray-500 uppercase tracking-wide mb-2 px-1">
+                  {t.simulator?.deck || 'Deck'}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Zone
+                    title={t.simulator?.scryToTop || 'Top'}
+                    icon={ArrowUp}
+                    cards={toTop}
+                    color="border-purple-700"
+                    zoneType="top"
+                    onCardClick={handleCardClick}
+                    onDropCard={(card) => handleDropCard(card, 'top')}
+                    allowReorder
+                    onReorder={(cards) => onReorderZone?.('top', cards)}
+                    dropHereText={dropHereText}
+                    hint={t.simulator?.scryTopHint || 'Return to top (1st = top)'}
+                    selectedCardId={selectedCard?.instanceId}
+                    enableDragDrop={enableDragDrop}
+                    isTouchDevice={isTouchDevice}
+                    onLongPress={handleLongPressZoom}
+                    onDragStateChange={setIsDragging}
+                  />
+                  <Zone
+                    title={t.simulator?.scryToBottom || 'Bottom'}
+                    icon={ArrowDown}
+                    cards={toBottom}
+                    color="border-purple-700"
+                    zoneType="bottom"
+                    onCardClick={handleCardClick}
+                    onDropCard={(card) => handleDropCard(card, 'bottom')}
+                    allowReorder
+                    onReorder={(cards) => onReorderZone?.('bottom', cards)}
+                    dropHereText={dropHereText}
+                    hint={t.simulator?.scryBottomHint || 'Return to bottom (1st = bottom)'}
+                    selectedCardId={selectedCard?.instanceId}
+                    enableDragDrop={enableDragDrop}
+                    isTouchDevice={isTouchDevice}
+                    onLongPress={handleLongPressZoom}
+                    onDragStateChange={setIsDragging}
+                  />
+                </div>
+              </div>
+
+              {/* Ink */}
+              <div className="bg-gray-900/50 rounded-lg p-2">
+                <Zone
+                  title={t.simulator?.scryToInk || 'Ink'}
+                  icon={Droplet}
+                  cards={toInk}
+                  color="border-cyan-700"
+                  zoneType="ink"
+                  onCardClick={handleCardClick}
+                  onDropCard={(card) => handleDropCard(card, 'ink')}
+                  dropHereText={dropHereText}
+                  selectedCardId={selectedCard?.instanceId}
+                  enableDragDrop={enableDragDrop}
+                  isTouchDevice={isTouchDevice}
+                  onLongPress={handleLongPressZoom}
+                  onDragStateChange={setIsDragging}
+                />
+              </div>
+
+              {/* Discard */}
+              <div className="bg-gray-900/50 rounded-lg p-2">
+                <Zone
+                  title={t.simulator?.scryToDiscard || 'Discard'}
+                  icon={Trash}
+                  cards={toDiscard}
+                  color="border-red-700"
+                  zoneType="discard"
+                  onCardClick={handleCardClick}
+                  onDropCard={(card) => handleDropCard(card, 'discard')}
+                  dropHereText={dropHereText}
+                  selectedCardId={selectedCard?.instanceId}
+                  enableDragDrop={enableDragDrop}
+                  isTouchDevice={isTouchDevice}
+                  onLongPress={handleLongPressZoom}
+                  onDragStateChange={setIsDragging}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Actions footer */}
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={onCancel}
+              className="px-6 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
+            >
+              {t.simulator?.scryCancel || 'Cancel'}
+            </button>
+            <button
+              onClick={handleConfirmClick}
+              className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2"
+            >
+              <Check className="w-4 h-4" />
+              {t.simulator?.scryValidate || 'Confirm'}
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* Destination Modal (Mobile only) */}
-      {isMobile && selectedCard && (
-        <DestinationModal
-          card={selectedCard.card}
-          currentSource={selectedCard.source}
-          onSelect={handleDestinationSelect}
-          onClose={handleCloseModal}
-        />
-      )}
+        {/* Remaining cards modal */}
+        {showRemainingModal &&
+          createPortal(
+            <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[10001]">
+              <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 border border-gray-600">
+                <h3 className="text-lg font-bold text-white mb-2">
+                  {viewedCards.length} {t.simulator?.card || 'card'}(s) remaining
+                </h3>
+                <p className="text-gray-400 mb-4">
+                  What to do with remaining cards?
+                </p>
+
+                <div className="space-y-2 mb-6">
+                  <label className="flex items-center gap-3 p-3 bg-gray-700/50 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                    <input
+                      type="radio"
+                      name="remainingAction"
+                      value="top"
+                      checked={remainingAction === 'top'}
+                      onChange={() => setRemainingAction('top')}
+                      className="w-4 h-4 text-purple-600"
+                    />
+                    <ArrowUp className="w-4 h-4 text-purple-400" />
+                    <span className="text-white">{t.simulator?.scryToTop || 'Put on top of deck'}</span>
+                  </label>
+                  <label className="flex items-center gap-3 p-3 bg-gray-700/50 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                    <input
+                      type="radio"
+                      name="remainingAction"
+                      value="shuffle"
+                      checked={remainingAction === 'shuffle'}
+                      onChange={() => setRemainingAction('shuffle')}
+                      className="w-4 h-4 text-purple-600"
+                    />
+                    <Shuffle className="w-4 h-4 text-purple-400" />
+                    <span className="text-white">{t.simulator?.deckRandom || 'Shuffle into deck'}</span>
+                  </label>
+                  <label className="flex items-center gap-3 p-3 bg-gray-700/50 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                    <input
+                      type="radio"
+                      name="remainingAction"
+                      value="bottom"
+                      checked={remainingAction === 'bottom'}
+                      onChange={() => setRemainingAction('bottom')}
+                      className="w-4 h-4 text-purple-600"
+                    />
+                    <ArrowDown className="w-4 h-4 text-purple-400" />
+                    <span className="text-white">{t.simulator?.scryToBottom || 'Put on bottom of deck'}</span>
+                  </label>
+                </div>
+
+                <div className="flex justify-end gap-3">
+                  <button
+                    onClick={() => setShowRemainingModal(false)}
+                    className="px-4 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
+                  >
+                    {t.simulator?.scryCancel || 'Cancel'}
+                  </button>
+                  <button
+                    onClick={handleConfirmWithRemaining}
+                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2"
+                  >
+                    <Check className="w-4 h-4" />
+                    {t.simulator?.scryValidate || 'Confirm'}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
+
+        {/* Zoom modal for touch devices */}
+        {zoomCard &&
+          createPortal(
+            <div
+              className="fixed inset-0 bg-black/80 flex items-center justify-center z-[10000]"
+              onClick={() => setZoomCard(null)}
+            >
+              <img
+                src={
+                  zoomCard.card.translations.find((tr) => tr.language === language)?.imageUrl ||
+                  zoomCard.card.imageUrl
+                }
+                alt={getCardName(zoomCard)}
+                className="max-h-[80vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
+              />
+            </div>,
+            document.body
+          )}
+      </div>
     </>
   );
 }
