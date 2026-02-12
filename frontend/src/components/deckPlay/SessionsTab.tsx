@@ -294,7 +294,7 @@ export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 min-[2560px]:grid-cols-4 gap-4">
           {sessions.map((session) => (
             <SessionCard
               key={session.id}
@@ -374,7 +374,7 @@ export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 min-[2560px]:grid-cols-4 gap-3">
                   {filteredMatches.map(({ match, sessionId, sessionName }) => (
                     <div key={match.id} className="relative">
                       <div className="absolute -top-2 left-3 z-10">

@@ -120,7 +120,7 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
   };
 
   return (
-    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6 relative overflow-hidden">
+    <div className="p-6 mb-6 relative overflow-hidden">
       {/* Confetti Effect */}
       {showConfetti && (
         <>

@@ -375,7 +375,7 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 min-[2560px]:grid-cols-4 gap-3">
             {filteredMatches.map((match) => (
               <MatchCard
                 key={match.id}

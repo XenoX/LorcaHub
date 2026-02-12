@@ -513,7 +513,7 @@ function DecksPageContent() {
           </div>
         ) : decks && decks.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 min-[2560px]:grid-cols-5 gap-6">
               {decks.map((deck) => (
                 <DeckCard
                   key={deck.id}
