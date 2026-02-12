@@ -25,4 +25,8 @@ export const nav = {
   deckTracker: 'Deck Tracker',
   loreCounter: 'Lore-Zähler',
   more: 'Mehr',
+  collectionsMenu: 'Sammlungen',
+  chapters: 'Meine Sammlung',
+  wishlist: 'Wunschliste',
+  trade: 'Tausch / Verkauf',
 };

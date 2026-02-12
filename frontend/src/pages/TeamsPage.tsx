@@ -164,7 +164,7 @@ export function TeamsPage() {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
         <Header />
 
-        <main className={`flex-1 container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
+        <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-4">
@@ -363,7 +363,7 @@ export function TeamsPage() {
               <p className="text-red-400 text-lg">Error loading teams</p>
             </div>
           ) : teamsData && teamsData.teams.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
               {sortedTeams.map((team) => {
                 const isUserTeam = userTeamIds.has(team.id);
                 const logoUrl = team.logoUrl ? `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}` : null;

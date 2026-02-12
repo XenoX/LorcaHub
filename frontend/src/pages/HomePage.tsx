@@ -166,7 +166,7 @@ export function HomePage() {
 
       {/* Features Section */}
       <section className="relative py-12 md:py-16 bg-gray-800">
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative container">
           {/* Features grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
             {features.map((feature, index) => (
@@ -189,7 +189,7 @@ export function HomePage() {
 
       {/* Stats Section */}
       <section className="relative py-12 bg-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="container">
           <ScrollSection animationType="fade-up">
             <StatsGrid stats={statsData} />
           </ScrollSection>

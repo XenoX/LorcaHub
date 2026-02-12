@@ -172,7 +172,7 @@ export function PopularCardsPage() {
       />
       <Header />
 
-      <main className={`flex-1 container mx-auto px-4 py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Title */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-2">
@@ -247,7 +247,7 @@ export function PopularCardsPage() {
 
         {/* Cards Grid */}
         {!isLoading && filteredCards.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
             {filteredCards.map((card) => (
               <PopularCardItem
                 key={card.cardId}

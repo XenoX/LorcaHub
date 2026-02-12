@@ -133,7 +133,7 @@ export function ProfileSettings() {
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
-      <div className="container mx-auto px-4 py-4 md:py-8">
+      <div className="container mx-auto py-4 md:py-8">
         <div className="max-w-2xl mx-auto">
           <h1 className="text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mb-4 md:mb-8">
             {t.profile.title}

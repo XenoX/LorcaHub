@@ -610,7 +610,7 @@ function TeamDetailPageContent() {
       <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
         <Header />
 
-        <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
+        <main className="flex-1 container mx-auto py-8">
           {/* Back to teams link */}
           <Link
             to="/teams"
@@ -621,7 +621,7 @@ function TeamDetailPageContent() {
           </Link>
 
           {/* Team Header */}
-          <div className="md:bg-gray-800 md:rounded-xl p-2 md:p-6 md:border md:border-gray-700 mb-6">
+          <div className="p-2 md:p-6 mb-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
               <div className="flex items-start gap-4">
                 {/* Team Logo with badge below on mobile */}
@@ -802,7 +802,7 @@ function TeamDetailPageContent() {
 
           {/* Pending Applications (RECRUITER+) */}
           {canManageApplications && applications && applications.length > 0 && (
-            <div className="md:bg-gray-800 md:rounded-xl p-2 md:p-6 md:border md:border-gray-700 mb-6">
+            <div className="p-2 md:p-6 mb-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-bold" style={{ color: '#FBBF24' }}>
                   {t.teams.pendingApplications} ({applications.length})
@@ -879,7 +879,7 @@ function TeamDetailPageContent() {
           )}
 
           {/* Members List */}
-          <div className="md:bg-gray-800 md:rounded-xl p-2 md:p-6 md:border md:border-gray-700 mb-6">
+          <div className="p-2 md:p-6 mb-6">
             <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
               {t.teams.membersList} ({team.members?.length || 0})
             </h2>
@@ -891,7 +891,7 @@ function TeamDetailPageContent() {
                 return (
                 <div
                   key={member.id}
-                  className="group relative bg-gray-700 rounded-xl p-4 hover:bg-gray-600 transition-all hover:scale-105 border border-gray-600 hover:border-purple-500"
+                  className="group relative rounded-xl p-4 transition-all hover:scale-105 border border-gray-600 hover:border-purple-500"
                 >
                   {/* Role badge */}
                   {member.role === 'CREATOR' && (
@@ -1035,7 +1035,7 @@ function TeamDetailPageContent() {
 
           {/* Team Decks (Members Only) */}
           {isMember && (
-            <div className="md:bg-gray-800 md:rounded-xl p-2 md:p-6 md:border md:border-gray-700 mb-6">
+            <div className="p-2 md:p-6 mb-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-bold" style={{ color: '#FBBF24' }}>
                   {t.decks.teamDecks}

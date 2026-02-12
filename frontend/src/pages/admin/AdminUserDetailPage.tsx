@@ -113,7 +113,7 @@ export function AdminUserDetailPage() {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col">
         <Header />
-        <main className="flex-grow container mx-auto px-4 py-8">
+        <main className="flex-grow container mx-auto py-8">
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
               <div className="w-16 h-16 mx-auto">
@@ -151,7 +151,7 @@ export function AdminUserDetailPage() {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col">
         <Header />
-        <main className="flex-grow container mx-auto px-4 py-8">
+        <main className="flex-grow container mx-auto py-8">
           <div className="bg-red-500/10 border border-red-500/50 rounded-lg p-4">
             <p className="text-red-400">{error || t.admin.users.userNotFound}</p>
             <Link
@@ -170,7 +170,7 @@ export function AdminUserDetailPage() {
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
-      <main className="flex-grow container mx-auto px-4 py-8">
+      <main className="flex-grow container mx-auto py-8">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-3xl font-bold text-white">{t.admin.users.userDetails}</h1>

@@ -9,7 +9,7 @@ export function PrivacyPolicyPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto px-4 py-8 flex-1">
+      <div className="container mx-auto py-8 flex-1">
         <div className="max-w-4xl mx-auto">
           {/* Title */}
           <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-8">

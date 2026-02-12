@@ -47,6 +47,7 @@ import { Avatar } from '../components/common/Avatar';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
 import { useDeckFilters } from '../hooks/useDeckFilters';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
@@ -1088,6 +1089,12 @@ export function DeckBuilderPage() {
   // Check if user is the owner of the deck
   const isOwner = user && deck && deck.userId === user.id;
 
+  // Show inline add panel on xl+ screens for owners
+  const isXl = !useIsMobile(1280);
+  const is2xl = !useIsMobile(1536);
+  const is3xl = !useIsMobile(2560);
+  const showInlineAddPanel = isXl && !!isOwner;
+
   // Can view sessions tab (from backend: owner or team member)
   const canViewSessions = deck?.canViewSessions || false;
 
@@ -1347,7 +1354,7 @@ export function DeckBuilderPage() {
     return (
       <div className="min-h-screen bg-gray-900">
         <Header />
-        <div className="container mx-auto px-4 py-8 text-center text-white">
+        <div className="container mx-auto py-8 text-center text-white">
           {t.cardList.loading}
         </div>
       </div>
@@ -1479,7 +1486,9 @@ export function DeckBuilderPage() {
       </Helmet>
       <Header />
 
-      <div className="container mx-auto px-0 py-8">
+      <div className="flex flex-1 min-h-0">
+      <div className={`${showInlineAddPanel ? 'flex-1 min-w-0' : 'w-full'}`}>
+      <div className="container mx-auto py-8">
         {/* Deck header */}
         <div className="mb-6">
           <div className="flex items-center gap-4 mb-4">
@@ -1948,9 +1957,9 @@ export function DeckBuilderPage() {
 
         {/* View tab - Show cards with images and statistics */}
         {activeTab === 'view' && (
-          <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-            {/* Left: Card images (75%) */}
-            <div className="xl:col-span-3">
+          <div className={`grid grid-cols-1 ${showInlineAddPanel ? 'xl:grid-cols-1 2xl:grid-cols-4' : 'xl:grid-cols-4 2xl:grid-cols-5'} gap-6`}>
+            {/* Left: Card images */}
+            <div className={showInlineAddPanel ? '2xl:col-span-3' : 'xl:col-span-3 2xl:col-span-4'}>
               <div className="md:bg-gray-800 md:rounded-lg md:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
@@ -2558,7 +2567,7 @@ export function DeckBuilderPage() {
                                 </div>
                               ) : (
                                 /* Grid view (stack or badge) */
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                                <div className={showInlineAddPanel ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-4 2xl:grid-cols-5 min-[2560px]:grid-cols-6 gap-4' : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 min-[2560px]:grid-cols-8 gap-4'}>
                                   {cards.map((deckCard) => {
                                     const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                     const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -3072,7 +3081,7 @@ export function DeckBuilderPage() {
                             </div>
                           ) : sideboardCards.length > 0 ? (
                             /* Grid view (stack or badge) */
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                            <div className={showInlineAddPanel ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-4 2xl:grid-cols-5 min-[2560px]:grid-cols-6 gap-4' : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 min-[2560px]:grid-cols-8 gap-4'}>
                               {sideboardCards.map((deckCard) => {
                                 const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                 const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -3330,7 +3339,7 @@ export function DeckBuilderPage() {
             </div>
 
             {/* Right: Advanced statistics (25%) */}
-            <div className="xl:col-span-1 space-y-4">
+            <div className={`${showInlineAddPanel ? '2xl:col-span-1' : 'xl:col-span-1'} space-y-4`}>
               {/* YouTube Video - show if URL exists */}
               {deck.youtubeUrl && getYoutubeEmbedUrl(deck.youtubeUrl) && (
                 <div className="md:bg-gray-800 md:rounded-lg md:p-6">
@@ -3370,7 +3379,7 @@ export function DeckBuilderPage() {
                 </div>
 
                 {/* Basic stats */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-1 2xl:grid-cols-2 gap-2 text-sm">
+                <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 ${showInlineAddPanel ? 'xl:grid-cols-1' : 'xl:grid-cols-1 2xl:grid-cols-2'} gap-2 text-sm`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3868,21 +3877,23 @@ export function DeckBuilderPage() {
                 <span className="text-sm font-medium">{t.common?.undo || 'Undo'}</span>
               </button>
             )}
-            <button
-              onClick={() => setIsAddPanelOpen(true)}
-              className="px-5 py-3 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-full shadow-2xl flex items-center gap-2 transition-all hover:scale-105 animate-attention-pulse"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              <span className="font-semibold">{t.decks?.addCards || 'Add cards'}</span>
-            </button>
+            {!showInlineAddPanel && (
+              <button
+                onClick={() => setIsAddPanelOpen(true)}
+                className="px-5 py-3 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-full shadow-2xl flex items-center gap-2 transition-all hover:scale-105 animate-attention-pulse"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                <span className="font-semibold">{t.decks?.addCards || 'Add cards'}</span>
+              </button>
+            )}
           </div>
         </>
       )}
 
       {/* Add cards slide panel */}
-      {isOwner && deck && (
+      {isOwner && deck && !showInlineAddPanel && (
         <SlidePanel
           isOpen={isAddPanelOpen}
           onClose={() => setIsAddPanelOpen(false)}
@@ -3917,6 +3928,45 @@ export function DeckBuilderPage() {
       )}
 
       <Footer />
+      </div>
+
+      {/* Inline AddCardsPanel (xl+ owner only) */}
+      {showInlineAddPanel && deck && activeTab === 'view' && (
+        <div className={`${is3xl ? 'w-[760px]' : is2xl ? 'w-[600px]' : 'w-[500px]'} flex-shrink-0 sticky top-0 h-screen overflow-hidden`}>
+          <div className="h-full bg-gray-800 border-l border-gray-700 flex flex-col overflow-hidden">
+            <div className="flex items-center px-4 py-3 border-b border-amber-500/20">
+              <h2 className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
+                {t.decks?.addCards || 'Add cards'}
+              </h2>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              <AddCardsPanel
+                filters={filters}
+                onFiltersChange={handleFiltersChange}
+                onDisplayLimitChange={handleDisplayLimitChange}
+                onSortByChange={handleSortByChange}
+                onSortOrderChange={handleSortOrderChange}
+                cards={allCards}
+                isLoading={cardsLoading}
+                hasMore={hasMore}
+                isLoadingMore={isLoadingMore}
+                sentinelRef={sentinelRef}
+                deckCards={deck.deckCards}
+                optimisticQuantities={optimisticQuantities}
+                onAddCard={handleAddCard}
+                onViewCard={setSelectedCard}
+                actionHistoryCount={actionHistory.length}
+                onUndo={handleUndo}
+                nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
+                autoFocus={false}
+                collectionMap={collectionMap}
+                defaultFilters={defaultFilters}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
     </div>
   );
 }

@@ -650,7 +650,7 @@ export function TournamentDetailPage() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
         <Header />
-        <main className="flex-1 container mx-auto px-4 py-8">
+        <main className="flex-1 container mx-auto py-8">
           <div className="bg-red-900/20 border border-red-700 rounded-xl p-6 text-center">
             <p className="text-red-400 text-lg">Tournoi non trouvé</p>
           </div>
@@ -711,7 +711,7 @@ export function TournamentDetailPage() {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
         <Header />
 
-        <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
+        <main className="flex-1 container mx-auto py-8">
           {/* Back Button */}
           <button
             onClick={() => navigate('/tournaments')}
@@ -818,7 +818,7 @@ export function TournamentDetailPage() {
            user &&
            isRegistered &&
            (userParticipation?.status === ParticipantStatus.APPROVED || userParticipation?.status === ParticipantStatus.WAITLISTED || userParticipation?.status === ParticipantStatus.PENDING) && (
-            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-lg md:border md:border-gray-700">
+            <div className="p-3 mb-4 md:p-6 md:mb-6">
               <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                 {userParticipation?.role === ParticipantRole.STREAMER ? (
                   <Video size={24} className="text-purple-400" />
@@ -1243,7 +1243,7 @@ export function TournamentDetailPage() {
               const isCurrentRoundCompleted = currentRound && isRoundFullyCompleted && !isEliminated;
 
               return (
-                <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+                <div className="p-3 mb-4 md:p-6 md:mb-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-bold text-white">{t.tournaments.detail.myParticipation}</h2>
                   </div>
@@ -1980,7 +1980,7 @@ export function TournamentDetailPage() {
 
           {/* Rounds Tab Content */}
           {activeTab === 'rounds' && (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
-            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+            <div className="p-3 mb-4 md:p-6 md:mb-6">
               <RoundsView
                 tournament={tournament}
                 currentUserId={user?.id}
@@ -1996,7 +1996,7 @@ export function TournamentDetailPage() {
 
           {/* Bracket Tab Content */}
           {activeTab === 'bracket' && (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
-            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+            <div className="p-3 mb-4 md:p-6 md:mb-6">
               {rounds.some(r => r.roundType === 'ELIMINATION' && r.isPublished) ? (
                 <BracketView
                   rounds={rounds}
@@ -2018,7 +2018,7 @@ export function TournamentDetailPage() {
           {activeTab === 'standings' &&
            (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
            !(tournament.structure === TournamentStructure.SINGLE_ELIMINATION && tournament.status !== TournamentStatus.COMPLETED) && (
-            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700 overflow-x-auto">
+            <div className="p-3 mb-4 md:p-6 md:mb-6 overflow-x-auto">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
 
               {rounds.some(r => r.isPublished) ? (
@@ -2067,7 +2067,7 @@ export function TournamentDetailPage() {
               : 'grid-cols-1'
           }`}>
             {/* Tournament Info */}
-            <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+            <div className="p-3 md:p-6">
                 {/* Tournament Info - Reorganized */}
                 <div className="space-y-6">
 
@@ -2504,7 +2504,7 @@ export function TournamentDetailPage() {
               !tournament.location.startsWith('https://') && (
                 <div className="hidden xl:block space-y-6">
                   {/* Google Map */}
-                  <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700 flex flex-col">
+                  <div className="p-3 md:p-6 flex flex-col">
                     <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                       <MapPin size={24} className="text-red-400" />
                       {t.tournaments.detail.locationTitle}
@@ -2515,7 +2515,7 @@ export function TournamentDetailPage() {
                   </div>
 
                   {/* Tournament Staff Info - Desktop (Compact) */}
-                  <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+                  <div className="p-3 md:p-6">
                     <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                       <Shield size={24} className="text-purple-400" />
                       {t.tournaments.staffManager?.title || 'Tournament Staff'}
@@ -2651,7 +2651,7 @@ export function TournamentDetailPage() {
 
           {/* Description - Full width */}
           {tournament.description && tournament.description.replace(/<[^>]*>/g, '').trim() && (
-            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700 overflow-hidden">
+            <div className="p-3 mb-4 md:p-6 md:mb-6 overflow-hidden">
               <div
                 className="text-gray-300 prose prose-invert max-w-none break-words [&_a]:break-all [&_p]:min-h-[1.5em] [&_p]:mb-2 [&_p:last-child]:mb-0"
                 dangerouslySetInnerHTML={{ __html: tournament.description }}
@@ -2675,7 +2675,7 @@ export function TournamentDetailPage() {
             tournament.location &&
             !tournament.location.startsWith('http://') &&
             !tournament.location.startsWith('https://') && (
-              <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700 xl:hidden">
+              <div className="p-3 mb-4 md:p-6 md:mb-6 xl:hidden">
                 <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                   <MapPin size={24} className="text-red-400" />
                   {t.tournaments.detail.locationTitle}
@@ -2694,7 +2694,7 @@ export function TournamentDetailPage() {
               ? 'xl:hidden'
               : ''
           }`}>
-            <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+            <div className="p-3 md:p-6">
               <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                 <Shield size={24} className="text-purple-400" />
                 {t.tournaments.staffManager?.title || 'Tournament Staff'}
@@ -3015,7 +3015,7 @@ export function TournamentDetailPage() {
             };
 
             return (
-              <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+              <div className="p-3 md:p-6">
                 <h2 className="text-xl font-bold text-white mb-4">
                   {t.tournaments.detail.participantsList}
                   <span className="ml-2 text-sm font-normal text-gray-400">

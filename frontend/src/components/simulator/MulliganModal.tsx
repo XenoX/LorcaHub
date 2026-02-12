@@ -770,9 +770,11 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
 
               return (
                 <div key={cardInstance.instanceId} className="flex flex-col items-center gap-1">
-                  <button
-                    onClick={() => toggleCardSelection(cardInstance.instanceId)}
-                    disabled={isPreviewMode}
+                  <div
+                    onClick={() => !isPreviewMode && toggleCardSelection(cardInstance.instanceId)}
+                    role="button"
+                    tabIndex={isPreviewMode ? -1 : 0}
+                    onKeyDown={(e) => { if (!isPreviewMode && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleCardSelection(cardInstance.instanceId); } }}
                     className={`relative transition-all focus:outline-none rounded-lg group ${
                       isPreviewMode
                         ? isNewCard
@@ -813,7 +815,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
                     >
                       <ZoomIn className="w-4 h-4 text-white" />
                     </button>
-                  </button>
+                  </div>
                   <div
                     className={`w-8 h-1.5 rounded-full ${indicatorColor}`}
                     title={indicatorTitle}

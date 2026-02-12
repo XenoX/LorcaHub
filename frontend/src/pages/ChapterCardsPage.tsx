@@ -240,7 +240,7 @@ export function ChapterCardsPage() {
 
       <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Back button and title */}
-        <div className="mb-8 px-4 md:px-0">
+        <div className="mb-8">
           <button
             onClick={() => navigate('/collection')}
             className="mb-4 flex items-center gap-2 text-gray-400 hover:text-white transition"
@@ -317,7 +317,7 @@ export function ChapterCardsPage() {
 
         {/* Filters - Desktop only */}
         {!isMobile && (
-          <div className="mb-6 px-4 md:px-0">
+          <div className="mb-6">
             <ChapterFilters
               filters={filters}
               onChange={setFilters}
@@ -330,7 +330,7 @@ export function ChapterCardsPage() {
 
         {/* Batch +1/-1 buttons */}
         {filteredCards.length > 0 && (
-          <div className="mb-6 px-4 md:px-0">
+          <div className="mb-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-gray-800/50 rounded-lg border border-gray-700">
               <div className="flex items-center gap-4">
                 {/* Normal quantity buttons */}
@@ -404,13 +404,13 @@ export function ChapterCardsPage() {
         {/* Cards Grid */}
         {filteredCards.length > 0 && (
           viewMode === 'list' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[2560px]:grid-cols-6">
               {filteredCards.map((cardInfo) => (
                 <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={filters.considerReprints} />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 px-4 md:px-0">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
               {filteredCards.map((cardInfo) => (
                 <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
               ))}

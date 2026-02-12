@@ -221,7 +221,7 @@ export function SpecialCardsPage() {
 
       <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Back button and title */}
-        <div className="mb-8 px-4 md:px-0">
+        <div className="mb-8">
           <button
             onClick={() => navigate('/collection')}
             className="mb-4 flex items-center gap-2 text-gray-400 hover:text-white transition"
@@ -307,7 +307,7 @@ export function SpecialCardsPage() {
 
         {/* Filters - Desktop only */}
         {!isMobile && (
-          <div className="mb-6 px-4 md:px-0">
+          <div className="mb-6">
             <ChapterFilters
               filters={filters}
               onChange={setFilters}
@@ -344,7 +344,7 @@ export function SpecialCardsPage() {
             {filteredSections.map((section) => (
               <div key={section.section}>
                 {/* Section Header */}
-                <div className="mb-4 px-4 md:px-0">
+                <div className="mb-4">
                   <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
                     {t.collection?.section || 'Section'} {formatSectionName(section.section)}
                   </h2>
@@ -355,13 +355,13 @@ export function SpecialCardsPage() {
 
                 {/* Section Cards Grid */}
                 {viewMode === 'list' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[2560px]:grid-cols-5">
                     {section.cards.map((cardInfo) => (
                       <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
                     ))}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 px-4 md:px-0">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
                     {section.cards.map((cardInfo) => (
                       <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
                     ))}

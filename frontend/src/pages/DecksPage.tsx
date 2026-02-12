@@ -400,7 +400,7 @@ function DecksPageContent() {
       />
       <Header />
 
-      <div className={`container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">{t.decks.title}</h1>
@@ -513,7 +513,7 @@ function DecksPageContent() {
           </div>
         ) : decks && decks.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 min-[2560px]:grid-cols-5 gap-6">
               {decks.map((deck) => (
                 <DeckCard
                   key={deck.id}

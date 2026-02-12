@@ -511,7 +511,7 @@ export function CardDetailPage() {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col">
         <Header />
-        <main className="flex-grow container mx-auto px-4 py-8 flex items-center justify-center">
+        <main className="flex-grow container mx-auto py-8 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
         </main>
         <Footer />
@@ -523,7 +523,7 @@ export function CardDetailPage() {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col">
         <Header />
-        <main className="flex-grow container mx-auto px-4 py-8">
+        <main className="flex-grow container mx-auto py-8">
           <div className="text-center text-red-400">
             {t.common.error}
           </div>
@@ -538,7 +538,7 @@ export function CardDetailPage() {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col">
         <Header />
-        <main className="flex-grow container mx-auto px-4 py-8">
+        <main className="flex-grow container mx-auto py-8">
           <div className="text-center text-red-400">
             {t.common.error}
           </div>
@@ -590,7 +590,7 @@ export function CardDetailPage() {
         path={`/cards/${card.id}`}
       />
       <Header />
-      <main className="flex-grow container mx-auto px-4 py-8">
+      <main className="flex-grow container mx-auto py-8">
         {/* Back button */}
         <button
           onClick={() => {
