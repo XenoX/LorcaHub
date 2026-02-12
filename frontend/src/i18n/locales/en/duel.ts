@@ -20,6 +20,7 @@ export const duel = {
     closeRoom: 'Close room',
     activeRooms: 'Active Rooms',
     recentGames: 'Recent Games',
+    noRecentGames: 'No recent games',
     waitingForOpponent: 'Waiting for opponent...',
     vs: 'vs',
     unknown: 'Unknown',

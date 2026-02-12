@@ -510,12 +510,12 @@ export function DuelLobbyPage() {
             )}
 
             {/* Room history section */}
-            {roomHistory && roomHistory.length > 0 && (
-              <div>
-                <h2 className="text-xl font-bold text-white flex items-center gap-2 mb-4">
-                  <History className="w-5 h-5 text-gray-400" />
-                  {t.duel.lobby.recentGames}
-                </h2>
+            <div>
+              <h2 className="text-xl font-bold text-white flex items-center gap-2 mb-4">
+                <History className="w-5 h-5 text-gray-400" />
+                {t.duel.lobby.recentGames}
+              </h2>
+              {roomHistory && roomHistory.length > 0 ? (
                 <div className="space-y-3">
                   {roomHistory.map((room) => {
                     const isUserHost = room.host.id === user?.id;
@@ -550,6 +550,16 @@ export function DuelLobbyPage() {
                             {room.matchFormat && room.matchFormat !== 'BO1' && (
                               <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">
                                 {t.duel.lobby[room.matchFormat.toLowerCase() as 'bo1' | 'bo3' | 'bo5'] || room.matchFormat}
+                              </span>
+                            )}
+                            {room.trainingMode && (
+                              <span title={t.duel.probabilities?.title || 'Draw Probabilities'}>
+                                <BarChart3 className="w-3.5 h-3.5 text-amber-400" />
+                              </span>
+                            )}
+                            {room.revealedHands && (
+                              <span title={t.duel.room.revealedHands}>
+                                <Eye className="w-3.5 h-3.5 text-amber-400" />
                               </span>
                             )}
                           </div>
@@ -672,8 +682,10 @@ export function DuelLobbyPage() {
                     );
                   })}
                 </div>
-              </div>
-            )}
+              ) : !loadingHistory && (
+                <p className="text-gray-500 text-sm">{t.duel.lobby.noRecentGames}</p>
+              )}
+            </div>
 
             {/* Loading states */}
             {(loadingActiveRooms || loadingHistory) && (
