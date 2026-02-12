@@ -168,7 +168,7 @@ export function HomePage() {
       <section className="relative py-12 md:py-16 bg-gray-800">
         <div className="relative container">
           {/* Features grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6 lg:gap-8">
             {features.map((feature, index) => (
               <ScrollSection
                 key={feature.href}
