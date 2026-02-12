@@ -891,7 +891,7 @@ function TeamDetailPageContent() {
                 return (
                 <div
                   key={member.id}
-                  className="group relative bg-gray-700 rounded-xl p-4 hover:bg-gray-600 transition-all hover:scale-105 border border-gray-600 hover:border-purple-500"
+                  className="group relative rounded-xl p-4 transition-all hover:scale-105 border border-gray-600 hover:border-purple-500"
                 >
                   {/* Role badge */}
                   {member.role === 'CREATOR' && (
