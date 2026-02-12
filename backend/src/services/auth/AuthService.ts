@@ -470,6 +470,7 @@ export class AuthService {
       orderBy: {
         createdAt: 'desc',
       },
+      take: 100,
     });
 
     return users.map((user) => ({
