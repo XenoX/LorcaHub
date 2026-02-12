@@ -102,21 +102,27 @@ export function generateLorcanitoUrl(deck: DeckWithCards): string {
 
 /**
  * Export deck as JSON format (for import)
- * Format: { name, colors, archetypes, cards: [{ cardId, quantity, isSideboard? }] }
+ * Format: { name, colors, archetypes, cards: [{ cardId, cardName?, quantity, isSideboard? }] }
  * Note: Uses card.id (unique database ID) instead of globalId since cards can appear in multiple sets
  * Note: format is not exported as it must be calculated dynamically
  */
-export function exportDeckAsJSON(deck: DeckWithCards): string {
+export function exportDeckAsJSON(deck: DeckWithCards, language = 'en'): string {
   const deckExport = {
     name: deck.name,
     colors: deck.colors,
     archetypes: deck.archetypes,
     description: deck.description || undefined,
-    cards: deck.deckCards.map((deckCard) => ({
-      cardId: deckCard.card.id,
-      quantity: deckCard.quantity,
-      ...(deckCard.isSideboard && { isSideboard: true }),
-    })),
+    cards: deck.deckCards.map((deckCard) => {
+      const translation = deckCard.card.translations?.find(t => t.language === language)
+        || deckCard.card.translations?.find(t => t.language === 'en')
+        || deckCard.card.translations?.[0];
+      return {
+        cardId: deckCard.card.id,
+        cardName: translation?.fullName,
+        quantity: deckCard.quantity,
+        ...(deckCard.isSideboard && { isSideboard: true }),
+      };
+    }),
   };
 
   return JSON.stringify(deckExport, null, 2);
@@ -124,21 +130,27 @@ export function exportDeckAsJSON(deck: DeckWithCards): string {
 
 /**
  * Export multiple decks as JSON array
- * Format: [{ name, colors, archetypes, cards: [{ cardId, quantity, isSideboard? }] }, ...]
+ * Format: [{ name, colors, archetypes, cards: [{ cardId, cardName?, quantity, isSideboard? }] }, ...]
  * Note: Uses card.id (unique database ID) instead of globalId since cards can appear in multiple sets
  * Note: format is not exported as it must be calculated dynamically
  */
-export function exportDecksAsJSON(decks: DeckWithCards[]): string {
+export function exportDecksAsJSON(decks: DeckWithCards[], language = 'en'): string {
   const decksExport = decks.map((deck) => ({
     name: deck.name,
     colors: deck.colors,
     archetypes: deck.archetypes,
     description: deck.description || undefined,
-    cards: deck.deckCards.map((deckCard) => ({
-      cardId: deckCard.card.id,
-      quantity: deckCard.quantity,
-      ...(deckCard.isSideboard && { isSideboard: true }),
-    })),
+    cards: deck.deckCards.map((deckCard) => {
+      const translation = deckCard.card.translations?.find(t => t.language === language)
+        || deckCard.card.translations?.find(t => t.language === 'en')
+        || deckCard.card.translations?.[0];
+      return {
+        cardId: deckCard.card.id,
+        cardName: translation?.fullName,
+        quantity: deckCard.quantity,
+        ...(deckCard.isSideboard && { isSideboard: true }),
+      };
+    }),
   }));
 
   return JSON.stringify(decksExport, null, 2);
@@ -216,7 +228,8 @@ export function generateTournamentDeckName(
 export function exportTournamentDecksAsJSON(
   data: TournamentDeckExportData[],
   tournamentName?: string,
-  topN?: number
+  topN?: number,
+  language = 'en'
 ): string {
   // Sort by placement (ascending) - lower placement = better rank
   let sortedData = [...data].sort((a, b) => {
@@ -241,10 +254,16 @@ export function exportTournamentDecksAsJSON(
       colors: item.deck.colors,
       archetypes: item.deck.archetypes,
       description: item.deck.description || undefined,
-      cards: item.deck.deckCards.map((deckCard) => ({
-        cardId: deckCard.card.id,
-        quantity: deckCard.quantity,
-      })),
+      cards: item.deck.deckCards.map((deckCard) => {
+        const translation = deckCard.card.translations?.find(t => t.language === language)
+          || deckCard.card.translations?.find(t => t.language === 'en')
+          || deckCard.card.translations?.[0];
+        return {
+          cardId: deckCard.card.id,
+          cardName: translation?.fullName,
+          quantity: deckCard.quantity,
+        };
+      }),
     };
   });
 

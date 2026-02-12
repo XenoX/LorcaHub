@@ -3,7 +3,7 @@ import { prisma } from '../config/database';
 export class RateLimitService {
   // Daily limits per resource type
   static readonly LIMITS = {
-    deck: 100,
+    deck: 210,
     tournament: 10,
   } as const;
 
