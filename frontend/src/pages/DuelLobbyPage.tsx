@@ -195,7 +195,7 @@ export function DuelLobbyPage() {
       <SEO title="Duel" description="Play online 1v1 duels" path="/duel" />
       <Header />
 
-      <main className="flex-1 container mx-auto px-4 py-8">
+      <main className="flex-1 container mx-auto py-8">
         {/* Hero section */}
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">

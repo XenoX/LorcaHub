@@ -11,7 +11,7 @@ export function CollectionNotFoundPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto px-4 py-16">
+      <div className="container mx-auto py-16">
         <div className="max-w-2xl mx-auto text-center">
           {/* Sad Disney character emoji/icon */}
           <div className="mb-8">

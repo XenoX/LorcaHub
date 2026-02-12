@@ -127,7 +127,7 @@ export function DevImpersonatePage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <main className="flex-1 container mx-auto px-4 py-8 max-w-4xl">
+      <main className="flex-1 container mx-auto py-8 max-w-4xl">
         <div className="mb-8">
           <div className="bg-amber-900/30 border border-amber-700 rounded-lg p-4 mb-6">
             <h1 className="text-2xl font-bold text-amber-400 mb-2 flex items-center gap-2">

@@ -596,7 +596,7 @@ export function DuelRoomPage() {
       <SEO title={`Duel Room ${room.code}`} description="Duel room" path={`/duel/${roomId}`} />
       <Header />
 
-      <main className="flex-1 container mx-auto px-4 py-6 max-w-4xl">
+      <main className="flex-1 container mx-auto py-6 max-w-4xl">
         {/* Top bar: Back + Connection status */}
         <div className="flex items-center justify-between mb-6">
           <button

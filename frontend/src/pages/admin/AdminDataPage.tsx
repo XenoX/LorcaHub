@@ -339,7 +339,7 @@ export function AdminDataPage() {
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
-      <main className="flex-grow container mx-auto px-4 py-8">
+      <main className="flex-grow container mx-auto py-8">
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
