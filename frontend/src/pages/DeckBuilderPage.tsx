@@ -59,7 +59,7 @@ import { AddCardsPanel } from '../components/decks/AddCardsPanel';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
-import { Pencil, Calendar, Swords } from 'lucide-react';
+import { Pencil, Calendar, Swords, ArrowDownAZ } from 'lucide-react';
 
 // Color map for ink colors (hex values)
 const INK_COLOR_MAP: Record<string, string> = {
@@ -204,9 +204,9 @@ export function DeckBuilderPage() {
 
   // Sort mode for deck cards: 'type', 'cost', 'set', 'inkwell', 'rarity', or 'custom'
   // Load from localStorage or default to 'type'
-  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'color' | 'custom'>(() => {
+  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'name' | 'set' | 'inkwell' | 'rarity' | 'color' | 'custom'>(() => {
     const savedSortMode = localStorage.getItem('deckSortMode');
-    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'color' | 'custom') || 'type';
+    return (savedSortMode as 'type' | 'cost' | 'name' | 'set' | 'inkwell' | 'rarity' | 'color' | 'custom') || 'type';
   });
 
   // Sort direction: 'asc' or 'desc'
@@ -867,6 +867,16 @@ export function DeckBuilderPage() {
       // Sort by cost
       const cards = [...cardsToDisplay].sort(sortByCostThenName);
       return [{ key: 'all-cost', label: t.decks.sortByCost, cards, color: undefined }];
+    } else if (sortMode === 'name') {
+      // Sort by name
+      const cards = [...cardsToDisplay].sort((a, b) => {
+        const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+        const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+        const aFullName = aTranslation?.fullName || '';
+        const bFullName = bTranslation?.fullName || '';
+        return aFullName.localeCompare(bFullName);
+      });
+      return [{ key: 'all-name', label: t.decks.sortByName, cards, color: undefined }];
     } else if (sortMode === 'set') {
       // Sort by set (chapter)
       const setGroups = new Map<string, typeof cardsToDisplay>();
@@ -2203,6 +2213,21 @@ export function DeckBuilderPage() {
                             >
                               <img src={inkIcon} alt={t.decks.sortByCost} className="w-4 h-4" />
                               <span className="text-sm">{t.decks.sortByCost}</span>
+                            </button>
+                            {/* Sort by Name */}
+                            <button
+                              onClick={() => {
+                                setSortMode('name');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'name'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <ArrowDownAZ className="w-4 h-4" />
+                              <span className="text-sm">{t.decks.sortByName}</span>
                             </button>
                             {/* Sort by Chapter */}
                             <button
