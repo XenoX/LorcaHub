@@ -171,6 +171,7 @@ export const decks = {
   // Sort modes
   sortByType: 'Typ',
   sortByCost: 'Kosten',
+  sortByName: 'Name',
   sortBySet: 'Kapitel',
   sortByInkwell: 'Tintenfähig',
   sortByRarity: 'Seltenheit',
