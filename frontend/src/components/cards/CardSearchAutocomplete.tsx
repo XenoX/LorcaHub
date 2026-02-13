@@ -18,6 +18,7 @@ interface CardSearchAutocompleteProps {
   placeholder?: string;
   autoFocus?: boolean;
   openUpward?: boolean;
+  autoSubmitOnBlur?: boolean;
 }
 
 export function CardSearchAutocomplete({
@@ -27,6 +28,7 @@ export function CardSearchAutocomplete({
   placeholder,
   autoFocus,
   openUpward,
+  autoSubmitOnBlur,
 }: CardSearchAutocompleteProps) {
   const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,6 +38,15 @@ export function CardSearchAutocomplete({
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const blurTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Refs to access latest values in blur timeout callback
+  const latestInputValueRef = useRef(inputValue);
+  latestInputValueRef.current = inputValue;
+  const latestSelectedFiltersRef = useRef(selectedFilters);
+  latestSelectedFiltersRef.current = selectedFilters;
+  const latestOnFiltersChangeRef = useRef(onFiltersChange);
+  latestOnFiltersChangeRef.current = onFiltersChange;
 
   const { data: suggestions, isLoading } = useCardAutocomplete(debouncedQuery, language);
 
@@ -139,6 +150,12 @@ export function CardSearchAutocomplete({
 
   // Add filter
   const addFilter = useCallback((type: FilterType, value: string) => {
+    // Cancel pending blur auto-submit
+    if (blurTimeoutRef.current) {
+      clearTimeout(blurTimeoutRef.current);
+      blurTimeoutRef.current = null;
+    }
+
     const filterTypeLabel = t.filters.filterTypes[type];
     const displayLabel = `${filterTypeLabel}: ${value}`;
 
@@ -163,6 +180,54 @@ export function CardSearchAutocomplete({
     onFiltersChange(newFilters);
     inputRef.current?.focus();
   }, [selectedFilters, onFiltersChange]);
+
+  // Submit pending input text as a free text filter
+  const submitPendingText = useCallback(() => {
+    const val = latestInputValueRef.current.trim();
+    if (val && val.length >= 2) {
+      const filterTypeLabel = t.filters.filterTypes.text;
+      const displayLabel = `${filterTypeLabel}: ${val}`;
+      const newFilter: SelectedFilter = { type: 'text', value: val, displayLabel };
+      const exists = latestSelectedFiltersRef.current.some(f => f.type === 'text' && f.value === val);
+      if (!exists) {
+        latestOnFiltersChangeRef.current([...latestSelectedFiltersRef.current, newFilter]);
+      }
+      latestInputValueRef.current = '';
+    }
+  }, [t]);
+
+  // Auto-submit text on blur (for mobile: when BottomSheet closes or user taps elsewhere)
+  const handleBlur = useCallback(() => {
+    if (!autoSubmitOnBlur) return;
+
+    blurTimeoutRef.current = setTimeout(() => {
+      submitPendingText();
+      blurTimeoutRef.current = null;
+    }, 150);
+  }, [autoSubmitOnBlur, submitPendingText]);
+
+  // On unmount: cancel pending blur timeout and auto-submit if needed
+  const autoSubmitOnBlurRef = useRef(autoSubmitOnBlur);
+  autoSubmitOnBlurRef.current = autoSubmitOnBlur;
+
+  useEffect(() => {
+    return () => {
+      if (blurTimeoutRef.current) {
+        clearTimeout(blurTimeoutRef.current);
+        blurTimeoutRef.current = null;
+      }
+      if (!autoSubmitOnBlurRef.current) return;
+      // Submit any pending text (ref was already cleared if blur handler ran)
+      const val = latestInputValueRef.current.trim();
+      if (val && val.length >= 2) {
+        const newFilter: SelectedFilter = { type: 'text', value: val, displayLabel: `Text: ${val}` };
+        const exists = latestSelectedFiltersRef.current.some(f => f.type === 'text' && f.value === val);
+        if (!exists) {
+          latestOnFiltersChangeRef.current([...latestSelectedFiltersRef.current, newFilter]);
+        }
+      }
+    };
+  }, []);
 
   // Get chip styles based on filter type
   const getChipStyles = (type: FilterType) => {
@@ -292,6 +357,8 @@ export function CardSearchAutocomplete({
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
+          enterKeyHint="search"
           placeholder={selectedFilters.length === 0 ? (placeholder || t.filters.search.placeholder) : ''}
           className="flex-1 min-w-[80px] bg-transparent border-none outline-none text-gray-100 placeholder-gray-500"
         />
