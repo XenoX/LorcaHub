@@ -76,6 +76,7 @@ export function DeckFiltersContent({
           onFiltersChange={handleCardSearchChange}
           language={language}
           placeholder={t.decks?.searchByCard || 'Search by card...'}
+          autoSubmitOnBlur
         />
       </div>
 
