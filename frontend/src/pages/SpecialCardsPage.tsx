@@ -282,6 +282,14 @@ export function SpecialCardsPage() {
                   <p className="text-gray-400 text-sm">
                     {ownedCards} / {totalCards} {t.collection?.cards || 'cartes'}
                   </p>
+                  {allCards && (() => {
+                    const totalCardsQuantity = allCards.reduce((sum, c) => sum + c.foilQuantity, 0);
+                    return totalCardsQuantity > 0 ? (
+                      <p className="text-gray-500 text-xs">
+                        {(t.collection?.totalCopies || '{count} cartes au total').replace('{count}', String(totalCardsQuantity))}
+                      </p>
+                    ) : null;
+                  })()}
                   {totalPrice > 0 && (
                     <div className="flex items-center justify-end gap-1.5 mt-1">
                       <p className="text-amber-400 text-sm font-medium">

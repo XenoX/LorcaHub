@@ -309,6 +309,14 @@ export function ChapterCardsPage() {
                   <p className="text-gray-400 text-sm">
                     {ownedCards} / {totalCards} {t.collection?.cards || 'cartes'}
                   </p>
+                  {allCards && (() => {
+                    const totalCardsQuantity = allCards.reduce((sum, c) => sum + c.quantity + c.foilQuantity, 0);
+                    return totalCardsQuantity > 0 ? (
+                      <p className="text-gray-500 text-xs">
+                        {(t.collection?.totalCopies || '{count} cartes au total').replace('{count}', String(totalCardsQuantity))}
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
               </div>
             )}

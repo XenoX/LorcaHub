@@ -231,4 +231,5 @@ export const collection = {
   considerReprints: 'Consider reprints',
   considerReprintsHint: 'Count cards owned in other chapters with the same name',
   ownedViaReprintHint: '{count} owned via other chapters',
+  totalCopies: '{count} total cards',
 };
