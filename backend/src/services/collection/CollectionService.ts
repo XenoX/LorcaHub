@@ -1575,6 +1575,7 @@ export class CollectionService {
     // Transform cached cards to expected format with translations as array
     const cards = cachedCards.map(cachedCard => ({
       id: cachedCard.id,
+      setCode: cachedCard.setCode,
       number: cachedCard.number,
       variant: cachedCard.variant,
       colors: cachedCard.colors,
