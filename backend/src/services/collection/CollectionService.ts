@@ -87,6 +87,9 @@ export interface SetCollectionStats {
 
   // Total price of owned cards in this set (CardMarket trend prices)
   totalPrice: number | null;
+
+  // Total number of copies owned (sum of all quantity + foilQuantity)
+  totalQuantity: number;
 }
 
 export class CollectionService {
@@ -575,6 +578,7 @@ export class CollectionService {
       let standardOwned = 0;
       let specialOwned = 0;
       let setTotalPrice = 0;
+      let setTotalQuantity = 0;
 
       const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
 
@@ -625,6 +629,7 @@ export class CollectionService {
         // Calculate price only for cards actually owned in this set (not reprints)
         if (collectionItem) {
           setTotalPrice += calculateItemPrice(collectionItem);
+          setTotalQuantity += collectionItem.quantity + collectionItem.foilQuantity;
         }
 
         // Check if card is owned (with or without reprints)
@@ -662,6 +667,7 @@ export class CollectionService {
 
         // Calculate price for this card
         setTotalPrice += calculateItemPrice(collectionItem);
+        setTotalQuantity += collectionItem.quantity + collectionItem.foilQuantity;
 
         if (foilMode === 'all') {
           if (collectionItem.quantity + collectionItem.foilQuantity >= requiredQuantity) {
@@ -698,6 +704,7 @@ export class CollectionService {
         specialTotal,
         isActive,
         totalPrice: setTotalPrice > 0 ? Math.round(setTotalPrice * 100) / 100 : null,
+        totalQuantity: setTotalQuantity,
       });
     }
 
