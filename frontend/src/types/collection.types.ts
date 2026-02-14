@@ -59,6 +59,9 @@ export interface SetCollectionStats {
 
   // Total price of owned cards in this set (CardMarket trend prices)
   totalPrice: number | null;
+
+  // Total number of copies owned (sum of all quantity + foilQuantity)
+  totalQuantity: number;
 }
 
 export type FoilMode = 'all' | 'foil' | 'non-foil';

@@ -85,6 +85,12 @@ export function CollectionPage() {
     0
   ) || 0;
 
+  // Calculate total quantity of copies (normal + foil)
+  const totalQuantity = stats?.reduce(
+    (acc, set) => acc + set.totalQuantity,
+    0
+  ) || 0;
+
   // Calculate special cards stats
   const specialCardsTotal = specialCards?.reduce((acc, section) => acc + section.cards.length, 0) || 0;
   const specialCardsOwned = specialCards?.reduce(
@@ -119,6 +125,11 @@ export function CollectionPage() {
                 <p className="text-gray-400 text-xs md:text-sm">
                   {totalOwned} / {totalCards} {t.collection?.cards || 'cartes'}
                 </p>
+                {totalQuantity > 0 && (
+                  <p className="text-gray-500 text-xs">
+                    {(t.collection?.totalCopies || '{count} cartes au total').replace('{count}', String(totalQuantity))}
+                  </p>
+                )}
                 {totalPrice > 0 && (
                   <div className="flex items-center justify-end gap-1">
                     <p className="text-amber-400 text-xs md:text-sm font-medium">
