@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { SortOrder } from '@/types/card.types';
+import type { CardSortBy } from '@/types/card.types';
 import { ArrowUpDown, ChevronDown } from 'lucide-react';
 
 interface CardDisplayOptionsDropdownProps {
   limit?: number;
-  sortBy: 'set' | 'name' | 'cost' | 'color';
+  sortBy: CardSortBy;
   sortOrder: SortOrder;
   onLimitChange?: (limit: number) => void;
-  onSortByChange: (sortBy: 'set' | 'name' | 'cost' | 'color') => void;
+  onSortByChange: (sortBy: CardSortBy) => void;
   onSortOrderChange: (sortOrder: SortOrder) => void;
   showLimitOption?: boolean;
   openUpward?: boolean;
@@ -33,7 +34,7 @@ function useClickOutside(ref: React.RefObject<HTMLElement>, handler: () => void)
 }
 
 type SortOption = {
-  sortBy: 'set' | 'name' | 'cost' | 'color';
+  sortBy: CardSortBy;
   sortOrder: SortOrder;
   label: string;
 };
@@ -64,6 +65,7 @@ export function CardDisplayOptionsDropdown({
     { sortBy: 'cost', sortOrder: SortOrder.DESC, label: t.cardList?.sortByCostDesc || 'Cost (high to low)' },
     { sortBy: 'color', sortOrder: SortOrder.ASC, label: t.cardList?.sortByColorAsc || 'Color (A-Z)' },
     { sortBy: 'color', sortOrder: SortOrder.DESC, label: t.cardList?.sortByColorDesc || 'Color (Z-A)' },
+    { sortBy: 'popularity', sortOrder: SortOrder.DESC, label: t.cardList?.sortByPopularity || 'Popularity' },
   ];
 
   const handleOptionClick = (option: SortOption) => {
