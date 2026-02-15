@@ -16,7 +16,7 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
     language,
     limit: 40,
     offset: 0,
-    sortBy: 'set',
+    sortBy: 'popularity',
     sortOrder: SortOrder.DESC,
     minimal: true,
   });
@@ -44,7 +44,7 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
         language,
         limit: 40,
         offset: 0,
-        sortBy: 'set',
+        sortBy: 'popularity',
         sortOrder: SortOrder.DESC,
         colors: deck.colors.length > 0 ? deck.colors : undefined,
         format: deck.format,

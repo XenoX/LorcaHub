@@ -53,10 +53,11 @@ export function CardDisplayOptionsDropdown({
   // Close dropdown when clicking outside
   useClickOutside(dropdownRef, () => setIsDropdownOpen(false));
 
-  // Check if sort has been changed from default (set, DESC)
-  const isSortActive = sortBy !== 'set' || sortOrder !== SortOrder.DESC;
+  // Check if sort has been changed from default (popularity, DESC)
+  const isSortActive = sortBy !== 'popularity' || sortOrder !== SortOrder.DESC;
 
   const sortOptions: SortOption[] = [
+    { sortBy: 'popularity', sortOrder: SortOrder.DESC, label: t.cardList?.sortByPopularity || 'Popularity' },
     { sortBy: 'set', sortOrder: SortOrder.DESC, label: t.cardList?.sortBySetDesc || 'Set (newest first)' },
     { sortBy: 'set', sortOrder: SortOrder.ASC, label: t.cardList?.sortBySetAsc || 'Set (oldest first)' },
     { sortBy: 'name', sortOrder: SortOrder.ASC, label: t.cardList?.sortByNameAsc || 'Name (A-Z)' },
@@ -65,7 +66,6 @@ export function CardDisplayOptionsDropdown({
     { sortBy: 'cost', sortOrder: SortOrder.DESC, label: t.cardList?.sortByCostDesc || 'Cost (high to low)' },
     { sortBy: 'color', sortOrder: SortOrder.ASC, label: t.cardList?.sortByColorAsc || 'Color (A-Z)' },
     { sortBy: 'color', sortOrder: SortOrder.DESC, label: t.cardList?.sortByColorDesc || 'Color (Z-A)' },
-    { sortBy: 'popularity', sortOrder: SortOrder.DESC, label: t.cardList?.sortByPopularity || 'Popularity' },
   ];
 
   const handleOptionClick = (option: SortOption) => {

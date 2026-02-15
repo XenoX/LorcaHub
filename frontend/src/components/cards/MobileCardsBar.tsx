@@ -37,11 +37,11 @@ export function MobileCardsBar({
   const hasAnyFilters = activeFiltersCount > 0 || selectedFilters.length > 0;
 
   const sortOptions = [
+    { by: 'popularity' as const, label: t.cardList?.sortByPopularity || 'Popularité' },
     { by: 'set' as const, label: t.cardList?.sortBySet || 'Extension' },
     { by: 'name' as const, label: t.cardList?.sortByName || 'Nom' },
     { by: 'cost' as const, label: t.cardList?.sortByCost || 'Coût' },
     { by: 'color' as const, label: t.cardList?.sortByColor || 'Couleur' },
-    { by: 'popularity' as const, label: t.cardList?.sortByPopularity || 'Popularité' },
   ];
 
   return (
