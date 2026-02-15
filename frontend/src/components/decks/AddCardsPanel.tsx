@@ -2,7 +2,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { CardFiltersComponent } from '../cards/CardFilters';
 import { CardWithLoader } from './CardWithLoader';
 import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
-import type { Card, CardFilters } from '@/types/card.types';
+import type { Card, CardFilters, CardSortBy } from '@/types/card.types';
 import { SortOrder } from '@/types/card.types';
 
 interface AddCardsPanelProps {
@@ -12,7 +12,7 @@ interface AddCardsPanelProps {
 
   // Display options
   onDisplayLimitChange: (limit: number) => void;
-  onSortByChange: (sortBy: 'set' | 'name' | 'cost' | 'color') => void;
+  onSortByChange: (sortBy: CardSortBy) => void;
   onSortOrderChange: (sortOrder: SortOrder) => void;
 
   // Cards data

@@ -34,5 +34,6 @@ export const cardList = {
   sortDesc: 'Descending order',
   changeSortToDesc: 'Change to descending order',
   changeSortToAsc: 'Change to ascending order',
+  sortByPopularity: 'Popularity',
   viewCard: 'View card',
 };

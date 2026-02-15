@@ -106,6 +106,8 @@ export interface Card {
 
 export type ComparisonOperator = 'min' | 'max' | 'equal';
 
+export type CardSortBy = 'set' | 'name' | 'cost' | 'color' | 'popularity';
+
 export interface NumericFilter {
   operator: ComparisonOperator;
   value: number;
@@ -146,7 +148,7 @@ export interface CardFilters {
 
   // Tri
   sortOrder?: SortOrder;
-  sortBy?: 'set' | 'name' | 'cost' | 'color';
+  sortBy?: CardSortBy;
 
   // Deduplication: remove duplicate card names, keeping only most recent version
   deduplicate?: boolean;

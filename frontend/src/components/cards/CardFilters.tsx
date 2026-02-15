@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { CardFilters, CardRarity, CardType, ComparisonOperator, SortOrder } from '@/types/card.types';
+import type { CardFilters, CardRarity, CardType, ComparisonOperator, SortOrder, CardSortBy } from '@/types/card.types';
 import { LORCANA_COLORS, DeckFormat } from '@/types/card.types';
 import { ColorIcon } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
@@ -24,10 +24,10 @@ interface CardFiltersProps {
   // Display options
   displayOptions?: {
     limit?: number;
-    sortBy: 'set' | 'name' | 'cost' | 'color';
+    sortBy: CardSortBy;
     sortOrder: SortOrder;
     onLimitChange?: (limit: number) => void;
-    onSortByChange: (sortBy: 'set' | 'name' | 'cost' | 'color') => void;
+    onSortByChange: (sortBy: CardSortBy) => void;
     onSortOrderChange: (sortOrder: SortOrder) => void;
     showLimitOption?: boolean;
     openUpward?: boolean;

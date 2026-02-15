@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { cardService } from '@/services/cardService.ts';
-import type { CardFilters, Card } from '@/types/card.types.ts';
+import type { CardFilters, Card, CardSortBy } from '@/types/card.types.ts';
 import { SortOrder } from '@/types/card.types.ts';
 import { CardItem } from './CardItem';
 import { CardFiltersComponent } from './CardFilters';
@@ -58,7 +58,7 @@ const searchParamsToFilters = (params: URLSearchParams, language: string): CardF
     limit: 40,
     offset: 0,
     sortOrder: (params.get('sort') as SortOrder) || SortOrder.DESC,
-    sortBy: (params.get('sortBy') as 'set' | 'name' | 'cost' | 'color') || 'set',
+    sortBy: (params.get('sortBy') as CardSortBy) || 'set',
     minimal: true,
   };
 
@@ -278,7 +278,7 @@ export function CardList() {
     }
   };
 
-  const handleSortByChange = (newSortBy: 'set' | 'name' | 'cost' | 'color') => {
+  const handleSortByChange = (newSortBy: CardSortBy) => {
     lastLoadedOffsetRef.current = -1;
     setAllCards([]);
     setFilters(prev => ({ ...prev, sortBy: newSortBy, offset: 0 }));

@@ -270,6 +270,19 @@ export class PopularCardsService {
   }
 
   /**
+   * Get a map of cardId → deckCount for popularity sorting
+   * Used by CardService.searchCardsFromCache to sort cards by popularity
+   */
+  static async getPopularityMap(format?: 'CORE' | 'INFINITY' | 'ALL'): Promise<Map<string, number>> {
+    const { cards } = await this.getCachedPopularityData({ format });
+    const map = new Map<string, number>();
+    for (const card of cards) {
+      map.set(card.cardId, card.deckCount);
+    }
+    return map;
+  }
+
+  /**
    * Get popular cards with optional filters
    */
   static async getPopularCards(filters: PopularCardFilters): Promise<{
