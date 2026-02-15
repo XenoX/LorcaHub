@@ -804,6 +804,14 @@ export async function getAdminCardById(cardId: string) {
   return response.data;
 }
 
+export async function updateAdminCardMarket(cardId: string, data: { cardMarketUrl?: string | null; cardMarketProductId?: number | null }) {
+  const response = await axios.patch<{ id: string; cardMarketUrl: string | null; cardMarketProductId: number | null }>(
+    `${API_URL}/api/admin/cards/${cardId}/cardmarket`,
+    data
+  );
+  return response.data;
+}
+
 // ============================================
 // REFERENCE DATA
 // ============================================

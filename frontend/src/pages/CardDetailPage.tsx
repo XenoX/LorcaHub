@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ExternalLink, Copy, Check, Loader2, Globe } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Copy, Check, Loader2, Globe, Pencil, Plus, X, Save } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { cardService } from '../services/cardService';
 import { collectionService } from '../services/collectionService';
@@ -330,6 +330,8 @@ export function CardDetailPage() {
   const [imageLoaded, setImageLoaded] = useState(false);
   const previousImageUrl = useRef<string | null>(null);
   const [activeCollectionTab, setActiveCollectionTab] = useState<'collection' | 'wishlist' | 'trade'>('collection');
+  const [isEditingCardMarketUrl, setIsEditingCardMarketUrl] = useState(false);
+  const [cardMarketUrlInput, setCardMarketUrlInput] = useState('');
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
@@ -444,6 +446,17 @@ export function CardDetailPage() {
       enabled: isAuthenticated && !!reprints && reprints.length > 0,
       staleTime: 5 * 60 * 1000,
     })),
+  });
+
+  // Mutation for updating CardMarket URL
+  const updateCardMarketUrlMutation = useMutation({
+    mutationFn: ({ cardId, url }: { cardId: string; url: string | null }) =>
+      cardService.updateCardMarketUrl(cardId, url),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['card-detail-full', id] });
+      setIsEditingCardMarketUrl(false);
+      setCardMarketUrlInput('');
+    },
   });
 
   const handleCopyImage = async () => {
@@ -768,18 +781,61 @@ export function CardDetailPage() {
                   <div className="mt-4 bg-gray-800/50 rounded-xl p-4 border border-gray-700">
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">{t.cardDetails.prices}</h3>
-                      {card.cardMarketUrl && (
-                        <a
-                          href={getCardMarketUrlWithLanguage(card.cardMarketUrl, selectedCardLanguage)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm text-purple-400 hover:text-purple-300 flex items-center gap-1"
-                        >
-                          {t.cardDetails.viewOnCardMarket}
-                          <ExternalLink size={14} />
-                        </a>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {card.cardMarketUrl && (
+                          <a
+                            href={getCardMarketUrlWithLanguage(card.cardMarketUrl, selectedCardLanguage)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-purple-400 hover:text-purple-300 flex items-center gap-1"
+                          >
+                            {t.cardDetails.viewOnCardMarket}
+                            <ExternalLink size={14} />
+                          </a>
+                        )}
+                        {isAuthenticated && card.cardMarketUrl && !isEditingCardMarketUrl && (
+                          <button
+                            onClick={() => {
+                              setCardMarketUrlInput(card.cardMarketUrl || '');
+                              setIsEditingCardMarketUrl(true);
+                            }}
+                            className="text-gray-400 hover:text-purple-400 transition-colors"
+                            title={t.cardDetails.editCardMarketUrl}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                        )}
+                      </div>
                     </div>
+                    {isEditingCardMarketUrl && (
+                      <div className="mb-3 flex gap-2">
+                        <input
+                          type="url"
+                          value={cardMarketUrlInput}
+                          onChange={(e) => setCardMarketUrlInput(e.target.value)}
+                          placeholder={t.cardDetails.cardMarketUrlPlaceholder}
+                          className="flex-1 bg-gray-700 text-white text-sm rounded-lg px-3 py-2 border border-gray-600 focus:border-purple-500 focus:outline-none"
+                        />
+                        <button
+                          onClick={() => {
+                            if (id) updateCardMarketUrlMutation.mutate({ cardId: id, url: cardMarketUrlInput || null });
+                          }}
+                          disabled={updateCardMarketUrlMutation.isPending}
+                          className="px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg disabled:opacity-50 flex items-center gap-1"
+                        >
+                          {updateCardMarketUrlMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                        </button>
+                        <button
+                          onClick={() => { setIsEditingCardMarketUrl(false); setCardMarketUrlInput(''); }}
+                          className="px-3 py-2 bg-gray-600 hover:bg-gray-500 text-white text-sm rounded-lg flex items-center gap-1"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    )}
+                    {updateCardMarketUrlMutation.isError && (
+                      <div className="mb-3 text-sm text-red-400">{t.cardDetails.cardMarketUrlError}</div>
+                    )}
                     <div className="grid grid-cols-2 gap-3">
                       {currentLanguagePrices.avg !== null && (
                         <div>
@@ -820,6 +876,83 @@ export function CardDetailPage() {
                   </div>
                 );
               })()}
+
+              {/* CardMarket link + Add/Edit when no prices exist */}
+              {(!card.cardMarketPrices || card.cardMarketPrices.length === 0) && (card.cardMarketUrl || isAuthenticated) && (
+                <div className="mt-4 bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                  {/* Show link + edit button when URL exists and not editing */}
+                  {card.cardMarketUrl && !isEditingCardMarketUrl && (
+                    <div className="flex items-center justify-between">
+                      <a
+                        href={getCardMarketUrlWithLanguage(card.cardMarketUrl, selectedCardLanguage)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-purple-400 hover:text-purple-300 flex items-center gap-1"
+                      >
+                        {t.cardDetails.viewOnCardMarket}
+                        <ExternalLink size={14} />
+                      </a>
+                      {isAuthenticated && (
+                        <button
+                          onClick={() => {
+                            setCardMarketUrlInput(card.cardMarketUrl || '');
+                            setIsEditingCardMarketUrl(true);
+                          }}
+                          className="text-gray-400 hover:text-purple-400 transition-colors"
+                          title={t.cardDetails.editCardMarketUrl}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {/* Show add button when no URL and not editing */}
+                  {!card.cardMarketUrl && !isEditingCardMarketUrl && isAuthenticated && (
+                    <button
+                      onClick={() => {
+                        setCardMarketUrlInput('');
+                        setIsEditingCardMarketUrl(true);
+                      }}
+                      className="flex items-center gap-2 text-sm text-purple-400 hover:text-purple-300 transition-colors"
+                    >
+                      <Plus size={14} />
+                      {t.cardDetails.addCardMarketUrl}
+                    </button>
+                  )}
+                  {/* Edit form */}
+                  {isEditingCardMarketUrl && (
+                    <>
+                      <div className="flex gap-2">
+                        <input
+                          type="url"
+                          value={cardMarketUrlInput}
+                          onChange={(e) => setCardMarketUrlInput(e.target.value)}
+                          placeholder={t.cardDetails.cardMarketUrlPlaceholder}
+                          className="flex-1 bg-gray-700 text-white text-sm rounded-lg px-3 py-2 border border-gray-600 focus:border-purple-500 focus:outline-none"
+                        />
+                        <button
+                          onClick={() => {
+                            if (id) updateCardMarketUrlMutation.mutate({ cardId: id, url: cardMarketUrlInput || null });
+                          }}
+                          disabled={updateCardMarketUrlMutation.isPending}
+                          className="px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg disabled:opacity-50 flex items-center gap-1"
+                        >
+                          {updateCardMarketUrlMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                        </button>
+                        <button
+                          onClick={() => { setIsEditingCardMarketUrl(false); setCardMarketUrlInput(''); }}
+                          className="px-3 py-2 bg-gray-600 hover:bg-gray-500 text-white text-sm rounded-lg flex items-center gap-1"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                      {updateCardMarketUrlMutation.isError && (
+                        <div className="mt-2 text-sm text-red-400">{t.cardDetails.cardMarketUrlError}</div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

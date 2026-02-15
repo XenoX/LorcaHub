@@ -20,6 +20,9 @@ import { PrismaClient } from '@prisma/client';
 import { loreCounterRoomStore } from '../services/loreCounter/LoreCounterRoomStore';
 import { getSocketInstance } from '../config/socketInstance';
 import { env } from '../config/env';
+import { normalizeCardMarketUrl } from '../utils/cardDataNormalizers';
+import { resolveProductId, fetchPricesForProduct } from '../services/cardmarket/CardMarketJSONService';
+import { Prisma } from '@prisma/client';
 
 const isDev = env.NODE_ENV === 'development';
 
@@ -563,6 +566,138 @@ router.get('/cards/:id', async (req: AuthRequest, res) => {
       return res.status(404).json({ error: 'Card not found' });
     }
     res.status(500).json({ error: 'Failed to fetch card' });
+  }
+});
+
+/**
+ * PATCH /api/admin/cards/:id/cardmarket
+ * Update CardMarket URL and/or productId for a card (admin/moderator)
+ */
+const CARDMARKET_URL_REGEX = /^https:\/\/(www\.)?cardmarket\.com\/[a-z]{2}\/Lorcana\/Products\/Singles\/.+$/;
+
+router.patch('/cards/:id/cardmarket', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const { cardMarketUrl, cardMarketProductId } = req.body;
+
+    // Validate URL if provided
+    if (cardMarketUrl !== null && cardMarketUrl !== undefined) {
+      if (typeof cardMarketUrl !== 'string' || !CARDMARKET_URL_REGEX.test(cardMarketUrl)) {
+        return res.status(400).json({ error: 'Invalid CardMarket URL format' });
+      }
+    }
+
+    // Validate productId if provided
+    if (cardMarketProductId !== null && cardMarketProductId !== undefined) {
+      if (typeof cardMarketProductId !== 'number' || !Number.isInteger(cardMarketProductId) || cardMarketProductId <= 0) {
+        return res.status(400).json({ error: 'Invalid CardMarket product ID' });
+      }
+    }
+
+    // Check card exists (include EN translation for product ID resolution)
+    const card = await prisma.card.findUnique({
+      where: { id },
+      include: {
+        translations: {
+          where: { language: 'en' },
+          select: { fullName: true },
+        },
+      },
+    });
+    if (!card) {
+      return res.status(404).json({ error: 'Card not found' });
+    }
+
+    const normalizedUrl = cardMarketUrl !== undefined
+      ? normalizeCardMarketUrl(cardMarketUrl)
+      : undefined;
+
+    // Auto-resolve productId if URL is provided but productId is not
+    let resolvedProductId = cardMarketProductId;
+    if (normalizedUrl && resolvedProductId === undefined) {
+      const fullNameEn = card.translations[0]?.fullName;
+      if (fullNameEn) {
+        try {
+          resolvedProductId = await resolveProductId({
+            fullNameEn,
+            setCode: card.setCode,
+            variant: card.variant,
+            cardMarketUrl: normalizedUrl,
+          });
+          console.log(`[Admin CardMarket] Resolved productId ${resolvedProductId} for card ${id}`);
+        } catch (err) {
+          console.warn(`[Admin CardMarket] Failed to resolve productId for card ${id}:`, err);
+        }
+      }
+    }
+
+    const updateData: any = {};
+    if (normalizedUrl !== undefined) updateData.cardMarketUrl = normalizedUrl;
+    if (resolvedProductId !== undefined) updateData.cardMarketProductId = resolvedProductId;
+    updateData.cardMarketUrlSetByUserId = null; // Admin override
+
+    const updated = await prisma.card.update({
+      where: { id },
+      data: updateData,
+    });
+
+    // If productId is set, fetch and store prices
+    const finalProductId = updated.cardMarketProductId;
+    let pricesFetched = false;
+    if (finalProductId) {
+      try {
+        const prices = await fetchPricesForProduct(finalProductId);
+        if (prices) {
+          const languages = ['en', 'fr', 'de', 'it'];
+          for (const lang of languages) {
+            await prisma.cardMarketPrice.upsert({
+              where: { cardId_language: { cardId: id, language: lang } },
+              create: {
+                cardId: id,
+                language: lang,
+                productId: finalProductId,
+                sell: prices.sell !== null ? new Prisma.Decimal(prices.sell) : null,
+                low: prices.low !== null ? new Prisma.Decimal(prices.low) : null,
+                lowExPlus: prices.lowExPlus !== null ? new Prisma.Decimal(prices.lowExPlus) : null,
+                lowFoil: prices.lowFoil !== null ? new Prisma.Decimal(prices.lowFoil) : null,
+                avg: prices.avg !== null ? new Prisma.Decimal(prices.avg) : null,
+                trend: prices.trend !== null ? new Prisma.Decimal(prices.trend) : null,
+                trendFoil: prices.trendFoil !== null ? new Prisma.Decimal(prices.trendFoil) : null,
+                lastUpdated: new Date(),
+              },
+              update: {
+                productId: finalProductId,
+                sell: prices.sell !== null ? new Prisma.Decimal(prices.sell) : null,
+                low: prices.low !== null ? new Prisma.Decimal(prices.low) : null,
+                lowExPlus: prices.lowExPlus !== null ? new Prisma.Decimal(prices.lowExPlus) : null,
+                lowFoil: prices.lowFoil !== null ? new Prisma.Decimal(prices.lowFoil) : null,
+                avg: prices.avg !== null ? new Prisma.Decimal(prices.avg) : null,
+                trend: prices.trend !== null ? new Prisma.Decimal(prices.trend) : null,
+                trendFoil: prices.trendFoil !== null ? new Prisma.Decimal(prices.trendFoil) : null,
+                lastUpdated: new Date(),
+              },
+            });
+          }
+          await CardPriceCacheService.reloadCache();
+          pricesFetched = true;
+        }
+      } catch (err) {
+        console.error(`[Admin CardMarket] Failed to fetch prices for product ${finalProductId}:`, err);
+      }
+    }
+
+    // Refresh Redis cache
+    await CardCacheService.refreshCardInCache(id);
+
+    res.json({
+      id: updated.id,
+      cardMarketUrl: updated.cardMarketUrl,
+      cardMarketProductId: updated.cardMarketProductId,
+      pricesFetched,
+    });
+  } catch (error) {
+    console.error('Error updating CardMarket data:', error);
+    res.status(500).json({ error: 'Failed to update CardMarket data' });
   }
 });
 

@@ -524,6 +524,13 @@ export class CardCacheService {
   }
 
   /**
+   * Refresh a single card in cache (fetch from DB and update Redis)
+   */
+  static async refreshCardInCache(cardId: string): Promise<CachedCard | null> {
+    return this.fetchCardFromDbAndCache(cardId);
+  }
+
+  /**
    * Check if cache is warmed up
    */
   static isReady(): boolean {
