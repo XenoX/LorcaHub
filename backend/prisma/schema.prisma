@@ -73,6 +73,7 @@ model Card {
   hasFoil    Boolean @default(false) // Indique si la carte existe en version foil
   cardMarketUrl String? // URL CardMarket pour achat/vente
   cardMarketProductId Int? // ID du produit CardMarket
+  cardMarketUrlSetByUserId String? // null = set par import, sinon userId
 
   // Légalité par format
   coreAllowed     Boolean @default(true)

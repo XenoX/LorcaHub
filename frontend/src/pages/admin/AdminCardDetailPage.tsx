@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { getAdminCardById, type AdminCardDetail, type AdminCardTranslation } from '../../services/adminService';
+import { getAdminCardById, updateAdminCardMarket, type AdminCardDetail, type AdminCardTranslation } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { ColorIcons } from '../../components/cards/ColorIcon';
 
@@ -21,6 +21,10 @@ export function AdminCardDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedLanguage, setSelectedLanguage] = useState<string>('en');
+  const [editCardMarketUrl, setEditCardMarketUrl] = useState('');
+  const [editCardMarketProductId, setEditCardMarketProductId] = useState('');
+  const [isSavingCardMarket, setIsSavingCardMarket] = useState(false);
+  const [cardMarketSaveMessage, setCardMarketSaveMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
@@ -35,6 +39,8 @@ export function AdminCardDetailPage() {
 
       const data = await getAdminCardById(cardId);
       setCard(data);
+      setEditCardMarketUrl(data.cardMarketUrl || '');
+      setEditCardMarketProductId(data.cardMarketProductId?.toString() || '');
     } catch (err: any) {
       console.error('Error loading card details:', err);
       setError(err.response?.data?.error || t.admin.cards.loadError);
@@ -439,23 +445,56 @@ export function AdminCardDetailPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-400 mb-1">{t.admin.cards.fieldCardMarketId}</label>
-                    <p className="text-white font-mono">{card.cardMarketProductId || '-'}</p>
+                    <input
+                      type="number"
+                      value={editCardMarketProductId}
+                      onChange={(e) => setEditCardMarketProductId(e.target.value)}
+                      placeholder="-"
+                      className="w-full bg-gray-700 text-white font-mono text-sm rounded-lg px-3 py-2 border border-gray-600 focus:border-purple-500 focus:outline-none"
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-400 mb-1">{t.admin.cards.fieldCardMarketUrl}</label>
-                    {card.cardMarketUrl ? (
-                      <a
-                        href={card.cardMarketUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-400 hover:underline text-sm break-all"
-                      >
-                        {card.cardMarketUrl}
-                      </a>
-                    ) : (
-                      <p className="text-gray-400">-</p>
-                    )}
+                    <input
+                      type="url"
+                      value={editCardMarketUrl}
+                      onChange={(e) => setEditCardMarketUrl(e.target.value)}
+                      placeholder="https://www.cardmarket.com/en/Lorcana/Products/Singles/..."
+                      className="w-full bg-gray-700 text-white text-sm rounded-lg px-3 py-2 border border-gray-600 focus:border-purple-500 focus:outline-none"
+                    />
                   </div>
+                </div>
+                <div className="mt-3 flex items-center gap-3">
+                  <button
+                    onClick={async () => {
+                      if (!id) return;
+                      setIsSavingCardMarket(true);
+                      setCardMarketSaveMessage(null);
+                      try {
+                        const result = await updateAdminCardMarket(id, {
+                          cardMarketUrl: editCardMarketUrl || null,
+                          cardMarketProductId: editCardMarketProductId ? parseInt(editCardMarketProductId, 10) : null,
+                        });
+                        setCard((prev) => prev ? { ...prev, cardMarketUrl: result.cardMarketUrl, cardMarketProductId: result.cardMarketProductId } : prev);
+                        setEditCardMarketUrl(result.cardMarketUrl || '');
+                        setEditCardMarketProductId(result.cardMarketProductId?.toString() || '');
+                        setCardMarketSaveMessage('Saved');
+                      } catch (err: any) {
+                        setCardMarketSaveMessage(err.response?.data?.error || 'Error');
+                      } finally {
+                        setIsSavingCardMarket(false);
+                      }
+                    }}
+                    disabled={isSavingCardMarket}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg disabled:opacity-50"
+                  >
+                    {isSavingCardMarket ? 'Saving...' : 'Save'}
+                  </button>
+                  {cardMarketSaveMessage && (
+                    <span className={`text-sm ${cardMarketSaveMessage === 'Saved' ? 'text-green-400' : 'text-red-400'}`}>
+                      {cardMarketSaveMessage}
+                    </span>
+                  )}
                 </div>
               </div>
 
