@@ -46,4 +46,12 @@ export const cardDetails = {
   infinityOnly: 'INFINITY uniquement',
   myDecks: 'Mes decks',
   myDecksWithCard: 'Mes decks avec cette carte',
+  addCardMarketUrl: 'Ajouter le lien CardMarket',
+  editCardMarketUrl: 'Modifier le lien CardMarket',
+  saveCardMarketUrl: 'Enregistrer',
+  cancelCardMarketUrl: 'Annuler',
+  cardMarketUrlPlaceholder: 'https://www.cardmarket.com/en/Lorcana/Products/Singles/...',
+  cardMarketUrlUpdated: 'Lien CardMarket mis à jour',
+  cardMarketUrlError: 'Échec de la mise à jour du lien CardMarket',
+  cardMarketUrlInvalid: 'URL CardMarket invalide',
 };

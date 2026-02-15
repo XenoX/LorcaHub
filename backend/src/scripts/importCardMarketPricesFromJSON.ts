@@ -6,97 +6,17 @@ import {
   getPricesForProduct,
   createProductNameMap,
   MappedCardMarketPrices,
+  CARD_NAME_MAPPINGS,
+  SET_TO_EXPANSION_MAP,
+  PROMO_VARIANT_TO_EXPANSION,
+  getExpansionForCard,
+  isVariantUrl,
+  normalizeCardNameForMatching as normalizeCardName,
 } from '../services/cardmarket/CardMarketJSONService';
 import { CardPriceCacheService } from '../services/cards/CardPriceCacheService';
 import { connectRedis, redisClient } from '../config/redis';
 
 const prisma = new PrismaClient();
-
-/**
- * Mapping des noms de cartes officiels vers les noms CardMarket
- * Pour les cas où CardMarket utilise un nom différent du nom officiel
- */
-const CARD_NAME_MAPPINGS: Record<string, string> = {
-  'miss bianca - rescue aid society agent': 'miss bianca - international rescue aid society agent',
-};
-
-/**
- * Mapping des setCode LorcaHub vers les idExpansion CardMarket
- * Ceci permet d'éviter de confondre les cartes standards avec les promos
- */
-const SET_TO_EXPANSION_MAP: Record<string, number> = {
-  '1': 5434,      // The First Chapter
-  '2': 5502,      // Rise of the Floodborn
-  '3': 5567,      // Into the Inklands
-  '4': 5697,      // Ursula's Return
-  '5': 5792,      // Shimmering Skies
-  '6': 5895,      // Azurite Sea
-  '7': 6013,      // Archazia's Island
-  '8': 6087,      // Return of the Jester
-  '9': 6170,      // Fabled
-  '10': 6339,     // World Wonders
-  'gateway1': 5823, // Gateway Set
-};
-
-/**
- * Mapping des variants promo vers les idExpansion CardMarket Promos
- * Les cartes promo ont un variant (p1, p2, p3, c1, c2, d23) qui indique le type de promo
- */
-const PROMO_VARIANT_TO_EXPANSION: Record<string, number> = {
-  'p1': 5853,     // Promos Year 1
-  'p2': 5844,     // Promos Year 2
-  'p3': 6208,     // Promos Year 3
-  'c1': 5823,     // Challenge Promos (same as Gateway Set)
-  'c2': 5823,     // Challenge Promos (same as Gateway Set)
-  'd23': 5853,    // D23 Expo 2024 Collectors Set (same expansion as Promos Year 1)
-};
-
-/**
- * Détermine l'expansion CardMarket pour une carte
- * Priorité: variant promo > setCode standard
- */
-function getExpansionForCard(card: { setCode: string; variant?: string | null }): number | undefined {
-  // Si c'est une carte promo (variant p1, p2, p3, c1, c2, d23...), utiliser l'expansion promo
-  if (card.variant && PROMO_VARIANT_TO_EXPANSION[card.variant]) {
-    return PROMO_VARIANT_TO_EXPANSION[card.variant];
-  }
-  // Sinon, utiliser l'expansion standard basée sur setCode
-  return SET_TO_EXPANSION_MAP[card.setCode];
-}
-
-/**
- * Vérifie si l'URL CardMarket correspond à une variante V2 ou plus (Enchanted, Iconic, Epic)
- * V1 = version de base (Legendary, Rare), V2+ = versions spéciales
- */
-function isVariantUrl(url: string): boolean {
-  const match = url.match(/-V(\d+)/);
-  if (!match) return false;
-  const version = parseInt(match[1], 10);
-  return version >= 2;
-}
-
-/**
- * Normalise un nom de carte pour la comparaison
- * - Remplace les différents types de tirets par le tiret standard
- * - Remplace les différents types d'apostrophes par l'apostrophe standard
- * - Remplace les différents types de guillemets par les guillemets standards
- */
-function normalizeCardName(name: string): string {
-  return name
-    // Différents types de tirets → tiret standard (U+002D)
-    .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/g, '-')
-    // Différents types d'apostrophes → apostrophe standard (U+0027)
-    .replace(/[\u2018\u2019\u201A\u201B\u2032\u2035]/g, "'")
-    // Différents types de guillemets → guillemets standards (U+0022)
-    .replace(/[\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"')
-    // Guillemets doublés → guillemets simples (CardMarket utilise "" au lieu de ")
-    .replace(/""/g, '"')
-    // Ellipsis → trois points
-    .replace(/\u2026/g, '...')
-    // Supprimer les points d'exclamation en fin (CardMarket ne les a pas toujours)
-    .replace(/!+$/g, '')
-    .toLowerCase();
-}
 
 /**
  * Format timestamp pour les logs

@@ -310,6 +310,17 @@ export const cardService = {
   },
 
   /**
+   * Update CardMarket URL for a card (community feature)
+   */
+  async updateCardMarketUrl(cardId: string, cardMarketUrl: string | null): Promise<{ id: string; cardMarketUrl: string | null; cardMarketProductId: number | null }> {
+    const response = await api.patch<{ id: string; cardMarketUrl: string | null; cardMarketProductId: number | null }>(
+      `/cards/${cardId}/cardmarket-url`,
+      { cardMarketUrl }
+    );
+    return response.data;
+  },
+
+  /**
    * Get alter-compatible cards (CHARACTER cards with the same base name)
    * Only applicable for cards with Alter keyword ability
    */

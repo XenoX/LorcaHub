@@ -22,9 +22,10 @@ vi.mock('../services/cards/CardService', () => ({
   },
 }));
 
-// Mock optionalAuthenticate middleware to just pass through
+// Mock optionalAuthenticate and authenticate middleware to just pass through
 vi.mock('../middleware/auth', () => ({
   optionalAuthenticate: vi.fn((_req: any, _res: any, next: any) => next()),
+  authenticate: vi.fn((_req: any, _res: any, next: any) => next()),
   AuthRequest: {},
 }));
 
@@ -34,7 +35,39 @@ vi.mock('../config/database', () => ({
     userCardCollection: {
       findMany: vi.fn().mockResolvedValue([]),
     },
+    card: {
+      findUnique: vi.fn(),
+      update: vi.fn(),
+    },
+    cardMarketPrice: {
+      upsert: vi.fn(),
+    },
   },
+}));
+
+// Mock cardDataNormalizers
+vi.mock('../utils/cardDataNormalizers', () => ({
+  normalizeCardMarketUrl: vi.fn((url: string) => url),
+}));
+
+// Mock CardCacheService
+vi.mock('../services/cards/CardCacheService', () => ({
+  CardCacheService: {
+    refreshCardInCache: vi.fn().mockResolvedValue(null),
+  },
+}));
+
+// Mock CardPriceCacheService
+vi.mock('../services/cards/CardPriceCacheService', () => ({
+  CardPriceCacheService: {
+    reloadCache: vi.fn().mockResolvedValue({ success: true, stats: {} }),
+  },
+}));
+
+// Mock CardMarketJSONService
+vi.mock('../services/cardmarket/CardMarketJSONService', () => ({
+  resolveProductId: vi.fn().mockResolvedValue(null),
+  fetchPricesForProduct: vi.fn().mockResolvedValue(null),
 }));
 
 describe('Cards Routes', () => {

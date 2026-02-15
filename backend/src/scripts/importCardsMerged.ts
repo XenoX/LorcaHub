@@ -309,7 +309,7 @@ async function importMergedCardsFromCategory(
             existingCard.imageFoilUrl !== mergedCard.imageFoilUrl ||
             existingCard.hasNonFoil !== mergedCard.hasNonFoil ||
             existingCard.hasFoil !== mergedCard.hasFoil ||
-            existingCard.cardMarketUrl !== mergedCard.cardMarketUrl ||
+            (!existingCard.cardMarketUrl && mergedCard.cardMarketUrl !== existingCard.cardMarketUrl) ||
             existingCard.coreAllowed !== mergedCard.coreAllowed ||
             existingCard.infinityAllowed !== mergedCard.infinityAllowed ||
             JSON.stringify(existingCard.artists) !== JSON.stringify(mergedCard.artists);
@@ -332,7 +332,7 @@ async function importMergedCardsFromCategory(
               imageFoilUrl: mergedCard.imageFoilUrl,
               hasNonFoil: mergedCard.hasNonFoil,
               hasFoil: mergedCard.hasFoil,
-              cardMarketUrl: mergedCard.cardMarketUrl,
+              cardMarketUrl: existingCard.cardMarketUrl || mergedCard.cardMarketUrl,
               coreAllowed: mergedCard.coreAllowed,
               infinityAllowed: mergedCard.infinityAllowed,
               artists: mergedCard.artists,
