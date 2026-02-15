@@ -33,7 +33,7 @@ describe('useDeckFilters', () => {
     expect(result.current.filters.language).toBe('en');
     expect(result.current.filters.limit).toBe(40);
     expect(result.current.filters.offset).toBe(0);
-    expect(result.current.filters.sortBy).toBe('set');
+    expect(result.current.filters.sortBy).toBe('popularity');
     expect(result.current.filters.sortOrder).toBe(SortOrder.DESC);
     expect(result.current.filters.minimal).toBe(true);
     expect(result.current.filtersReady).toBe(false);
