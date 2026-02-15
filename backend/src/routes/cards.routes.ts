@@ -83,7 +83,7 @@ router.get('/search', optionalAuthenticate, async (req: AuthRequest, res: Respon
       limit: limit ? parseInt(limit as string) : undefined,
       offset: offset ? parseInt(offset as string) : undefined,
       sortOrder: sortOrder as 'ASC' | 'DESC',
-      sortBy: sortBy as 'set' | 'name' | 'cost' | 'color',
+      sortBy: sortBy as 'set' | 'name' | 'cost' | 'color' | 'popularity',
       searchMode: searchMode as 'name' | 'full',
       deduplicate: deduplicate === 'true',
       minimal: minimal === 'true',

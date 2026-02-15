@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CardFilters, SortOrder } from '@/types/card.types';
+import type { CardSortBy } from '@/types/card.types';
 
 export function useListFilters() {
   const [filters, setFilters] = useState<CardFilters>({
@@ -10,7 +11,7 @@ export function useListFilters() {
   const displayOptions = {
     sortBy: filters.sortBy || ('set' as const),
     sortOrder: filters.sortOrder || SortOrder.DESC,
-    onSortByChange: (sortBy: 'set' | 'name' | 'cost' | 'color') => {
+    onSortByChange: (sortBy: CardSortBy) => {
       setFilters(prev => ({ ...prev, sortBy }));
     },
     onSortOrderChange: (sortOrder: SortOrder) => {

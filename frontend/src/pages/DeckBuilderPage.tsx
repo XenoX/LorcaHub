@@ -52,7 +52,7 @@ import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
 import { LORCANA_COLORS, SortOrder, CardRarity } from '../types/card.types';
-import type { Card, CardFilters } from '../types/card.types';
+import type { Card, CardFilters, CardSortBy } from '../types/card.types';
 import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
 import { SlidePanel } from '../components/common/SlidePanel';
 import { AddCardsPanel } from '../components/decks/AddCardsPanel';
@@ -473,7 +473,7 @@ export function DeckBuilderPage() {
     setHasMore(true);
   };
 
-  const handleSortByChange = (newSortBy: 'set' | 'name' | 'cost' | 'color') => {
+  const handleSortByChange = (newSortBy: CardSortBy) => {
     setFilters(prev => ({ ...prev, sortBy: newSortBy, offset: 0 }));
     setAllCards([]);
     setHasMore(true);

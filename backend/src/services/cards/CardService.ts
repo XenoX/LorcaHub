@@ -2,6 +2,7 @@ import { prisma } from '../../config/database';
 import { redisClient } from '../../config/redis';
 import { CardCacheService, CachedCard, CachedCardTranslation } from './CardCacheService';
 import { CardPriceCacheService, CachedCardMarketPrice } from './CardPriceCacheService';
+import { PopularCardsService } from './PopularCardsService';
 
 export class CardService {
   private static readonly BASE_CACHE_TTL = 3600; // 1 hour
@@ -110,7 +111,7 @@ export class CardService {
     limit?: number;
     offset?: number;
     sortOrder?: 'ASC' | 'DESC';
-    sortBy?: 'set' | 'name' | 'cost' | 'color';
+    sortBy?: 'set' | 'name' | 'cost' | 'color' | 'popularity';
     // Search mode: 'name' to search only in card names, 'full' to search in all fields
     searchMode?: 'name' | 'full';
     // Deduplicate: remove duplicate card names, keeping only the most recent version (highest setCode)
@@ -256,7 +257,7 @@ export class CardService {
 
     // Determine if we need post-filtering (Prisma doesn't support these filters natively)
     // Also need post-filtering for 'name' and 'color' sorts (JS-based)
-    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || subtype || license || includeSongs || bicolorOnly || sortBy === 'name' || sortBy === 'color';
+    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || subtype || license || includeSongs || bicolorOnly || sortBy === 'name' || sortBy === 'color' || sortBy === 'popularity';
 
     let filteredCards: any[];
     let total: number;
@@ -469,6 +470,21 @@ export class CardService {
           const bName = (b.translations.find((t: any) => t.language === language) || b.translations[0])?.fullName || '';
           return collator.compare(aName, bName);
         });
+      } else if (sortBy === 'popularity') {
+        // Sort by popularity (deck count) using PopularCardsService cache
+        const popularityMap = await PopularCardsService.getPopularityMap(format as 'CORE' | 'INFINITY' | 'ALL' | undefined);
+        filteredCards.sort((a: any, b: any) => {
+          const aPop = popularityMap.get(a.id) || 0;
+          const bPop = popularityMap.get(b.id) || 0;
+          if (aPop !== bPop) {
+            return sortDirection === 'asc' ? aPop - bPop : bPop - aPop;
+          }
+          // Tiebreaker: newest set first, then card number
+          const aSetNum = parseInt(a.setCode, 10) || 0;
+          const bSetNum = parseInt(b.setCode, 10) || 0;
+          if (aSetNum !== bSetNum) return bSetNum - aSetNum;
+          return a.number - b.number;
+        });
       }
     } else {
       // No post-filtering needed: use efficient database pagination
@@ -567,7 +583,7 @@ export class CardService {
     limit?: number;
     offset?: number;
     sortOrder?: 'ASC' | 'DESC';
-    sortBy?: 'set' | 'name' | 'cost' | 'color';
+    sortBy?: 'set' | 'name' | 'cost' | 'color' | 'popularity';
     searchMode?: 'name' | 'full';
     deduplicate?: boolean;
     minimal?: boolean;
@@ -806,6 +822,19 @@ export class CardService {
         const setDiff = sortDirection === 'asc' ? a.setNumber - b.setNumber : b.setNumber - a.setNumber;
         if (setDiff !== 0) return setDiff;
         return sortDirection === 'asc' ? a.number - b.number : b.number - a.number;
+      });
+    } else if (sortBy === 'popularity') {
+      // Sort by popularity (deck count) using PopularCardsService cache
+      const popularityMap = await PopularCardsService.getPopularityMap(format as 'CORE' | 'INFINITY' | 'ALL' | undefined);
+      filteredCards.sort((a, b) => {
+        const aPop = popularityMap.get(a.id) || 0;
+        const bPop = popularityMap.get(b.id) || 0;
+        if (aPop !== bPop) {
+          return sortDirection === 'asc' ? aPop - bPop : bPop - aPop;
+        }
+        // Tiebreaker: newest set first, then card number
+        if (a.setNumber !== b.setNumber) return b.setNumber - a.setNumber;
+        return a.number - b.number;
       });
     } else {
       // Default: sort by set (setNumber, then card number)

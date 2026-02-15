@@ -3,6 +3,7 @@ import { Filter, ArrowUpDown, RotateCcw } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { CardSearchAutocomplete, type SelectedFilter } from './CardSearchAutocomplete';
 import { SortOrder } from '@/types/card.types';
+import type { CardSortBy } from '@/types/card.types';
 
 interface MobileCardsBarProps {
   activeFiltersCount: number;
@@ -10,9 +11,9 @@ interface MobileCardsBarProps {
   isFilterOpen?: boolean;
   selectedFilters: SelectedFilter[];
   onFiltersChange: (filters: SelectedFilter[]) => void;
-  sortBy: 'set' | 'name' | 'cost' | 'color';
+  sortBy: CardSortBy;
   sortOrder: SortOrder;
-  onSortByChange: (sortBy: 'set' | 'name' | 'cost' | 'color') => void;
+  onSortByChange: (sortBy: CardSortBy) => void;
   onSortOrderChange: (sortOrder: SortOrder) => void;
   onReset: () => void;
 }
@@ -36,6 +37,7 @@ export function MobileCardsBar({
   const hasAnyFilters = activeFiltersCount > 0 || selectedFilters.length > 0;
 
   const sortOptions = [
+    { by: 'popularity' as const, label: t.cardList?.sortByPopularity || 'Popularité' },
     { by: 'set' as const, label: t.cardList?.sortBySet || 'Extension' },
     { by: 'name' as const, label: t.cardList?.sortByName || 'Nom' },
     { by: 'cost' as const, label: t.cardList?.sortByCost || 'Coût' },
