@@ -81,8 +81,10 @@ export function generateInkTableUrl(deck: DeckWithCards): string {
   const baseUrl = 'https://inktable.net/lor/import';
   const deckList = exportDeckToDreambornFormat(deck);
   const encodedName = encodeURIComponent(deck.name);
-  // Encode to base64 for Ink Table
-  const base64List = btoa(deckList);
+  // UTF-8 safe Base64 encoding
+  const base64List = btoa(
+    Array.from(new TextEncoder().encode(deckList), (byte) => String.fromCodePoint(byte)).join('')
+  );
 
   return `${baseUrl}?svc=dreamborn&name=${encodedName}&id=${base64List}`;
 }
@@ -94,8 +96,10 @@ export function generateLorcanitoUrl(deck: DeckWithCards): string {
   const baseUrl = 'https://db.lorcanito.com/decks/import';
   const deckList = exportDeckToDreambornFormat(deck);
   const encodedName = encodeURIComponent(deck.name);
-  // Encode to base64 for Lorcanito
-  const base64List = btoa(deckList);
+  // UTF-8 safe Base64 encoding
+  const base64List = btoa(
+    Array.from(new TextEncoder().encode(deckList), (byte) => String.fromCodePoint(byte)).join('')
+  );
 
   return `${baseUrl}?source=LorcaHub&name=${encodedName}&list=${base64List}`;
 }
