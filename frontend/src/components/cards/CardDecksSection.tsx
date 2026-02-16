@@ -39,6 +39,7 @@ export function CardDecksSection({ cardId }: CardDecksSectionProps) {
               {deck.name}
             </span>
             <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-500 font-mono">×{deck.quantity}</span>
               <ColorIcons colors={deck.colors} size="sm" />
               <ExternalLink size={14} className="text-gray-500 group-hover:text-purple-400" />
             </div>

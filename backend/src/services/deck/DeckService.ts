@@ -2279,7 +2279,7 @@ export class DeckService {
    * Get deck by sessions share token (public access)
    */
   static async getUserDecksByCard(userId: string, cardId: string) {
-    return prisma.deck.findMany({
+    const decks = await prisma.deck.findMany({
       where: {
         userId,
         deckCards: { some: { cardId } },
@@ -2289,9 +2289,19 @@ export class DeckService {
         name: true,
         colors: true,
         format: true,
+        deckCards: {
+          where: { cardId },
+          select: { quantity: true },
+          take: 1,
+        },
       },
       orderBy: { updatedAt: 'desc' },
     });
+
+    return decks.map(({ deckCards, ...deck }) => ({
+      ...deck,
+      quantity: deckCards[0]?.quantity ?? 0,
+    }));
   }
 
   static async getDeckBySessionsShareToken(shareToken: string) {
