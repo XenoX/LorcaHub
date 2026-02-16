@@ -101,6 +101,39 @@ export function generateLorcanitoUrl(deck: DeckWithCards): string {
 }
 
 /**
+ * Generate duels.ink import URL
+ * Format: QUANTITY FULLNAME (SETCODE-NUMBER) per line, Base64 encoded
+ * Note: Only main deck cards are exported (sideboard cards are excluded)
+ */
+export function generateDuelsInkUrl(deck: DeckWithCards): string {
+  const baseUrl = 'https://duels.ink/decks/new';
+  const lines: string[] = [];
+
+  // Filter out sideboard cards - only main deck cards are exported
+  const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+
+  mainDeckCards.forEach((deckCard) => {
+    // Use English translation for exports
+    const translation = deckCard.card.translations.find((t) => t.language === 'en');
+    if (!translation) return;
+
+    const fullName = translation.fullName;
+    const setCode = deckCard.card.setCode;
+    const number = deckCard.card.number;
+
+    lines.push(`${deckCard.quantity} ${fullName} (${setCode}-${number})`);
+  });
+
+  const deckList = lines.join('\n');
+  // UTF-8 safe Base64 encoding
+  const base64List = btoa(
+    Array.from(new TextEncoder().encode(deckList), (byte) => String.fromCodePoint(byte)).join('')
+  );
+
+  return `${baseUrl}?import=${base64List}`;
+}
+
+/**
  * Export deck as JSON format (for import)
  * Format: { name, colors, archetypes, cards: [{ cardId, cardName?, quantity, isSideboard? }] }
  * Note: Uses card.id (unique database ID) instead of globalId since cards can appear in multiple sets
