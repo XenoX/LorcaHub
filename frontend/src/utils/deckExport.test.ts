@@ -4,6 +4,7 @@ import {
   exportDeckToDreambornFormat,
   generateInkTableUrl,
   generateLorcanitoUrl,
+  generateDuelsInkUrl,
   exportDeckAsJSON,
   exportDecksAsJSON,
   downloadJSON,
@@ -538,6 +539,107 @@ describe('deckExport', () => {
       const decodedList = atob(base64List!);
       expect(decodedList).toContain('Mickey Mouse');
       expect(decodedList).toContain('Smash');
+    });
+  });
+
+  describe('generateDuelsInkUrl', () => {
+    it('should generate correct duels.ink import URL', () => {
+      const result = generateDuelsInkUrl(mockDeck);
+
+      expect(result).toContain('https://duels.ink/decks/new');
+      expect(result).toContain('import=');
+
+      // Should contain base64 encoded deck list
+      const urlParams = new URL(result).searchParams;
+      const base64List = urlParams.get('import');
+      expect(base64List).toBeTruthy();
+
+      // Decode and verify it contains the expected format with card IDs
+      const decodedList = atob(base64List!);
+      expect(decodedList).toContain('2 Mickey Mouse - Brave Little Tailor (1-1)');
+      expect(decodedList).toContain('4 Smash (1-2)');
+    });
+
+    it('should format decklist with SETCODE-NUMBER', () => {
+      const result = generateDuelsInkUrl(mockDeck);
+
+      const urlParams = new URL(result).searchParams;
+      const base64List = urlParams.get('import');
+      const decodedList = atob(base64List!);
+
+      // Each line should be: QUANTITY FULLNAME (SETCODE-NUMBER)
+      const lines = decodedList.split('\n');
+      expect(lines).toHaveLength(2);
+      expect(lines[0]).toBe('2 Mickey Mouse - Brave Little Tailor (1-1)');
+      expect(lines[1]).toBe('4 Smash (1-2)');
+    });
+
+    it('should exclude sideboard cards', () => {
+      const deckWithSideboard: DeckWithCards = {
+        ...mockDeck,
+        deckCards: [
+          ...mockDeck.deckCards,
+          {
+            id: 'dc-3',
+            deckId: 'deck-1',
+            cardId: 'card-3',
+            quantity: 3,
+            isSideboard: true,
+            card: {
+              id: 'card-3',
+              globalId: 3,
+              setCode: '2',
+              number: 5,
+              variant: null,
+              type: CardType.CHARACTER,
+              cost: 2,
+              inkwell: true,
+              colors: ['Amber'],
+              strength: 1,
+              willpower: 2,
+              lore: 1,
+              moveCost: null,
+              rarity: CardRarity.COMMON,
+              imageUrl: 'http://example.com/card3.jpg',
+              imageFoilUrl: null,
+              hasNonFoil: true,
+              hasFoil: false,
+              coreAllowed: true,
+              coreBannedSince: null,
+              infinityAllowed: true,
+              infinityBannedSince: null,
+              artists: ['Artist 3'],
+              createdAt: new Date('2024-01-01'),
+              updatedAt: new Date('2024-01-01'),
+              translations: [
+                {
+                  id: 'trans-5',
+                  cardId: 'card-3',
+                  language: 'en',
+                  name: 'Donald Duck',
+                  version: 'Sideboard Card',
+                  fullName: 'Donald Duck - Sideboard Card',
+                  text: 'Sideboard ability',
+                  flavorText: null,
+                  imageUrl: 'http://example.com/card3.jpg',
+                  abilities: [],
+                  keywordAbilities: [],
+                  subtypes: [],
+                },
+              ],
+            },
+          },
+        ],
+      };
+
+      const result = generateDuelsInkUrl(deckWithSideboard);
+
+      const urlParams = new URL(result).searchParams;
+      const base64List = urlParams.get('import');
+      const decodedList = atob(base64List!);
+
+      expect(decodedList).not.toContain('Donald Duck');
+      expect(decodedList.split('\n')).toHaveLength(2);
     });
   });
 
