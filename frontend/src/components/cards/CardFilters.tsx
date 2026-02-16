@@ -13,6 +13,7 @@ import inkCostIcon from '@/assets/icons/inkcost.svg';
 import strengthIcon from '@/assets/icons/strength.png';
 import willpowerIcon from '@/assets/icons/willpower.png';
 import loreIcon from '@/assets/icons/lore.png';
+import { FilterDropdown } from '@/components/decks/FilterDropdown';
 import { RotateCcw, Filter } from 'lucide-react';
 
 interface CardFiltersProps {
@@ -36,6 +37,8 @@ interface CardFiltersProps {
   showOwnedFilter?: boolean;
   // Default filters for reset (deck builder context)
   defaultFilters?: Partial<CardFilters>;
+  // Always show advanced filters (no toggle button)
+  alwaysShowAdvanced?: boolean;
 }
 
 // Helper to convert CardFilters to SelectedFilter[]
@@ -84,15 +87,211 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
     });
   }
 
+  // Convert colors to color chips
+  if (filters.colors && filters.colors.length > 0) {
+    const colorTranslations = (t as Record<string, unknown>).color as Record<string, string> | undefined;
+    filters.colors.forEach(color => {
+      selected.push({
+        type: 'color',
+        value: color,
+        displayLabel: `${filterTypes?.color || 'Color'}: ${colorTranslations?.[color] || color}`,
+      });
+    });
+  }
+
+  // Bicolor only
+  if (filters.bicolorOnly) {
+    const filtersT = t.filters as Record<string, unknown>;
+    selected.push({
+      type: 'bicolor',
+      value: 'true',
+      displayLabel: (filtersT?.bicolorOnly as string) || 'Bicolor only',
+    });
+  }
+
+  // Rarities
+  if (filters.rarities && filters.rarities.length > 0) {
+    const rarityTranslations = (t as Record<string, unknown>).rarity as Record<string, string> | undefined;
+    filters.rarities.forEach(rarity => {
+      selected.push({
+        type: 'rarity',
+        value: rarity,
+        displayLabel: `${filterTypes?.rarity || 'Rarity'}: ${rarityTranslations?.[rarity] || rarity}`,
+      });
+    });
+  }
+
+  // Costs
+  if (filters.costs && filters.costs.length > 0) {
+    filters.costs.forEach(cost => {
+      selected.push({
+        type: 'cost',
+        value: String(cost),
+        displayLabel: `${filterTypes?.cost || 'Cost'}: ${cost === 10 ? '10+' : cost}`,
+      });
+    });
+  }
+
+  // Inkwell
+  if (filters.inkwell !== undefined) {
+    const filtersT = t.filters as Record<string, unknown>;
+    selected.push({
+      type: 'inkwell',
+      value: String(filters.inkwell),
+      displayLabel: filters.inkwell
+        ? (filtersT?.inkableYes as string) || 'Inkable'
+        : (filtersT?.inkableNo as string) || 'Not Inkable',
+    });
+  }
+
+  // Types
+  if (filters.types && filters.types.length > 0) {
+    const cardTypeTranslations = (t as Record<string, unknown>).cardType as Record<string, string> | undefined;
+    filters.types.forEach(type => {
+      selected.push({
+        type: 'cardType',
+        value: type,
+        displayLabel: `${filterTypes?.cardType || 'Type'}: ${cardTypeTranslations?.[type] || type}`,
+      });
+    });
+  }
+
+  // Songs
+  if (filters.includeSongs) {
+    const cardTypeTranslations = (t as Record<string, unknown>).cardType as Record<string, string> | undefined;
+    selected.push({
+      type: 'cardType',
+      value: 'SONG',
+      displayLabel: `${filterTypes?.cardType || 'Type'}: ${cardTypeTranslations?.SONG || 'Song'}`,
+    });
+  }
+
+  // Format
+  if (filters.format) {
+    selected.push({
+      type: 'format',
+      value: filters.format,
+      displayLabel: `${filterTypes?.format || 'Format'}: ${filters.format === 'INFINITY' ? 'Infinity' : 'Core'}`,
+    });
+  }
+
+  // Chapters (setCodes)
+  if (filters.setCodes && filters.setCodes.length > 0) {
+    filters.setCodes.forEach(setCode => {
+      selected.push({
+        type: 'chapter',
+        value: setCode,
+        displayLabel: `${filterTypes?.chapter || 'Chapter'}: ${setCode}`,
+      });
+    });
+  }
+
+  // Stats
+  const operatorSymbol = (op: string) => {
+    switch (op) {
+      case 'min': return '≥';
+      case 'max': return '≤';
+      default: return '=';
+    }
+  };
+
+  if (filters.strength) {
+    selected.push({
+      type: 'strength',
+      value: `${filters.strength.operator}:${filters.strength.value}`,
+      displayLabel: `${filterTypes?.strength || 'Strength'}: ${operatorSymbol(filters.strength.operator)}${filters.strength.value}`,
+    });
+  }
+
+  if (filters.willpower) {
+    selected.push({
+      type: 'willpower',
+      value: `${filters.willpower.operator}:${filters.willpower.value}`,
+      displayLabel: `${filterTypes?.willpower || 'Willpower'}: ${operatorSymbol(filters.willpower.operator)}${filters.willpower.value}`,
+    });
+  }
+
+  if (filters.lore) {
+    selected.push({
+      type: 'lore',
+      value: `${filters.lore.operator}:${filters.lore.value}`,
+      displayLabel: `${filterTypes?.lore || 'Lore'}: ${operatorSymbol(filters.lore.operator)}${filters.lore.value}`,
+    });
+  }
+
   return selected;
 }
 
-export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, openFiltersUpward, displayOptions, showOwnedFilter, defaultFilters }: CardFiltersProps) {
+const FilterPanel = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
+  <div className={`bg-gray-800/50 rounded-lg px-1.5 border border-gray-700 h-[54px] flex items-center ${className}`}>
+    {children}
+  </div>
+);
+
+const StatFilter = ({
+  icon,
+  alt,
+  stat,
+  onChange: onStatChange,
+}: {
+  icon: string;
+  alt: string;
+  stat: { operator: ComparisonOperator; value: number } | undefined;
+  onChange: (value: { operator: ComparisonOperator; value: number } | undefined) => void;
+}) => {
+  const operators: { value: ComparisonOperator; label: string }[] = [
+    { value: 'min', label: '≥' },
+    { value: 'equal', label: '=' },
+    { value: 'max', label: '≤' },
+  ];
+  const currentOp = stat?.operator || 'equal';
+
+  return (
+    <div className="flex gap-1.5 items-center">
+      <img src={icon} alt={alt} className="h-6 w-auto" />
+      <div className="flex rounded-md overflow-hidden border border-gray-600">
+        {operators.map((op) => (
+          <button
+            key={op.value}
+            onClick={() => onStatChange(stat ? { ...stat, operator: op.value } : { operator: op.value, value: 0 })}
+            className={`px-2 py-1 text-xs font-bold transition ${
+              currentOp === op.value && stat
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+            }`}
+          >
+            {op.label}
+          </button>
+        ))}
+      </div>
+      <input
+        type="text"
+        value={stat?.value ?? ''}
+        onChange={(e) => {
+          const value = e.target.value === '' ? '' : parseInt(e.target.value);
+          if (e.target.value === '') {
+            onStatChange(undefined);
+          } else if (!isNaN(value as number)) {
+            onStatChange({ operator: currentOp, value: value as number });
+          }
+        }}
+        onKeyDown={(e) => {
+          if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
+            e.preventDefault();
+          }
+        }}
+        className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
+        placeholder="0"
+      />
+    </div>
+  );
+};
+
+export function CardFiltersComponent({ filters, onChange, autoFocus, openFiltersUpward, displayOptions, showOwnedFilter, defaultFilters, alwaysShowAdvanced }: CardFiltersProps) {
   const { t, language } = useLanguage();
   // Filtres avancés cachés par défaut
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [sets, setSets] = useState<Set[]>([]);
-  const [showSetsModal, setShowSetsModal] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState<SelectedFilter[]>(() => filtersToSelectedFilters(filters, t));
 
   // Sync selectedFilters when filters prop changes (e.g., when panel reopens)
@@ -104,7 +303,11 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     if (currentValues !== newValues) {
       setSelectedFilters(newSelectedFilters);
     }
-  }, [filters.query, filters.keyword, filters.subtypes?.join(','), filters.licenses?.join(','), filters.searchMode, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filters.query, filters.keyword, filters.subtypes?.join(','), filters.licenses?.join(','), filters.searchMode, // eslint-disable-line react-hooks/exhaustive-deps
+    filters.colors?.join(','), filters.bicolorOnly, filters.rarities?.join(','), filters.costs?.join(','),
+    filters.inkwell, filters.types?.join(','), filters.includeSongs, filters.format, filters.setCodes?.join(','),
+    filters.strength?.operator, filters.strength?.value, filters.willpower?.operator, filters.willpower?.value,
+    filters.lore?.operator, filters.lore?.value, t]);
 
   // Charger les sets au montage du composant
   useEffect(() => {
@@ -135,37 +338,12 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     onChange({ ...filters, rarities: newRarities.length > 0 ? newRarities : undefined });
   };
 
-  const handleTypeToggle = (type: CardType | 'SONG') => {
-    if (type === 'SONG') {
-      // Toggle SONG filter as special OR condition
-      onChange({ ...filters, includeSongs: !filters.includeSongs });
-    } else {
-      const types = filters.types || [];
-      const newTypes = types.includes(type)
-        ? types.filter((t) => t !== type)
-        : [...types, type];
-      onChange({ ...filters, types: newTypes.length > 0 ? newTypes : undefined });
-    }
-  };
-
-  const isSongSelected = () => {
-    return filters.includeSongs === true;
-  };
-
   const handleCostToggle = (cost: number) => {
     const costs = filters.costs || [];
     const newCosts = costs.includes(cost)
       ? costs.filter((c) => c !== cost)
       : [...costs, cost];
     onChange({ ...filters, costs: newCosts.length > 0 ? newCosts : undefined });
-  };
-
-  const handleSetCodeToggle = (setCode: string) => {
-    const setCodes = filters.setCodes || [];
-    const newSetCodes = setCodes.includes(setCode)
-      ? setCodes.filter((s) => s !== setCode)
-      : [...setCodes, setCode];
-    onChange({ ...filters, setCodes: newSetCodes.length > 0 ? newSetCodes : undefined });
   };
 
   // Handle autocomplete filter changes
@@ -178,6 +356,18 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     const subtypes: string[] = [];
     const licenses: string[] = [];
     const textQueries: string[] = [];
+    const colors: string[] = [];
+    let bicolorOnly = false;
+    const rarities: string[] = [];
+    const costs: number[] = [];
+    let inkwell: boolean | undefined;
+    const types: string[] = [];
+    let includeSongs = false;
+    let format: string | undefined;
+    const setCodes: string[] = [];
+    let strength: { operator: ComparisonOperator; value: number } | undefined;
+    let willpower: { operator: ComparisonOperator; value: number } | undefined;
+    let lore: { operator: ComparisonOperator; value: number } | undefined;
 
     newFilters.forEach(filter => {
       switch (filter.type) {
@@ -196,11 +386,50 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
         case 'text':
           textQueries.push(filter.value);
           break;
+        case 'color':
+          colors.push(filter.value);
+          break;
+        case 'bicolor':
+          bicolorOnly = true;
+          break;
+        case 'rarity':
+          rarities.push(filter.value);
+          break;
+        case 'cost':
+          costs.push(Number(filter.value));
+          break;
+        case 'inkwell':
+          inkwell = filter.value === 'true';
+          break;
+        case 'cardType':
+          if (filter.value === 'SONG') includeSongs = true;
+          else types.push(filter.value);
+          break;
+        case 'format':
+          format = filter.value;
+          break;
+        case 'chapter':
+          setCodes.push(filter.value);
+          break;
+        case 'strength': {
+          const [op, val] = filter.value.split(':');
+          strength = { operator: op as ComparisonOperator, value: Number(val) };
+          break;
+        }
+        case 'willpower': {
+          const [op, val] = filter.value.split(':');
+          willpower = { operator: op as ComparisonOperator, value: Number(val) };
+          break;
+        }
+        case 'lore': {
+          const [op, val] = filter.value.split(':');
+          lore = { operator: op as ComparisonOperator, value: Number(val) };
+          break;
+        }
       }
     });
 
     // Determine search mode based on filter types
-    // If we have names and no text queries, it's a name search
     const hasNames = names.length > 0;
     const hasTextQueries = textQueries.length > 0;
     let searchMode: 'name' | 'full' | undefined;
@@ -213,12 +442,23 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     // Update filters object
     onChange({
       ...filters,
-      // Use first text query as main query, or first name if no text queries
       query: textQueries.length > 0 ? textQueries.join(' ') : names.length > 0 ? names.join(' ') : undefined,
       keyword: abilities.length > 0 ? abilities.join(' ') : undefined,
       subtypes: subtypes.length > 0 ? subtypes : undefined,
       licenses: licenses.length > 0 ? licenses : undefined,
       searchMode,
+      colors: colors.length > 0 ? colors : undefined,
+      bicolorOnly: bicolorOnly || undefined,
+      rarities: rarities.length > 0 ? rarities as CardRarity[] : undefined,
+      costs: costs.length > 0 ? costs : undefined,
+      inkwell,
+      types: types.length > 0 ? types as CardType[] : undefined,
+      includeSongs: includeSongs || undefined,
+      format: format as DeckFormat | undefined,
+      setCodes: setCodes.length > 0 ? setCodes : undefined,
+      strength,
+      willpower,
+      lore,
     });
   };
 
@@ -320,19 +560,43 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
 
   const advancedFiltersCount = countAdvancedFilters();
 
-  // Contenu des filtres avancés
-  const advancedFiltersContent = showAdvancedFilters && (
-    <div className="space-y-3">
+  // Type dropdown helpers
+  const getTypeFilterValue = (): string[] => {
+    const values: string[] = [];
+    if (filters.types) values.push(...filters.types);
+    if (filters.includeSongs) values.push('SONG');
+    return values;
+  };
 
-      {/* Couleurs et Raretés */}
-      <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[450px]/filters:grid-cols-2' : 'md:grid-cols-[2fr_3fr] lg:grid-cols-2'}`}>
-        {/* Couleurs */}
-        <div className="flex flex-wrap gap-2 items-start content-start">
+  const handleTypeDropdownChange = (value: string | string[]) => {
+    const selected = Array.isArray(value) ? value : [value];
+    const types = selected.filter((v) => v !== 'SONG') as CardType[];
+    const includeSongs = selected.includes('SONG');
+    onChange({
+      ...filters,
+      types: types.length > 0 ? types : undefined,
+      includeSongs: includeSongs || undefined,
+    });
+  };
+
+  // Chapter dropdown helpers
+  const handleChapterDropdownChange = (value: string | string[]) => {
+    const selected = Array.isArray(value) ? value : [value];
+    onChange({ ...filters, setCodes: selected.length > 0 ? selected : undefined });
+  };
+
+  // Contenu des filtres avancés
+  const advancedFiltersContent = (alwaysShowAdvanced || showAdvancedFilters) && (
+    <div className="flex flex-wrap gap-2 items-center">
+
+      {/* Couleurs */}
+      <FilterPanel>
+        <div className="flex flex-wrap gap-0.5 items-center">
           {LORCANA_COLORS.map((color) => (
             <button
               key={color}
               onClick={() => handleColorToggle(color)}
-              className={`p-1 rounded transition ${
+              className={`p-0.5 rounded transition ${
                 (filters.colors || []).includes(color)
                   ? 'ring-2 ring-amber-400'
                   : 'hover:bg-gray-700'
@@ -343,7 +607,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
           ))}
           <button
             onClick={() => onChange({ ...filters, bicolorOnly: !filters.bicolorOnly })}
-            className={`px-3 py-2 rounded text-xs font-medium transition ${
+            className={`ml-1 px-3 py-2 rounded text-xs font-medium transition ${
               filters.bicolorOnly
                 ? 'bg-gradient-to-r from-amber-500 to-purple-500 text-white ring-2 ring-amber-400'
                 : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
@@ -353,14 +617,16 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
             {t.filters.bicolorOnly}
           </button>
         </div>
+      </FilterPanel>
 
-        {/* Raretés */}
-        <div className={`flex flex-wrap gap-2 justify-start items-start content-start ${useContainerQueries ? '@[450px]/filters:justify-end' : 'md:justify-end'}`}>
+      {/* Raretés */}
+      <FilterPanel>
+        <div className="flex flex-wrap gap-0.5 items-center">
           {['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY', 'EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].map((rarity) => (
             <button
               key={rarity}
               onClick={() => handleRarityToggle(rarity as CardRarity)}
-              className={`p-2 rounded transition ${
+              className={`p-1 rounded transition ${
                 (filters.rarities || []).includes(rarity as CardRarity)
                   ? 'ring-2 ring-purple-400'
                   : 'hover:bg-gray-700'
@@ -370,19 +636,18 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
             </button>
           ))}
         </div>
-      </div>
+      </FilterPanel>
 
-      {/* Coûts et Encrable */}
-      <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[400px]/filters:grid-cols-[1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
-        {/* Coûts */}
-        <div className="flex flex-wrap gap-2">
+      {/* Coût d'encre */}
+      <FilterPanel>
+        <div className="flex flex-wrap gap-0.5">
           {[...Array(10)].map((_, i) => {
             const cost = i + 1;
             return (
               <button
                 key={cost}
                 onClick={() => handleCostToggle(cost)}
-                className={`p-1 rounded transition relative ${
+                className={`p-0.5 rounded transition relative ${
                   (filters.costs || []).includes(cost)
                     ? 'ring-2 ring-blue-400'
                     : 'hover:bg-gray-700'
@@ -398,9 +663,11 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
             );
           })}
         </div>
+      </FilterPanel>
 
-        {/* Encrable */}
-        <div className="flex gap-2">
+      {/* Encrable */}
+      <FilterPanel>
+        <div className="flex gap-0.5">
           <button
             onClick={() => onChange({ ...filters, inkwell: filters.inkwell === true ? undefined : true })}
             className={`p-1 rounded transition ${
@@ -424,215 +691,84 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
             <img src={inkCostIcon} alt={t.filters.inkableNo} className="w-8 h-8" />
           </button>
         </div>
+      </FilterPanel>
+
+      {/* Types — dropdown multi-select */}
+      <FilterDropdown
+        label={t.filters.types}
+        options={(['CHARACTER', 'ACTION', 'ITEM', 'LOCATION', 'SONG'] as const).map((type) => ({
+          value: type,
+          label: t.cardType[type as keyof typeof t.cardType],
+        }))}
+        value={getTypeFilterValue()}
+        onChange={handleTypeDropdownChange}
+        multiple
+        placeholder={t.filters.types}
+        buttonClassName="h-[54px]"
+      />
+
+      {/* Format — segmented control */}
+      <div className="flex rounded-lg overflow-hidden border border-gray-600 h-[54px]">
+        <button
+          onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.INFINITY ? undefined : DeckFormat.INFINITY })}
+          className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition ${
+            filters.format === DeckFormat.INFINITY
+              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
+              : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+          }`}
+        >
+          {filters.format === DeckFormat.INFINITY && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+          Infinity
+        </button>
+        <button
+          onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.CORE ? undefined : DeckFormat.CORE })}
+          className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition ${
+            filters.format === DeckFormat.CORE
+              ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white'
+              : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+          }`}
+        >
+          {filters.format === DeckFormat.CORE && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+          Core
+        </button>
       </div>
 
-      {/* Types et Format */}
-      <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[500px]/filters:grid-cols-[1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
-        {/* Types */}
-        <div className="flex flex-wrap gap-2">
-          {['CHARACTER', 'ACTION', 'ITEM', 'LOCATION', 'SONG'].map((type) => (
-            <button
-              key={type}
-              onClick={() => handleTypeToggle(type as CardType | 'SONG')}
-              className={`px-3 py-1 rounded text-sm transition ${
-                type === 'SONG'
-                  ? isSongSelected()
-                    ? 'bg-green-600 text-white'
-                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                  : (filters.types || []).includes(type as CardType)
-                  ? 'bg-green-600 text-white'
-                  : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-              }`}
-            >
-              {t.cardType[type as keyof typeof t.cardType]}
-            </button>
-          ))}
-        </div>
+      {/* Chapitres — dropdown multi-select */}
+      <FilterDropdown
+        label={t.filters.chapters}
+        options={[...sets]
+          .reverse()
+          .filter((s) => s.cardCount > 0)
+          .map((s) => ({ value: s.setCode, label: `${s.name} (${s.setCode})` }))}
+        value={filters.setCodes || []}
+        onChange={handleChapterDropdownChange}
+        multiple
+        placeholder={t.filters.chapters}
+        buttonClassName="h-[54px]"
+      />
 
-        {/* Format et Chapitres */}
-        <div className="flex gap-2">
-          <button
-            onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.INFINITY ? undefined : DeckFormat.INFINITY })}
-            className={`px-4 py-2 rounded text-sm transition ${
-              filters.format === DeckFormat.INFINITY
-                ? 'bg-amber-600 text-white'
-                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-            }`}
-          >
-            Infinity
-          </button>
-          <button
-            onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.CORE ? undefined : DeckFormat.CORE })}
-            className={`px-4 py-2 rounded text-sm transition ${
-              filters.format === DeckFormat.CORE
-                ? 'bg-amber-600 text-white'
-                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-            }`}
-          >
-            Core
-          </button>
-          <button
-            onClick={() => setShowSetsModal(true)}
-            className={`px-4 py-2 rounded text-sm transition ${
-              (filters.setCodes || []).length > 0
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-            }`}
-          >
-            {t.filters.chapters} {(filters.setCodes || []).length > 0 && `(${(filters.setCodes || []).length})`}
-          </button>
-        </div>
-      </div>
+      {/* Stats (Strength / Willpower / Lore) */}
+      <FilterPanel className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+        <StatFilter
+          icon={strengthIcon}
+          alt={t.filters.strength}
+          stat={filters.strength}
+          onChange={(value) => onChange({ ...filters, strength: value })}
+        />
+        <StatFilter
+          icon={willpowerIcon}
+          alt={t.filters.willpower}
+          stat={filters.willpower}
+          onChange={(value) => onChange({ ...filters, willpower: value })}
+        />
+        <StatFilter
+          icon={loreIcon}
+          alt={t.filters.lore}
+          stat={filters.lore}
+          onChange={(value) => onChange({ ...filters, lore: value })}
+        />
+      </FilterPanel>
 
-      {/* Stats numériques (Strength, Willpower, Lore) */}
-      <div className={`grid grid-cols-1 gap-3 ${useContainerQueries ? '@[450px]/filters:grid-cols-3' : 'md:grid-cols-3'}`}>
-        {/* Strength */}
-        <div className="flex justify-start">
-          <div className="flex gap-1 items-center">
-            <img src={strengthIcon} alt="Strength" className="h-6 w-auto" />
-            <select
-              value={filters.strength?.operator || 'equal'}
-              onChange={(e) => {
-                onChange({
-                  ...filters,
-                  strength: { operator: e.target.value as ComparisonOperator, value: filters.strength?.value || 0 },
-                });
-              }}
-              className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
-            >
-              <option value="min">≥</option>
-              <option value="equal">=</option>
-              <option value="max">≤</option>
-            </select>
-            <input
-              type="text"
-              value={filters.strength?.value || ''}
-              onChange={(e) => {
-                const value = e.target.value === '' ? '' : parseInt(e.target.value);
-                if (e.target.value === '') {
-                  onChange({
-                    ...filters,
-                    strength: undefined,
-                  });
-                } else if (!isNaN(value as number)) {
-                  onChange({
-                    ...filters,
-                    strength: {
-                      operator: filters.strength?.operator || 'equal',
-                      value: value as number,
-                    },
-                  });
-                }
-              }}
-              onKeyDown={(e) => {
-                if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                  e.preventDefault();
-                }
-              }}
-              className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
-              placeholder="0"
-            />
-          </div>
-        </div>
-
-        {/* Willpower */}
-        <div className={`flex justify-start ${useContainerQueries ? '@[450px]/filters:justify-center' : 'md:justify-center'}`}>
-          <div className="flex gap-1 items-center">
-            <img src={willpowerIcon} alt="Willpower" className="h-6 w-auto" />
-            <select
-              value={filters.willpower?.operator || 'equal'}
-              onChange={(e) => {
-                onChange({
-                  ...filters,
-                  willpower: { operator: e.target.value as ComparisonOperator, value: filters.willpower?.value || 0 },
-                });
-              }}
-              className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
-            >
-              <option value="min">≥</option>
-              <option value="equal">=</option>
-              <option value="max">≤</option>
-            </select>
-            <input
-              type="text"
-              value={filters.willpower?.value || ''}
-              onChange={(e) => {
-                const value = e.target.value === '' ? '' : parseInt(e.target.value);
-                if (e.target.value === '') {
-                  onChange({
-                    ...filters,
-                    willpower: undefined,
-                  });
-                } else if (!isNaN(value as number)) {
-                  onChange({
-                    ...filters,
-                    willpower: {
-                      operator: filters.willpower?.operator || 'equal',
-                      value: value as number,
-                    },
-                  });
-                }
-              }}
-              onKeyDown={(e) => {
-                if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                  e.preventDefault();
-                }
-              }}
-              className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
-              placeholder="0"
-            />
-          </div>
-        </div>
-
-        {/* Lore */}
-        <div className={`flex justify-start ${useContainerQueries ? '@[450px]/filters:justify-end' : 'md:justify-end'}`}>
-          <div className="flex gap-1 items-center">
-            <img src={loreIcon} alt="Lore" className="h-6 w-auto" />
-            <select
-              value={filters.lore?.operator || 'equal'}
-              onChange={(e) => {
-                onChange({
-                  ...filters,
-                  lore: { operator: e.target.value as ComparisonOperator, value: filters.lore?.value || 0 },
-                });
-              }}
-              className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
-            >
-              <option value="min">≥</option>
-              <option value="equal">=</option>
-              <option value="max">≤</option>
-            </select>
-            <input
-              type="text"
-              value={filters.lore?.value || ''}
-              onChange={(e) => {
-                const value = e.target.value === '' ? '' : parseInt(e.target.value);
-                if (e.target.value === '') {
-                  onChange({
-                    ...filters,
-                    lore: undefined,
-                  });
-                } else if (!isNaN(value as number)) {
-                  onChange({
-                    ...filters,
-                    lore: {
-                      operator: filters.lore?.operator || 'equal',
-                      value: value as number,
-                    },
-                  });
-                }
-              }}
-              onKeyDown={(e) => {
-                if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                  e.preventDefault();
-                }
-              }}
-              className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
-              placeholder="0"
-            />
-          </div>
-        </div>
-      </div>
     </div>
   );
 
@@ -670,25 +806,27 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
           </button>
         )}
 
-        {/* Bouton Filtres avancés - Icône + badge */}
-        <div className="relative">
-          <button
-            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-            className={`flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
-              showAdvancedFilters || advancedFiltersCount > 0
-                ? 'bg-gray-800 border border-purple-500/50 text-white'
-                : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
-            }`}
-            aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
-          >
-            <Filter className="w-4 h-4" />
-          </button>
-          {advancedFiltersCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-4 h-4 bg-purple-600 text-white text-[10px] font-bold rounded-full">
-              {advancedFiltersCount}
-            </span>
-          )}
-        </div>
+        {/* Bouton Filtres avancés - Icône + badge (caché si toujours affiché) */}
+        {!alwaysShowAdvanced && (
+          <div className="relative">
+            <button
+              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+              className={`flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
+                showAdvancedFilters || advancedFiltersCount > 0
+                  ? 'bg-gray-800 border border-purple-500/50 text-white'
+                  : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+              }`}
+              aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
+            >
+              <Filter className="w-4 h-4" />
+            </button>
+            {advancedFiltersCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-4 h-4 bg-purple-600 text-white text-[10px] font-bold rounded-full">
+                {advancedFiltersCount}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Bouton Reset */}
         {countAllFilters() > 0 && (
@@ -726,68 +864,6 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
 
       {/* Filtres avancés (cachés par défaut) */}
       {advancedFiltersContent}
-
-      {/* Modale de sélection des chapitres */}
-      {showSetsModal && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-          onClick={() => setShowSetsModal(false)}
-        >
-          <div
-            className="bg-gray-800 rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-white">{t.filters.selectChapters}</h3>
-              <button
-                onClick={() => setShowSetsModal(false)}
-                className="text-gray-400 hover:text-white text-2xl"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {sets
-                .filter((set) => set.cardCount > 0)
-                .map((set) => (
-                  <button
-                    key={set.setCode}
-                    onClick={() => handleSetCodeToggle(set.setCode)}
-                    className={`p-3 rounded-lg text-left transition ${
-                      (filters.setCodes || []).includes(set.setCode)
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                    }`}
-                  >
-                    <div className="font-medium">{set.name}</div>
-                    <div className="text-sm opacity-75">
-                      {set.setCode} • {set.releaseDate ? new Date(set.releaseDate).getFullYear() : t.filters.upcoming}
-                    </div>
-                  </button>
-                ))}
-            </div>
-
-            <div className="mt-4 flex gap-2 justify-end">
-              <button
-                onClick={() => {
-                  onChange({ ...filters, setCodes: undefined });
-                  setShowSetsModal(false);
-                }}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition"
-              >
-                {t.filters.reset}
-              </button>
-              <button
-                onClick={() => setShowSetsModal(false)}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition"
-              >
-                {t.common.close}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

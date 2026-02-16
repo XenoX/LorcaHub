@@ -2,8 +2,13 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { X, FileText, Zap, Tag, Film } from 'lucide-react';
 import { useCardAutocomplete } from '../../hooks/useCardAutocomplete';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { RarityIcon } from './RarityIcon';
+import { ColorIcon } from './ColorIcon';
+import { InkCost } from './InkCost';
+import inkwellIcon from '@/assets/icons/inkwell.svg';
+import inkCostIcon from '@/assets/icons/inkcost.svg';
 
-export type FilterType = 'name' | 'ability' | 'subtype' | 'license' | 'text';
+export type FilterType = 'name' | 'ability' | 'subtype' | 'license' | 'text' | 'color' | 'bicolor' | 'rarity' | 'cost' | 'inkwell' | 'cardType' | 'format' | 'chapter' | 'strength' | 'willpower' | 'lore';
 
 export interface SelectedFilter {
   type: FilterType;
@@ -267,6 +272,90 @@ export function CardSearchAutocomplete({
           text: 'text-amber-300',
           hoverText: 'hover:text-amber-200',
         };
+      case 'color':
+        return {
+          bg: 'bg-orange-600/20',
+          border: 'border-orange-500/30',
+          text: 'text-orange-300',
+          hoverText: 'hover:text-orange-200',
+        };
+      case 'bicolor':
+        return {
+          bg: 'bg-rose-600/20',
+          border: 'border-rose-500/30',
+          text: 'text-rose-300',
+          hoverText: 'hover:text-rose-200',
+        };
+      case 'rarity':
+        return {
+          bg: 'bg-fuchsia-600/20',
+          border: 'border-fuchsia-500/30',
+          text: 'text-fuchsia-300',
+          hoverText: 'hover:text-fuchsia-200',
+        };
+      case 'cost':
+        return {
+          bg: 'bg-indigo-600/20',
+          border: 'border-indigo-500/30',
+          text: 'text-indigo-300',
+          hoverText: 'hover:text-indigo-200',
+        };
+      case 'inkwell':
+        return {
+          bg: 'bg-teal-600/20',
+          border: 'border-teal-500/30',
+          text: 'text-teal-300',
+          hoverText: 'hover:text-teal-200',
+        };
+      case 'cardType':
+        return {
+          bg: 'bg-yellow-600/20',
+          border: 'border-yellow-500/30',
+          text: 'text-yellow-300',
+          hoverText: 'hover:text-yellow-200',
+        };
+      case 'format':
+        return {
+          bg: 'bg-violet-600/20',
+          border: 'border-violet-500/30',
+          text: 'text-violet-300',
+          hoverText: 'hover:text-violet-200',
+        };
+      case 'chapter':
+        return {
+          bg: 'bg-sky-600/20',
+          border: 'border-sky-500/30',
+          text: 'text-sky-300',
+          hoverText: 'hover:text-sky-200',
+        };
+      case 'strength':
+        return {
+          bg: 'bg-red-600/20',
+          border: 'border-red-500/30',
+          text: 'text-red-300',
+          hoverText: 'hover:text-red-200',
+        };
+      case 'willpower':
+        return {
+          bg: 'bg-lime-600/20',
+          border: 'border-lime-500/30',
+          text: 'text-lime-300',
+          hoverText: 'hover:text-lime-200',
+        };
+      case 'lore':
+        return {
+          bg: 'bg-emerald-600/20',
+          border: 'border-emerald-500/30',
+          text: 'text-emerald-300',
+          hoverText: 'hover:text-emerald-200',
+        };
+      default:
+        return {
+          bg: 'bg-gray-600/20',
+          border: 'border-gray-500/30',
+          text: 'text-gray-300',
+          hoverText: 'hover:text-gray-200',
+        };
     }
   };
 
@@ -333,20 +422,25 @@ export function CardSearchAutocomplete({
         {selectedFilters.map((filter, index) => {
           const styles = getChipStyles(filter.type);
           return (
-            <div
+            <button
+              type="button"
               key={`${filter.type}-${filter.value}-${index}`}
-              className={`inline-flex items-center px-2 py-1 text-sm ${styles.bg} border ${styles.border} rounded-md`}
+              onClick={() => removeFilter(index)}
+              className={`inline-flex items-center px-2 text-sm h-[30px] ${styles.bg} border ${styles.border} rounded-md cursor-pointer hover:opacity-80 transition-opacity`}
             >
-              <span className={styles.text}>{filter.displayLabel}</span>
-              <button
-                type="button"
-                onClick={() => removeFilter(index)}
-                className={`ml-2 ${styles.text} ${styles.hoverText} focus:outline-none`}
-                aria-label="Remove filter"
-              >
-                <X size={14} />
-              </button>
-            </div>
+              {filter.type === 'rarity' ? (
+                <RarityIcon rarity={filter.value} size="sm" className="!w-5 !h-5" />
+              ) : filter.type === 'color' ? (
+                <ColorIcon color={filter.value} size="sm" className="!w-5 !h-5" />
+              ) : filter.type === 'inkwell' ? (
+                <img src={filter.value === 'true' ? inkwellIcon : inkCostIcon} alt={filter.displayLabel} title={filter.displayLabel} className="w-5 h-5" />
+              ) : filter.type === 'cost' ? (
+                <InkCost cost={Number(filter.value)} size="sm" className="!w-6 !h-6" />
+              ) : (
+                <span className={styles.text}>{filter.displayLabel}</span>
+              )}
+              <X size={14} className={`ml-1.5 ${styles.text}`} />
+            </button>
           );
         })}
 
