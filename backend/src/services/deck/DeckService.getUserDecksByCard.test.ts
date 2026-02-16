@@ -26,8 +26,8 @@ describe('DeckService - getUserDecksByCard', () => {
     const cardId = 'card-456';
 
     const mockDecks = [
-      { id: 'deck-1', name: 'Amber Steel Aggro', colors: ['Amber', 'Steel'], format: 'CORE' },
-      { id: 'deck-2', name: 'Amber Ruby Midrange', colors: ['Amber', 'Ruby'], format: 'INFINITY' },
+      { id: 'deck-1', name: 'Amber Steel Aggro', colors: ['Amber', 'Steel'], format: 'CORE', deckCards: [{ quantity: 3 }] },
+      { id: 'deck-2', name: 'Amber Ruby Midrange', colors: ['Amber', 'Ruby'], format: 'INFINITY', deckCards: [{ quantity: 2 }] },
     ];
 
     mockPrisma.deck.findMany.mockResolvedValue(mockDecks);
@@ -44,11 +44,19 @@ describe('DeckService - getUserDecksByCard', () => {
         name: true,
         colors: true,
         format: true,
+        deckCards: {
+          where: { cardId },
+          select: { quantity: true },
+          take: 1,
+        },
       },
       orderBy: { updatedAt: 'desc' },
     });
 
-    expect(result).toEqual(mockDecks);
+    expect(result).toEqual([
+      { id: 'deck-1', name: 'Amber Steel Aggro', colors: ['Amber', 'Steel'], format: 'CORE', quantity: 3 },
+      { id: 'deck-2', name: 'Amber Ruby Midrange', colors: ['Amber', 'Ruby'], format: 'INFINITY', quantity: 2 },
+    ]);
     expect(result).toHaveLength(2);
   });
 
@@ -69,7 +77,7 @@ describe('DeckService - getUserDecksByCard', () => {
     const cardId = 'card-456';
 
     mockPrisma.deck.findMany.mockResolvedValue([
-      { id: 'deck-1', name: 'My Deck', colors: ['Amber'], format: 'CORE' },
+      { id: 'deck-1', name: 'My Deck', colors: ['Amber'], format: 'CORE', deckCards: [{ quantity: 4 }] },
     ]);
 
     await DeckService.getUserDecksByCard(userId, cardId);
@@ -91,7 +99,7 @@ describe('DeckService - getUserDecksByCard', () => {
     expect(callArgs.orderBy).toEqual({ updatedAt: 'desc' });
   });
 
-  it('should only select id, name, colors and format fields', async () => {
+  it('should select id, name, colors, format and deckCards quantity fields', async () => {
     const userId = 'user-123';
     const cardId = 'card-456';
 
@@ -105,6 +113,11 @@ describe('DeckService - getUserDecksByCard', () => {
       name: true,
       colors: true,
       format: true,
+      deckCards: {
+        where: { cardId },
+        select: { quantity: true },
+        take: 1,
+      },
     });
   });
 });
