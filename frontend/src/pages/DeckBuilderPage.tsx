@@ -1099,11 +1099,11 @@ export function DeckBuilderPage() {
   // Check if user is the owner of the deck
   const isOwner = user && deck && deck.userId === user.id;
 
-  // Show inline add panel on xl+ screens for owners
+  // Show inline add panel on xl+ screens for owners, but never on mobile/tablet devices
   const isXl = !useIsMobile(1280);
   const is2xl = !useIsMobile(1536);
   const is3xl = !useIsMobile(2560);
-  const showInlineAddPanel = isXl && !!isOwner;
+  const showInlineAddPanel = isXl && !!isOwner && !isMobileDevice;
 
   // Can view sessions tab (from backend: owner or team member)
   const canViewSessions = deck?.canViewSessions || false;
@@ -3955,7 +3955,7 @@ export function DeckBuilderPage() {
       <Footer />
       </div>
 
-      {/* Inline AddCardsPanel (xl+ owner only) */}
+      {/* Inline AddCardsPanel (xl+ owner only, desktop) */}
       {showInlineAddPanel && deck && activeTab === 'view' && (
         <div className={`${is3xl ? 'w-[760px]' : is2xl ? 'w-[600px]' : 'w-[500px]'} flex-shrink-0 sticky top-0 h-screen overflow-hidden`}>
           <div className="h-full bg-gray-800 border-l border-gray-700 flex flex-col overflow-hidden">
