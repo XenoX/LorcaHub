@@ -38,7 +38,7 @@ export interface PopularCardWithCollection extends PopularCardResult {
 // Cache configuration
 const CACHE_PREFIX = 'popular-cards:';
 const CACHE_META_KEY = 'popular-cards:meta';
-const CACHE_TTL = 43200; // 12 hours
+const CACHE_TTL = 86400; // 24 hours
 
 // Only consider decks from the last 3 months for popularity calculation
 const DECK_RECENCY_MONTHS = 3;
