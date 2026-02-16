@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { cardService } from '@/services/cardService.ts';
-import type { CardFilters, Card, CardSortBy } from '@/types/card.types.ts';
-import { SortOrder } from '@/types/card.types.ts';
+import type { CardFilters, Card, CardSortBy, ComparisonOperator, CardRarity, CardType } from '@/types/card.types.ts';
+import { SortOrder, DeckFormat } from '@/types/card.types.ts';
 import { CardItem } from './CardItem';
 import { CardFiltersComponent } from './CardFilters';
 import { CardFiltersContent } from './CardFiltersContent';
@@ -159,6 +159,138 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
     });
   }
 
+  // Convert colors to color chips
+  if (filters.colors && filters.colors.length > 0) {
+    const colorTranslations = (t as Record<string, unknown>).color as Record<string, string> | undefined;
+    filters.colors.forEach(color => {
+      selected.push({
+        type: 'color',
+        value: color,
+        displayLabel: `${filterTypes?.color || 'Color'}: ${colorTranslations?.[color] || color}`,
+      });
+    });
+  }
+
+  // Bicolor only
+  if (filters.bicolorOnly) {
+    const filtersT = t.filters as Record<string, unknown>;
+    selected.push({
+      type: 'bicolor',
+      value: 'true',
+      displayLabel: (filtersT?.bicolorOnly as string) || 'Bicolor only',
+    });
+  }
+
+  // Rarities
+  if (filters.rarities && filters.rarities.length > 0) {
+    const rarityTranslations = (t as Record<string, unknown>).rarity as Record<string, string> | undefined;
+    filters.rarities.forEach(rarity => {
+      selected.push({
+        type: 'rarity',
+        value: rarity,
+        displayLabel: `${filterTypes?.rarity || 'Rarity'}: ${rarityTranslations?.[rarity] || rarity}`,
+      });
+    });
+  }
+
+  // Costs
+  if (filters.costs && filters.costs.length > 0) {
+    filters.costs.forEach(cost => {
+      selected.push({
+        type: 'cost',
+        value: String(cost),
+        displayLabel: `${filterTypes?.cost || 'Cost'}: ${cost === 10 ? '10+' : cost}`,
+      });
+    });
+  }
+
+  // Inkwell
+  if (filters.inkwell !== undefined) {
+    const filtersT = t.filters as Record<string, unknown>;
+    selected.push({
+      type: 'inkwell',
+      value: String(filters.inkwell),
+      displayLabel: filters.inkwell
+        ? (filtersT?.inkableYes as string) || 'Inkable'
+        : (filtersT?.inkableNo as string) || 'Not Inkable',
+    });
+  }
+
+  // Types
+  if (filters.types && filters.types.length > 0) {
+    const cardTypeTranslations = (t as Record<string, unknown>).cardType as Record<string, string> | undefined;
+    filters.types.forEach(type => {
+      selected.push({
+        type: 'cardType',
+        value: type,
+        displayLabel: `${filterTypes?.cardType || 'Type'}: ${cardTypeTranslations?.[type] || type}`,
+      });
+    });
+  }
+
+  // Songs
+  if (filters.includeSongs) {
+    const cardTypeTranslations = (t as Record<string, unknown>).cardType as Record<string, string> | undefined;
+    selected.push({
+      type: 'cardType',
+      value: 'SONG',
+      displayLabel: `${filterTypes?.cardType || 'Type'}: ${cardTypeTranslations?.SONG || 'Song'}`,
+    });
+  }
+
+  // Format
+  if (filters.format) {
+    selected.push({
+      type: 'format',
+      value: filters.format,
+      displayLabel: `${filterTypes?.format || 'Format'}: ${filters.format === 'INFINITY' ? 'Infinity' : 'Core'}`,
+    });
+  }
+
+  // Chapters (setCodes)
+  if (filters.setCodes && filters.setCodes.length > 0) {
+    filters.setCodes.forEach(setCode => {
+      selected.push({
+        type: 'chapter',
+        value: setCode,
+        displayLabel: `${filterTypes?.chapter || 'Chapter'}: ${setCode}`,
+      });
+    });
+  }
+
+  // Stats
+  const operatorSymbol = (op: string) => {
+    switch (op) {
+      case 'min': return '≥';
+      case 'max': return '≤';
+      default: return '=';
+    }
+  };
+
+  if (filters.strength) {
+    selected.push({
+      type: 'strength',
+      value: `${filters.strength.operator}:${filters.strength.value}`,
+      displayLabel: `${filterTypes?.strength || 'Strength'}: ${operatorSymbol(filters.strength.operator)}${filters.strength.value}`,
+    });
+  }
+
+  if (filters.willpower) {
+    selected.push({
+      type: 'willpower',
+      value: `${filters.willpower.operator}:${filters.willpower.value}`,
+      displayLabel: `${filterTypes?.willpower || 'Willpower'}: ${operatorSymbol(filters.willpower.operator)}${filters.willpower.value}`,
+    });
+  }
+
+  if (filters.lore) {
+    selected.push({
+      type: 'lore',
+      value: `${filters.lore.operator}:${filters.lore.value}`,
+      displayLabel: `${filterTypes?.lore || 'Lore'}: ${operatorSymbol(filters.lore.operator)}${filters.lore.value}`,
+    });
+  }
+
   return selected;
 }
 
@@ -216,7 +348,11 @@ export function CardList() {
     if (currentValues !== newValues) {
       setSelectedFilters(newSelectedFilters);
     }
-  }, [filters.query, filters.keyword, filters.subtypes?.join(','), filters.licenses?.join(','), filters.searchMode, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filters.query, filters.keyword, filters.subtypes?.join(','), filters.licenses?.join(','), filters.searchMode, // eslint-disable-line react-hooks/exhaustive-deps
+    filters.colors?.join(','), filters.bicolorOnly, filters.rarities?.join(','), filters.costs?.join(','),
+    filters.inkwell, filters.types?.join(','), filters.includeSongs, filters.format, filters.setCodes?.join(','),
+    filters.strength?.operator, filters.strength?.value, filters.willpower?.operator, filters.willpower?.value,
+    filters.lore?.operator, filters.lore?.value, t]);
 
   // Fetch cards avec React Query
   const { data, isLoading, error, isFetching } = useQuery({
@@ -313,6 +449,18 @@ export function CardList() {
     const subtypes: string[] = [];
     const licenses: string[] = [];
     const textQueries: string[] = [];
+    const colors: string[] = [];
+    let bicolorOnly = false;
+    const rarities: string[] = [];
+    const costs: number[] = [];
+    let inkwell: boolean | undefined;
+    const types: string[] = [];
+    let includeSongs = false;
+    let format: string | undefined;
+    const setCodes: string[] = [];
+    let strength: { operator: ComparisonOperator; value: number } | undefined;
+    let willpower: { operator: ComparisonOperator; value: number } | undefined;
+    let lore: { operator: ComparisonOperator; value: number } | undefined;
 
     newFilters.forEach(filter => {
       switch (filter.type) {
@@ -331,6 +479,46 @@ export function CardList() {
         case 'text':
           textQueries.push(filter.value);
           break;
+        case 'color':
+          colors.push(filter.value);
+          break;
+        case 'bicolor':
+          bicolorOnly = true;
+          break;
+        case 'rarity':
+          rarities.push(filter.value);
+          break;
+        case 'cost':
+          costs.push(Number(filter.value));
+          break;
+        case 'inkwell':
+          inkwell = filter.value === 'true';
+          break;
+        case 'cardType':
+          if (filter.value === 'SONG') includeSongs = true;
+          else types.push(filter.value);
+          break;
+        case 'format':
+          format = filter.value;
+          break;
+        case 'chapter':
+          setCodes.push(filter.value);
+          break;
+        case 'strength': {
+          const [op, val] = filter.value.split(':');
+          strength = { operator: op as ComparisonOperator, value: Number(val) };
+          break;
+        }
+        case 'willpower': {
+          const [op, val] = filter.value.split(':');
+          willpower = { operator: op as ComparisonOperator, value: Number(val) };
+          break;
+        }
+        case 'lore': {
+          const [op, val] = filter.value.split(':');
+          lore = { operator: op as ComparisonOperator, value: Number(val) };
+          break;
+        }
       }
     });
 
@@ -352,6 +540,18 @@ export function CardList() {
       subtypes: subtypes.length > 0 ? subtypes : undefined,
       licenses: licenses.length > 0 ? licenses : undefined,
       searchMode,
+      colors: colors.length > 0 ? colors : undefined,
+      bicolorOnly: bicolorOnly || undefined,
+      rarities: rarities.length > 0 ? rarities as CardRarity[] : undefined,
+      costs: costs.length > 0 ? costs : undefined,
+      inkwell,
+      types: types.length > 0 ? types as CardType[] : undefined,
+      includeSongs: includeSongs || undefined,
+      format: format as DeckFormat | undefined,
+      setCodes: setCodes.length > 0 ? setCodes : undefined,
+      strength,
+      willpower,
+      lore,
       offset: 0,
     }));
   };
@@ -393,6 +593,7 @@ export function CardList() {
               <CardFiltersComponent
                 filters={filters}
                 onChange={handleFiltersChange}
+                alwaysShowAdvanced
                 displayOptions={{
                   limit: filters.limit || 40,
                   sortBy: filters.sortBy || 'set',

@@ -14,6 +14,7 @@ interface FilterDropdownProps {
   onChange: (value: string | string[]) => void;
   multiple?: boolean;
   placeholder?: string;
+  buttonClassName?: string;
 }
 
 export function FilterDropdown({
@@ -23,6 +24,7 @@ export function FilterDropdown({
   onChange,
   multiple = false,
   placeholder,
+  buttonClassName = '',
 }: FilterDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -83,6 +85,7 @@ export function FilterDropdown({
             ? 'bg-gray-800 border border-purple-500/50 text-white'
             : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
           }
+          ${buttonClassName}
         `}
       >
         <span>{getDisplayLabel()}</span>
@@ -91,7 +94,7 @@ export function FilterDropdown({
 
       {/* Dropdown menu */}
       {isOpen && (
-        <div className="absolute z-50 mt-1 min-w-[180px] bg-gray-800 border border-gray-700 rounded-lg shadow-xl overflow-hidden">
+        <div className="absolute z-50 mt-1 min-w-[180px] max-h-64 overflow-y-auto bg-gray-800 border border-gray-700 rounded-lg shadow-xl">
           {options.map((option) => (
             <button
               key={option.value}

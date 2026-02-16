@@ -25,7 +25,7 @@ export interface DecksSummaryResponse {
 }
 
 export interface CardSearchFilter {
-  type: 'name' | 'ability' | 'subtype' | 'license' | 'text';
+  type: 'name' | 'ability' | 'subtype' | 'license' | 'text' | 'color' | 'bicolor' | 'rarity' | 'cost' | 'inkwell' | 'cardType' | 'format' | 'chapter' | 'strength' | 'willpower' | 'lore';
   value: string;
   displayLabel: string;
 }
