@@ -442,26 +442,33 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
     }
 
     // Update filters object
-    onChange({
+    // When showFilterChips is false, advanced filters are not represented as chips,
+    // so preserve existing advanced filter values instead of resetting them
+    const updatedFilters: CardFilters = {
       ...filters,
       query: textQueries.length > 0 ? textQueries.join(' ') : names.length > 0 ? names.join(' ') : undefined,
       keyword: abilities.length > 0 ? abilities.join(' ') : undefined,
       subtypes: subtypes.length > 0 ? subtypes : undefined,
       licenses: licenses.length > 0 ? licenses : undefined,
       searchMode,
-      colors: colors.length > 0 ? colors : undefined,
-      bicolorOnly: bicolorOnly || undefined,
-      rarities: rarities.length > 0 ? rarities as CardRarity[] : undefined,
-      costs: costs.length > 0 ? costs : undefined,
-      inkwell,
-      types: types.length > 0 ? types as CardType[] : undefined,
-      includeSongs: includeSongs || undefined,
-      format: format as DeckFormat | undefined,
-      setCodes: setCodes.length > 0 ? setCodes : undefined,
-      strength,
-      willpower,
-      lore,
-    });
+    };
+
+    if (showFilterChips) {
+      updatedFilters.colors = colors.length > 0 ? colors : undefined;
+      updatedFilters.bicolorOnly = bicolorOnly || undefined;
+      updatedFilters.rarities = rarities.length > 0 ? rarities as CardRarity[] : undefined;
+      updatedFilters.costs = costs.length > 0 ? costs : undefined;
+      updatedFilters.inkwell = inkwell;
+      updatedFilters.types = types.length > 0 ? types as CardType[] : undefined;
+      updatedFilters.includeSongs = includeSongs || undefined;
+      updatedFilters.format = format as DeckFormat | undefined;
+      updatedFilters.setCodes = setCodes.length > 0 ? setCodes : undefined;
+      updatedFilters.strength = strength;
+      updatedFilters.willpower = willpower;
+      updatedFilters.lore = lore;
+    }
+
+    onChange(updatedFilters);
   };
 
   // Compter le nombre de filtres avancés actifs (exclut la recherche textuelle)

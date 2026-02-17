@@ -417,7 +417,7 @@ export function CardSearchAutocomplete({
   return (
     <div className="relative">
       {/* Input container with chips */}
-      <div className="flex flex-wrap items-center gap-1 p-2 bg-gray-800 border border-gray-700 rounded-lg focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500">
+      <div className="flex flex-wrap items-center gap-1 px-2 h-[42px] overflow-y-hidden bg-gray-800 border border-gray-700 rounded-lg focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500">
         {/* Selected filters as chips */}
         {selectedFilters.map((filter, index) => {
           const styles = getChipStyles(filter.type);
