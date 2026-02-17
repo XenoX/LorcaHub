@@ -39,6 +39,8 @@ interface CardFiltersProps {
   defaultFilters?: Partial<CardFilters>;
   // Always show advanced filters (no toggle button)
   alwaysShowAdvanced?: boolean;
+  // Show active filters as chips in the search bar
+  showFilterChips?: boolean;
 }
 
 // Helper to convert CardFilters to SelectedFilter[]
@@ -287,7 +289,7 @@ const StatFilter = ({
   );
 };
 
-export function CardFiltersComponent({ filters, onChange, autoFocus, openFiltersUpward, displayOptions, showOwnedFilter, defaultFilters, alwaysShowAdvanced }: CardFiltersProps) {
+export function CardFiltersComponent({ filters, onChange, autoFocus, openFiltersUpward, displayOptions, showOwnedFilter, defaultFilters, alwaysShowAdvanced, showFilterChips }: CardFiltersProps) {
   const { t, language } = useLanguage();
   // Filtres avancés cachés par défaut
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -778,7 +780,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
       {/* Barre de recherche */}
       <div className="flex-1 min-w-0">
         <CardSearchAutocomplete
-          selectedFilters={selectedFilters}
+          selectedFilters={showFilterChips ? selectedFilters : selectedFilters.filter(f => ['name', 'text', 'ability', 'subtype', 'license'].includes(f.type))}
           onFiltersChange={handleFiltersChange}
           language={language}
           placeholder={t.filters.search.placeholder}

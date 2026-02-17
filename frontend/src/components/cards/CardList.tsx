@@ -594,6 +594,7 @@ export function CardList() {
                 filters={filters}
                 onChange={handleFiltersChange}
                 alwaysShowAdvanced
+                showFilterChips
                 displayOptions={{
                   limit: filters.limit || 40,
                   sortBy: filters.sortBy || 'set',
