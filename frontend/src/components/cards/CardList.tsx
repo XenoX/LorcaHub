@@ -572,7 +572,7 @@ export function CardList() {
   };
 
   return (
-    <div className={`p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen ${isMobileDevice ? 'pb-24' : ''}`}>
+    <div className={`mx-auto py-8 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen ${isMobileDevice ? 'pb-24' : ''}`}>
       <div className="container mx-auto space-y-6">
         {/* Header */}
         <div className="hidden md:block text-center mb-2">
