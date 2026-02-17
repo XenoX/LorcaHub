@@ -225,7 +225,7 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
 }
 
 const FilterPanel = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
-  <div className={`bg-gray-800/50 rounded-lg px-1.5 border border-gray-700 h-[54px] flex items-center ${className}`}>
+  <div className={`bg-gray-800/50 rounded-lg px-1.5 py-1.5 border border-gray-700 min-h-[54px] flex items-center ${className}`}>
     {children}
   </div>
 );
@@ -706,11 +706,11 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
         onChange={handleTypeDropdownChange}
         multiple
         placeholder={t.filters.types}
-        buttonClassName="h-[54px]"
+        buttonClassName="min-h-[54px]"
       />
 
       {/* Format — segmented control */}
-      <div className="flex rounded-lg overflow-hidden border border-gray-600 h-[54px]">
+      <div className="flex rounded-lg overflow-hidden border border-gray-600 min-h-[54px]">
         <button
           onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.INFINITY ? undefined : DeckFormat.INFINITY })}
           className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition ${
@@ -746,7 +746,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
         onChange={handleChapterDropdownChange}
         multiple
         placeholder={t.filters.chapters}
-        buttonClassName="h-[54px]"
+        buttonClassName="min-h-[54px]"
       />
 
       {/* Stats (Strength / Willpower / Lore) */}

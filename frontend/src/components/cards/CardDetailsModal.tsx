@@ -631,7 +631,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               className="group flex items-center gap-2 hover:opacity-80 transition-opacity"
               title={t.cardDetails.viewFullPage}
             >
-              <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
+              <h2 className="text-xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
                 {primaryTranslation?.fullName}
               </h2>
               <ExternalLink size={18} className="text-amber-400/60 group-hover:text-amber-400 transition-colors flex-shrink-0" />
@@ -645,7 +645,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200 w-10 h-10 flex items-center justify-center"
+            className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200 w-10 h-10 hidden md:flex items-center justify-center"
           >
             ×
           </button>
@@ -660,7 +660,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
           </div>
         )}
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 gap-4 md:gap-6">
           {/* Image */}
           <div className="space-y-4">
             {/* Desktop: 3D hover effect */}
@@ -812,7 +812,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               return (
                 <div className="pt-4 border-t border-gray-700">
                   <h3 className="font-bold text-gray-400 mb-3">{t.cardDetails.prices}</h3>
-                  <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 text-sm">
                     {currentLanguagePrices.avg !== null && (
                       <div className="bg-gray-700/50 p-2 rounded">
                         <div className="text-gray-400 text-xs">{t.cardDetails.priceAvg}</div>
@@ -892,7 +892,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
             </div>
 
             {/* Cost, Colors, and Rarity on the same line */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cost}</h3>
                 <InkCost cost={displayCard.cost} size="lg" inkwell={displayCard.inkwell} />
@@ -913,7 +913,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               {displayCard.strength !== null && (
                 <div>
                   <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.strength}</h3>
@@ -1128,7 +1128,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                   <div className="flex border-b border-gray-700">
                     <button
                       onClick={() => setActiveCollectionTab('collection')}
-                      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                      className={`flex-1 flex items-center justify-center gap-2 px-1.5 sm:px-3 py-2 text-xs font-semibold uppercase tracking-normal sm:tracking-wide transition-colors ${
                         activeCollectionTab === 'collection'
                           ? 'bg-purple-500/20 text-purple-400 border-b-2 border-purple-500'
                           : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
@@ -1141,7 +1141,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                     </button>
                     <button
                       onClick={() => setActiveCollectionTab('wishlist')}
-                      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                      className={`flex-1 flex items-center justify-center gap-2 px-1.5 sm:px-3 py-2 text-xs font-semibold uppercase tracking-normal sm:tracking-wide transition-colors ${
                         activeCollectionTab === 'wishlist'
                           ? 'bg-pink-500/20 text-pink-400 border-b-2 border-pink-500'
                           : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
@@ -1154,7 +1154,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                     </button>
                     <button
                       onClick={() => setActiveCollectionTab('trade')}
-                      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide transition-colors ${
+                      className={`flex-1 flex items-center justify-center gap-2 px-1.5 sm:px-3 py-2 text-xs font-semibold uppercase tracking-normal sm:tracking-wide transition-colors ${
                         activeCollectionTab === 'trade'
                           ? 'bg-green-500/20 text-green-400 border-b-2 border-green-500'
                           : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
@@ -1181,7 +1181,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                                                  (reprint.variant || '') === (displayCard.variant || '');
 
                             return (
-                              <div key={index} className={`flex items-center justify-between rounded-lg p-2 ${
+                              <div key={index} className={`flex flex-wrap items-center justify-between gap-1 rounded-lg p-2 ${
                                 isCurrentCard
                                   ? 'bg-purple-500/20 border border-purple-500/30'
                                   : 'bg-gray-700/50'
@@ -1232,7 +1232,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                                                  (reprint.variant || '') === (displayCard.variant || '');
 
                             return (
-                              <div key={`wishlist-${index}`} className={`flex items-center justify-between rounded-lg p-2 ${
+                              <div key={`wishlist-${index}`} className={`flex flex-wrap items-center justify-between gap-1 rounded-lg p-2 ${
                                 isCurrentCard
                                   ? 'bg-pink-500/20 border border-pink-500/30'
                                   : 'bg-gray-700/50'
@@ -1283,7 +1283,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                                                  (reprint.variant || '') === (displayCard.variant || '');
 
                             return (
-                              <div key={`trade-${index}`} className={`flex items-center justify-between rounded-lg p-2 ${
+                              <div key={`trade-${index}`} className={`flex flex-wrap items-center justify-between gap-1 rounded-lg p-2 ${
                                 isCurrentCard
                                   ? 'bg-green-500/20 border border-green-500/30'
                                   : 'bg-gray-700/50'
