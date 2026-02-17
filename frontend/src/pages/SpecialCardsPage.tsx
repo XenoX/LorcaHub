@@ -363,15 +363,19 @@ export function SpecialCardsPage() {
 
                 {/* Section Cards Grid */}
                 {viewMode === 'list' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[2560px]:grid-cols-5">
+                  <div className="columns-1 md:columns-2 xl:columns-3 2xl:columns-4 min-[2560px]:columns-5">
                     {section.cards.map((cardInfo) => (
-                      <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
+                      <div key={cardInfo.card.id} className="break-inside-avoid">
+                        <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} />
+                      </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
+                  <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 2xl:columns-8 min-[2560px]:columns-9 gap-4">
                     {section.cards.map((cardInfo) => (
-                      <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
+                      <div key={cardInfo.card.id} className="break-inside-avoid mb-4">
+                        <ChapterCardImageItem cardInfo={cardInfo} onCardClick={handleCardClick} />
+                      </div>
                     ))}
                   </div>
                 )}
