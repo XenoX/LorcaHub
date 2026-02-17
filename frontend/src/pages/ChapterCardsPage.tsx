@@ -412,15 +412,19 @@ export function ChapterCardsPage() {
         {/* Cards Grid */}
         {filteredCards.length > 0 && (
           viewMode === 'list' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[2560px]:grid-cols-6">
+            <div className="columns-1 md:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 min-[2560px]:columns-6">
               {filteredCards.map((cardInfo) => (
-                <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={filters.considerReprints} />
+                <div key={cardInfo.card.id} className="break-inside-avoid">
+                  <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={filters.considerReprints} />
+                </div>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
+            <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 2xl:columns-8 min-[2560px]:columns-9 gap-4">
               {filteredCards.map((cardInfo) => (
-                <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
+                <div key={cardInfo.card.id} className="break-inside-avoid mb-4">
+                  <ChapterCardImageItem cardInfo={cardInfo} onCardClick={handleCardClick} />
+                </div>
               ))}
             </div>
           )
