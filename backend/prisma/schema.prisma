@@ -285,6 +285,7 @@ model Team {
 
   // Status
   isRecruiting Boolean @default(true) // Whether team is accepting applications
+  isPrivate    Boolean @default(false) // Whether team is hidden from public list
 
   // Creator
   creatorId   String   @unique // One user can only create one team
@@ -302,6 +303,7 @@ model Team {
   @@unique([tag, tagNumber]) // Ensure unique tag+number combination
   @@index([tag])
   @@index([isRecruiting])
+  @@index([isPrivate])
   @@index([createdAt])
 }
 
