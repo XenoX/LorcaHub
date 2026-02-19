@@ -23,7 +23,7 @@ interface AddCardsPanelProps {
   sentinelRef: React.RefObject<HTMLDivElement | null>;
 
   // Deck data
-  deckCards: Array<{ cardId: string; quantity: number }>;
+  deckCards: Array<{ cardId: string; quantity: number; isSideboard?: boolean }>;
   optimisticQuantities: Record<string, number>;
 
   // Actions
@@ -72,11 +72,13 @@ export function AddCardsPanel({
   const { t } = useLanguage();
   const isMobileDevice = useIsMobileDevice();
 
-  // Calculate total cards in deck
-  const totalCardsInDeck = deckCards.reduce((sum, dc) => {
-    const quantity = optimisticQuantities[dc.cardId] ?? dc.quantity;
-    return sum + quantity;
-  }, 0);
+  // Calculate total cards in deck (excluding sideboard)
+  const totalCardsInDeck = deckCards
+    .filter(dc => !dc.isSideboard)
+    .reduce((sum, dc) => {
+      const quantity = optimisticQuantities[dc.cardId] ?? dc.quantity;
+      return sum + quantity;
+    }, 0);
 
   // Cards are now filtered by the backend when showOnlyOwned is active
   const filteredCards = cards;
