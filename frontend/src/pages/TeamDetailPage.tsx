@@ -346,6 +346,8 @@ function TeamDetailPageContent() {
     mutationFn: () => teamService.deleteTeam(id!),
     onSuccess: () => {
       showToast(t.teams.teamDeleted, 'success');
+      queryClient.invalidateQueries({ queryKey: ['teams'] });
+      queryClient.invalidateQueries({ queryKey: ['userTeams'] });
       navigate('/teams');
     },
     onError: (error: any) => {
