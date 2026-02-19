@@ -19,6 +19,7 @@ const createTeamSchema = z.object({
   locationLng: z.coerce.number().min(-180).max(180).optional(), // coerce to handle Prisma Decimal serialized as string
   countryCode: z.string().max(2).optional(),
   isRecruiting: z.boolean().optional().default(true),
+  isPrivate: z.boolean().optional(),
 });
 
 const updateTeamSchema = z.object({
@@ -31,6 +32,7 @@ const updateTeamSchema = z.object({
   locationLng: z.coerce.number().min(-180).max(180).optional(), // coerce to handle Prisma Decimal serialized as string
   countryCode: z.string().max(2).optional(),
   isRecruiting: z.boolean().optional(),
+  isPrivate: z.boolean().optional(),
 });
 
 const applyToTeamSchema = z.object({
@@ -74,8 +76,8 @@ const transferOwnershipSchema = z.object({
   newOwnerUserId: z.string().min(1),
 });
 
-// Public route: Get teams list with filters
-router.get('/', async (req: AuthRequest, res: Response) => {
+// Public route: Get teams list with filters (optionalAuthenticate to show user's private team)
+router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { query, isRecruiting, location, neLat, neLng, swLat, swLng, sortBy, sortOrder, limit, offset } = req.query;
 
@@ -91,6 +93,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       sortOrder: sortOrder as 'asc' | 'desc' | undefined,
       limit: limit ? parseInt(limit as string) : 20,
       offset: offset ? parseInt(offset as string) : 0,
+      userId: req.user?.id,
     });
 
     res.json(result);
@@ -563,7 +566,15 @@ router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
 
     const teams = await TeamService.getUserTeams(userId);
 
-    res.json(teams);
+    // Hide private team details from public view
+    const sanitized = {
+      createdTeam: teams.createdTeam?.isPrivate ? { isPrivate: true } : teams.createdTeam,
+      memberTeams: teams.memberTeams.map(team =>
+        team.isPrivate ? { isPrivate: true } : team
+      ),
+    };
+
+    res.json(sanitized);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

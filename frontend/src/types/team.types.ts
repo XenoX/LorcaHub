@@ -108,6 +108,7 @@ export interface Team {
   locationLng?: number;
   countryCode?: string;
   isRecruiting: boolean;
+  isPrivate: boolean;
   creatorId: string;
   creator: {
     id: string;
@@ -135,6 +136,7 @@ export interface CreateTeamData {
   locationLng?: number;
   countryCode?: string;
   isRecruiting?: boolean;
+  isPrivate?: boolean;
 }
 
 export interface UpdateTeamData {
@@ -147,6 +149,7 @@ export interface UpdateTeamData {
   locationLng?: number;
   countryCode?: string;
   isRecruiting?: boolean;
+  isPrivate?: boolean;
 }
 
 export interface TeamsFilters {
@@ -169,9 +172,20 @@ export interface TeamsResponse {
   offset: number;
 }
 
+export interface PrivateTeamPlaceholder {
+  isPrivate: true;
+}
+
+export type PublicUserTeamEntry = Team | PrivateTeamPlaceholder;
+
 export interface UserTeamsResponse {
   createdTeam: Team | null;
   memberTeams: Team[];
+}
+
+export interface PublicUserTeamsResponse {
+  createdTeam: PublicUserTeamEntry | null;
+  memberTeams: PublicUserTeamEntry[];
 }
 
 // Application Questions
