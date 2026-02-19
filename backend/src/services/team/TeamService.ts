@@ -13,6 +13,7 @@ interface CreateTeamData {
   locationLng?: number;
   countryCode?: string; // ISO 3166-1 alpha-2 country code (e.g., "FR")
   isRecruiting?: boolean;
+  isPrivate?: boolean;
 }
 
 interface UpdateTeamData {
@@ -25,6 +26,7 @@ interface UpdateTeamData {
   locationLng?: number;
   countryCode?: string; // ISO 3166-1 alpha-2 country code (e.g., "FR")
   isRecruiting?: boolean;
+  isPrivate?: boolean;
 }
 
 interface TeamsFilters {
@@ -40,6 +42,7 @@ interface TeamsFilters {
   sortOrder?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
+  userId?: string; // Authenticated user ID (to include their private team)
 }
 
 export class TeamService {
@@ -198,6 +201,7 @@ export class TeamService {
         locationLng: data.locationLng,
         countryCode: data.countryCode,
         isRecruiting: data.isRecruiting ?? true,
+        isPrivate: data.isPrivate ?? false,
         creatorId: userId,
         members: {
           create: {
@@ -309,23 +313,52 @@ export class TeamService {
    */
   static async getTeams(filters: TeamsFilters) {
     const where: any = {};
+    const andConditions: any[] = [];
+
+    // Exclude private teams from public list, but include the user's own private team
+    if (filters.userId) {
+      const userMemberships = await prisma.teamMember.findMany({
+        where: { userId: filters.userId },
+        select: { teamId: true },
+      });
+      const userTeamIds = userMemberships.map(m => m.teamId);
+
+      if (userTeamIds.length > 0) {
+        andConditions.push({
+          OR: [
+            { isPrivate: false },
+            { id: { in: userTeamIds } },
+          ],
+        });
+      } else {
+        where.isPrivate = false;
+      }
+    } else {
+      where.isPrivate = false;
+    }
 
     // Search by name
     if (filters.query) {
-      where.OR = [
-        {
-          name: {
-            contains: filters.query,
-            mode: 'insensitive',
+      andConditions.push({
+        OR: [
+          {
+            name: {
+              contains: filters.query,
+              mode: 'insensitive',
+            },
           },
-        },
-        {
-          tag: {
-            contains: filters.query,
-            mode: 'insensitive',
+          {
+            tag: {
+              contains: filters.query,
+              mode: 'insensitive',
+            },
           },
-        },
-      ];
+        ],
+      });
+    }
+
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
     }
 
     // Filter by recruiting status

@@ -8,7 +8,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { DeckCard } from '@/components/decks/DeckCard';
 import { getTeamUrl } from '@/utils/slugUtils';
-import type { Team } from '@/types/team.types';
+import type { Team, PublicUserTeamEntry } from '@/types/team.types';
 
 export function UserProfilePage() {
   const { userId } = useParams<{ userId: string }>();
@@ -95,6 +95,10 @@ export function UserProfilePage() {
 
   const getTeamTag = (team: Team) => {
     return team.tagNumber === 1 ? `[${team.tag}]` : `[${team.tag}#${team.tagNumber}]`;
+  };
+
+  const isPrivateTeam = (entry: PublicUserTeamEntry): entry is { isPrivate: true } => {
+    return 'isPrivate' in entry && entry.isPrivate === true && !('id' in entry);
   };
 
   return (
@@ -199,8 +203,33 @@ export function UserProfilePage() {
               <div className="space-y-4">
                 {/* User's Team */}
                 {(() => {
-                  const team = userTeams.createdTeam || userTeams.memberTeams?.[0];
-                  if (!team) return null;
+                  const teamEntry = userTeams.createdTeam || userTeams.memberTeams?.[0];
+                  if (!teamEntry) return null;
+
+                  // Private team placeholder
+                  if (isPrivateTeam(teamEntry)) {
+                    return (
+                      <div className="w-full bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-6 border border-gray-600/30">
+                        <div className="flex items-center gap-4">
+                          <div className="w-16 h-16 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 border-2 border-gray-600">
+                            <svg className="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <span className="text-gray-400 text-lg font-semibold">
+                              {t.teams?.privateTeamLabel || 'Private Team'}
+                            </span>
+                            <p className="text-gray-500 text-sm mt-1">
+                              {t.teams?.privateTeamDescription || 'This user is a member of a private team'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  const team = teamEntry as Team;
                   return (
                     <button
                       onClick={() => navigate(getTeamUrl(team.id, team.name))}

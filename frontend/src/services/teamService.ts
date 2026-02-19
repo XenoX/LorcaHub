@@ -9,6 +9,7 @@ import type {
   TeamMember,
   TeamInvite,
   UserTeamsResponse,
+  PublicUserTeamsResponse,
   TeamApplicationQuestion,
   CreateQuestionData,
   UpdateQuestionData,
@@ -205,8 +206,8 @@ export const teamService = {
   /**
    * Get user's teams by user ID (public)
    */
-  async getUserTeamsByUserId(userId: string): Promise<UserTeamsResponse> {
-    const response = await api.get<UserTeamsResponse>(`/teams/user/${userId}`);
+  async getUserTeamsByUserId(userId: string): Promise<PublicUserTeamsResponse> {
+    const response = await api.get<PublicUserTeamsResponse>(`/teams/user/${userId}`);
     return response.data;
   },
 

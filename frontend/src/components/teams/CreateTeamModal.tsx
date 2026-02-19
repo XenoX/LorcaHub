@@ -32,6 +32,7 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
     locationLng: undefined as number | undefined,
     countryCode: undefined as string | undefined,
     isRecruiting: true,
+    isPrivate: false,
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -230,6 +231,20 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
               />
               <span className="text-sm font-semibold">{t.teams.isRecruiting}</span>
             </label>
+          </div>
+
+          {/* Is Private */}
+          <div>
+            <label className="flex items-center gap-2 text-white cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isPrivate}
+                onChange={(e) => handleChange('isPrivate', e.target.checked)}
+                className="w-4 h-4"
+              />
+              <span className="text-sm font-semibold">{t.teams.isPrivate}</span>
+            </label>
+            <p className="text-gray-400 text-xs mt-1 ml-6">{t.teams.isPrivateHelp}</p>
           </div>
 
           {/* Buttons */}
