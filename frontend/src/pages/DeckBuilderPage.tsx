@@ -1526,7 +1526,7 @@ export function DeckBuilderPage() {
                 onClick={isOwner ? handleOpenEditModal : undefined}
               >
                 <h1
-                  className="text-3xl font-semibold text-transparent bg-clip-text w-fit"
+                  className="text-xl sm:text-3xl font-semibold text-transparent bg-clip-text w-fit"
                   style={getTitleGradientStyle(deck.colors)}
                 >{deck.name}</h1>
                 {deck.colors.length > 0 && (
