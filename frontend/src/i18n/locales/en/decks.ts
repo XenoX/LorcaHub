@@ -139,6 +139,7 @@ export const decks = {
   },
   cardsByRarity: 'Cards by rarity',
   cardsBySet: 'Cards by chapter',
+  cardsByLicense: 'Cards by license',
   cardsByColor: 'Cards by color',
   characterSubtypes: 'Character classifications',
   // Collection integration
