@@ -51,7 +51,7 @@ function SectionHeader({
 
 const STORAGE_KEY = 'deckStatistics.collapsedSections';
 
-type SectionKey = 'costCurve' | 'characterAverages' | 'colors' | 'keywords' | 'classifications' | 'rarities' | 'chapters';
+type SectionKey = 'costCurve' | 'characterAverages' | 'colors' | 'keywords' | 'classifications' | 'rarities' | 'licenses' | 'chapters';
 
 function getInitialExpandedState(): Record<SectionKey, boolean> {
   const allExpanded: Record<SectionKey, boolean> = {
@@ -61,6 +61,7 @@ function getInitialExpandedState(): Record<SectionKey, boolean> {
     keywords: true,
     classifications: true,
     rarities: true,
+    licenses: false,
     chapters: true,
   };
 
@@ -186,6 +187,18 @@ export function DeckStatistics({ deckCards, sets = [] }: DeckStatisticsProps) {
     const setCode = dc.card.setCode;
     bySet[setCode] = (bySet[setCode] || 0) + dc.quantity;
   });
+
+  // Calculate cards by license (story/franchise)
+  const byLicense: Record<string, number> = {};
+  deckCards.forEach((dc) => {
+    const translation = dc.card.translations.find(t => t.language === language) || dc.card.translations[0];
+    const license = translation?.story;
+    if (license) {
+      byLicense[license] = (byLicense[license] || 0) + dc.quantity;
+    }
+  });
+
+  const hasLicenses = Object.keys(byLicense).length > 0;
 
   // Calculate cards by color (bi-color cards are treated as a separate "color")
   const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
@@ -434,6 +447,29 @@ export function DeckStatistics({ deckCards, sets = [] }: DeckStatisticsProps) {
           </div>
         )}
       </div>
+
+      {/* Cards by license */}
+      {hasLicenses && (
+        <div>
+          <SectionHeader
+            title={t.decks.cardsByLicense}
+            isExpanded={expanded.licenses}
+            onToggle={() => toggleSection('licenses')}
+          />
+          {expanded.licenses && (
+            <div className="grid grid-cols-1 gap-1 text-xs">
+              {Object.entries(byLicense)
+                .sort(([, a], [, b]) => b - a)
+                .map(([license, count]) => (
+                  <div key={license} className="flex justify-between">
+                    <span className="text-gray-400 truncate">{license}</span>
+                    <span className="text-white font-semibold ml-2">{count}</span>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
