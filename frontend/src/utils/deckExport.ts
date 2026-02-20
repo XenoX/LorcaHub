@@ -18,7 +18,10 @@ export function exportDeckAsText(
     ? new Map(collectionStats.cards.map((c) => [c.cardId, c]))
     : null;
 
-  deck.deckCards.forEach((deckCard) => {
+  // Filter out sideboard cards - only main deck cards are exported
+  const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+
+  mainDeckCards.forEach((deckCard) => {
     const translation = deckCard.card.translations.find((t) => t.language === language);
     const fullName = translation?.fullName || deckCard.card.translations[0]?.fullName || 'Unknown Card';
 
