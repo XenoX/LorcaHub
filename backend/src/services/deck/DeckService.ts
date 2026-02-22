@@ -229,44 +229,51 @@ export class DeckService {
     let isTeamMember = false;
 
     // Check access permissions
-    if (userId && deck.userId !== userId && !deck.isPublic) {
-      // Check if user is ADMIN or MODERATOR
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { role: true },
-      });
+    if (!deck.isPublic) {
+      // Private deck: no anonymous access
+      if (!userId) {
+        return null;
+      }
 
-      const isAdminOrModerator = user && (user.role === UserRole.ADMIN || user.role === UserRole.MODERATOR);
+      if (deck.userId !== userId) {
+        // Check if user is ADMIN or MODERATOR
+        const user = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { role: true },
+        });
 
-      // If not admin/moderator, check if deck is shared with team and users are in the same team
-      if (!isAdminOrModerator) {
-        if (deck.sharedWithTeam) {
-          // Check if both users are in the same team
-          const sharedTeam = await prisma.teamMember.findFirst({
-            where: {
-              userId,
-              team: {
-                members: {
-                  some: {
-                    userId: deck.userId,
+        const isAdminOrModerator = user && (user.role === UserRole.ADMIN || user.role === UserRole.MODERATOR);
+
+        // If not admin/moderator, check if deck is shared with team and users are in the same team
+        if (!isAdminOrModerator) {
+          if (deck.sharedWithTeam) {
+            // Check if both users are in the same team
+            const sharedTeam = await prisma.teamMember.findFirst({
+              where: {
+                userId,
+                team: {
+                  members: {
+                    some: {
+                      userId: deck.userId,
+                    },
                   },
                 },
               },
-            },
-          });
+            });
 
-          // If not in the same team, deny access
-          if (!sharedTeam) {
+            // If not in the same team, deny access
+            if (!sharedTeam) {
+              return null;
+            }
+            // User is a team member with access
+            isTeamMember = true;
+          } else {
+            // Deck is private and not shared with team
             return null;
           }
-          // User is a team member with access
-          isTeamMember = true;
-        } else {
-          // Deck is private and not shared with team
-          return null;
         }
       }
-    } else if (userId && deck.userId !== userId && deck.isPublic && deck.sharedWithTeam) {
+    } else if (userId && deck.userId !== userId && deck.sharedWithTeam) {
       // For public decks shared with team, check if user is a team member
       const sharedTeam = await prisma.teamMember.findFirst({
         where: {
