@@ -14,6 +14,8 @@ import { setupLoreCounterSocketHandlers } from './config/loreCounterSocket';
 import { setupDuelSocketHandlers } from './config/duelSocket';
 import { setupUpdatesSocketHandlers } from './config/updatesSocket';
 import { errorHandler } from './middleware/errorHandler';
+import { csrfProtection, strictCsrfProtection } from './middleware/csrf';
+import { apiLimiter } from './middleware/rateLimiter';
 import { performanceLogger, startMemoryMonitoring, logMemoryUsage } from './middleware/performanceLogger';
 import { UploadService } from './services/upload/UploadService';
 import { CardCacheService } from './services/cards/CardCacheService';
@@ -97,6 +99,8 @@ app.use(
   cors({
     origin: env.ALLOWED_ORIGINS,
     credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   })
 );
 // Increase body size limit for collection import (up to 10MB)
@@ -120,24 +124,24 @@ app.use('/sitemap.xml', sitemapRoutes);
 
 // API Routes
 app.use('/api/auth', authRoutes);
-app.use('/api/cards', cardsRoutes);
-app.use('/api/decks', decksRoutes);
-app.use('/api/sessions', sessionRoutes);
-app.use('/api/matches', matchRoutes);
-app.use('/api/games', gameRoutes);
-app.use('/api/rankings', rankingsRoutes);
-app.use('/api/sets', setsRoutes);
-app.use('/api/proxy', proxyRoutes);
-app.use('/api/collection', collectionRoutes);
-app.use('/api/users', usersRoutes);
-app.use('/api/teams', teamsRoutes);
-app.use('/api/tournaments', tournamentsRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/reports', reportRoutes);
-app.use('/api/duels', duelRoutes);
-app.use('/api/popular-cards', popularCardsRoutes);
-app.use('/api/exchange-rates', exchangeRatesRoutes);
-app.use('/api/statistics', statisticsRoutes);
+app.use('/api/cards', apiLimiter, csrfProtection, cardsRoutes);
+app.use('/api/decks', apiLimiter, strictCsrfProtection, decksRoutes);
+app.use('/api/sessions', apiLimiter, csrfProtection, sessionRoutes);
+app.use('/api/matches', apiLimiter, csrfProtection, matchRoutes);
+app.use('/api/games', apiLimiter, csrfProtection, gameRoutes);
+app.use('/api/rankings', apiLimiter, csrfProtection, rankingsRoutes);
+app.use('/api/sets', apiLimiter, csrfProtection, setsRoutes);
+app.use('/api/proxy', apiLimiter, csrfProtection, proxyRoutes);
+app.use('/api/collection', apiLimiter, csrfProtection, collectionRoutes);
+app.use('/api/users', apiLimiter, csrfProtection, usersRoutes);
+app.use('/api/teams', apiLimiter, csrfProtection, teamsRoutes);
+app.use('/api/tournaments', apiLimiter, csrfProtection, tournamentsRoutes);
+app.use('/api/admin', apiLimiter, csrfProtection, adminRoutes);
+app.use('/api/reports', apiLimiter, csrfProtection, reportRoutes);
+app.use('/api/duels', apiLimiter, csrfProtection, duelRoutes);
+app.use('/api/popular-cards', apiLimiter, csrfProtection, popularCardsRoutes);
+app.use('/api/exchange-rates', apiLimiter, csrfProtection, exchangeRatesRoutes);
+app.use('/api/statistics', apiLimiter, csrfProtection, statisticsRoutes);
 
 // Error handling
 app.use(errorHandler);
