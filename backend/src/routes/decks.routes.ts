@@ -7,7 +7,7 @@ import { DeckPlaySessionService } from '../services/deckPlay/DeckPlaySessionServ
 import { DeckPlayStatsService } from '../services/deckPlay/DeckPlayStatsService';
 import { DuelTrackingService } from '../services/deckPlay/DuelTrackingService';
 import { RateLimitService } from '../services/RateLimitService';
-import { authenticate, AuthRequest } from '../middleware/auth';
+import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { isValidYoutubeUrl } from '../utils/youtubeValidator';
 import { env } from '../config/env';
 import { prisma } from '../config/database';
@@ -41,23 +41,11 @@ router.get('/count', async (_req: Request, res: Response) => {
 });
 
 // Public route: Get public decks (no authentication required, but optional)
-router.get('/public', async (req: Request, res: Response) => {
+router.get('/public', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { format, colors, archetypes, showOnlyLiked, showOnlyOfficial, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
 
-    // Try to get userId from token if present (optional authentication)
-    const token = req.headers.authorization?.replace('Bearer ', '');
-    let userId: string | undefined;
-
-    if (token) {
-      try {
-        const jwt = require('jsonwebtoken');
-        const decoded = jwt.verify(token, env.JWT_SECRET) as { userId: string };
-        userId = decoded.userId;
-      } catch (e) {
-        // Token invalid or expired, continue without userId
-      }
-    }
+    const userId = req.userId;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
@@ -141,26 +129,12 @@ router.get('/by-card/:cardId', authenticate, async (req: AuthRequest, res: Respo
 });
 
 // Public route: Get deck by ID (no authentication required)
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { language = 'en' } = req.query;
 
-    // Try to get userId from token if present (optional authentication)
-    const token = req.headers.authorization?.replace('Bearer ', '');
-    let userId: string | undefined;
-
-    if (token) {
-      try {
-        const jwt = require('jsonwebtoken');
-        const decoded = jwt.verify(token, env.JWT_SECRET) as { userId: string };
-        userId = decoded.userId;
-      } catch (e) {
-        // Token invalid or expired, continue without userId
-      }
-    }
-
-    const deck = await DeckService.getDeckById(id, userId, language as string);
+    const deck = await DeckService.getDeckById(id, req.userId, language as string);
 
     if (!deck) {
       return res.status(404).json({ error: 'Deck not found' });
@@ -496,6 +470,9 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
     if (!existingDeck) {
       return res.status(404).json({ error: 'Deck not found' });
     }
+    if (existingDeck.user.id !== req.userId) {
+      return res.status(403).json({ error: 'Not authorized to modify this deck' });
+    }
 
     const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic, description, youtubeUrl, sharedWithTeam);
 
@@ -540,6 +517,9 @@ router.post('/:id/cards', async (req: AuthRequest, res: Response) => {
     if (!deck) {
       return res.status(404).json({ error: 'Deck not found' });
     }
+    if (deck.user.id !== req.userId) {
+      return res.status(403).json({ error: 'Not authorized to modify this deck' });
+    }
 
     await DeckService.addCardToDeck(id, cardId, quantity, isSideboard);
 
@@ -575,6 +555,9 @@ router.post('/:id/cards/batch', async (req: AuthRequest, res: Response) => {
     if (!deck) {
       return res.status(404).json({ error: 'Deck not found' });
     }
+    if (deck.user.id !== req.userId) {
+      return res.status(403).json({ error: 'Not authorized to modify this deck' });
+    }
 
     // Add all cards in batch
     await DeckService.addCardsToDeckBatch(id, cards);
@@ -598,6 +581,9 @@ router.delete('/:id/cards/:cardId', async (req: AuthRequest, res: Response) => {
     const deck = await DeckService.getDeckById(id, req.userId);
     if (!deck) {
       return res.status(404).json({ error: 'Deck not found' });
+    }
+    if (deck.user.id !== req.userId) {
+      return res.status(403).json({ error: 'Not authorized to modify this deck' });
     }
 
     await DeckService.removeCardFromDeck(
@@ -627,6 +613,9 @@ router.post('/:id/cards/:cardId/move-to-sideboard', async (req: AuthRequest, res
     if (!deck) {
       return res.status(404).json({ error: 'Deck not found' });
     }
+    if (deck.user.id !== req.userId) {
+      return res.status(403).json({ error: 'Not authorized to modify this deck' });
+    }
 
     await DeckService.moveCardToSideboard(
       id,
@@ -653,6 +642,9 @@ router.post('/:id/cards/:cardId/move-to-deck', async (req: AuthRequest, res: Res
     const deck = await DeckService.getDeckById(id, req.userId);
     if (!deck) {
       return res.status(404).json({ error: 'Deck not found' });
+    }
+    if (deck.user.id !== req.userId) {
+      return res.status(403).json({ error: 'Not authorized to modify this deck' });
     }
 
     await DeckService.moveCardToDeck(
