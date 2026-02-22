@@ -1142,8 +1142,8 @@ export class DeckService {
       });
     }
 
-    // Get updated deck with all cards
-    const updatedDeck = await this.getDeckById(deckId);
+    // Get updated deck with all cards (pass userId to bypass private deck access check)
+    const updatedDeck = await this.getDeckById(deckId, deck.userId);
     if (updatedDeck) {
       // Calculate new format based on main deck cards only
       const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
@@ -1246,8 +1246,8 @@ export class DeckService {
       ),
     ]);
 
-    // Get updated deck with all cards
-    const updatedDeck = await this.getDeckById(deckId);
+    // Get updated deck with all cards (pass userId to bypass private deck access check)
+    const updatedDeck = await this.getDeckById(deckId, deck.userId);
     if (updatedDeck) {
       // Calculate new format based on main deck cards only
       const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
@@ -1276,6 +1276,7 @@ export class DeckService {
           isSideboard,
         },
       },
+      include: { deck: { select: { userId: true } } },
     });
 
     if (!deckCard) {
@@ -1295,8 +1296,8 @@ export class DeckService {
       });
     }
 
-    // Get updated deck with all cards
-    const updatedDeck = await this.getDeckById(deckId);
+    // Get updated deck with all cards (pass userId to bypass private deck access check)
+    const updatedDeck = await this.getDeckById(deckId, deckCard.deck.userId);
     if (updatedDeck) {
       // Calculate new format based on main deck cards only
       const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
@@ -1783,7 +1784,19 @@ export class DeckService {
       const isDecklistPublic = participant?.tournament?.publicDecklists === true;
       const isTournamentCompleted = participant?.tournament?.status === 'COMPLETED';
 
-      if (!isOwner && !isDecklistPublic && !isTournamentCompleted) {
+      // Check if user is a judge for this tournament
+      let isJudge = false;
+      if (participant?.tournament && !isOwner && !isDecklistPublic && !isTournamentCompleted) {
+        const staffEntry = await prisma.tournamentStaff.findFirst({
+          where: {
+            tournamentId: participant.tournamentId,
+            userId,
+          },
+        });
+        isJudge = !!staffEntry && (staffEntry.roles.includes('HEAD_JUDGE') || staffEntry.roles.includes('JUDGE'));
+      }
+
+      if (!isOwner && !isDecklistPublic && !isTournamentCompleted && !isJudge) {
         throw new Error('You do not have access to this deck');
       }
 
@@ -1914,6 +1927,7 @@ export class DeckService {
           isSideboard: false,
         },
       },
+      include: { deck: { select: { userId: true } } },
     });
 
     if (!mainDeckCard) {
@@ -1977,8 +1991,8 @@ export class DeckService {
       });
     }
 
-    // Update deck validity and format
-    const updatedDeck = await this.getDeckById(deckId);
+    // Update deck validity and format (pass userId to bypass private deck access check)
+    const updatedDeck = await this.getDeckById(deckId, mainDeckCard.deck.userId);
     if (updatedDeck) {
       const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
       const newFormat = this.calculateDeckFormat(mainDeckCards);
@@ -2007,6 +2021,7 @@ export class DeckService {
           isSideboard: true,
         },
       },
+      include: { deck: { select: { userId: true } } },
     });
 
     if (!sideboardCard) {
@@ -2057,8 +2072,8 @@ export class DeckService {
       });
     }
 
-    // Update deck validity and format
-    const updatedDeck = await this.getDeckById(deckId);
+    // Update deck validity and format (pass userId to bypass private deck access check)
+    const updatedDeck = await this.getDeckById(deckId, sideboardCard.deck.userId);
     if (updatedDeck) {
       const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
       const newFormat = this.calculateDeckFormat(mainDeckCards);
