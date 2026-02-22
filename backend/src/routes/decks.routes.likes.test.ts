@@ -69,7 +69,8 @@ describe('Decks Routes - Likes Functionality', () => {
         (layer: any) =>
           layer.route?.path === '/:id/like' && layer.route?.methods?.post
       );
-      const routeHandler = likeRoute?.route?.stack[0]?.handle;
+      const likeStack = likeRoute?.route?.stack;
+      const routeHandler = likeStack?.[likeStack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -97,7 +98,8 @@ describe('Decks Routes - Likes Functionality', () => {
         (layer: any) =>
           layer.route?.path === '/:id/like' && layer.route?.methods?.post
       );
-      const routeHandler = likeRoute?.route?.stack[0]?.handle;
+      const likeStack = likeRoute?.route?.stack;
+      const routeHandler = likeStack?.[likeStack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -125,7 +127,8 @@ describe('Decks Routes - Likes Functionality', () => {
         (layer: any) =>
           layer.route?.path === '/:id/like' && layer.route?.methods?.post
       );
-      const routeHandler = likeRoute?.route?.stack[0]?.handle;
+      const likeStack = likeRoute?.route?.stack;
+      const routeHandler = likeStack?.[likeStack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -153,7 +156,8 @@ describe('Decks Routes - Likes Functionality', () => {
         (layer: any) =>
           layer.route?.path === '/:id/like' && layer.route?.methods?.post
       );
-      const routeHandler = likeRoute?.route?.stack[0]?.handle;
+      const likeStack = likeRoute?.route?.stack;
+      const routeHandler = likeStack?.[likeStack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(

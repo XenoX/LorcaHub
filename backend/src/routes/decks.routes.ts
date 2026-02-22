@@ -8,6 +8,7 @@ import { DeckPlayStatsService } from '../services/deckPlay/DeckPlayStatsService'
 import { DuelTrackingService } from '../services/deckPlay/DuelTrackingService';
 import { RateLimitService } from '../services/RateLimitService';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
+import { mutationLimiter } from '../middleware/rateLimiter';
 import { isValidYoutubeUrl } from '../utils/youtubeValidator';
 import { env } from '../config/env';
 import { prisma } from '../config/database';
@@ -397,7 +398,7 @@ const addCardSchema = z.object({
 });
 
 // Create deck
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     // Check daily rate limit
     const rateCheck = await RateLimitService.checkDailyLimit(req.userId!, 'deck');
@@ -455,7 +456,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 });
 
 // Update deck
-router.patch('/:id', async (req: AuthRequest, res: Response) => {
+router.patch('/:id', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { name, description, youtubeUrl, colors, archetypes, isPublic, sharedWithTeam } = req.body;
@@ -483,7 +484,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
 });
 
 // Delete all user decks
-router.delete('/', async (req: AuthRequest, res: Response) => {
+router.delete('/', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const count = await DeckService.deleteAllUserDecks(req.userId!);
 
@@ -494,7 +495,7 @@ router.delete('/', async (req: AuthRequest, res: Response) => {
 });
 
 // Delete deck
-router.delete('/:id', async (req: AuthRequest, res: Response) => {
+router.delete('/:id', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -507,7 +508,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
 });
 
 // Add card to deck
-router.post('/:id/cards', async (req: AuthRequest, res: Response) => {
+router.post('/:id/cards', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { cardId, quantity, isSideboard } = addCardSchema.parse(req.body);
@@ -537,7 +538,7 @@ router.post('/:id/cards', async (req: AuthRequest, res: Response) => {
  * Used for deck import to add multiple cards in a single request
  * Body: { cards: [{ cardId: string, quantity: number, isSideboard?: boolean }] }
  */
-router.post('/:id/cards/batch', async (req: AuthRequest, res: Response) => {
+router.post('/:id/cards/batch', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { cards } = req.body;
@@ -572,7 +573,7 @@ router.post('/:id/cards/batch', async (req: AuthRequest, res: Response) => {
 });
 
 // Remove card from deck
-router.delete('/:id/cards/:cardId', async (req: AuthRequest, res: Response) => {
+router.delete('/:id/cards/:cardId', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id, cardId } = req.params;
     const { quantity, isSideboard } = req.query;
@@ -603,7 +604,7 @@ router.delete('/:id/cards/:cardId', async (req: AuthRequest, res: Response) => {
 });
 
 // Move card to sideboard
-router.post('/:id/cards/:cardId/move-to-sideboard', async (req: AuthRequest, res: Response) => {
+router.post('/:id/cards/:cardId/move-to-sideboard', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id, cardId } = req.params;
     const { quantity } = req.body;
@@ -633,7 +634,7 @@ router.post('/:id/cards/:cardId/move-to-sideboard', async (req: AuthRequest, res
 });
 
 // Move card from sideboard to main deck
-router.post('/:id/cards/:cardId/move-to-deck', async (req: AuthRequest, res: Response) => {
+router.post('/:id/cards/:cardId/move-to-deck', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id, cardId } = req.params;
     const { quantity } = req.body;
@@ -663,7 +664,7 @@ router.post('/:id/cards/:cardId/move-to-deck', async (req: AuthRequest, res: Res
 });
 
 // Reorder deck cards (custom sort)
-router.patch('/:id/reorder', async (req: AuthRequest, res: Response) => {
+router.patch('/:id/reorder', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { cardOrders } = req.body;
@@ -690,7 +691,7 @@ router.patch('/:id/reorder', async (req: AuthRequest, res: Response) => {
 });
 
 // Clear custom positions for deck cards
-router.delete('/:id/positions', async (req: AuthRequest, res: Response) => {
+router.delete('/:id/positions', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -712,7 +713,7 @@ router.delete('/:id/positions', async (req: AuthRequest, res: Response) => {
 });
 
 // Duplicate deck
-router.post('/:id/duplicate', async (req: AuthRequest, res: Response) => {
+router.post('/:id/duplicate', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     // Check daily rate limit
     const rateCheck = await RateLimitService.checkDailyLimit(req.userId!, 'deck');
@@ -755,7 +756,7 @@ router.get('/:id/validate', async (req: AuthRequest, res: Response) => {
 });
 
 // Toggle like on deck
-router.post('/:id/like', async (req: AuthRequest, res: Response) => {
+router.post('/:id/like', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -835,7 +836,7 @@ router.get('/:deckId/sessions', async (req: AuthRequest, res: Response) => {
  * POST /api/decks/:deckId/sessions/duel-auto
  * Get or create a duel session for today (auto-created session)
  */
-router.post('/:deckId/sessions/duel-auto', async (req: AuthRequest, res: Response) => {
+router.post('/:deckId/sessions/duel-auto', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { deckId } = req.params;
     const userId = req.user!.id;
@@ -858,7 +859,7 @@ router.post('/:deckId/sessions/duel-auto', async (req: AuthRequest, res: Respons
  * POST /api/decks/:deckId/sessions
  * Create a new session
  */
-router.post('/:deckId/sessions', async (req: AuthRequest, res: Response) => {
+router.post('/:deckId/sessions', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { deckId } = req.params;
     const userId = req.user!.id;
@@ -919,7 +920,7 @@ router.post('/:deckId/stats/global', async (req: AuthRequest, res: Response) => 
  * POST /api/decks/:deckId/sessions/share
  * Generate or get existing share token for sessions
  */
-router.post('/:deckId/sessions/share', async (req: AuthRequest, res: Response) => {
+router.post('/:deckId/sessions/share', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { deckId } = req.params;
     const userId = req.user!.id;
@@ -942,7 +943,7 @@ router.post('/:deckId/sessions/share', async (req: AuthRequest, res: Response) =
  * DELETE /api/decks/:deckId/sessions/share
  * Revoke share token for sessions
  */
-router.delete('/:deckId/sessions/share', async (req: AuthRequest, res: Response) => {
+router.delete('/:deckId/sessions/share', mutationLimiter, async (req: AuthRequest, res: Response) => {
   try {
     const { deckId } = req.params;
     const userId = req.user!.id;
