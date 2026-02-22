@@ -93,6 +93,7 @@ import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
 import { TournamentImageExporter, downloadTournamentImage, copyTournamentImageToClipboard } from '../components/tournaments/TournamentImageExporter';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 // Color map for gradient text
 const COLOR_MAP: Record<string, string> = {
@@ -2654,7 +2655,7 @@ export function TournamentDetailPage() {
             <div className="p-3 mb-4 md:p-6 md:mb-6 overflow-hidden">
               <div
                 className="text-gray-300 prose prose-invert max-w-none break-words [&_a]:break-all [&_p]:min-h-[1.5em] [&_p]:mb-2 [&_p:last-child]:mb-0"
-                dangerouslySetInnerHTML={{ __html: tournament.description }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(tournament.description) }}
               />
             </div>
           )}
