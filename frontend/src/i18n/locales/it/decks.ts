@@ -46,7 +46,7 @@ export const decks = {
     moveToDeck: 'Aggiungi al mazzo',
     sideboardLimit: 'Limite: 30 carte',
     makePublic: 'Rendi questo mazzo pubblico',
-    makePublicNote: 'I mazzi pubblici appaiono nella lista della community. Tutti i mazzi rimangono accessibili tramite il loro link diretto.',
+    makePublicNote: 'I mazzi pubblici appaiono nella lista della community e sono accessibili tramite il loro link diretto. I mazzi privati sono visibili solo a te.',
     publicDeck: 'Mazzo pubblico',
     publicDeckDescription: 'I mazzi pubblici possono essere apprezzati e visualizzati da altri utenti',
     sharedWithTeam: 'Condiviso con la squadra',
