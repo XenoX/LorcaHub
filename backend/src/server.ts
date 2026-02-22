@@ -15,7 +15,7 @@ import { setupDuelSocketHandlers } from './config/duelSocket';
 import { setupUpdatesSocketHandlers } from './config/updatesSocket';
 import { errorHandler } from './middleware/errorHandler';
 import { csrfProtection, strictCsrfProtection } from './middleware/csrf';
-import { apiLimiter } from './middleware/rateLimiter';
+import { apiLimiter, authLimiter } from './middleware/rateLimiter';
 import { performanceLogger, startMemoryMonitoring, logMemoryUsage } from './middleware/performanceLogger';
 import { UploadService } from './services/upload/UploadService';
 import { CardCacheService } from './services/cards/CardCacheService';
@@ -123,7 +123,7 @@ app.get('/health', (req, res) => {
 app.use('/sitemap.xml', sitemapRoutes);
 
 // API Routes
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/cards', apiLimiter, csrfProtection, cardsRoutes);
 app.use('/api/decks', apiLimiter, strictCsrfProtection, decksRoutes);
 app.use('/api/sessions', apiLimiter, csrfProtection, sessionRoutes);

@@ -1,5 +1,5 @@
 import { prisma } from '../../config/database';
-import { UserRole } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 import { DeckValidator } from './DeckValidator';
 import { DeckCollectionService } from './DeckCollectionService';
 import { CardPriceCacheService, CachedCardMarketPrice } from '../cards/CardPriceCacheService';
@@ -1497,16 +1497,12 @@ export class DeckService {
         // - 3-day-old deck: +40 bonus
         // - 7+ day-old deck: no bonus (pure likes ranking)
 
-        // Build WHERE clause for raw SQL based on filters
-        const whereClauses: string[] = ['"isPublic" = true', '"isOfficial" = false'];
-        const params: any[] = [];
-        let paramIndex = 1;
+        // Build WHERE clause for raw SQL based on filters using Prisma.sql fragments
+        const whereClauses: Prisma.Sql[] = [Prisma.sql`"isPublic" = true`, Prisma.sql`"isOfficial" = false`];
 
         if (format) {
-          whereClauses.push(`"format" = $${paramIndex}`);
-          params.push(format);
-          paramIndex++;
-          whereClauses.push('"isValid" = true');
+          whereClauses.push(Prisma.sql`"format" = ${format}`);
+          whereClauses.push(Prisma.sql`"isValid" = true`);
         }
 
         if (colors && colors.length > 0) {
@@ -1515,31 +1511,23 @@ export class DeckService {
 
           if (colors.length === 2) {
             // Exact match for bi-color
-            whereClauses.push(`"colors" = $${paramIndex}::text[]`);
-            params.push(sortedColors);
-            paramIndex++;
+            whereClauses.push(Prisma.sql`"colors" = ARRAY[${Prisma.join(sortedColors)}]::text[]`);
           } else {
             // Has some of these colors
-            whereClauses.push(`"colors" && $${paramIndex}::text[]`);
-            params.push(sortedColors);
-            paramIndex++;
+            whereClauses.push(Prisma.sql`"colors" && ARRAY[${Prisma.join(sortedColors)}]::text[]`);
           }
         }
 
         if (archetypes && archetypes.length > 0) {
-          whereClauses.push(`"archetypes" && $${paramIndex}::text[]`);
-          params.push(archetypes);
-          paramIndex++;
+          whereClauses.push(Prisma.sql`"archetypes" && ARRAY[${Prisma.join(archetypes)}]::text[]`);
         }
 
         if (showOnlyLiked && userId) {
-          whereClauses.push(`EXISTS (SELECT 1 FROM "DeckLike" WHERE "deckId" = d."id" AND "userId" = $${paramIndex})`);
-          params.push(userId);
-          paramIndex++;
+          whereClauses.push(Prisma.sql`EXISTS (SELECT 1 FROM "DeckLike" WHERE "deckId" = d."id" AND "userId" = ${userId})`);
         }
 
         // Require at least one card in deck
-        whereClauses.push(`EXISTS (SELECT 1 FROM "DeckCard" WHERE "deckId" = d."id")`);
+        whereClauses.push(Prisma.sql`EXISTS (SELECT 1 FROM "DeckCard" WHERE "deckId" = d."id")`);
 
         // Note: cardSearchFilters is complex and rarely used with default sort,
         // so for simplicity we fall back to standard query if card search is active
@@ -1557,21 +1545,21 @@ export class DeckService {
           });
         } else {
           // Use hot ranking with raw SQL for deck IDs
-          const whereString = whereClauses.join(' AND ');
+          const whereClause = Prisma.join(whereClauses, ' AND ');
 
           // Get deck IDs sorted by hot score
-          const hotRankedIds = await prisma.$queryRawUnsafe<{ id: string }[]>(`
+          const hotRankedIds = await prisma.$queryRaw<{ id: string }[]>`
             SELECT d."id"
             FROM "Deck" d
             LEFT JOIN "DeckLike" dl ON d."id" = dl."deckId"
-            WHERE ${whereString}
+            WHERE ${whereClause}
             GROUP BY d."id", d."createdAt"
             ORDER BY (
               COUNT(dl."id") +
               GREATEST(0, (7 - EXTRACT(DAY FROM (NOW() - d."createdAt")))) * 10
             ) DESC, d."createdAt" DESC
-            LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
-          `, ...params, limit, offset);
+            LIMIT ${limit} OFFSET ${offset}
+          `;
 
           if (hotRankedIds.length === 0) {
             decks = await prisma.deck.findMany({

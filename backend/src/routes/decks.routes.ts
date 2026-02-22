@@ -53,7 +53,12 @@ router.get('/public', optionalAuthenticate, async (req: AuthRequest, res: Respon
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
 
     // Parse cardSearch parameter (JSON stringified array)
-    const cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
+    let cardSearchFilters;
+    try {
+      cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
+    } catch {
+      return res.status(400).json({ error: 'Invalid cardSearch parameter' });
+    }
 
     // Validate sort parameters
     const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : undefined;
@@ -91,7 +96,12 @@ router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) 
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
 
     // Parse cardSearch parameter (JSON stringified array)
-    const cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
+    let cardSearchFilters;
+    try {
+      cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
+    } catch {
+      return res.status(400).json({ error: 'Invalid cardSearch parameter' });
+    }
 
     // Validate sort parameters
     const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : 'updatedAt';
@@ -430,7 +440,12 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
 
     // Parse cardSearch parameter (JSON stringified array)
-    const cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
+    let cardSearchFilters;
+    try {
+      cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
+    } catch {
+      return res.status(400).json({ error: 'Invalid cardSearch parameter' });
+    }
 
     // Validate sort parameters
     const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : 'updatedAt';

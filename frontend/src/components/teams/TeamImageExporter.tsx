@@ -5,6 +5,7 @@ import { translations } from '../../i18n/translations';
 import type { Language } from '../../i18n/translations';
 import { MapPin, Users } from 'lucide-react';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 const CANVAS_WIDTH = 800;
 
@@ -377,7 +378,7 @@ export function TeamImageExporter({
                   fontSize: 16,
                   lineHeight: 1.6,
                 }}
-                dangerouslySetInnerHTML={{ __html: team.description }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(team.description) }}
               />
             </div>
           )}
