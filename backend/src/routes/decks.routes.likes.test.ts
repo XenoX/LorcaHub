@@ -303,7 +303,8 @@ describe('Decks Routes - Likes Functionality', () => {
       const publicRoute = router.stack.find(
         (layer: any) => layer.route?.path === '/public'
       );
-      const routeHandler = publicRoute?.route?.stack[0]?.handle;
+      const stack = publicRoute?.route?.stack;
+      const routeHandler = stack?.[stack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -385,7 +386,8 @@ describe('Decks Routes - Likes Functionality', () => {
       const publicRoute = router.stack.find(
         (layer: any) => layer.route?.path === '/public'
       );
-      const routeHandler = publicRoute?.route?.stack[0]?.handle;
+      const stack = publicRoute?.route?.stack;
+      const routeHandler = stack?.[stack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -432,7 +434,8 @@ describe('Decks Routes - Likes Functionality', () => {
       const publicRoute = router.stack.find(
         (layer: any) => layer.route?.path === '/public'
       );
-      const routeHandler = publicRoute?.route?.stack[0]?.handle;
+      const stack = publicRoute?.route?.stack;
+      const routeHandler = stack?.[stack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -484,7 +487,8 @@ describe('Decks Routes - Likes Functionality', () => {
       const publicRoute = router.stack.find(
         (layer: any) => layer.route?.path === '/public'
       );
-      const routeHandler = publicRoute?.route?.stack[0]?.handle;
+      const stack = publicRoute?.route?.stack;
+      const routeHandler = stack?.[stack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -550,7 +554,8 @@ describe('Decks Routes - Likes Functionality', () => {
         (layer: any) =>
           layer.route?.path === '/:id' && layer.route?.methods?.get
       );
-      const routeHandler = deckRoute?.route?.stack[0]?.handle;
+      const stack = deckRoute?.route?.stack;
+      const routeHandler = stack?.[stack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -600,7 +605,8 @@ describe('Decks Routes - Likes Functionality', () => {
       const publicRoute = router.stack.find(
         (layer: any) => layer.route?.path === '/public'
       );
-      const routeHandler = publicRoute?.route?.stack[0]?.handle;
+      const stack = publicRoute?.route?.stack;
+      const routeHandler = stack?.[stack.length - 1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
