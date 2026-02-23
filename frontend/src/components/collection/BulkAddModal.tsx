@@ -3,9 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { collectionService, BulkAddOptions, BulkPreviewResult } from '@/services/collectionService';
 import { setService, Set } from '@/services/setService';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { CardRarity } from '@/types/card.types';
+import { CardRarity, LORCANA_COLORS } from '@/types/card.types';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { RarityIcon } from '@/components/cards/RarityIcon';
+import { ColorIcon } from '@/components/cards/ColorIcon';
 
 interface BulkAddModalProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
   const [threshold, setThreshold] = useState(mode === 'wishlist' ? 1 : 4);
   const [selectedSets, setSelectedSets] = useState<string[]>([]);
   const [selectedRarities, setSelectedRarities] = useState<CardRarity[]>([]);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [foilMode, setFoilMode] = useState<FoilMode>('all');
   const [considerReprints, setConsiderReprints] = useState(false);
 
@@ -51,6 +53,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
       setThreshold(mode === 'wishlist' ? 1 : 4);
       setSelectedSets([]);
       setSelectedRarities([]);
+      setSelectedColors([]);
       setFoilMode('all');
       setConsiderReprints(false);
       setPreview(null);
@@ -80,10 +83,11 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
       threshold,
       setCodes: selectedSets.length > 0 ? selectedSets : undefined,
       rarities: selectedRarities.length > 0 ? selectedRarities : undefined,
+      colors: selectedColors.length > 0 ? selectedColors : undefined,
       foilMode,
       considerReprints: mode === 'wishlist' ? considerReprints : undefined,
     };
-  }, [threshold, selectedSets, selectedRarities, foilMode, considerReprints, mode]);
+  }, [threshold, selectedSets, selectedRarities, selectedColors, foilMode, considerReprints, mode]);
 
   // Fetch preview with debounce
   useEffect(() => {
@@ -109,7 +113,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [isOpen, threshold, selectedSets, selectedRarities, foilMode, considerReprints, mode, buildOptions, t]);
+  }, [isOpen, threshold, selectedSets, selectedRarities, selectedColors, foilMode, considerReprints, mode, buildOptions, t]);
 
   // Handle submit
   const handleSubmit = async () => {
@@ -153,13 +157,13 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
     );
   };
 
-  // Select/deselect all rarities
-  const toggleAllRarities = () => {
-    if (selectedRarities.length === ALL_RARITIES.length) {
-      setSelectedRarities([]);
-    } else {
-      setSelectedRarities([...ALL_RARITIES]);
-    }
+  // Handle color toggle
+  const toggleColor = (color: string) => {
+    setSelectedColors(prev =>
+      prev.includes(color)
+        ? prev.filter(c => c !== color)
+        : [...prev, color]
+    );
   };
 
   // Get rarity display name
@@ -271,21 +275,39 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
               </p>
             </div>
 
+            {/* Color filter */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                {t.collection?.bulkAdd?.colors || 'Colors'}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {LORCANA_COLORS.map((color) => (
+                  <button
+                    key={color}
+                    onClick={() => toggleColor(color)}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                      selectedColors.includes(color)
+                        ? `${bgAccent} text-white`
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
+                  >
+                    <ColorIcon color={color} size="sm" />
+                    {t.color?.[color as keyof typeof t.color] || color}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-gray-500">
+                {selectedColors.length === 0
+                  ? (t.collection?.bulkAdd?.allColors || 'All colors')
+                  : `${selectedColors.length} ${t.collection?.bulkAdd?.colorsSelected || 'color(s) selected'}`}
+              </p>
+            </div>
+
             {/* Rarity filter */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium text-gray-300">
-                  {t.collection?.bulkAdd?.rarities || 'Rarities'}
-                </label>
-                <button
-                  onClick={toggleAllRarities}
-                  className="text-xs text-gray-400 hover:text-white transition"
-                >
-                  {selectedRarities.length === ALL_RARITIES.length
-                    ? (t.collection?.bulkAdd?.deselectAll || 'Deselect all')
-                    : (t.collection?.bulkAdd?.selectAll || 'Select all')}
-                </button>
-              </div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                {t.collection?.bulkAdd?.rarities || 'Rarities'}
+              </label>
               <div className="flex flex-wrap gap-2">
                 {ALL_RARITIES.map((rarity) => (
                   <button
