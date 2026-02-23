@@ -6,6 +6,7 @@ export const filters = {
     placeholder: 'Search cards, abilities, classifications, licenses...',
     loading: 'Loading...',
     noResults: 'No results found',
+    phraseHint: 'Use "quotes" for exact phrase',
   },
   searchPlaceholder: 'Name, card text...',
   keywordPlaceholder: 'Keyword (e.g., Challenger, Rush)...',

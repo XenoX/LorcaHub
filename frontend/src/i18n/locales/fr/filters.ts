@@ -6,6 +6,7 @@ export const filters = {
     placeholder: 'Rechercher cartes, capacités, classifications, licences...',
     loading: 'Chargement...',
     noResults: 'Aucun résultat trouvé',
+    phraseHint: 'Utilisez des "guillemets" pour une phrase exacte',
   },
   searchPlaceholder: 'Nom, texte de la carte...',
   keywordPlaceholder: 'Mot-clé (ex: Rempart, Charge)...',

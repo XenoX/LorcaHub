@@ -6,6 +6,7 @@ export const filters = {
       placeholder: 'Cerca carte, abilità, classificazioni, licenze...',
       loading: 'Caricamento...',
       noResults: 'Nessun risultato trovato',
+      phraseHint: 'Usa le "virgolette" per una frase esatta',
     },
     searchPlaceholder: 'Nome, testo della carta...',
     keywordPlaceholder: 'Parola chiave (es. Provocatore, Rapidità)...',
