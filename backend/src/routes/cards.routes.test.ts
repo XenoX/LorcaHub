@@ -875,9 +875,9 @@ describe('Cards Routes', () => {
       };
       mockSearchCardsByFullName.mockResolvedValue(mockBatchSearchResult);
 
-      const { default: router } = await import('./cards.routes');
+      const { cardsBatchRouter } = await import('./cards.routes');
       // Find the POST /search/batch route
-      const routeHandler = router.stack.find(
+      const routeHandler = cardsBatchRouter.stack.find(
         (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
       )?.route?.stack[0]?.handle;
 
@@ -904,8 +904,8 @@ describe('Cards Routes', () => {
       };
       mockSearchCardsByFullName.mockResolvedValue([mockBatchSearchResult[0]]);
 
-      const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack.find(
+      const { cardsBatchRouter } = await import('./cards.routes');
+      const routeHandler = cardsBatchRouter.stack.find(
         (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
       )?.route?.stack[0]?.handle;
 
@@ -925,8 +925,8 @@ describe('Cards Routes', () => {
     it('should return 400 if cards array is missing', async () => {
       mockRequest.body = { language: 'en' };
 
-      const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack.find(
+      const { cardsBatchRouter } = await import('./cards.routes');
+      const routeHandler = cardsBatchRouter.stack.find(
         (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
       )?.route?.stack[0]?.handle;
 
@@ -944,8 +944,8 @@ describe('Cards Routes', () => {
     it('should return 400 if cards is not an array', async () => {
       mockRequest.body = { cards: 'not-an-array', language: 'en' };
 
-      const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack.find(
+      const { cardsBatchRouter } = await import('./cards.routes');
+      const routeHandler = cardsBatchRouter.stack.find(
         (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
       )?.route?.stack[0]?.handle;
 
@@ -966,8 +966,8 @@ describe('Cards Routes', () => {
       };
       mockSearchCardsByFullName.mockRejectedValue(new Error('Database error'));
 
-      const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack.find(
+      const { cardsBatchRouter } = await import('./cards.routes');
+      const routeHandler = cardsBatchRouter.stack.find(
         (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
       )?.route?.stack[0]?.handle;
 
