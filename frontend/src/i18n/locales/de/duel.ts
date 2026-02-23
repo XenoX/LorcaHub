@@ -75,6 +75,8 @@ export const duel = {
       quickTap: 'Ein Klick auf eine Karte im Spiel dreht sie oder richtet sie auf',
       inkReveal: 'Der Button in der Tintezone zeigt deine Tinte dem Gegner',
     },
+    trainingInfo: 'Der Duell-Modus ist für das Spielen mit Freunden oder Teammitgliedern zum Training gedacht. Alle Aktionen sind manuell, es gibt kein Matchmaking oder ELO-Ranking.',
+    duelsInkPromo: 'Für Matchmaking mit automatisierten Aktionen, besuche',
   },
 
   // Toss (who goes first)
