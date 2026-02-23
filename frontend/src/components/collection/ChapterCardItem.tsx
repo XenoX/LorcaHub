@@ -45,6 +45,16 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Refs to track latest values for unmount flush
+  const quantityRef = useRef(quantity);
+  const foilQuantityRef = useRef(foilQuantity);
+  const initialQuantityRef = useRef(initialQuantity);
+  const initialFoilQuantityRef = useRef(initialFoilQuantity);
+  quantityRef.current = quantity;
+  foilQuantityRef.current = foilQuantity;
+  initialQuantityRef.current = initialQuantity;
+  initialFoilQuantityRef.current = initialFoilQuantity;
+
   // Sync local state with props when they change (e.g., after batch update)
   useEffect(() => {
     setQuantity(initialQuantity);
@@ -70,22 +80,34 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
     // Clear previous timeout
     if (debounceTimeout.current) {
       clearTimeout(debounceTimeout.current);
+      debounceTimeout.current = null;
     }
 
     // Only trigger update if quantities have changed from initial values
     if (quantity !== initialQuantity || foilQuantity !== initialFoilQuantity) {
       debounceTimeout.current = setTimeout(() => {
         updateMutation.mutate({ newQuantity: quantity, newFoilQuantity: foilQuantity });
+        debounceTimeout.current = null;
       }, 1000);
     }
 
-    // Cleanup timeout on unmount
+    // Cleanup timeout on deps change
     return () => {
       if (debounceTimeout.current) {
         clearTimeout(debounceTimeout.current);
+        debounceTimeout.current = null;
       }
     };
-  }, [quantity, foilQuantity, readOnly]);
+  }, [quantity, foilQuantity, readOnly, initialQuantity, initialFoilQuantity]);
+
+  // Flush pending changes on unmount (e.g., navigating away before debounce fires)
+  useEffect(() => {
+    return () => {
+      if (quantityRef.current !== initialQuantityRef.current || foilQuantityRef.current !== initialFoilQuantityRef.current) {
+        collectionService.updateCardQuantity(card.id, quantityRef.current, foilQuantityRef.current);
+      }
+    };
+  }, [card.id]);
 
   const handleQuantityChange = (newQuantity: number) => {
     if (readOnly || newQuantity < 0) return;
