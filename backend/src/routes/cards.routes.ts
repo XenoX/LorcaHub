@@ -11,6 +11,34 @@ import { Prisma } from '@prisma/client';
 
 const router = Router();
 
+// Separate router for batch search (mounted without rate limiter in server.ts)
+export const cardsBatchRouter = Router();
+
+/**
+ * Batch search cards by full name (no rate limit - used for deck import)
+ * Body: { cards: [{ fullName: string, quantity: number }], language?: string }
+ * Returns: { results: [{ fullName, quantity, card, found }] }
+ */
+cardsBatchRouter.post('/search/batch', async (req: Request, res: Response) => {
+  try {
+    const { cards, language = 'en' } = req.body;
+
+    if (!Array.isArray(cards) || cards.length === 0) {
+      return res.status(400).json({ error: 'cards array is required' });
+    }
+
+    if (cards.length > 100) {
+      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
+    }
+
+    const results = await CardService.searchCardsByFullName(cards, language);
+
+    res.json({ results });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Search cards
 router.get('/search', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -219,32 +247,6 @@ router.post('/batch', async (req: Request, res: Response) => {
     const cards = await CardService.getCardsByIds(ids, language);
 
     res.json(cards);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-/**
- * Batch search cards by full name
- * Used for deck import to search multiple cards in a single request
- * Body: { cards: [{ fullName: string, quantity: number }], language?: string }
- * Returns: { results: [{ fullName, quantity, card, found }] }
- */
-router.post('/search/batch', async (req: Request, res: Response) => {
-  try {
-    const { cards, language = 'en' } = req.body;
-
-    if (!Array.isArray(cards) || cards.length === 0) {
-      return res.status(400).json({ error: 'cards array is required' });
-    }
-
-    if (cards.length > 100) {
-      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
-    }
-
-    const results = await CardService.searchCardsByFullName(cards, language);
-
-    res.json({ results });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

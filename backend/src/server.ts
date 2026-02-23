@@ -24,7 +24,7 @@ import { ReferenceDataCacheService } from './services/cards/ReferenceDataCacheSe
 
 // Routes
 import authRoutes from './routes/auth.routes';
-import cardsRoutes from './routes/cards.routes';
+import cardsRoutes, { cardsBatchRouter } from './routes/cards.routes';
 import decksRoutes from './routes/decks.routes';
 import sessionRoutes from './routes/sessionRoutes';
 import matchRoutes from './routes/matchRoutes';
@@ -124,6 +124,7 @@ app.use('/sitemap.xml', sitemapRoutes);
 
 // API Routes
 app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/cards', csrfProtection, cardsBatchRouter);
 app.use('/api/cards', apiLimiter, csrfProtection, cardsRoutes);
 app.use('/api/decks', apiLimiter, strictCsrfProtection, decksRoutes);
 app.use('/api/sessions', apiLimiter, csrfProtection, sessionRoutes);
