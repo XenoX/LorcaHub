@@ -206,6 +206,24 @@ export function DuelLobbyPage() {
             {t.duel.lobby.description}
           </p>
 
+          {/* Training mode info */}
+          <div className="mt-6 mx-auto max-w-2xl bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 text-left">
+            <div className="flex items-start gap-3">
+              <svg className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div className="text-sm">
+                <p className="text-blue-300">{t.duel.lobby.trainingInfo}</p>
+                <p className="text-blue-300 mt-2">
+                  {t.duel.lobby.duelsInkPromo}{' '}
+                  <a href="https://duels.ink" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 underline font-medium">
+                    duels.ink
+                  </a>
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Tips carousel */}
           <div className="mt-6 flex items-center justify-center gap-3 text-sm">
             <Lightbulb className="w-5 h-5 text-yellow-500 flex-shrink-0" />

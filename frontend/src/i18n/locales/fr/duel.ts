@@ -75,6 +75,8 @@ export const duel = {
       quickTap: 'Un simple clic sur une carte du plateau permet de la tourner ou la redresser',
       inkReveal: 'Le bouton dans la zone d\'encre permet de révéler vos encres à votre adversaire',
     },
+    trainingInfo: 'Le mode Duel est conçu pour jouer entre amis ou membres d\'équipe, à des fins d\'entraînement. Toutes les actions sont manuelles, il n\'y a ni matchmaking ni classement ELO.',
+    duelsInkPromo: 'Pour du matchmaking avec des actions automatisées, rendez-vous sur',
   },
 
   // Toss (who goes first)

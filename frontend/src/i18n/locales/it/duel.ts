@@ -75,6 +75,8 @@ export const duel = {
       quickTap: 'Un singolo clic su una carta in gioco la gira o la raddrizza',
       inkReveal: 'Il pulsante nella zona inchiostro ti permette di rivelare il tuo inchiostro all\'avversario',
     },
+    trainingInfo: 'La modalità Duello è pensata per giocare con amici o membri del team, a scopo di allenamento. Tutte le azioni sono manuali, non c\'è matchmaking né classifica ELO.',
+    duelsInkPromo: 'Per il matchmaking con azioni automatizzate, vai su',
   },
 
   // Toss (who goes first)

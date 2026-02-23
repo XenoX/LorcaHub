@@ -75,6 +75,8 @@ export const duel = {
       quickTap: 'A single click on a board card will tap or untap it',
       inkReveal: 'The button in the ink zone lets you reveal your ink to your opponent',
     },
+    trainingInfo: 'Duel mode is designed for playing with friends or team members, for training purposes. All actions are manual, there is no matchmaking or ELO ranking.',
+    duelsInkPromo: 'For matchmaking with automated actions, head over to',
   },
 
   // Toss (who goes first)

@@ -45,6 +45,7 @@ import { CardReferencedText } from '../components/decks/CardReferencedText';
 import { ReportButton } from '../components/reports/ReportButton';
 import { Avatar } from '../components/common/Avatar';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
+import { generateDuelsInkUrl } from '../utils/deckExport';
 import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
 import { useDeckFilters } from '../hooks/useDeckFilters';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -1724,6 +1725,18 @@ export function DeckBuilderPage() {
                   {t.decks.actionsMenu.simulate || 'Simulate Game'}
                 </button>
 
+                {/* Play on duels.ink button */}
+                <button
+                  onClick={() => window.open(generateDuelsInkUrl(deck), '_blank')}
+                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  title={t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                  {t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
+                </button>
+
                 {/* Direct Duplicate button - for logged in non-owners */}
                 {user && !isOwner && (
                   <button
@@ -1854,6 +1867,20 @@ export function DeckBuilderPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                       {t.decks.actionsMenu.simulate || 'Simulate Game'}
+                    </button>
+
+                    {/* Play on duels.ink - always visible */}
+                    <button
+                      onClick={() => {
+                        setIsActionsMenuOpen(false);
+                        window.open(generateDuelsInkUrl(deck), '_blank');
+                      }}
+                      className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                      </svg>
+                      {t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
                     </button>
 
                     {/* Duplicate - only if logged in */}
