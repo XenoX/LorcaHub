@@ -234,6 +234,7 @@ export const decks = {
     export: 'Exporter',
     share: 'Partager',
     simulate: 'Simuler une partie',
+    playOnDuelsInk: 'Jouer sur duels.ink',
     duplicate: 'Dupliquer',
     edit: 'Modifier',
     delete: 'Supprimer',

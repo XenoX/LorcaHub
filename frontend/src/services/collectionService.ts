@@ -12,6 +12,7 @@ export interface BulkAddOptions {
   threshold: number;
   setCodes?: string[];
   rarities?: string[];
+  colors?: string[];
   foilMode: 'all' | 'foil' | 'non-foil';
   considerReprints?: boolean;
 }

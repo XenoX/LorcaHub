@@ -50,6 +50,7 @@ export interface BulkAddOptions {
   threshold: number;
   setCodes?: string[];
   rarities?: CardRarity[];
+  colors?: string[];
   foilMode: 'all' | 'foil' | 'non-foil';
   considerReprints?: boolean;
 }
@@ -1050,7 +1051,7 @@ export class CollectionService {
    * Uses CardCacheService for optimized retrieval
    */
   private async getCardsFromCacheWithFilters(options: BulkAddOptions): Promise<Array<{ id: string; rarity: string; hasNonFoil: boolean; hasFoil: boolean; fullName: string }>> {
-    const { setCodes, rarities } = options;
+    const { setCodes, rarities, colors } = options;
 
     let cachedCards;
 
@@ -1070,6 +1071,12 @@ export class CollectionService {
     if (rarities && rarities.length > 0) {
       const raritySet = new Set(rarities);
       cachedCards = cachedCards.filter(card => raritySet.has(card.rarity as CardRarity));
+    }
+
+    // Filter by colors in memory
+    if (colors && colors.length > 0) {
+      const colorSet = new Set(colors);
+      cachedCards = cachedCards.filter(card => card.colors.some(c => colorSet.has(c)));
     }
 
     // Exclude promo cards (classic rarity but number > 204) from bulk add

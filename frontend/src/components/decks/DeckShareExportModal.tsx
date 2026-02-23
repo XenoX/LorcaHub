@@ -990,7 +990,7 @@ export function DeckShareExportModal({
               </div>
 
               {/* duels.ink */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="bg-gradient-to-br from-blue-900/30 to-purple-900/30 rounded-xl p-5 border border-blue-500/50 hover:border-blue-400/70 transition-colors">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">
@@ -1015,7 +1015,7 @@ export function DeckShareExportModal({
               </div>
 
               {/* Ink Table */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-all opacity-60 hover:opacity-100">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">
@@ -1040,7 +1040,7 @@ export function DeckShareExportModal({
               </div>
 
               {/* Lorcanito */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-all opacity-60 hover:opacity-100">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">

@@ -16,6 +16,12 @@ export interface CleanupResult {
   totalCleaned: number;
   byStatus: Record<string, number>;
   roomIds: string[];
+  dataCleanedUp: {
+    gameStates: number;
+    histories: number;
+    chatMessages: number;
+    spectators: number;
+  };
 }
 
 export class DuelCleanupService {
@@ -28,6 +34,12 @@ export class DuelCleanupService {
       totalCleaned: 0,
       byStatus: {},
       roomIds: [],
+      dataCleanedUp: {
+        gameStates: 0,
+        histories: 0,
+        chatMessages: 0,
+        spectators: 0,
+      },
     };
 
     // Get all active rooms (not COMPLETED or ABANDONED)
@@ -91,8 +103,30 @@ export class DuelCleanupService {
         DuelSocketService.emitRoomClosed(roomId);
       }
 
+      // Clean up game data for abandoned rooms
+      const [gameStates, histories, chatMessages, spectators] = await Promise.all([
+        prisma.duelGameState.deleteMany({
+          where: { roomId: { in: roomsToClean } },
+        }),
+        prisma.duelHistory.deleteMany({
+          where: { roomId: { in: roomsToClean } },
+        }),
+        prisma.duelChatMessage.deleteMany({
+          where: { roomId: { in: roomsToClean } },
+        }),
+        prisma.duelSpectator.deleteMany({
+          where: { roomId: { in: roomsToClean } },
+        }),
+      ]);
+
       result.totalCleaned = roomsToClean.length;
       result.roomIds = roomsToClean;
+      result.dataCleanedUp = {
+        gameStates: gameStates.count,
+        histories: histories.count,
+        chatMessages: chatMessages.count,
+        spectators: spectators.count,
+      };
     }
 
     return result;
