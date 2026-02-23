@@ -4,6 +4,24 @@ import { CardCacheService, CachedCard, CachedCardTranslation } from './CardCache
 import { CardPriceCacheService, CachedCardMarketPrice } from './CardPriceCacheService';
 import { PopularCardsService } from './PopularCardsService';
 
+function parseSearchQuery(query: string): { phrases: string[], words: string[] } {
+  const phrases: string[] = [];
+  const words: string[] = [];
+
+  // Extract quoted phrases
+  const remaining = query.replace(/"([^"]+)"/g, (_, phrase) => {
+    phrases.push(phrase.toLowerCase().trim());
+    return '';
+  });
+
+  // Extract individual words from remaining text
+  remaining.split(/\s+/).filter(w => w.length > 0).forEach(w => {
+    words.push(w.toLowerCase());
+  });
+
+  return { phrases, words };
+}
+
 export class CardService {
   private static readonly BASE_CACHE_TTL = 3600; // 1 hour
   private static readonly ALTER_TARGETS_CACHE_PREFIX = 'alter-targets:';
@@ -311,16 +329,15 @@ export class CardService {
 
       // Post-filter: text search in translations AND subtypes AND artists
       if (searchQuery) {
-        const queryLower = searchQuery.toLowerCase();
-        // Split query into words for better matching
-        const queryWords = queryLower.split(/\s+/).filter(word => word.length > 0);
+        const { phrases, words } = parseSearchQuery(searchQuery);
 
         filteredCards = filteredCards.filter(card => {
           if (searchMode === 'name') {
-            // Search only in card names - all query words must be present
+            // Search only in card names - all query words/phrases must be present
             return card.translations.some((trans: any) => {
               const nameText = `${trans.name} ${trans.fullName}`.toLowerCase();
-              return queryWords.every(word => nameText.includes(word));
+              return phrases.every(p => nameText.includes(p))
+                  && words.every(w => nameText.includes(w));
             });
           } else {
             // Full search: search in name, fullName, text, subtypes, and artists
@@ -328,7 +345,8 @@ export class CardService {
             const matchesTranslation = card.translations.some((trans: any) => {
               const fullText = `${trans.name} ${trans.fullName} ${trans.text}`.toLowerCase();
               const subtypesText = trans.subtypes?.join(' ').toLowerCase() || '';
-              return queryWords.every(word => fullText.includes(word) || subtypesText.includes(word) || artistsText.includes(word));
+              return phrases.every(p => fullText.includes(p) || subtypesText.includes(p) || artistsText.includes(p))
+                  && words.every(w => fullText.includes(w) || subtypesText.includes(w) || artistsText.includes(w));
             });
             return matchesTranslation;
           }
@@ -723,16 +741,18 @@ export class CardService {
 
       // Text search in translations and artists
       if (searchQuery) {
-        const queryWords = searchQuery.split(/\s+/).filter(word => word.length > 0);
+        const { phrases, words } = parseSearchQuery(searchQuery);
         const artistsText = card.artists?.join(' ').toLowerCase() || '';
         const matchesSearch = Object.values(card.translations).some((trans) => {
           if (searchMode === 'name') {
             const nameText = `${trans.name} ${trans.fullName}`.toLowerCase();
-            return queryWords.every(word => nameText.includes(word));
+            return phrases.every(p => nameText.includes(p))
+                && words.every(w => nameText.includes(w));
           } else {
             const fullText = `${trans.name} ${trans.fullName} ${trans.text}`.toLowerCase();
             const subtypesText = trans.subtypes?.join(' ').toLowerCase() || '';
-            return queryWords.every(word => fullText.includes(word) || subtypesText.includes(word) || artistsText.includes(word));
+            return phrases.every(p => fullText.includes(p) || subtypesText.includes(p) || artistsText.includes(p))
+                && words.every(w => fullText.includes(w) || subtypesText.includes(w) || artistsText.includes(w));
           }
         });
         if (!matchesSearch) return false;

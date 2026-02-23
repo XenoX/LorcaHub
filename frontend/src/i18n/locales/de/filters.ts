@@ -6,6 +6,7 @@ export const filters = {
     placeholder: 'Karten, Fähigkeiten, Klassifikationen, Lizenzen suchen...',
     loading: 'Wird geladen...',
     noResults: 'Keine Ergebnisse gefunden',
+    phraseHint: 'Verwenden Sie "Anführungszeichen" für eine exakte Phrase',
   },
   searchPlaceholder: 'Name, Kartentext...',
   keywordPlaceholder: 'Stichwort (z.B. Herausforderer, Ansturm)...',

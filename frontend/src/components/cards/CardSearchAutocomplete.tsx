@@ -458,6 +458,13 @@ export function CardSearchAutocomplete({
         />
       </div>
 
+      {/* Exact phrase hint */}
+      {inputValue.trim().split(/\s+/).length >= 2 && !inputValue.includes('"') && (
+        <div className="mt-1 text-xs text-gray-500">
+          {t.filters.search.phraseHint}
+        </div>
+      )}
+
       {/* Dropdown suggestions */}
       {isOpen && suggestions && (
         <div
