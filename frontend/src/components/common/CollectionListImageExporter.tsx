@@ -8,7 +8,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 const CANVAS_WIDTH_DESKTOP = 2400;
 const CANVAS_WIDTH_MOBILE = 1200;
 
-export type ListSortMode = 'type' | 'cost' | 'name';
+export type ListSortMode = 'type' | 'cost' | 'name' | 'number';
 
 interface CollectionListImageExporterProps {
   cards: UserCardCollection[];
@@ -17,6 +17,7 @@ interface CollectionListImageExporterProps {
   title?: string;
   columns?: number;
   sortMode?: ListSortMode;
+  sortReversed?: boolean;
   cropCards?: boolean;
   onExportComplete?: () => void;
 }
@@ -28,7 +29,7 @@ export interface CollectionListImageExporterRef {
 }
 
 export const CollectionListImageExporter = forwardRef<CollectionListImageExporterRef, CollectionListImageExporterProps>(
-  ({ cards, language, listType, title, columns = 6, sortMode = 'cost', cropCards = false, onExportComplete }, ref) => {
+  ({ cards, language, listType, title, columns = 6, sortMode = 'cost', sortReversed = false, cropCards = false, onExportComplete }, ref) => {
     const isMobile = useIsMobile(768);
 
     // Use reduced resolution on mobile to prevent memory crashes
@@ -64,25 +65,32 @@ export const CollectionListImageExporter = forwardRef<CollectionListImageExporte
 
     // Sort cards based on sortMode
     const sortedCards = [...cards].sort((a, b) => {
+      const multiplier = sortReversed ? -1 : 1;
+
       if (sortMode === 'type') {
         const aTypeOrder = TYPE_ORDER[a.card.type] || 999;
         const bTypeOrder = TYPE_ORDER[b.card.type] || 999;
-        if (aTypeOrder !== bTypeOrder) return aTypeOrder - bTypeOrder;
-        if (a.card.cost !== b.card.cost) return a.card.cost - b.card.cost;
+        if (aTypeOrder !== bTypeOrder) return (aTypeOrder - bTypeOrder) * multiplier;
+        if (a.card.cost !== b.card.cost) return (a.card.cost - b.card.cost) * multiplier;
         const aName = getTranslation(a)?.fullName || '';
         const bName = getTranslation(b)?.fullName || '';
-        return aName.localeCompare(bName);
+        return aName.localeCompare(bName) * multiplier;
       }
       if (sortMode === 'name') {
         const aName = getTranslation(a)?.fullName || '';
         const bName = getTranslation(b)?.fullName || '';
-        return aName.localeCompare(bName);
+        return aName.localeCompare(bName) * multiplier;
+      }
+      if (sortMode === 'number') {
+        const setCompare = a.card.setCode.localeCompare(b.card.setCode);
+        if (setCompare !== 0) return setCompare * multiplier;
+        return (a.card.number - b.card.number) * multiplier;
       }
       // Default: cost
-      if (a.card.cost !== b.card.cost) return a.card.cost - b.card.cost;
+      if (a.card.cost !== b.card.cost) return (a.card.cost - b.card.cost) * multiplier;
       const aName = getTranslation(a)?.fullName || '';
       const bName = getTranslation(b)?.fullName || '';
-      return aName.localeCompare(bName);
+      return aName.localeCompare(bName) * multiplier;
     });
 
     // Helper to wait for images to load

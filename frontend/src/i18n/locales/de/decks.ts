@@ -318,6 +318,7 @@ export const decks = {
   sortModeType: 'Nach Typ',
   sortModeCost: 'Nach Kosten',
   sortModeName: 'Nach Name',
+  sortModeNumber: 'Nach Nr.',
   sortModeCustom: 'Benutzerdefiniert',
   chooseColumns: 'Anzahl der Spalten',
   exportButton: 'Exportieren',

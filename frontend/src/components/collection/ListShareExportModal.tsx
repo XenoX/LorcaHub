@@ -61,6 +61,7 @@ export function ListShareExportModal({
   // Image options
   const [exportColumns, setExportColumns] = useState(6);
   const [exportSortMode, setExportSortMode] = useState<ListSortMode>('cost');
+  const [exportSortReversed, setExportSortReversed] = useState(false);
   const [exportCropCards, setExportCropCards] = useState(false);
 
   // Proxy modal state
@@ -103,7 +104,7 @@ export function ListShareExportModal({
       clearTimeout(timer);
       setPreviewUrl(null);
     };
-  }, [isOpen, activeCategory, limitedCards.length, exportColumns, exportSortMode, exportCropCards]);
+  }, [isOpen, activeCategory, limitedCards.length, exportColumns, exportSortMode, exportSortReversed, exportCropCards]);
 
   if (!isOpen) return null;
 
@@ -519,20 +520,39 @@ export function ListShareExportModal({
                   <label className="block text-sm font-medium text-gray-300 mb-2">
                     {t.decks.sortMode}
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(['type', 'cost', 'name'] as ListSortMode[]).map((mode) => (
-                      <button
-                        key={mode}
-                        onClick={() => setExportSortMode(mode)}
-                        className={`px-4 py-2 rounded-lg transition-colors font-medium ${
-                          exportSortMode === mode
-                            ? 'bg-purple-600 text-white'
-                            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                        }`}
-                      >
-                        {String(t.decks[`sortMode${mode.charAt(0).toUpperCase() + mode.slice(1)}` as keyof typeof t.decks])}
-                      </button>
-                    ))}
+                  <div className="flex gap-2">
+                    <div className="grid grid-cols-4 gap-2 flex-1">
+                      {(['type', 'cost', 'name', 'number'] as ListSortMode[]).map((mode) => (
+                        <button
+                          key={mode}
+                          onClick={() => setExportSortMode(mode)}
+                          className={`px-4 py-2 rounded-lg transition-colors font-medium ${
+                            exportSortMode === mode
+                              ? 'bg-purple-600 text-white'
+                              : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                          }`}
+                        >
+                          {String(t.decks[`sortMode${mode.charAt(0).toUpperCase() + mode.slice(1)}` as keyof typeof t.decks])}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      onClick={() => setExportSortReversed(!exportSortReversed)}
+                      className={`px-3 py-2 rounded-lg transition-colors ${
+                        exportSortReversed
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      }`}
+                      title={exportSortReversed ? t.decks.sortOrderDesc : t.decks.sortOrderAsc}
+                    >
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        {exportSortReversed ? (
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4" />
+                        ) : (
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4-4v12m0 0l-4-4m4 4l4-4" />
+                        )}
+                      </svg>
+                    </button>
                   </div>
                 </div>
 
@@ -785,6 +805,7 @@ export function ListShareExportModal({
           }
           columns={exportColumns}
           sortMode={exportSortMode}
+          sortReversed={exportSortReversed}
           cropCards={exportCropCards}
         />
       )}
