@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, ArrowLeftRight } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, ArrowLeftRight, Sparkles } from 'lucide-react';
 import { FR, GB, DE, IT } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -67,6 +67,7 @@ export function Header() {
   const isDecksDropdownActive = isActivePath('/decks');
   const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments') || isActivePath('/duel');
   const isToolsDropdownActive = isActivePath('/tools');
+  const isCreatorsActive = isActivePath('/creators');
 
   return (
     <header className="relative bg-gray-900 border-b-2 border-amber-500/30 shadow-lg shadow-amber-500/5">
@@ -288,6 +289,14 @@ export function Header() {
                       <UsersRound className="w-4 h-4" />
                       {t.decks.teamDecksTab}
                     </Link>
+                    <Link
+                      to="/decks?tab=following"
+                      onClick={closeDropdown}
+                      className="flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                    >
+                      <Heart className="w-4 h-4" />
+                      {t.nav.followingDecks}
+                    </Link>
                   </div>
                 </>
               )}
@@ -360,6 +369,21 @@ export function Header() {
                 </>
               )}
             </div>
+
+            {/* Créateurs - Direct Link */}
+            <Link
+              to="/creators"
+              className={`flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 relative ${
+                isCreatorsActive
+                  ? 'text-amber-300 bg-amber-500/10'
+                  : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
+              }`}
+            >
+              {t.nav.creators}
+              {isCreatorsActive && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
+              )}
+            </Link>
 
             {/* Outils Dropdown */}
             <div className="relative">
@@ -788,6 +812,14 @@ export function Header() {
                         <UsersRound className="w-4 h-4" />
                         {t.decks.teamDecksTab}
                       </Link>
+                      <Link
+                        to="/decks?tab=following"
+                        onClick={() => closeMobileMenu()}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                      >
+                        <Heart className="w-4 h-4" />
+                        {t.nav.followingDecks}
+                      </Link>
                     </div>
                   </div>
 
@@ -808,32 +840,32 @@ export function Header() {
                     {t.nav.tournaments}
                   </Link>
 
-                  {/* Lore Counter - Direct Link (useful on mobile) */}
+                  {/* Teams - Direct Link */}
                   <Link
-                    to="/tools/lore-counter"
+                    to="/teams"
                     onClick={() => closeMobileMenu()}
                     className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-                      isActive('/tools/lore-counter')
+                      isActivePath('/teams')
                         ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                         : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
-                    <Calculator className="w-4 h-4" />
-                    {t.nav.loreCounter}
+                    <Users className="w-4 h-4" />
+                    {t.nav.teams}
                   </Link>
 
-                  {/* Duel - Direct Link */}
+                  {/* Créateurs - Direct Link */}
                   <Link
-                    to="/duel"
+                    to="/creators"
                     onClick={() => closeMobileMenu()}
                     className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-                      isActivePath('/duel')
+                      isCreatorsActive
                         ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                         : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
-                    <Swords size={16} />
-                    {t.nav.duel || 'Duel'}
+                    <Sparkles size={16} />
+                    {t.nav.creators}
                   </Link>
 
                   {/* Plus Section - Collapsible */}
@@ -855,16 +887,28 @@ export function Header() {
                     {showMoreSection && (
                       <div className="flex flex-col gap-1 mt-1 pl-2">
                         <Link
-                          to="/teams"
+                          to="/tools/lore-counter"
                           onClick={() => closeMobileMenu()}
                           className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-                            isActivePath('/teams')
+                            isActive('/tools/lore-counter')
                               ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                               : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                           }`}
                         >
-                          <Users className="w-4 h-4" />
-                          {t.nav.teams}
+                          <Calculator className="w-4 h-4" />
+                          {t.nav.loreCounter}
+                        </Link>
+                        <Link
+                          to="/duel"
+                          onClick={() => closeMobileMenu()}
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            isActivePath('/duel')
+                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                          }`}
+                        >
+                          <Swords className="w-4 h-4" />
+                          {t.nav.duel || 'Duel'}
                         </Link>
                         <Link
                           to="/tools/proxy"

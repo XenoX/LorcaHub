@@ -14,6 +14,7 @@ Disallow: /*?lang=
 # Allow public routes
 Allow: /decks
 Allow: /cards
+Allow: /creators
 Allow: /collection/public/
 
 # Sitemap

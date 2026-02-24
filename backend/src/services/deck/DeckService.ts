@@ -15,7 +15,7 @@ export interface CardSearchFilter {
  * - For 'text'/'name' filters: OR between deck name match and card match
  * - For other filters: card must match
  */
-function buildCardSearchWhereConditions(filters: CardSearchFilter[], language: string): any[] {
+export function buildCardSearchWhereConditions(filters: CardSearchFilter[], language: string): any[] {
   const andConditions: any[] = [];
 
   for (const filter of filters) {
@@ -535,7 +535,13 @@ export class DeckService {
     userId: string,
     format?: 'INFINITY' | 'CORE',
     offset: number = 0,
-    limit: number = 18
+    limit: number = 18,
+    colors?: string[],
+    archetypes?: string[],
+    sortBy?: 'createdAt' | 'updatedAt' | 'likes',
+    sortOrder: 'asc' | 'desc' = 'desc',
+    cardSearchFilters?: CardSearchFilter[],
+    language: string = 'en'
   ) {
     const where: any = {
       userId,
@@ -550,8 +556,43 @@ export class DeckService {
       where.isValid = true; // Only show valid decks when filtering by format
     }
 
+    // Filter by colors - hybrid approach
+    if (colors && colors.length > 0) {
+      const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+      const sortedColors = colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+
+      if (colors.length === 1) {
+        where.colors = { hasSome: sortedColors };
+      } else if (colors.length === 2) {
+        where.colors = { equals: sortedColors };
+      } else {
+        where.colors = { hasSome: sortedColors };
+      }
+    }
+
+    // Filter by archetypes (at least one archetype must match)
+    if (archetypes && archetypes.length > 0) {
+      where.archetypes = { hasSome: archetypes };
+    }
+
+    // Filter by card content (search in deck name and card translations)
+    if (cardSearchFilters && cardSearchFilters.length > 0) {
+      const searchConditions = buildCardSearchWhereConditions(cardSearchFilters, language);
+      where.AND = searchConditions;
+    }
+
     // Get total count for pagination
     const total = await prisma.deck.count({ where });
+
+    // Build orderBy
+    let orderBy: any;
+    if (sortBy === 'likes') {
+      orderBy = { likes: { _count: 'desc' as const } };
+    } else if (sortBy) {
+      orderBy = { [sortBy]: sortOrder };
+    } else {
+      orderBy = { updatedAt: 'desc' };
+    }
 
     // Get paginated decks
     const decks = await prisma.deck.findMany({
@@ -580,7 +621,7 @@ export class DeckService {
           },
         },
       },
-      orderBy: { updatedAt: 'desc' },
+      orderBy,
       skip: offset,
       take: limit,
     });
@@ -947,6 +988,9 @@ export class DeckService {
             username: true,
             discordUsername: true,
             avatar: true,
+            creatorProfile: {
+              select: { id: true },
+            },
           },
         },
         _count: {
@@ -1066,8 +1110,13 @@ export class DeckService {
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
+      // Extract isCreator from user's creatorProfile
+      const { creatorProfile, ...userWithoutCreatorProfile } = deckWithoutCards.user;
+
       return {
         ...deckWithoutCards,
+        user: userWithoutCreatorProfile,
+        isCreator: !!creatorProfile,
         totalCards,
         nonInkableCount,
         isValidCore,
@@ -1415,6 +1464,9 @@ export class DeckService {
           username: true,
           discordUsername: true,
           avatar: true,
+          creatorProfile: {
+            select: { id: true },
+          },
         },
       },
       _count: {
@@ -1639,8 +1691,13 @@ export class DeckService {
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
+      // Extract isCreator from user's creatorProfile
+      const { creatorProfile, ...userWithoutCreatorProfile } = deckWithoutCards.user;
+
       return {
         ...deckWithoutCards,
+        user: userWithoutCreatorProfile,
+        isCreator: !!creatorProfile,
         totalCards,
         nonInkableCount,
         isValidCore,

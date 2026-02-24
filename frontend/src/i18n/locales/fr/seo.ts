@@ -34,4 +34,9 @@ export const seo = {
     description: 'Jouez à Disney Lorcana TCG en ligne avec vos amis ou d\'autres joueurs. Mode duel en temps réel avec toutes les mécaniques de jeu. Défiez vos adversaires et testez vos decks !',
     keywords: ['jouer lorcana en ligne', 'duel lorcana', 'lorcana multijoueur', 'tcg en ligne', 'jeu lorcana'],
   },
+  creators: {
+    title: 'Créateurs de contenu Disney Lorcana',
+    description: 'Découvrez les créateurs de contenu Disney Lorcana. Suivez vos créateurs préférés, retrouvez leurs decks et leur contenu YouTube et Twitch.',
+    keywords: ['créateurs lorcana', 'contenu lorcana', 'youtube lorcana', 'twitch lorcana', 'communauté lorcana'],
+  },
 };

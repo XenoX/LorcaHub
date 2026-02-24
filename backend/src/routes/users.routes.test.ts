@@ -49,6 +49,7 @@ describe('Users Routes', () => {
       isPublicCollection: true,
       isPublicWishlist: false,
       isPublicForTrade: false,
+      creatorProfile: null,
     };
 
     it('should return public profile with custom username', async () => {
@@ -77,6 +78,12 @@ describe('Users Routes', () => {
           isPublicWishlist: true,
           isPublicForTrade: true,
           createdAt: true,
+          creatorProfile: {
+            select: {
+              id: true,
+              creatorName: true,
+            },
+          },
         },
       });
       expect(jsonMock).toHaveBeenCalledWith({
@@ -88,6 +95,7 @@ describe('Users Routes', () => {
         isPublicForTrade: false,
         createdAt: undefined,
         authProvider: 'email',
+        creatorProfile: null,
       });
     });
 
@@ -118,6 +126,7 @@ describe('Users Routes', () => {
         isPublicForTrade: false,
         createdAt: undefined,
         authProvider: 'email',
+        creatorProfile: null,
       });
     });
 
@@ -149,6 +158,7 @@ describe('Users Routes', () => {
         isPublicForTrade: false,
         createdAt: undefined,
         authProvider: 'email',
+        creatorProfile: null,
       });
     });
 

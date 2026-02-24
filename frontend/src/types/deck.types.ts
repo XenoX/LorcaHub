@@ -97,6 +97,8 @@ export interface DeckSummary {
   // Session and match counts (for myDecks and teamDecks tabs)
   sessionCount?: number;
   matchCount?: number;
+  // Creator badge
+  isCreator?: boolean;
 }
 
 export interface TeamDecksResponse {

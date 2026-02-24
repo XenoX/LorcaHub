@@ -9,6 +9,10 @@ export interface PublicUserProfile {
   isPublicForTrade: boolean;
   createdAt: string;
   authProvider: 'discord' | 'email';
+  creatorProfile: {
+    id: string;
+    creatorName: string;
+  } | null;
 }
 
 export interface UserSearchResult {

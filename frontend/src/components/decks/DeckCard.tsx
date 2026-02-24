@@ -12,7 +12,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound } from 'lucide-react';
+import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Sparkles } from 'lucide-react';
 
 // Type guard to check if deck has pre-calculated stats (DeckSummary)
 function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
@@ -345,8 +345,11 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
             <>
               <span
                 onClick={handleCreatorClick}
-                className="text-purple-400 hover:text-purple-300 transition-colors cursor-pointer"
+                className="text-purple-400 hover:text-purple-300 transition-colors cursor-pointer flex items-center gap-1"
               >
+                {'isCreator' in deck && deck.isCreator && (
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                )}
                 @{deck.user.username || deck.user.discordUsername || 'Unknown'}
               </span>
               <span className="text-gray-600">·</span>
