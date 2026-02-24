@@ -34,4 +34,9 @@ export const seo = {
     description: 'Play Disney Lorcana TCG online with friends or other players. Real-time duel mode with full game mechanics. Challenge opponents and test your decks!',
     keywords: ['play lorcana online', 'lorcana duel', 'lorcana multiplayer', 'online tcg', 'lorcana game'],
   },
+  creators: {
+    title: 'Disney Lorcana Content Creators',
+    description: 'Discover Disney Lorcana content creators. Follow your favorite creators, find their decks and YouTube and Twitch content.',
+    keywords: ['lorcana creators', 'lorcana content', 'lorcana youtube', 'lorcana twitch', 'lorcana community'],
+  },
 };

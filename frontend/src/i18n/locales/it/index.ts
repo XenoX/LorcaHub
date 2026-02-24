@@ -29,6 +29,7 @@ import { duel } from './duel';
 import { popularCards } from './popularCards';
 import { updatePrompt } from './updatePrompt';
 import { statistics } from './statistics';
+import { creators } from './creators';
 
 export const it = {
   ...enums,
@@ -62,4 +63,5 @@ export const it = {
   popularCards,
   updatePrompt,
   statistics,
+  creators,
 };

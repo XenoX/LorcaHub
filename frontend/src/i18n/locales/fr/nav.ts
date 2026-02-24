@@ -29,4 +29,6 @@ export const nav = {
   chapters: 'Ma collection',
   wishlist: 'Liste de souhaits',
   trade: 'Échange / Vente',
+  creators: 'Créateurs',
+  followingDecks: 'Suivis',
 };

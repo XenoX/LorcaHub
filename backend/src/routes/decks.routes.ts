@@ -161,14 +161,36 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
 router.get('/user/:userId/public', async (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
-    const { format, offset, limit } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
+
+    // Parse array parameters
+    const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
+    const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
+
+    // Parse cardSearch parameter (JSON stringified array)
+    let cardSearchFilters;
+    try {
+      cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
+    } catch {
+      return res.status(400).json({ error: 'Invalid cardSearch parameter' });
+    }
+
+    // Validate sort parameters
+    const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' || sortBy === 'likes' ? sortBy : undefined;
+    const validSortOrder = sortOrder === 'asc' || sortOrder === 'desc' ? sortOrder : 'desc';
 
     // Get only public decks for this user
     const result = await DeckService.getUserPublicDecks(
       userId,
       format as 'INFINITY' | 'CORE' | undefined,
       offset ? parseInt(offset as string) : 0,
-      limit ? parseInt(limit as string) : 20
+      limit ? parseInt(limit as string) : 20,
+      colorArray,
+      archetypeArray,
+      validSortBy,
+      validSortOrder,
+      cardSearchFilters,
+      language as string
     );
 
     res.json(result);

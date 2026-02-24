@@ -38,7 +38,7 @@ export interface GetDecksParams {
   showOnlyOfficial?: boolean;
   offset?: number;
   limit?: number;
-  sortBy?: 'createdAt' | 'updatedAt';
+  sortBy?: 'createdAt' | 'updatedAt' | 'likes';
   sortOrder?: 'asc' | 'desc';
   cardSearch?: CardSearchFilter[];
   language?: string;
@@ -74,8 +74,17 @@ export const deckService = {
   /**
    * Get public decks created by a specific user
    */
-  async getUserPublicDecks(userId: string, params?: { format?: DeckFormat; offset?: number; limit?: number }): Promise<DecksResponse> {
-    const response = await api.get<DecksResponse>(`/decks/user/${userId}/public`, { params });
+  async getUserPublicDecks(userId: string, params?: GetDecksParams): Promise<DecksResponse> {
+    if (!params) {
+      const response = await api.get<DecksResponse>(`/decks/user/${userId}/public`);
+      return response.data;
+    }
+    const { cardSearch, ...restParams } = params;
+    const apiParams = {
+      ...restParams,
+      cardSearch: cardSearch && cardSearch.length > 0 ? JSON.stringify(cardSearch) : undefined,
+    };
+    const response = await api.get<DecksResponse>(`/decks/user/${userId}/public`, { params: apiParams });
     return response.data;
   },
 
