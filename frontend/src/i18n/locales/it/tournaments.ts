@@ -144,6 +144,21 @@ export const tournaments = {
       roundsTab: 'Round',
       standingsTab: 'Classifica',
       bracketTab: 'Tabellone',
+      statsTab: 'Statistiche',
+
+      stats: {
+        title: 'Statistiche colori',
+        totalPlayers: 'Partecipanti',
+        monoColor: 'Mono-colore',
+        biColor: 'Bi-colore',
+        triColor: 'Tri-colore',
+        fourPlusColor: '4+ colori',
+        colorPresence: 'Presenza dei colori',
+        colorCombinations: 'Combinazioni di colori',
+        players: 'giocatori',
+        player: 'giocatore',
+        noColorData: 'Nessun dato sui colori disponibile.',
+      },
 
       // My participation section
       myParticipation: 'La Mia Partecipazione',
