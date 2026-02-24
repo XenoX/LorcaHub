@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { cardService } from '../services/cardService';
@@ -8,36 +8,52 @@ import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { PopularCardItem } from '../components/popularCards/PopularCardItem';
-import { PopularCardsFilters } from '../components/popularCards/PopularCardsFilters';
-import { PopularCardsFiltersContent } from '../components/popularCards/PopularCardsFiltersContent';
-import { MobilePopularCardsBar } from '../components/popularCards/MobilePopularCardsBar';
+import { CardFiltersComponent } from '../components/cards/CardFilters';
+import { CardFiltersContent } from '../components/cards/CardFiltersContent';
 import { BottomSheet } from '../components/collection/BottomSheet';
+import { countActiveCardFilters } from '../components/cards/MobileCardsBar';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
-import { TrendingUp, Info } from 'lucide-react';
-import type { PopularCardFormat, CardRarity } from '../types/card.types';
+import { filterPopularCards } from '../utils/popularCardFilter';
+import { TrendingUp, Info, Filter, RotateCcw, Search } from 'lucide-react';
+import type { PopularCardFormat, CardRarity, CardFilters } from '../types/card.types';
+import { SortOrder } from '../types/card.types';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (
   format: PopularCardFormat,
-  colors: string[],
-  rarities: CardRarity[]
+  cardFilters: CardFilters,
 ): URLSearchParams => {
   const params = new URLSearchParams();
 
   if (format !== 'CORE') params.set('format', format);
-  if (colors.length > 0) params.set('colors', colors.join(','));
-  if (rarities.length > 0) params.set('rarities', rarities.join(','));
+  if (cardFilters.colors && cardFilters.colors.length > 0) params.set('colors', cardFilters.colors.join(','));
+  if (cardFilters.rarities && cardFilters.rarities.length > 0) params.set('rarities', cardFilters.rarities.join(','));
+  if (cardFilters.query) params.set('query', cardFilters.query);
+  if (cardFilters.costs && cardFilters.costs.length > 0) params.set('costs', cardFilters.costs.join(','));
+  if (cardFilters.types && cardFilters.types.length > 0) params.set('types', cardFilters.types.join(','));
 
   return params;
 };
 
-const searchParamsToFilters = (params: URLSearchParams) => {
+const searchParamsToFilters = (params: URLSearchParams): { format: PopularCardFormat; cardFilters: Partial<CardFilters> } => {
   const format = (params.get('format') as PopularCardFormat) || 'CORE';
   const colors = params.get('colors')?.split(',').filter(Boolean) || [];
   const rarities = (params.get('rarities')?.split(',').filter(Boolean) || []) as CardRarity[];
+  const query = params.get('query') || undefined;
+  const costs = params.get('costs')?.split(',').filter(Boolean).map(Number) || [];
+  const types = params.get('types')?.split(',').filter(Boolean) || [];
 
-  return { format, colors, rarities };
+  return {
+    format,
+    cardFilters: {
+      colors: colors.length > 0 ? colors : undefined,
+      rarities: rarities.length > 0 ? rarities : undefined,
+      query,
+      costs: costs.length > 0 ? costs : undefined,
+      types: types.length > 0 ? types as CardFilters['types'] : undefined,
+    },
+  };
 };
 
 export function PopularCardsPage() {
@@ -46,20 +62,24 @@ export function PopularCardsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isInitialized, setIsInitialized] = useState(false);
   const isMobile = useIsMobileDevice();
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Filter state
   const [format, setFormat] = useState<PopularCardFormat>('CORE');
-  const [selectedColors, setSelectedColors] = useState<string[]>([]);
-  const [selectedRarities, setSelectedRarities] = useState<CardRarity[]>([]);
+  const [cardFilters, setCardFilters] = useState<CardFilters>({
+    sortBy: 'set',
+    sortOrder: SortOrder.DESC,
+  });
   const [missingOnly, setMissingOnly] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Sync filters from URL (on mount and when URL changes externally)
   useEffect(() => {
     const urlFilters = searchParamsToFilters(searchParams);
     setFormat(urlFilters.format);
-    setSelectedColors(urlFilters.colors);
-    setSelectedRarities(urlFilters.rarities);
+    setCardFilters(prev => ({
+      ...prev,
+      ...urlFilters.cardFilters,
+    }));
     if (!isInitialized) {
       setIsInitialized(true);
     }
@@ -68,23 +88,24 @@ export function PopularCardsPage() {
   // Update URL when filters change
   useEffect(() => {
     if (isInitialized) {
-      const newParams = filtersToSearchParams(format, selectedColors, selectedRarities);
+      const newParams = filtersToSearchParams(format, cardFilters);
       const currentParams = new URLSearchParams(window.location.search);
       if (newParams.toString() !== currentParams.toString()) {
         setSearchParams(newParams, { replace: true });
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [format, selectedColors, selectedRarities, isInitialized, setSearchParams]);
+  }, [format, cardFilters.colors?.join(','), cardFilters.rarities?.join(','), cardFilters.query,
+      cardFilters.costs?.join(','), cardFilters.types?.join(','), isInitialized, setSearchParams]);
 
   // Ref for infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  // Query parameters
+  // Extract colors and rarities for server-side query
   const queryParams = {
     format,
-    colors: selectedColors.length > 0 ? selectedColors : undefined,
-    rarities: selectedRarities.length > 0 ? selectedRarities : undefined,
+    colors: cardFilters.colors && cardFilters.colors.length > 0 ? cardFilters.colors : undefined,
+    rarities: cardFilters.rarities && cardFilters.rarities.length > 0 ? cardFilters.rarities : undefined,
     language,
     limit: 50,
   };
@@ -118,12 +139,41 @@ export function PopularCardsPage() {
   const allCards = data?.pages.flatMap(page => page.cards) ?? [];
   const total = data?.pages[0]?.total ?? 0;
 
-  // Reset all filters
-  const handleResetFilters = () => {
-    setSelectedColors([]);
-    setSelectedRarities([]);
-    setMissingOnly(false);
+  // Apply client-side filters (query, costs, types, etc.) that aren't handled by the server
+  const clientFilteredCards = useMemo(() => {
+    // Build a CardFilters with only non-server fields for client-side filtering
+    const clientFilters: CardFilters = {
+      query: cardFilters.query,
+      costs: cardFilters.costs,
+      types: cardFilters.types,
+      setCodes: cardFilters.setCodes,
+      format: cardFilters.format,
+      // colors and rarities are already handled server-side, don't double-filter
+    };
+    const hasClientFilters = clientFilters.query || (clientFilters.costs && clientFilters.costs.length > 0) ||
+      (clientFilters.types && clientFilters.types.length > 0) || (clientFilters.setCodes && clientFilters.setCodes.length > 0) ||
+      clientFilters.format;
+
+    if (!hasClientFilters) return allCards;
+    return filterPopularCards(allCards, clientFilters, language);
+  }, [allCards, cardFilters.query, cardFilters.costs, cardFilters.types, cardFilters.setCodes, cardFilters.format, language]);
+
+  // Apply "missing only" filter
+  const hasCollectionInfo = (card: typeof allCards[0]): card is typeof allCards[0] & { owned: number; foilOwned: number } => {
+    return 'owned' in card;
   };
+
+  const filteredCards = missingOnly
+    ? clientFilteredCards.filter(card => {
+        if (!hasCollectionInfo(card)) return false;
+        const totalOwned = card.owned + card.foilOwned;
+        return totalOwned < 4;
+      })
+    : clientFilteredCards;
+
+  const hasClientSideFilters = cardFilters.query || (cardFilters.costs && cardFilters.costs.length > 0) ||
+    (cardFilters.types && cardFilters.types.length > 0) || missingOnly;
+  const displayedTotal = hasClientSideFilters ? filteredCards.length : total;
 
   // Infinite scroll observer
   useEffect(() => {
@@ -142,27 +192,6 @@ export function PopularCardsPage() {
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const hasActiveFilters = selectedColors.length > 0 || selectedRarities.length > 0 || missingOnly;
-
-  // Count active filters for mobile badge
-  const activeFiltersCount = selectedColors.length + selectedRarities.length + (missingOnly ? 1 : 0);
-
-  // Filter cards client-side for "missing only" filter
-  // Type guard to check if card has collection info
-  const hasCollectionInfo = (card: typeof allCards[0]): card is typeof allCards[0] & { owned: number; foilOwned: number } => {
-    return 'owned' in card;
-  };
-
-  const filteredCards = missingOnly
-    ? allCards.filter(card => {
-        if (!hasCollectionInfo(card)) return false;
-        const totalOwned = card.owned + card.foilOwned;
-        return totalOwned < 4;
-      })
-    : allCards;
-
-  const displayedTotal = missingOnly ? filteredCards.length : total;
-
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <SEO
@@ -174,7 +203,7 @@ export function PopularCardsPage() {
 
       <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Title */}
-        <div className="text-center mb-8">
+        <div className={`text-center mb-8 ${isMobile ? 'hidden' : ''}`}>
           <div className="flex items-center justify-center gap-3 mb-2">
             <TrendingUp className="text-indigo-400" size={32} />
             <h1 className="text-3xl font-bold text-white">{t.popularCards.title}</h1>
@@ -200,42 +229,56 @@ export function PopularCardsPage() {
           </div>
         </div>
 
-        {/* Format Tabs - Desktop only */}
+        {/* Format Tabs */}
+        <div className="flex justify-center mb-6">
+          <div className="inline-flex rounded-lg bg-gray-800 p-1">
+            {(['CORE', 'INFINITY', 'ALL'] as PopularCardFormat[]).map((f) => (
+              <button
+                key={f}
+                onClick={() => setFormat(f)}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  format === f
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-700'
+                }`}
+              >
+                {f === 'CORE' && t.popularCards.formatCore}
+                {f === 'INFINITY' && t.popularCards.formatInfinity}
+                {f === 'ALL' && t.popularCards.formatAll}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Card Filters + Missing Only button - Desktop only */}
         {!isMobile && (
-          <div className="flex justify-center mb-6">
-            <div className="inline-flex rounded-lg bg-gray-800 p-1">
-              {(['CORE', 'INFINITY', 'ALL'] as PopularCardFormat[]).map((f) => (
+          <div className="mb-6">
+            <div className="flex gap-2 items-start">
+              <div className="flex-1">
+                <CardFiltersComponent
+                  filters={cardFilters}
+                  onChange={setCardFilters}
+                />
+              </div>
+              {/* Missing Only toggle - only if logged in */}
+              {user && (
                 <button
-                  key={f}
-                  onClick={() => setFormat(f)}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                    format === f
-                      ? 'bg-indigo-600 text-white'
-                      : 'text-gray-400 hover:text-white hover:bg-gray-700'
+                  onClick={() => setMissingOnly(!missingOnly)}
+                  className={`flex items-center gap-1.5 px-3 h-[42px] rounded-lg text-sm font-medium transition-all flex-shrink-0 ${
+                    missingOnly
+                      ? 'bg-orange-600 border border-orange-500 text-white'
+                      : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
                   }`}
+                  title={t.popularCards.filterMissingOnly}
                 >
-                  {f === 'CORE' && t.popularCards.formatCore}
-                  {f === 'INFINITY' && t.popularCards.formatInfinity}
-                  {f === 'ALL' && t.popularCards.formatAll}
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                  </svg>
+                  <span>{t.popularCards.filterMissingOnly}</span>
                 </button>
-              ))}
+              )}
             </div>
           </div>
-        )}
-
-        {/* Filters - Desktop only */}
-        {!isMobile && (
-          <PopularCardsFilters
-            selectedColors={selectedColors}
-            selectedRarities={selectedRarities}
-            missingOnly={missingOnly}
-            showMissingFilter={!!user}
-            onColorsChange={setSelectedColors}
-            onRaritiesChange={setSelectedRarities}
-            onMissingOnlyChange={setMissingOnly}
-            onReset={handleResetFilters}
-            hasActiveFilters={hasActiveFilters}
-          />
         )}
 
         {/* Loading state */}
@@ -263,9 +306,7 @@ export function PopularCardsPage() {
           <div className="text-center py-12">
             <TrendingUp size={48} className="mx-auto mb-4 text-gray-600" />
             <p className="text-gray-400 text-lg">{t.popularCards.noCards}</p>
-            {hasActiveFilters && (
-              <p className="text-gray-500 text-sm mt-2">{t.popularCards.tryDifferentFilters}</p>
-            )}
+            <p className="text-gray-500 text-sm mt-2">{t.popularCards.tryDifferentFilters}</p>
           </div>
         )}
 
@@ -275,40 +316,88 @@ export function PopularCardsPage() {
         </div>
       </main>
 
+      <Footer />
+
       {/* Mobile bottom bar and filter sheet */}
       {isMobile && (
         <>
-          <MobilePopularCardsBar
-            format={format}
-            onFormatChange={setFormat}
-            activeFiltersCount={activeFiltersCount}
-            onFilterClick={() => setIsFilterOpen((prev) => !prev)}
-          />
+          <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-3 py-3">
+            <div className="flex gap-2 items-center">
+              {/* Search input */}
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <input
+                  type="text"
+                  value={cardFilters.query || ''}
+                  onChange={(e) => setCardFilters({ ...cardFilters, query: e.target.value || undefined })}
+                  placeholder={t.filters?.search?.placeholder || 'Search...'}
+                  className="w-full pl-9 pr-3 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+
+              {/* Reset button - only show when there are active filters */}
+              {(countActiveCardFilters(cardFilters) > 0 || cardFilters.query || missingOnly) && (
+                <button
+                  onClick={() => {
+                    setCardFilters({ sortBy: 'set', sortOrder: SortOrder.DESC });
+                    setMissingOnly(false);
+                  }}
+                  className="flex items-center justify-center px-3 py-2.5 rounded-lg transition shrink-0 bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+                  title={t.filters?.reset || 'Reset'}
+                >
+                  <RotateCcw className="w-5 h-5" />
+                </button>
+              )}
+
+              {/* Missing Only toggle - only if logged in */}
+              {user && (
+                <button
+                  onClick={() => setMissingOnly(!missingOnly)}
+                  className={`flex items-center justify-center px-3 py-2.5 rounded-lg transition shrink-0 ${
+                    missingOnly
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600'
+                  }`}
+                  title={t.popularCards.filterMissingOnly}
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                  </svg>
+                </button>
+              )}
+
+              {/* Filter button */}
+              <button
+                onClick={() => setIsFilterOpen(!isFilterOpen)}
+                className={`relative flex items-center justify-center px-3 py-2.5 rounded-lg transition shrink-0 ${
+                  isFilterOpen
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600'
+                }`}
+              >
+                <Filter className="w-5 h-5" />
+                {countActiveCardFilters(cardFilters) > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white text-[10px] min-w-5 h-5 px-1 rounded-full flex items-center justify-center font-bold">
+                    {countActiveCardFilters(cardFilters)}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
           <BottomSheet
             isOpen={isFilterOpen}
             onClose={() => setIsFilterOpen(false)}
             title={t.collection?.filters || 'Filtres'}
-            contentClassName="pb-8"
+            contentClassName="pb-24"
           >
-            <PopularCardsFiltersContent
-              selectedColors={selectedColors}
-              selectedRarities={selectedRarities}
-              missingOnly={missingOnly}
-              showMissingFilter={!!user}
-              onColorsChange={setSelectedColors}
-              onRaritiesChange={setSelectedRarities}
-              onMissingOnlyChange={setMissingOnly}
-              onReset={handleResetFilters}
-              hasActiveFilters={hasActiveFilters}
+            <CardFiltersContent
+              filters={cardFilters}
+              onChange={setCardFilters}
             />
           </BottomSheet>
         </>
       )}
-
-      <Footer />
-
-      {/* Spacer for fixed bottom bar on mobile */}
-      {isMobile && <div className="h-16" />}
     </div>
   );
 }

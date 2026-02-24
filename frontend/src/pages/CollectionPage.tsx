@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
-import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
+import { CardFiltersComponent } from '@/components/cards/CardFilters';
 import { SetCollectionBlock } from '@/components/collection/SetCollectionBlock';
 import { CollectionVisibilityToggle } from '@/components/collection/CollectionVisibilityToggle';
 import { CollectionProgressBar } from '@/components/collection/CollectionProgressBar';
@@ -13,31 +12,85 @@ import { ExportCollectionModal } from '@/components/collection/ExportCollectionM
 import { ImportCollectionModal } from '@/components/collection/ImportCollectionModal';
 import { WishlistTab } from '@/components/collection/WishlistTab';
 import { ForTradeTab } from '@/components/collection/ForTradeTab';
+import { FoilModeFilter } from '@/components/collection/filters/FoilModeFilter';
+import { CollectionModeFilter } from '@/components/collection/filters/CollectionModeFilter';
+import { ReprintModeFilter } from '@/components/collection/filters/ReprintModeFilter';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-import { useCollectionFilters } from '@/hooks/useCollectionFilters';
-import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
-import { countActiveCollectionFilters } from '@/utils/collectionFiltersUtils';
+import { useListFilters } from '@/hooks/useListFilters';
 import { SEO } from '@/components/common/SEO';
+import type { CollectionFilters, FoilMode, CollectionMode } from '@/types/collection.types';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
 
 type CollectionTabType = 'collection' | 'wishlist' | 'trade';
+
+const COLLECTION_FILTERS_KEY = 'collectionFilters';
+
+interface CollectionSpecificFilters {
+  foilMode: FoilMode;
+  collectionMode: CollectionMode;
+  playsetQuantity: number;
+  considerReprints: boolean;
+}
+
+const DEFAULT_COLLECTION_SPECIFIC: CollectionSpecificFilters = {
+  foilMode: 'all',
+  collectionMode: 'master',
+  playsetQuantity: 4,
+  considerReprints: false,
+};
+
+function loadCollectionSpecificFilters(): CollectionSpecificFilters {
+  try {
+    const stored = localStorage.getItem(COLLECTION_FILTERS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return {
+        foilMode: parsed.foilMode || DEFAULT_COLLECTION_SPECIFIC.foilMode,
+        collectionMode: parsed.collectionMode || DEFAULT_COLLECTION_SPECIFIC.collectionMode,
+        playsetQuantity: parsed.playsetQuantity || DEFAULT_COLLECTION_SPECIFIC.playsetQuantity,
+        considerReprints: parsed.considerReprints || false,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_COLLECTION_SPECIFIC;
+}
 
 export function CollectionPage() {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const { formatPrice } = useCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filters, setFilters, resetFilters] = useCollectionFilters('collection');
+  const { filters: cardFilters, setFilters: setCardFilters } = useListFilters();
+  const [collectionFiltersState, setCollectionFiltersState] = useState<CollectionSpecificFilters>(loadCollectionSpecificFilters);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const isMobile = useIsMobileDevice();
-  const activeFiltersCount = countActiveCollectionFilters(filters);
+
+  // Persist collection-specific filters to localStorage
+  useEffect(() => {
+    try {
+      const existing = JSON.parse(localStorage.getItem(COLLECTION_FILTERS_KEY) || '{}');
+      localStorage.setItem(COLLECTION_FILTERS_KEY, JSON.stringify({
+        ...existing,
+        foilMode: collectionFiltersState.foilMode,
+        collectionMode: collectionFiltersState.collectionMode,
+        playsetQuantity: collectionFiltersState.playsetQuantity,
+        considerReprints: collectionFiltersState.considerReprints,
+      }));
+    } catch {
+      // ignore
+    }
+  }, [collectionFiltersState]);
+
+  const updateCollectionFilter = <K extends keyof CollectionSpecificFilters>(key: K, value: CollectionSpecificFilters[K]) => {
+    setCollectionFiltersState(prev => ({ ...prev, [key]: value }));
+  };
 
   // Tab state from URL
   const activeTab: CollectionTabType = (searchParams.get('tab') as CollectionTabType) || 'collection';
@@ -50,10 +103,23 @@ export function CollectionPage() {
     setSearchParams(searchParams);
   };
 
+  // Build server-side CollectionFilters from card filters + collection-specific filters
+  const serverFilters: CollectionFilters = {
+    foilMode: collectionFiltersState.foilMode,
+    collectionMode: collectionFiltersState.collectionMode,
+    playsetQuantity: collectionFiltersState.playsetQuantity,
+    considerReprints: collectionFiltersState.considerReprints,
+    query: cardFilters.query,
+    colors: cardFilters.colors,
+    rarities: cardFilters.rarities,
+    types: cardFilters.types,
+    costs: cardFilters.costs,
+  };
+
   // Fetch collection stats
   const { data: stats, isLoading, isError, refetch } = useQuery({
-    queryKey: ['collectionStats', filters, language],
-    queryFn: () => collectionService.getCollectionStats(filters, language),
+    queryKey: ['collectionStats', serverFilters, language],
+    queryFn: () => collectionService.getCollectionStats(serverFilters, language),
   });
 
   // Fetch special cards stats
@@ -61,10 +127,6 @@ export function CollectionPage() {
     queryKey: ['specialCards', language],
     queryFn: () => collectionService.getSpecialCards(language),
   });
-
-  const handleResetFilters = () => {
-    resetFilters();
-  };
 
   // Calculate overall stats
   const totalOwned = stats?.reduce(
@@ -108,7 +170,7 @@ export function CollectionPage() {
       />
       <Header />
 
-      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <div className="container mx-auto py-8">
         {/* Title and Overall Stats */}
         <div className="mb-6">
           <div className="flex justify-between items-center gap-4 min-h-[60px] md:min-h-[76px]">
@@ -250,18 +312,35 @@ export function CollectionPage() {
         {/* Collection Tab Content */}
         {activeTab === 'collection' && (
           <>
-            {/* Filters - Desktop only shows button here */}
-            {!isMobile && (
-              <div className="mb-6">
-                <CollectionFiltersComponent
-                  filters={filters}
-                  onChange={setFilters}
-                  onReset={handleResetFilters}
-                  isOpen={isFilterOpen}
-                  onOpenChange={setIsFilterOpen}
+            {/* Card Filters */}
+            <div className="mb-4">
+              <CardFiltersComponent
+                filters={cardFilters}
+                onChange={setCardFilters}
+              />
+            </div>
+
+            {/* Collection-specific filters */}
+            <div className="mb-6 bg-gray-800/50 rounded-lg p-4 border border-gray-700">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <FoilModeFilter
+                  value={collectionFiltersState.foilMode}
+                  onChange={(value) => updateCollectionFilter('foilMode', value)}
                 />
+                <CollectionModeFilter
+                  value={collectionFiltersState.collectionMode}
+                  playsetQuantity={collectionFiltersState.playsetQuantity}
+                  onChange={(value) => updateCollectionFilter('collectionMode', value)}
+                  onPlaysetQuantityChange={(quantity) => updateCollectionFilter('playsetQuantity', quantity)}
+                />
+                <div className="flex items-center sm:col-span-2 lg:col-span-2">
+                  <ReprintModeFilter
+                    value={collectionFiltersState.considerReprints}
+                    onChange={(value) => updateCollectionFilter('considerReprints', value)}
+                  />
+                </div>
               </div>
-            )}
+            </div>
 
             {/* Loading State */}
             {isLoading && (
@@ -435,28 +514,6 @@ export function CollectionPage() {
         {activeTab === 'trade' && <ForTradeTab />}
       </div>
 
-      {/* Mobile Filter Bar - only on collection tab */}
-      {isMobile && activeTab === 'collection' && (
-        <>
-          <MobileFilterBar
-            searchQuery={filters.query || ''}
-            onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
-            activeFiltersCount={activeFiltersCount}
-            onFilterClick={() => setIsFilterOpen((prev) => !prev)}
-            isFilterOpen={isFilterOpen}
-            onReset={handleResetFilters}
-          />
-          <CollectionFiltersComponent
-            filters={filters}
-            onChange={setFilters}
-            onReset={handleResetFilters}
-            isMobile={true}
-            isOpen={isFilterOpen}
-            onOpenChange={setIsFilterOpen}
-          />
-        </>
-      )}
-
       {/* Share Collection Modal */}
       <ShareCollectionModal
         isOpen={isShareModalOpen}
@@ -467,7 +524,7 @@ export function CollectionPage() {
       <ExportCollectionModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
-        filters={filters}
+        filters={serverFilters}
       />
 
       {/* Import Collection Modal */}
@@ -481,9 +538,6 @@ export function CollectionPage() {
       />
 
       <Footer />
-
-      {/* Spacer for fixed bottom bar on mobile */}
-      {isMobile && <div className="h-16" />}
     </div>
   );
 }

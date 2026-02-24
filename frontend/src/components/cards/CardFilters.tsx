@@ -32,6 +32,7 @@ interface CardFiltersProps {
     onSortOrderChange: (sortOrder: SortOrder) => void;
     showLimitOption?: boolean;
     openUpward?: boolean;
+    hiddenSortOptions?: CardSortBy[];
   };
   // Show "owned cards only" filter (for deck builder)
   showOwnedFilter?: boolean;
@@ -875,6 +876,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
             onSortOrderChange={displayOptions.onSortOrderChange}
             showLimitOption={displayOptions.showLimitOption}
             openUpward={displayOptions.openUpward}
+            hiddenSortOptions={displayOptions.hiddenSortOptions}
           />
         )}
       </div>
