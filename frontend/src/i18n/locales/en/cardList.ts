@@ -30,6 +30,8 @@ export const cardList = {
   sortByCostDesc: 'Cost (high to low)',
   sortByColorAsc: 'Color (A-Z)',
   sortByColorDesc: 'Color (Z-A)',
+  sortByRarityAsc: 'Rarity (common first)',
+  sortByRarityDesc: 'Rarity (rare first)',
   sortAsc: 'Ascending order',
   sortDesc: 'Descending order',
   changeSortToDesc: 'Change to descending order',

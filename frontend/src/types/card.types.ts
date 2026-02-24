@@ -106,7 +106,7 @@ export interface Card {
 
 export type ComparisonOperator = 'min' | 'max' | 'equal';
 
-export type CardSortBy = 'set' | 'name' | 'cost' | 'color' | 'popularity';
+export type CardSortBy = 'set' | 'name' | 'cost' | 'color' | 'popularity' | 'rarity';
 
 export interface NumericFilter {
   operator: ComparisonOperator;

@@ -1,4 +1,4 @@
-import { ShowMode } from '../ChapterFilters';
+import { ShowMode } from '@/types/collection.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface ShowModeFilterProps {

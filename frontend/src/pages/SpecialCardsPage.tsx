@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { List, LayoutGrid } from 'lucide-react';
@@ -6,36 +6,85 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
 import { ChapterCardImageItem } from '@/components/collection/ChapterCardImageItem';
-import { ChapterFilters } from '@/components/collection/ChapterFilters';
-import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
+import { CardFiltersComponent } from '@/components/cards/CardFilters';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
+import { CollectionModeFilter } from '@/components/collection/filters/CollectionModeFilter';
+import { ShowModeFilter } from '@/components/collection/filters/ShowModeFilter';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-import { useCollectionFilters } from '@/hooks/useCollectionFilters';
-import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
-import { countActiveChapterFilters } from '@/utils/collectionFiltersUtils';
+import { useListFilters } from '@/hooks/useListFilters';
+import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
 import type { Card } from '@/types/card.types';
-import type { CollectionFilters } from '@/types/collection.types';
+import type { CollectionFilters, CollectionMode, ShowMode } from '@/types/collection.types';
 
 type ViewMode = 'list' | 'image';
+
+const COLLECTION_FILTERS_KEY = 'collectionFilters';
+
+interface SpecialCollectionFilters {
+  collectionMode: CollectionMode;
+  playsetQuantity: number;
+  showMode: ShowMode;
+}
+
+const DEFAULT_SPECIAL_COLLECTION: SpecialCollectionFilters = {
+  collectionMode: 'master',
+  playsetQuantity: 4,
+  showMode: 'all',
+};
+
+function loadSpecialCollectionFilters(): SpecialCollectionFilters {
+  try {
+    const stored = localStorage.getItem(COLLECTION_FILTERS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return {
+        collectionMode: parsed.collectionMode || DEFAULT_SPECIAL_COLLECTION.collectionMode,
+        playsetQuantity: parsed.playsetQuantity || DEFAULT_SPECIAL_COLLECTION.playsetQuantity,
+        showMode: parsed.showMode || DEFAULT_SPECIAL_COLLECTION.showMode,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_SPECIAL_COLLECTION;
+}
 
 export function SpecialCardsPage() {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { formatPrice } = useCurrency();
-  const [filters, setFilters, resetFilters] = useCollectionFilters('chapter');
+  const { filters: cardFilters, setFilters: setCardFilters, displayOptions } = useListFilters({ hiddenSortOptions: ['popularity'] });
+  const [collectionFiltersState, setCollectionFiltersState] = useState<SpecialCollectionFilters>(loadSpecialCollectionFilters);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const isMobile = useIsMobileDevice();
-  const activeFiltersCount = countActiveChapterFilters(filters);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('specialViewMode');
     return (saved === 'list' || saved === 'image') ? saved : 'list';
   });
+
+  // Persist collection-specific filters to localStorage
+  useEffect(() => {
+    try {
+      // Merge with existing localStorage data to not overwrite chapter-specific fields
+      const existing = JSON.parse(localStorage.getItem(COLLECTION_FILTERS_KEY) || '{}');
+      localStorage.setItem(COLLECTION_FILTERS_KEY, JSON.stringify({
+        ...existing,
+        collectionMode: collectionFiltersState.collectionMode,
+        playsetQuantity: collectionFiltersState.playsetQuantity,
+        showMode: collectionFiltersState.showMode,
+      }));
+    } catch {
+      // ignore
+    }
+  }, [collectionFiltersState]);
+
+  const updateCollectionFilter = <K extends keyof SpecialCollectionFilters>(key: K, value: SpecialCollectionFilters[K]) => {
+    setCollectionFiltersState(prev => ({ ...prev, [key]: value }));
+  };
 
   const handleViewModeChange = (mode: ViewMode) => {
     setViewMode(mode);
@@ -54,88 +103,32 @@ export function SpecialCardsPage() {
     return sections.flatMap(section => section.cards);
   }, [sections]);
 
-  // Calculate available cards (all cards matching filters except showMode)
-  const availableCards = useMemo(() => {
-    if (!allCards) return [];
+  // Step 1: Apply card-level filters via unified filter utility
+  const cardFilteredCards = useMemo(() => {
+    if (!allCards.length) return [];
+    return filterAndSortCollectionCards(allCards, cardFilters, language);
+  }, [allCards, cardFilters, language]);
 
-    return allCards.filter((cardInfo) => {
-      const { card } = cardInfo;
-
-      // Search filter
-      if (filters.query && filters.query.trim() !== '') {
-        const translation = card.translations.find(t => t.language === language) || card.translations[0];
-        const fullName = translation?.fullName || '';
-        if (!fullName.toLowerCase().includes(filters.query.toLowerCase())) {
-          return false;
-        }
-      }
-
-      // Colors filter
-      if (filters.colors && filters.colors.length > 0) {
-        if (!filters.colors.some(color => card.colors.includes(color))) {
-          return false;
-        }
-      }
-
-      // Rarities filter
-      if (filters.rarities && filters.rarities.length > 0) {
-        if (!filters.rarities.includes(card.rarity)) {
-          return false;
-        }
-      }
-
-      // Types filter
-      if (filters.types && filters.types.length > 0) {
-        if (!filters.types.includes(card.type)) {
-          return false;
-        }
-      }
-
-      // Costs filter
-      if (filters.costs && filters.costs.length > 0) {
-        const costMatches = filters.costs.some(cost => {
-          if (cost === 10) {
-            return card.cost >= 10;
-          }
-          return card.cost === cost;
-        });
-        if (!costMatches) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [allCards, filters, language]);
-
-  // Filter cards client-side (includes showMode filter)
+  // Step 2: Apply collection-level filters (showMode, collectionMode)
   const filteredCards = useMemo(() => {
-    return availableCards.filter((cardInfo) => {
+    return cardFilteredCards.filter((cardInfo) => {
       const { foilQuantity } = cardInfo;
-
-      // Collection filters
-      const collectionMode = filters.collectionMode || 'master';
-      const playsetQuantity = filters.playsetQuantity || 4;
-      const showMode = filters.showMode || 'owned';
+      const { collectionMode, playsetQuantity, showMode } = collectionFiltersState;
 
       // Special cards only have foil versions
       const ownedQuantity = foilQuantity;
 
-      // Filter based on showMode
-      if (showMode === 'all') {
-        return true;
-      }
+      if (showMode === 'all') return true;
 
-      // Calculate required quantity based on collectionMode
       const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
 
       if (showMode === 'owned') {
         return ownedQuantity >= requiredQuantity;
-      } else { // 'missing'
+      } else {
         return ownedQuantity < requiredQuantity;
       }
     });
-  }, [availableCards, filters]);
+  }, [cardFilteredCards, collectionFiltersState]);
 
   // Group filtered cards by section
   const filteredSections = useMemo(() => {
@@ -145,16 +138,11 @@ export function SpecialCardsPage() {
       .map(section => ({
         section: section.section,
         cards: filteredCards.filter(cardInfo => {
-          // Find the card in the original section
           return section.cards.some(c => c.card.id === cardInfo.card.id);
         }),
       }))
       .filter(section => section.cards.length > 0);
   }, [sections, filteredCards]);
-
-  const handleResetFilters = () => {
-    resetFilters();
-  };
 
   const handleCardClick = (card: Card) => {
     setSelectedCard(card);
@@ -168,7 +156,6 @@ export function SpecialCardsPage() {
   const ownedCards = allCards?.filter(cardInfo => cardInfo.foilQuantity > 0).length || 0;
   const totalCards = allCards?.length || 0;
   const percentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
-
 
   // Helper to get card prices with fallback (trendFoil -> lowFoil)
   const getCardFoilPrice = (card: Card): number | null => {
@@ -194,17 +181,17 @@ export function SpecialCardsPage() {
     }, 0);
   }, [allCards, language]);
 
-  // Convert chapter filters to collection filters for export
-  const collectionFilters: CollectionFilters = {
+  // Convert to collection filters for export
+  const exportFilters: CollectionFilters = {
     foilMode: 'foil', // Special cards are always foil
-    collectionMode: filters.collectionMode || 'master',
-    playsetQuantity: filters.playsetQuantity || 4,
-    showMode: filters.showMode,
-    query: filters.query,
-    colors: filters.colors,
-    rarities: filters.rarities,
-    types: filters.types,
-    costs: filters.costs,
+    collectionMode: collectionFiltersState.collectionMode,
+    playsetQuantity: collectionFiltersState.playsetQuantity,
+    showMode: collectionFiltersState.showMode,
+    query: cardFilters.query,
+    colors: cardFilters.colors,
+    rarities: cardFilters.rarities,
+    types: cardFilters.types,
+    costs: cardFilters.costs,
   };
 
   // Format section name for display
@@ -219,7 +206,7 @@ export function SpecialCardsPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <div className="container mx-auto py-8">
         {/* Back button and title */}
         <div className="mb-8">
           <button
@@ -238,7 +225,7 @@ export function SpecialCardsPage() {
 
               {allCards && (
                 <p className="text-lg md:text-xl text-gray-400">
-                  {filteredCards.length} / {availableCards.length} {availableCards.length === 1 ? t.collection?.card || 'carte' : t.collection?.cards || 'cartes'}
+                  {filteredCards.length} / {cardFilteredCards.length} {cardFilteredCards.length === 1 ? t.collection?.card || 'carte' : t.collection?.cards || 'cartes'}
                 </p>
               )}
             </div>
@@ -313,18 +300,39 @@ export function SpecialCardsPage() {
           </div>
         </div>
 
-        {/* Filters - Desktop only */}
-        {!isMobile && (
-          <div className="mb-6">
-            <ChapterFilters
-              filters={filters}
-              onChange={setFilters}
-              onReset={handleResetFilters}
-              isOpen={isFilterOpen}
-              onOpenChange={setIsFilterOpen}
+        {/* Card Filters */}
+        <div className="mb-4">
+          <CardFiltersComponent
+            filters={cardFilters}
+            onChange={setCardFilters}
+            displayOptions={displayOptions}
+          />
+        </div>
+
+        {/* Collection-specific filters (no foilMode or reprint for special cards) */}
+        <div className="mb-6 bg-gray-800/50 rounded-lg p-4 border border-gray-700 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <CollectionModeFilter
+              value={collectionFiltersState.collectionMode}
+              playsetQuantity={collectionFiltersState.playsetQuantity}
+              onChange={(value) => updateCollectionFilter('collectionMode', value)}
+              onPlaysetQuantityChange={(quantity) => updateCollectionFilter('playsetQuantity', quantity)}
+            />
+            <ShowModeFilter
+              value={collectionFiltersState.showMode}
+              onChange={(value) => updateCollectionFilter('showMode', value)}
             />
           </div>
-        )}
+          {/* Info message when showMode is 'all' */}
+          {collectionFiltersState.showMode === 'all' && (
+            <div className="flex items-start gap-2 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+              <span className="text-blue-400 text-lg flex-shrink-0">💡</span>
+              <p className="text-sm text-blue-300 pt-0.5">
+                {t.collection?.collectionModeHint || 'Sélectionnez "Possédées" ou "Manquantes" pour voir l\'effet du mode de collection'}
+              </p>
+            </div>
+          )}
+        </div>
 
         {/* Loading State */}
         {isLoading && (
@@ -394,26 +402,6 @@ export function SpecialCardsPage() {
         )}
       </div>
 
-      {/* Mobile Filter Bar */}
-      {isMobile && (
-        <>
-          <MobileFilterBar
-            searchQuery={filters.query || ''}
-            onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
-            activeFiltersCount={activeFiltersCount}
-            onFilterClick={() => setIsFilterOpen(true)}
-          />
-          <ChapterFilters
-            filters={filters}
-            onChange={setFilters}
-            onReset={handleResetFilters}
-            isMobile={true}
-            isOpen={isFilterOpen}
-            onOpenChange={setIsFilterOpen}
-          />
-        </>
-      )}
-
       <Footer />
 
       {/* Card Details Modal */}
@@ -423,7 +411,7 @@ export function SpecialCardsPage() {
       <ExportCollectionModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
-        filters={collectionFilters}
+        filters={exportFilters}
         collection={allCards}
         setName={t.collection?.specialCategory || 'Spéciales'}
       />

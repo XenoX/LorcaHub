@@ -1,16 +1,31 @@
-import { UserCardCollection } from '@/types/collection.types';
-import { CardFilters, CardType, DeckFormat, LORCANA_COLORS } from '@/types/card.types';
+import { Card, CardFilters, CardRarity, CardType, DeckFormat, LORCANA_COLORS } from '@/types/card.types';
+
+export interface FilterableCardItem {
+  card: Card;
+}
 
 const COLOR_ORDER = LORCANA_COLORS.reduce((acc, color, index) => {
   acc[color] = index;
   return acc;
 }, {} as Record<string, number>);
 
-function getTranslation(item: UserCardCollection, language: string) {
+const RARITY_ORDER: Record<string, number> = {
+  [CardRarity.COMMON]: 0,
+  [CardRarity.UNCOMMON]: 1,
+  [CardRarity.RARE]: 2,
+  [CardRarity.SUPER_RARE]: 3,
+  [CardRarity.LEGENDARY]: 4,
+  [CardRarity.EPIC]: 5,
+  [CardRarity.ENCHANTED]: 6,
+  [CardRarity.ICONIC]: 7,
+  [CardRarity.SPECIAL]: 8,
+};
+
+function getTranslation<T extends FilterableCardItem>(item: T, language: string) {
   return item.card.translations?.find(t => t.language === language) || item.card.translations?.[0];
 }
 
-function matchesQuery(item: UserCardCollection, query: string, searchMode: 'name' | 'full' | undefined, language: string): boolean {
+function matchesQuery<T extends FilterableCardItem>(item: T, query: string, searchMode: 'name' | 'full' | undefined, language: string): boolean {
   const translation = getTranslation(item, language);
   if (!translation) return false;
   const q = query.toLowerCase();
@@ -31,14 +46,14 @@ function matchesQuery(item: UserCardCollection, query: string, searchMode: 'name
   );
 }
 
-function matchesKeyword(item: UserCardCollection, keyword: string, language: string): boolean {
+function matchesKeyword<T extends FilterableCardItem>(item: T, keyword: string, language: string): boolean {
   const translation = getTranslation(item, language);
   if (!translation) return false;
   const kw = keyword.toLowerCase();
   return translation.keywordAbilities?.some(a => a.toLowerCase().includes(kw)) ?? false;
 }
 
-function matchesSubtypes(item: UserCardCollection, subtypes: string[], language: string): boolean {
+function matchesSubtypes<T extends FilterableCardItem>(item: T, subtypes: string[], language: string): boolean {
   const translation = getTranslation(item, language);
   if (!translation) return false;
   return subtypes.every(st => {
@@ -47,7 +62,7 @@ function matchesSubtypes(item: UserCardCollection, subtypes: string[], language:
   });
 }
 
-function matchesLicenses(item: UserCardCollection, licenses: string[], language: string): boolean {
+function matchesLicenses<T extends FilterableCardItem>(item: T, licenses: string[], language: string): boolean {
   const translation = getTranslation(item, language);
   if (!translation) return false;
   return licenses.some(lic => {
@@ -56,7 +71,7 @@ function matchesLicenses(item: UserCardCollection, licenses: string[], language:
   });
 }
 
-function matchesColors(item: UserCardCollection, colors: string[], bicolorOnly?: boolean): boolean {
+function matchesColors<T extends FilterableCardItem>(item: T, colors: string[], bicolorOnly?: boolean): boolean {
   const cardColors = item.card.colors || [];
 
   if (bicolorOnly && cardColors.length < 2) return false;
@@ -68,7 +83,7 @@ function matchesColors(item: UserCardCollection, colors: string[], bicolorOnly?:
   return true;
 }
 
-function matchesCosts(item: UserCardCollection, costs: number[]): boolean {
+function matchesCosts<T extends FilterableCardItem>(item: T, costs: number[]): boolean {
   const cardCost = item.card.cost;
   return costs.some(c => {
     if (c === 10) return cardCost >= 10;
@@ -76,7 +91,7 @@ function matchesCosts(item: UserCardCollection, costs: number[]): boolean {
   });
 }
 
-function matchesTypes(item: UserCardCollection, types: CardType[] | undefined, includeSongs?: boolean, language?: string): boolean {
+function matchesTypes<T extends FilterableCardItem>(item: T, types: CardType[] | undefined, includeSongs?: boolean, language?: string): boolean {
   const cardType = item.card.type;
   const typeMatches = types && types.length > 0 ? types.includes(cardType) : true;
 
@@ -95,7 +110,7 @@ function matchesTypes(item: UserCardCollection, types: CardType[] | undefined, i
   return typeMatches;
 }
 
-function matchesFormat(item: UserCardCollection, format: DeckFormat): boolean {
+function matchesFormat<T extends FilterableCardItem>(item: T, format: DeckFormat): boolean {
   if (format === DeckFormat.CORE) return item.card.coreAllowed;
   if (format === DeckFormat.INFINITY) return item.card.infinityAllowed;
   return true;
@@ -111,7 +126,7 @@ function matchesNumericFilter(value: number | null, filter: { operator: string; 
   }
 }
 
-function filterItems(items: UserCardCollection[], filters: CardFilters, language: string): UserCardCollection[] {
+function filterItems<T extends FilterableCardItem>(items: T[], filters: CardFilters, language: string): T[] {
   return items.filter(item => {
     // Query search
     if (filters.query && !matchesQuery(item, filters.query, filters.searchMode, language)) return false;
@@ -175,7 +190,7 @@ function filterItems(items: UserCardCollection[], filters: CardFilters, language
   });
 }
 
-function sortItems(items: UserCardCollection[], sortBy: string | undefined, sortOrder: string | undefined, language: string): UserCardCollection[] {
+function sortItems<T extends FilterableCardItem>(items: T[], sortBy: string | undefined, sortOrder: string | undefined, language: string): T[] {
   const sorted = [...items];
   const order = sortOrder === 'ASC' ? 1 : -1;
 
@@ -208,6 +223,15 @@ function sortItems(items: UserCardCollection[], sortBy: string | undefined, sort
         return collator.compare(nameA, nameB) * order;
       });
       break;
+    case 'rarity':
+      sorted.sort((a, b) => {
+        const rarityA = RARITY_ORDER[a.card.rarity] ?? 99;
+        const rarityB = RARITY_ORDER[b.card.rarity] ?? 99;
+        const diff = (rarityA - rarityB) * order;
+        if (diff !== 0) return diff;
+        return (a.card.globalId - b.card.globalId) * order;
+      });
+      break;
     case 'set':
     default:
       sorted.sort((a, b) => (a.card.globalId - b.card.globalId) * order);
@@ -217,11 +241,11 @@ function sortItems(items: UserCardCollection[], sortBy: string | undefined, sort
   return sorted;
 }
 
-export function filterAndSortCollectionCards(
-  items: UserCardCollection[],
+export function filterAndSortCollectionCards<T extends FilterableCardItem>(
+  items: T[],
   filters: CardFilters,
   language: string,
-): UserCardCollection[] {
+): T[] {
   const filtered = filterItems(items, filters, language);
   return sortItems(filtered, filters.sortBy, filters.sortOrder, language);
 }
