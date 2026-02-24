@@ -1456,21 +1456,31 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
       </div>
 
       {/* Card preview on hover */}
-      {hoveredCard && (
-        <div
-          className="fixed z-50 pointer-events-none"
-          style={{
-            left: `${hoveredCard.x + 20}px`,
-            top: `${hoveredCard.y - 150}px`,
-          }}
-        >
-          <img
-            src={hoveredCard.imageUrl}
-            alt="Card preview"
-            className="w-64 rounded-lg shadow-2xl"
-          />
-        </div>
-      )}
+      {hoveredCard && (() => {
+        const isHoveredLocation = deckCards.some(dc => {
+          const t = dc.card.translations.find(tr => tr.language === language) || dc.card.translations[0];
+          return (t?.imageUrl || dc.card.imageUrl) === hoveredCard.imageUrl && dc.card.type === CardType.LOCATION;
+        });
+        const previewWidth = 256;
+        const previewOffset = 60;
+        const showOnLeft = (window.innerWidth - hoveredCard.x) < (previewWidth + previewOffset + 20);
+        return (
+          <div
+            className="fixed z-[9999] pointer-events-none hidden md:block"
+            style={{
+              left: showOnLeft ? `${hoveredCard.x - previewOffset - previewWidth}px` : `${hoveredCard.x + previewOffset}px`,
+              top: `${hoveredCard.y - 150}px`,
+            }}
+          >
+            <img
+              src={hoveredCard.imageUrl}
+              alt="Card preview"
+              className="w-64 rounded-lg shadow-2xl"
+              style={isHoveredLocation ? { transform: 'rotate(90deg)' } : undefined}
+            />
+          </div>
+        );
+      })()}
     </div>
   );
 }

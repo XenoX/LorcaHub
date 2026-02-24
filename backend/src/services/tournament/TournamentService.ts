@@ -543,23 +543,15 @@ export class TournamentService {
       }
 
       // Build sanitized participant
-      const { tournamentDeck, colors, ...rest } = participant;
+      const { tournamentDeck, colors, tournamentDeckId, ...rest } = participant;
 
-      // Sanitize tournamentDeck if needed (remove colors if not authorized)
-      let sanitizedDeck = undefined;
-      if (canViewDecks && tournamentDeck) {
-        if (canViewColors) {
-          sanitizedDeck = tournamentDeck;
-        } else {
-          // Remove colors from deck
-          const { colors: deckColors, ...deckRest } = tournamentDeck;
-          sanitizedDeck = deckRest;
-        }
-      }
+      // Include tournamentDeck if decks are visible (colors are inherent to deck metadata)
+      const sanitizedDeck = canViewDecks && tournamentDeck ? tournamentDeck : undefined;
 
       return {
         ...rest,
-        colors: canViewColors ? colors : null,
+        tournamentDeckId: canViewDecks ? tournamentDeckId : null,
+        colors: (canViewColors || canViewDecks) ? colors : null,
         tournamentDeck: sanitizedDeck,
       };
     });
@@ -1631,21 +1623,13 @@ export class TournamentService {
       ],
     });
 
-    // Filter out colors if user cannot view them
-    if (!canViewColors) {
-      return participants.map(p => {
-        // Also remove colors from tournamentDeck if present
-        let sanitizedDeck: typeof p.tournamentDeck | Omit<NonNullable<typeof p.tournamentDeck>, 'colors'> | null = p.tournamentDeck;
-        if (p.tournamentDeck && 'colors' in p.tournamentDeck) {
-          const { colors: deckColors, ...deckRest } = p.tournamentDeck;
-          sanitizedDeck = deckRest as any;
-        }
-        return {
-          ...p,
-          colors: null,
-          tournamentDeck: sanitizedDeck,
-        };
-      });
+    // Filter out colors/deck info if user cannot view them
+    if (!canViewColors && !canViewDecks) {
+      return participants.map(({ tournamentDeckId, ...p }) => ({
+        ...p,
+        tournamentDeckId: null,
+        colors: null,
+      }));
     }
 
     return participants;

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { List, LayoutGrid } from 'lucide-react';
@@ -6,47 +6,97 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
 import { ChapterCardImageItem } from '@/components/collection/ChapterCardImageItem';
-import { ChapterFilters } from '@/components/collection/ChapterFilters';
-import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
+import { CardFiltersComponent } from '@/components/cards/CardFilters';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
+import { FoilModeFilter } from '@/components/collection/filters/FoilModeFilter';
+import { CollectionModeFilter } from '@/components/collection/filters/CollectionModeFilter';
+import { ShowModeFilter } from '@/components/collection/filters/ShowModeFilter';
+import { ReprintModeFilter } from '@/components/collection/filters/ReprintModeFilter';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-import { useCollectionFilters } from '@/hooks/useCollectionFilters';
-import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
-import { countActiveChapterFilters } from '@/utils/collectionFiltersUtils';
+import { useListFilters } from '@/hooks/useListFilters';
+import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
 import type { Card } from '@/types/card.types';
-import type { CollectionFilters } from '@/types/collection.types';
-import { isSpecialCard, matchesRarityFilter } from '@/utils/cardUtils';
+import type { CollectionFilters, FoilMode, CollectionMode, ShowMode } from '@/types/collection.types';
+import { isSpecialCard } from '@/utils/cardUtils';
 
 type ViewMode = 'list' | 'image';
+
+const COLLECTION_FILTERS_KEY = 'collectionFilters';
+
+interface CollectionSpecificFilters {
+  foilMode: FoilMode;
+  collectionMode: CollectionMode;
+  playsetQuantity: number;
+  showMode: ShowMode;
+  considerReprints: boolean;
+}
+
+const DEFAULT_COLLECTION_SPECIFIC: CollectionSpecificFilters = {
+  foilMode: 'all',
+  collectionMode: 'master',
+  playsetQuantity: 4,
+  showMode: 'all',
+  considerReprints: false,
+};
+
+function loadCollectionSpecificFilters(): CollectionSpecificFilters {
+  try {
+    const stored = localStorage.getItem(COLLECTION_FILTERS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return {
+        foilMode: parsed.foilMode || DEFAULT_COLLECTION_SPECIFIC.foilMode,
+        collectionMode: parsed.collectionMode || DEFAULT_COLLECTION_SPECIFIC.collectionMode,
+        playsetQuantity: parsed.playsetQuantity || DEFAULT_COLLECTION_SPECIFIC.playsetQuantity,
+        showMode: parsed.showMode || DEFAULT_COLLECTION_SPECIFIC.showMode,
+        considerReprints: parsed.considerReprints || false,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_COLLECTION_SPECIFIC;
+}
 
 export function ChapterCardsPage() {
   const { setCode } = useParams<{ setCode: string }>();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
-  const [filters, setFilters, resetFilters] = useCollectionFilters('chapter');
+  const { filters: cardFilters, setFilters: setCardFilters, displayOptions } = useListFilters({ hiddenSortOptions: ['popularity'] });
+  const [collectionFiltersState, setCollectionFiltersState] = useState<CollectionSpecificFilters>(loadCollectionSpecificFilters);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('chapterViewMode');
     return (saved === 'list' || saved === 'image') ? saved : 'list';
   });
-  const isMobile = useIsMobileDevice();
+
+  // Persist collection-specific filters to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLLECTION_FILTERS_KEY, JSON.stringify(collectionFiltersState));
+    } catch {
+      // ignore
+    }
+  }, [collectionFiltersState]);
+
+  const updateCollectionFilter = <K extends keyof CollectionSpecificFilters>(key: K, value: CollectionSpecificFilters[K]) => {
+    setCollectionFiltersState(prev => ({ ...prev, [key]: value }));
+  };
 
   const handleViewModeChange = (mode: ViewMode) => {
     setViewMode(mode);
     localStorage.setItem('chapterViewMode', mode);
   };
-  const activeFiltersCount = countActiveChapterFilters(filters);
 
   // Load all cards once
   const { data: chapterData, isLoading, isError, refetch } = useQuery({
-    queryKey: ['chapterCards', setCode, filters.considerReprints],
-    queryFn: () => collectionService.getChapterCards(setCode!, filters.considerReprints || false),
+    queryKey: ['chapterCards', setCode, collectionFiltersState.considerReprints],
+    queryFn: () => collectionService.getChapterCards(setCode!, collectionFiltersState.considerReprints),
     enabled: !!setCode,
   });
 
@@ -63,127 +113,58 @@ export function ChapterCardsPage() {
     },
   });
 
-  // Calculate available cards (all cards matching filters except showMode)
-  // This is used for the total count
-  const availableCards = useMemo(() => {
+  // Step 1: Apply card-level filters (query, colors, rarities, costs, types, etc.) via unified filter utility
+  const cardFilteredCards = useMemo(() => {
     if (!allCards) return [];
+    return filterAndSortCollectionCards(allCards, cardFilters, language);
+  }, [allCards, cardFilters, language]);
 
-    return allCards.filter((cardInfo) => {
-      const { card } = cardInfo;
-
-      // Search filter
-      if (filters.query && filters.query.trim() !== '') {
-        const translation = card.translations.find(t => t.language === language) || card.translations[0];
-        const fullName = translation?.fullName || '';
-        if (!fullName.toLowerCase().includes(filters.query.toLowerCase())) {
-          return false;
-        }
-      }
-
-      // Colors filter
-      if (filters.colors && filters.colors.length > 0) {
-        if (!filters.colors.some(color => card.colors.includes(color))) {
-          return false;
-        }
-      }
-
-      // Rarities filter (excludes promo cards from classic rarity filters)
-      if (!matchesRarityFilter(card, filters.rarities)) {
-        return false;
-      }
-
-      // Types filter
-      if (filters.types && filters.types.length > 0) {
-        if (!filters.types.includes(card.type)) {
-          return false;
-        }
-      }
-
-      // Costs filter
-      if (filters.costs && filters.costs.length > 0) {
-        const costMatches = filters.costs.some(cost => {
-          if (cost === 10) {
-            return card.cost >= 10;
-          }
-          return card.cost === cost;
-        });
-        if (!costMatches) {
-          return false;
-        }
-      }
-
-      // FoilMode filter
-      const foilMode = filters.foilMode || 'all';
-      const isSpecial = isSpecialCard(card);
-
-      if (foilMode === 'non-foil') {
-        // In non-foil mode, exclude special cards (they are always foil)
-        if (isSpecial) {
-          return false;
-        }
-      }
-      // For 'all' and 'foil' modes, include all cards
-
+  // Step 2: Apply foilMode filter (removes special cards in non-foil mode)
+  const availableCards = useMemo(() => {
+    return cardFilteredCards.filter((cardInfo) => {
+      const foilMode = collectionFiltersState.foilMode;
+      const isSpecial = isSpecialCard(cardInfo.card);
+      if (foilMode === 'non-foil' && isSpecial) return false;
       return true;
     });
-  }, [allCards, filters, language]);
+  }, [cardFilteredCards, collectionFiltersState.foilMode]);
 
-  // Filter cards client-side (includes showMode filter)
+  // Step 3: Apply collection-level filters (showMode, collectionMode, foilMode for quantity calculation)
   const filteredCards = useMemo(() => {
     return availableCards.filter((cardInfo) => {
       const { card, quantity, foilQuantity, ownedViaReprint } = cardInfo;
-
-      // Collection filters (foilMode, collectionMode, showMode)
-      const foilMode = filters.foilMode || 'all';
-      const collectionMode = filters.collectionMode || 'master';
-      const playsetQuantity = filters.playsetQuantity || 4;
-      const showMode = filters.showMode || 'owned';
-
+      const { foilMode, collectionMode, playsetQuantity, showMode, considerReprints } = collectionFiltersState;
       const isSpecial = isSpecialCard(card);
 
       // Calculate owned quantity based on foilMode and card type
       let ownedQuantity = 0;
       if (isSpecial) {
-        // Special cards only have foil versions
         ownedQuantity = foilQuantity;
       } else {
-        // Standard rarities have both normal and foil versions
         if (foilMode === 'all') {
           ownedQuantity = quantity + foilQuantity;
         } else if (foilMode === 'foil') {
           ownedQuantity = foilQuantity;
-        } else { // 'non-foil'
+        } else {
           ownedQuantity = quantity;
         }
       }
 
-      // Add ownedViaReprint if considerReprints is enabled
-      if (filters.considerReprints && ownedViaReprint) {
+      if (considerReprints && ownedViaReprint) {
         ownedQuantity += ownedViaReprint;
       }
 
-      // Filter based on showMode
-      if (showMode === 'all') {
-        // In 'all' mode, show all cards regardless of quantity
-        return true;
-      }
+      if (showMode === 'all') return true;
 
-      // Calculate required quantity based on collectionMode
       const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
 
       if (showMode === 'owned') {
-        // In 'owned' mode, show cards with enough quantity
         return ownedQuantity >= requiredQuantity;
-      } else { // 'missing'
-        // In 'missing' mode, show cards with insufficient quantity
+      } else {
         return ownedQuantity < requiredQuantity;
       }
     });
-  }, [availableCards, filters]);
-
-  const handleResetFilters = () => {
-    resetFilters();
-  };
+  }, [availableCards, collectionFiltersState]);
 
   const handleCardClick = (card: Card) => {
     setSelectedCard(card);
@@ -220,25 +201,25 @@ export function ChapterCardsPage() {
   const totalCards = allCards?.length || 0;
   const chapterPercentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
 
-  // Convert chapter filters to collection filters for export
-  const collectionFilters: CollectionFilters = {
-    foilMode: filters.foilMode || 'all',
-    collectionMode: filters.collectionMode || 'master',
-    playsetQuantity: filters.playsetQuantity || 4,
-    showMode: filters.showMode,
-    query: filters.query,
-    colors: filters.colors,
-    rarities: filters.rarities,
-    types: filters.types,
-    costs: filters.costs,
-    considerReprints: filters.considerReprints,
+  // Convert to collection filters for export
+  const exportFilters: CollectionFilters = {
+    foilMode: collectionFiltersState.foilMode,
+    collectionMode: collectionFiltersState.collectionMode,
+    playsetQuantity: collectionFiltersState.playsetQuantity,
+    showMode: collectionFiltersState.showMode,
+    query: cardFilters.query,
+    colors: cardFilters.colors,
+    rarities: cardFilters.rarities,
+    types: cardFilters.types,
+    costs: cardFilters.costs,
+    considerReprints: collectionFiltersState.considerReprints,
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <div className="container mx-auto py-8">
         {/* Back button and title */}
         <div className="mb-8">
           <button
@@ -323,18 +304,49 @@ export function ChapterCardsPage() {
           </div>
         </div>
 
-        {/* Filters - Desktop only */}
-        {!isMobile && (
-          <div className="mb-6">
-            <ChapterFilters
-              filters={filters}
-              onChange={setFilters}
-              onReset={handleResetFilters}
-              isOpen={isFilterOpen}
-              onOpenChange={setIsFilterOpen}
+        {/* Card Filters */}
+        <div className="mb-4">
+          <CardFiltersComponent
+            filters={cardFilters}
+            onChange={setCardFilters}
+            displayOptions={displayOptions}
+          />
+        </div>
+
+        {/* Collection-specific filters */}
+        <div className="mb-6 bg-gray-800/50 rounded-lg p-4 border border-gray-700 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <FoilModeFilter
+              value={collectionFiltersState.foilMode}
+              onChange={(value) => updateCollectionFilter('foilMode', value)}
             />
+            <CollectionModeFilter
+              value={collectionFiltersState.collectionMode}
+              playsetQuantity={collectionFiltersState.playsetQuantity}
+              onChange={(value) => updateCollectionFilter('collectionMode', value)}
+              onPlaysetQuantityChange={(quantity) => updateCollectionFilter('playsetQuantity', quantity)}
+            />
+            <ShowModeFilter
+              value={collectionFiltersState.showMode}
+              onChange={(value) => updateCollectionFilter('showMode', value)}
+            />
+            <div className="flex items-center">
+              <ReprintModeFilter
+                value={collectionFiltersState.considerReprints}
+                onChange={(value) => updateCollectionFilter('considerReprints', value)}
+              />
+            </div>
           </div>
-        )}
+          {/* Info message when showMode is 'all' */}
+          {collectionFiltersState.showMode === 'all' && (
+            <div className="flex items-start gap-2 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+              <span className="text-blue-400 text-lg flex-shrink-0">💡</span>
+              <p className="text-sm text-blue-300 pt-0.5">
+                {t.collection?.collectionModeHint || 'Sélectionnez "Possédées" ou "Manquantes" pour voir l\'effet du mode de collection'}
+              </p>
+            </div>
+          )}
+        </div>
 
         {/* Batch +1/-1 buttons */}
         {filteredCards.length > 0 && (
@@ -415,7 +427,7 @@ export function ChapterCardsPage() {
             <div className="columns-1 md:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 min-[2560px]:columns-6">
               {filteredCards.map((cardInfo) => (
                 <div key={cardInfo.card.id} className="break-inside-avoid">
-                  <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={filters.considerReprints} />
+                  <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={collectionFiltersState.considerReprints} />
                 </div>
               ))}
             </div>
@@ -440,26 +452,6 @@ export function ChapterCardsPage() {
         )}
       </div>
 
-      {/* Mobile Filter Bar */}
-      {isMobile && (
-        <>
-          <MobileFilterBar
-            searchQuery={filters.query || ''}
-            onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
-            activeFiltersCount={activeFiltersCount}
-            onFilterClick={() => setIsFilterOpen(true)}
-          />
-          <ChapterFilters
-            filters={filters}
-            onChange={setFilters}
-            onReset={handleResetFilters}
-            isMobile={true}
-            isOpen={isFilterOpen}
-            onOpenChange={setIsFilterOpen}
-          />
-        </>
-      )}
-
       <Footer />
 
       {/* Card Details Modal */}
@@ -469,7 +461,7 @@ export function ChapterCardsPage() {
       <ExportCollectionModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
-        filters={collectionFilters}
+        filters={exportFilters}
         collection={allCards}
         setName={setName}
       />

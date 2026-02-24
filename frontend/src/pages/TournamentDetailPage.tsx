@@ -73,7 +73,8 @@ import {
   Wrench,
   BadgeInfo,
   Download,
-  Image
+  Image,
+  PieChart
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -93,6 +94,7 @@ import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
 import { TournamentImageExporter, downloadTournamentImage, copyTournamentImageToClipboard } from '../components/tournaments/TournamentImageExporter';
+import { TournamentStatsView } from '../components/tournaments/TournamentStatsView';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 
 // Color map for gradient text
@@ -204,7 +206,7 @@ export function TournamentDetailPage() {
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'info' | 'rounds' | 'standings' | 'bracket'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'rounds' | 'standings' | 'bracket' | 'stats'>('info');
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
@@ -506,6 +508,16 @@ export function TournamentDetailPage() {
     tournament.status === TournamentStatus.COMPLETED || // Auto-révélé à la fin
     tournament.publicColors || // Rendu public par l'admin
     (user && (isStaffHeadJudge || isStaffJudge)) // Arbitres peuvent toujours voir
+  );
+
+  // Can view stats (judges always, or when colors are public/completed, and tournament has color data)
+  const hasColorData = tournament && (tournament.requireDeckRegistration || tournament.requireColors);
+  const canViewStats = hasColorData && (
+    tournament.status === TournamentStatus.COMPLETED ||
+    tournament.publicColors ||
+    tournament.publicDecklists ||
+    isStaffHeadJudge ||
+    isStaffJudge
   );
 
   // Can start the round timer (admin, creator, staff ADMIN, or staff HEAD_JUDGE)
@@ -1975,6 +1987,19 @@ export function TournamentDetailPage() {
                     <span className="hidden md:inline">{t.tournaments.detail.standingsTab}</span>
                   </button>
                 )}
+                {canViewStats && (
+                  <button
+                    onClick={() => setActiveTab('stats')}
+                    className={`flex-1 md:flex-none px-4 md:px-6 py-4 font-semibold transition-colors flex items-center justify-center gap-2 ${
+                      activeTab === 'stats'
+                        ? 'text-white border-b-2 border-indigo-500'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    <PieChart size={18} />
+                    <span className="hidden md:inline">{t.tournaments.detail.statsTab}</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -2043,6 +2068,11 @@ export function TournamentDetailPage() {
                 </div>
               )}
             </div>
+          )}
+
+          {/* Stats Tab Content */}
+          {activeTab === 'stats' && canViewStats && (
+            <TournamentStatsView tournament={tournament} />
           )}
 
           {/* Info Tab Content (or default for non-ONGOING/COMPLETED tournaments) */}

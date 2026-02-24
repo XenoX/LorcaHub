@@ -13,6 +13,7 @@ interface CardDisplayOptionsDropdownProps {
   onSortOrderChange: (sortOrder: SortOrder) => void;
   showLimitOption?: boolean;
   openUpward?: boolean;
+  hiddenSortOptions?: CardSortBy[];
 }
 
 // Hook to detect clicks outside an element
@@ -45,6 +46,7 @@ export function CardDisplayOptionsDropdown({
   onSortByChange,
   onSortOrderChange,
   openUpward = false,
+  hiddenSortOptions,
 }: CardDisplayOptionsDropdownProps) {
   const { t } = useLanguage();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -56,7 +58,7 @@ export function CardDisplayOptionsDropdown({
   // Check if sort has been changed from default (popularity, DESC)
   const isSortActive = sortBy !== 'popularity' || sortOrder !== SortOrder.DESC;
 
-  const sortOptions: SortOption[] = [
+  const allSortOptions: SortOption[] = [
     { sortBy: 'popularity', sortOrder: SortOrder.DESC, label: t.cardList?.sortByPopularity || 'Popularity' },
     { sortBy: 'set', sortOrder: SortOrder.DESC, label: t.cardList?.sortBySetDesc || 'Set (newest first)' },
     { sortBy: 'set', sortOrder: SortOrder.ASC, label: t.cardList?.sortBySetAsc || 'Set (oldest first)' },
@@ -66,7 +68,13 @@ export function CardDisplayOptionsDropdown({
     { sortBy: 'cost', sortOrder: SortOrder.DESC, label: t.cardList?.sortByCostDesc || 'Cost (high to low)' },
     { sortBy: 'color', sortOrder: SortOrder.ASC, label: t.cardList?.sortByColorAsc || 'Color (A-Z)' },
     { sortBy: 'color', sortOrder: SortOrder.DESC, label: t.cardList?.sortByColorDesc || 'Color (Z-A)' },
+    { sortBy: 'rarity', sortOrder: SortOrder.ASC, label: t.cardList?.sortByRarityAsc || 'Rarity (common first)' },
+    { sortBy: 'rarity', sortOrder: SortOrder.DESC, label: t.cardList?.sortByRarityDesc || 'Rarity (rare first)' },
   ];
+
+  const sortOptions = hiddenSortOptions
+    ? allSortOptions.filter(o => !hiddenSortOptions.includes(o.sortBy))
+    : allSortOptions;
 
   const handleOptionClick = (option: SortOption) => {
     onSortByChange(option.sortBy);

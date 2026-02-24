@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import type { Card } from '../../types/card.types';
 import { useProxy } from '../../contexts/ProxyContext';
 import { LongPressPreview } from '../gestures/LongPressPreview';
@@ -13,6 +14,9 @@ interface CardItemProps {
 export function CardItem({ card, onClick }: CardItemProps) {
   const { addCard, removeCard, isSelected } = useProxy();
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [hoveredPosition, setHoveredPosition] = useState<{ x: number; y: number } | null>(null);
+
+  const isLocation = card.type === 'LOCATION';
 
   // Callback ref to handle cached images immediately when component mounts
   const handleImgRef = useCallback((node: HTMLImageElement | null) => {
@@ -75,9 +79,40 @@ export function CardItem({ card, onClick }: CardItemProps) {
     />
   );
 
+  // Location hover preview portal (desktop only)
+  const previewWidth = 256; // w-64
+  const previewOffset = 60;
+  const showOnLeft = hoveredPosition ? (window.innerWidth - hoveredPosition.x) < (previewWidth + previewOffset + 20) : false;
+
+  const locationPreview = hoveredPosition && isLocation && createPortal(
+    <div
+      className="fixed z-[9999] pointer-events-none hidden md:block"
+      style={{
+        left: showOnLeft ? `${hoveredPosition.x - previewOffset - previewWidth}px` : `${hoveredPosition.x + previewOffset}px`,
+        top: `${hoveredPosition.y - 150}px`,
+      }}
+    >
+      <img
+        src={translation.imageUrl}
+        alt={translation.fullName}
+        className="w-64 rounded-lg shadow-2xl"
+        style={{ transform: 'rotate(90deg)' }}
+      />
+    </div>,
+    document.body
+  );
+
+  // Wrapper props for location hover (pointer events on outer div, outside transform context)
+  const locationHoverProps = isLocation ? {
+    onPointerEnter: (e: React.PointerEvent) => setHoveredPosition({ x: e.clientX, y: e.clientY }),
+    onPointerMove: (e: React.PointerEvent) => setHoveredPosition({ x: e.clientX, y: e.clientY }),
+    onPointerLeave: () => setHoveredPosition(null),
+  } : {};
+
   if (isMultiColor) {
     const gradientColors = colors.map(getColorHex).join(', ');
     return (
+      <div {...locationHoverProps}>
       <LongPressPreview previewContent={previewContent}>
       <div
         className={`w-full relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
@@ -167,12 +202,15 @@ export function CardItem({ card, onClick }: CardItemProps) {
         </div>
       </div>
       </LongPressPreview>
+      {locationPreview}
+      </div>
     );
   }
 
   // Single color
   const ringColor = getColorHex(colors[0]);
   return (
+    <div {...locationHoverProps}>
     <LongPressPreview previewContent={previewContent}>
     <div
       className={`w-full relative cursor-pointer rounded-xl hover:ring-4 transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl group ${selected ? 'ring-4 ring-green-500' : ''}`}
@@ -245,5 +283,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
       </div>
     </div>
     </LongPressPreview>
+    {locationPreview}
+    </div>
   );
 }

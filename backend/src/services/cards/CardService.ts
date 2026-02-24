@@ -551,6 +551,7 @@ export class CardService {
       if (minimal) {
         return {
           id: card.id,
+          type: card.type,
           colors: card.colors,
           translations: primaryTranslation ? [{
             imageUrl: primaryTranslation.imageUrl,
@@ -884,6 +885,7 @@ export class CardService {
       if (minimal) {
         return {
           id: card.id,
+          type: card.type,
           colors: card.colors,
           translations: primaryTranslation ? [{
             imageUrl: primaryTranslation.imageUrl,

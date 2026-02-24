@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { CardFilters, SortOrder } from '@/types/card.types';
 import type { CardSortBy } from '@/types/card.types';
 
-export function useListFilters() {
+interface UseListFiltersOptions {
+  hiddenSortOptions?: CardSortBy[];
+}
+
+export function useListFilters(options?: UseListFiltersOptions) {
   const [filters, setFilters] = useState<CardFilters>({
     sortBy: 'set',
     sortOrder: SortOrder.DESC,
@@ -18,6 +22,7 @@ export function useListFilters() {
       setFilters(prev => ({ ...prev, sortOrder }));
     },
     showLimitOption: false,
+    hiddenSortOptions: options?.hiddenSortOptions,
   };
 
   return { filters, setFilters, displayOptions };

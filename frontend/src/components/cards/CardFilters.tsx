@@ -32,6 +32,7 @@ interface CardFiltersProps {
     onSortOrderChange: (sortOrder: SortOrder) => void;
     showLimitOption?: boolean;
     openUpward?: boolean;
+    hiddenSortOptions?: CardSortBy[];
   };
   // Show "owned cards only" filter (for deck builder)
   showOwnedFilter?: boolean;
@@ -48,13 +49,28 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
   const selected: SelectedFilter[] = [];
   const filterTypes = (t.filters as Record<string, unknown>)?.filterTypes as Record<string, string> | undefined;
 
-  // Convert query to name or text filter based on searchMode
+  // Convert query to name or text filters based on searchMode
+  // Split into individual parts: quoted phrases stay as one chip, unquoted words become separate chips
   if (filters.query) {
     const isNameSearch = filters.searchMode === 'name';
-    selected.push({
-      type: isNameSearch ? 'name' : 'text',
-      value: filters.query,
-      displayLabel: `${filterTypes?.[isNameSearch ? 'name' : 'text'] || (isNameSearch ? 'Name' : 'Text')}: ${filters.query}`,
+    const filterType = isNameSearch ? 'name' : 'text';
+    const label = filterTypes?.[filterType] || (isNameSearch ? 'Name' : 'Text');
+
+    const parts: string[] = [];
+    const remaining = filters.query.replace(/"[^"]+"/g, (match) => {
+      parts.push(match);
+      return '';
+    });
+    remaining.split(/\s+/).filter(w => w.length > 0).forEach(w => {
+      parts.push(w);
+    });
+
+    parts.forEach(part => {
+      selected.push({
+        type: filterType,
+        value: part,
+        displayLabel: `${label}: ${part}`,
+      });
     });
   }
 
@@ -860,6 +876,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
             onSortOrderChange={displayOptions.onSortOrderChange}
             showLimitOption={displayOptions.showLimitOption}
             openUpward={displayOptions.openUpward}
+            hiddenSortOptions={displayOptions.hiddenSortOptions}
           />
         )}
       </div>
