@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Card } from '../../types/card.types';
 
 interface CardWithLoaderProps {
@@ -13,6 +14,7 @@ interface CardWithLoaderProps {
 }
 
 export function CardWithLoader({
+  card,
   imageUrl,
   cardName,
   quantity,
@@ -21,8 +23,40 @@ export function CardWithLoader({
   ownedQuantity,
 }: CardWithLoaderProps) {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [hoveredPosition, setHoveredPosition] = useState<{ x: number; y: number } | null>(null);
+
+  const isLocation = card.type === 'LOCATION';
+
+  const locationHoverProps = isLocation ? {
+    onMouseEnter: (e: React.MouseEvent) => setHoveredPosition({ x: e.clientX, y: e.clientY }),
+    onMouseMove: (e: React.MouseEvent) => setHoveredPosition({ x: e.clientX, y: e.clientY }),
+    onMouseLeave: () => setHoveredPosition(null),
+  } : {};
+
+  const previewWidth = 256; // w-64
+  const previewOffset = 60;
+  const showOnLeft = hoveredPosition ? (window.innerWidth - hoveredPosition.x) < (previewWidth + previewOffset + 20) : false;
+
+  const locationPreview = hoveredPosition && isLocation && createPortal(
+    <div
+      className="fixed z-[9999] pointer-events-none hidden md:block"
+      style={{
+        left: showOnLeft ? `${hoveredPosition.x - previewOffset - previewWidth}px` : `${hoveredPosition.x + previewOffset}px`,
+        top: `${hoveredPosition.y - 150}px`,
+      }}
+    >
+      <img
+        src={imageUrl}
+        alt={cardName}
+        className="w-64 rounded-lg shadow-2xl"
+        style={{ transform: 'rotate(90deg)' }}
+      />
+    </div>,
+    document.body
+  );
 
   return (
+    <div {...locationHoverProps}>
     <div className="relative" style={{ paddingTop: !isLoaded ? '140%' : undefined }}>
       {!isLoaded && (
         <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" />
@@ -66,6 +100,8 @@ export function CardWithLoader({
           </svg>
         </button>
       )}
+    </div>
+    {locationPreview}
     </div>
   );
 }

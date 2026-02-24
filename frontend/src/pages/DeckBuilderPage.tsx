@@ -2656,6 +2656,9 @@ export function DeckBuilderPage() {
                                               handleCardTap(deckCard.id, e);
                                             }
                                           }}
+                                          onMouseEnter={deckCard.card.type === 'LOCATION' ? (e: React.MouseEvent) => setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY }) : undefined}
+                                          onMouseMove={deckCard.card.type === 'LOCATION' ? (e: React.MouseEvent) => hoveredCard && setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY }) : undefined}
+                                          onMouseLeave={deckCard.card.type === 'LOCATION' ? () => setHoveredCard(null) : undefined}
                                         >
                                           <div
                                             className="relative w-full"
@@ -2817,6 +2820,9 @@ export function DeckBuilderPage() {
                                               handleCardTap(deckCard.id, e);
                                             }
                                           }}
+                                          onMouseEnter={deckCard.card.type === 'LOCATION' ? (e: React.MouseEvent) => setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY }) : undefined}
+                                          onMouseMove={deckCard.card.type === 'LOCATION' ? (e: React.MouseEvent) => hoveredCard && setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY }) : undefined}
+                                          onMouseLeave={deckCard.card.type === 'LOCATION' ? () => setHoveredCard(null) : undefined}
                                         >
                                           <div className="relative group/badge">
                                             <div
@@ -3162,6 +3168,9 @@ export function DeckBuilderPage() {
                                           handleCardTap(`sb-${deckCard.id}`, e);
                                         }
                                       }}
+                                      onMouseEnter={deckCard.card.type === 'LOCATION' ? (e: React.MouseEvent) => setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY }) : undefined}
+                                      onMouseMove={deckCard.card.type === 'LOCATION' ? (e: React.MouseEvent) => hoveredCard && setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY }) : undefined}
+                                      onMouseLeave={deckCard.card.type === 'LOCATION' ? () => setHoveredCard(null) : undefined}
                                     >
                                       <div
                                         className="relative w-full"
@@ -3286,6 +3295,9 @@ export function DeckBuilderPage() {
                                           handleCardTap(`sb-${deckCard.id}`, e);
                                         }
                                       }}
+                                      onMouseEnter={deckCard.card.type === 'LOCATION' ? (e: React.MouseEvent) => setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY }) : undefined}
+                                      onMouseMove={deckCard.card.type === 'LOCATION' ? (e: React.MouseEvent) => hoveredCard && setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY }) : undefined}
+                                      onMouseLeave={deckCard.card.type === 'LOCATION' ? () => setHoveredCard(null) : undefined}
                                     >
                                       <div
                                         className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} cursor-pointer`}
@@ -3526,22 +3538,32 @@ export function DeckBuilderPage() {
               </div>
             </div>
 
-            {/* Card preview on hover (only in list view) */}
-            {viewMode === 'list' && hoveredCard && (
-              <div
-                className="fixed z-50 pointer-events-none"
-                style={{
-                  left: `${hoveredCard.x + 20}px`,
-                  top: `${hoveredCard.y - 150}px`,
-                }}
-              >
-                <img
-                  src={hoveredCard.imageUrl}
-                  alt="Card preview"
-                  className="w-64 rounded-lg shadow-2xl"
-                />
-              </div>
-            )}
+            {/* Card preview on hover */}
+            {hoveredCard && (() => {
+              const isHoveredLocation = deck?.deckCards.some(dc => {
+                const t = dc.card.translations.find((tr: any) => tr.language === language) || dc.card.translations[0];
+                return (t?.imageUrl || dc.card.imageUrl) === hoveredCard.imageUrl && dc.card.type === 'LOCATION';
+              });
+              const previewWidth = 256;
+              const previewOffset = 60;
+              const showOnLeft = (window.innerWidth - hoveredCard.x) < (previewWidth + previewOffset + 20);
+              return (
+                <div
+                  className="fixed z-[9999] pointer-events-none hidden md:block"
+                  style={{
+                    left: showOnLeft ? `${hoveredCard.x - previewOffset - previewWidth}px` : `${hoveredCard.x + previewOffset}px`,
+                    top: `${hoveredCard.y - 150}px`,
+                  }}
+                >
+                  <img
+                    src={hoveredCard.imageUrl}
+                    alt="Card preview"
+                    className="w-64 rounded-lg shadow-2xl"
+                    style={isHoveredLocation ? { transform: 'rotate(90deg)' } : undefined}
+                  />
+                </div>
+              );
+            })()}
           </div>
         )}
 
