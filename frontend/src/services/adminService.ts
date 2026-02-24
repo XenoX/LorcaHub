@@ -1,6 +1,4 @@
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+import { api } from './api';
 
 // ============================================
 // TYPES
@@ -186,25 +184,25 @@ export async function getUsers(params?: {
   sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'duels' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
 }) {
-  const response = await axios.get<{ users: AdminUser[]; pagination: Pagination }>(
-    `${API_URL}/api/admin/users`,
+  const response = await api.get<{ users: AdminUser[]; pagination: Pagination }>(
+    '/admin/users',
     { params }
   );
   return response.data;
 }
 
 export async function getUserById(userId: string) {
-  const response = await axios.get(`${API_URL}/api/admin/users/${userId}`);
+  const response = await api.get(`/admin/users/${userId}`);
   return response.data;
 }
 
 export async function getUserStats() {
-  const response = await axios.get<UserStats>(`${API_URL}/api/admin/users/stats`);
+  const response = await api.get<UserStats>('/admin/users/stats');
   return response.data;
 }
 
 export async function getUserActivity(days?: number) {
-  const response = await axios.get<GrowthData[]>(`${API_URL}/api/admin/users/activity`, {
+  const response = await api.get<GrowthData[]>('/admin/users/activity', {
     params: { days },
   });
   return response.data;
@@ -230,25 +228,25 @@ export async function getDecks(params?: {
     paramsToSend.colors = params.colors.join(',');
   }
 
-  const response = await axios.get<{ decks: AdminDeck[]; pagination: Pagination }>(
-    `${API_URL}/api/admin/decks`,
+  const response = await api.get<{ decks: AdminDeck[]; pagination: Pagination }>(
+    '/admin/decks',
     { params: paramsToSend }
   );
   return response.data;
 }
 
 export async function getDeckById(deckId: string) {
-  const response = await axios.get(`${API_URL}/api/admin/decks/${deckId}`);
+  const response = await api.get(`/admin/decks/${deckId}`);
   return response.data;
 }
 
 export async function getDeckStats() {
-  const response = await axios.get<DeckStats>(`${API_URL}/api/admin/decks/stats`);
+  const response = await api.get<DeckStats>('/admin/decks/stats');
   return response.data;
 }
 
 export async function getMostLikedDecks(limit?: number) {
-  const response = await axios.get<AdminDeck[]>(`${API_URL}/api/admin/decks/most-liked`, {
+  const response = await api.get<AdminDeck[]>('/admin/decks/most-liked', {
     params: { limit },
   });
   return response.data;
@@ -259,53 +257,53 @@ export async function getMostLikedDecks(limit?: number) {
 // ============================================
 
 export async function getGlobalStats() {
-  const response = await axios.get<GlobalStats>(`${API_URL}/api/admin/analytics`);
+  const response = await api.get<GlobalStats>('/admin/analytics');
   return response.data;
 }
 
 export async function getUserGrowth(days?: number) {
-  const response = await axios.get<GrowthData[]>(`${API_URL}/api/admin/analytics/user-growth`, {
+  const response = await api.get<GrowthData[]>('/admin/analytics/user-growth', {
     params: { days },
   });
   return response.data;
 }
 
 export async function getDeckGrowth(days?: number) {
-  const response = await axios.get<GrowthData[]>(`${API_URL}/api/admin/analytics/deck-growth`, {
+  const response = await api.get<GrowthData[]>('/admin/analytics/deck-growth', {
     params: { days },
   });
   return response.data;
 }
 
 export async function getPopularCards(limit?: number) {
-  const response = await axios.get<PopularCard[]>(`${API_URL}/api/admin/analytics/popular-cards`, {
+  const response = await api.get<PopularCard[]>('/admin/analytics/popular-cards', {
     params: { limit },
   });
   return response.data;
 }
 
 export async function getFormatDistribution() {
-  const response = await axios.get<FormatDistribution>(
-    `${API_URL}/api/admin/analytics/format-distribution`
+  const response = await api.get<FormatDistribution>(
+    '/admin/analytics/format-distribution'
   );
   return response.data;
 }
 
 export async function getColorDistribution() {
-  const response = await axios.get<ColorDistribution[]>(
-    `${API_URL}/api/admin/analytics/color-distribution`
+  const response = await api.get<ColorDistribution[]>(
+    '/admin/analytics/color-distribution'
   );
   return response.data;
 }
 
 export async function getTeamStats() {
-  const response = await axios.get<TeamStats>(`${API_URL}/api/admin/analytics/team-stats`);
+  const response = await api.get<TeamStats>('/admin/analytics/team-stats');
   return response.data;
 }
 
 export async function getRecentActivity(limit?: number) {
-  const response = await axios.get<RecentActivity[]>(
-    `${API_URL}/api/admin/analytics/recent-activity`,
+  const response = await api.get<RecentActivity[]>(
+    '/admin/analytics/recent-activity',
     { params: { limit } }
   );
   return response.data;
@@ -321,8 +319,8 @@ export interface MonthlyGrowthData {
 }
 
 export async function getMonthlyGrowth(months?: number) {
-  const response = await axios.get<MonthlyGrowthData[]>(
-    `${API_URL}/api/admin/analytics/monthly-growth`,
+  const response = await api.get<MonthlyGrowthData[]>(
+    '/admin/analytics/monthly-growth',
     { params: { months } }
   );
   return response.data;
@@ -389,16 +387,16 @@ export async function getDuels(params?: {
   sortBy?: 'createdAt' | 'status';
   sortOrder?: 'asc' | 'desc';
 }) {
-  const response = await axios.get<{ duels: AdminDuel[]; pagination: Pagination }>(
-    `${API_URL}/api/admin/duels`,
+  const response = await api.get<{ duels: AdminDuel[]; pagination: Pagination }>(
+    '/admin/duels',
     { params }
   );
   return response.data;
 }
 
 export async function closeDuelRoom(roomId: string) {
-  const response = await axios.post<{ message: string; roomId: string; status: string }>(
-    `${API_URL}/api/admin/duels/${roomId}/close`
+  const response = await api.post<{ message: string; roomId: string; status: string }>(
+    `/admin/duels/${roomId}/close`
   );
   return response.data;
 }
@@ -433,8 +431,8 @@ export async function getTeams(params?: {
   page?: number;
   limit?: number;
 }) {
-  const response = await axios.get<{ teams: AdminTeam[]; pagination: Pagination }>(
-    `${API_URL}/api/teams`,
+  const response = await api.get<{ teams: AdminTeam[]; pagination: Pagination }>(
+    '/teams',
     { params }
   );
   return response.data;
@@ -454,8 +452,8 @@ export async function getTournaments(params?: {
   limit?: number;
   offset?: number;
 }) {
-  const response = await axios.get<{ tournaments: any[]; total: number }>(
-    `${API_URL}/api/admin/tournaments`,
+  const response = await api.get<{ tournaments: any[]; total: number }>(
+    '/admin/tournaments',
     { params }
   );
   return response.data;
@@ -463,14 +461,14 @@ export async function getTournaments(params?: {
 
 export async function getTodayTournaments() {
   // Get ONGOING tournaments
-  const ongoingResponse = await axios.get<{ tournaments: any[]; total: number }>(
-    `${API_URL}/api/admin/tournaments`,
+  const ongoingResponse = await api.get<{ tournaments: any[]; total: number }>(
+    '/admin/tournaments',
     { params: { status: 'ONGOING', limit: 20 } }
   );
 
   // Get PUBLISHED tournaments (to filter those starting today)
-  const publishedResponse = await axios.get<{ tournaments: any[]; total: number }>(
-    `${API_URL}/api/admin/tournaments`,
+  const publishedResponse = await api.get<{ tournaments: any[]; total: number }>(
+    '/admin/tournaments',
     { params: { status: 'PUBLISHED', limit: 50 } }
   );
 
@@ -513,7 +511,7 @@ export interface RoomStats {
 }
 
 export async function getRoomStats() {
-  const response = await axios.get<RoomStats>(`${API_URL}/api/admin/room-stats`);
+  const response = await api.get<RoomStats>('/admin/room-stats');
   return response.data;
 }
 
@@ -525,7 +523,7 @@ export interface DuelCleanupResult {
 }
 
 export async function cleanupDuelRooms() {
-  const response = await axios.post<DuelCleanupResult>(`${API_URL}/api/admin/duel-rooms/cleanup`);
+  const response = await api.post<DuelCleanupResult>('/admin/duel-rooms/cleanup');
   return response.data;
 }
 
@@ -534,7 +532,7 @@ export async function cleanupDuelRooms() {
 // ============================================
 
 export async function getReportStats() {
-  const response = await axios.get<ReportStats>(`${API_URL}/api/admin/reports/stats`);
+  const response = await api.get<ReportStats>('/admin/reports/stats');
   return response.data;
 }
 
@@ -547,37 +545,37 @@ export async function getReports(params?: {
   page?: number;
   limit?: number;
 }) {
-  const response = await axios.get<{ reports: AdminReport[]; pagination: Pagination }>(
-    `${API_URL}/api/admin/reports`,
+  const response = await api.get<{ reports: AdminReport[]; pagination: Pagination }>(
+    '/admin/reports',
     { params }
   );
   return response.data;
 }
 
 export async function getReportById(reportId: string) {
-  const response = await axios.get<AdminReport>(`${API_URL}/api/admin/reports/${reportId}`);
+  const response = await api.get<AdminReport>(`/admin/reports/${reportId}`);
   return response.data;
 }
 
 export async function resolveReport(reportId: string, note?: string) {
-  const response = await axios.put<{ message: string; report: AdminReport }>(
-    `${API_URL}/api/admin/reports/${reportId}/resolve`,
+  const response = await api.put<{ message: string; report: AdminReport }>(
+    `/admin/reports/${reportId}/resolve`,
     { note }
   );
   return response.data;
 }
 
 export async function dismissReport(reportId: string, note?: string) {
-  const response = await axios.put<{ message: string; report: AdminReport }>(
-    `${API_URL}/api/admin/reports/${reportId}/dismiss`,
+  const response = await api.put<{ message: string; report: AdminReport }>(
+    `/admin/reports/${reportId}/dismiss`,
     { note }
   );
   return response.data;
 }
 
 export async function markReportUnderReview(reportId: string) {
-  const response = await axios.put<{ message: string; report: AdminReport }>(
-    `${API_URL}/api/admin/reports/${reportId}/under-review`
+  const response = await api.put<{ message: string; report: AdminReport }>(
+    `/admin/reports/${reportId}/under-review`
   );
   return response.data;
 }
@@ -602,25 +600,25 @@ export interface RefDataCacheStats {
 }
 
 export async function getCacheStats() {
-  const response = await axios.get<CacheStats>(`${API_URL}/api/admin/cache/stats`);
+  const response = await api.get<CacheStats>('/admin/cache/stats');
   return response.data;
 }
 
 export async function getRefDataCacheStats() {
-  const response = await axios.get<RefDataCacheStats>(`${API_URL}/api/admin/cache/refdata/stats`);
+  const response = await api.get<RefDataCacheStats>('/admin/cache/refdata/stats');
   return response.data;
 }
 
 export async function reloadCache() {
-  const response = await axios.post<{ message: string; stats: CacheStats }>(
-    `${API_URL}/api/admin/cache/reload`
+  const response = await api.post<{ message: string; stats: CacheStats }>(
+    '/admin/cache/reload'
   );
   return response.data;
 }
 
 export async function reloadRefDataCache() {
-  const response = await axios.post<{ message: string; stats: RefDataCacheStats }>(
-    `${API_URL}/api/admin/cache/refdata/reload`
+  const response = await api.post<{ message: string; stats: RefDataCacheStats }>(
+    '/admin/cache/refdata/reload'
   );
   return response.data;
 }
@@ -635,20 +633,20 @@ export interface PopularCardsCacheStats {
 }
 
 export async function getPopularCardsCacheStats() {
-  const response = await axios.get<PopularCardsCacheStats>(`${API_URL}/api/admin/cache/popular-cards/stats`);
+  const response = await api.get<PopularCardsCacheStats>('/admin/cache/popular-cards/stats');
   return response.data;
 }
 
 export async function invalidatePopularCardsCache() {
-  const response = await axios.post<{ message: string; keysDeleted: number }>(
-    `${API_URL}/api/admin/cache/popular-cards/invalidate`
+  const response = await api.post<{ message: string; keysDeleted: number }>(
+    '/admin/cache/popular-cards/invalidate'
   );
   return response.data;
 }
 
 export async function reloadPopularCardsCache() {
-  const response = await axios.post<{ message: string; stats: PopularCardsCacheStats }>(
-    `${API_URL}/api/admin/cache/popular-cards/reload`
+  const response = await api.post<{ message: string; stats: PopularCardsCacheStats }>(
+    '/admin/cache/popular-cards/reload'
   );
   return response.data;
 }
@@ -662,13 +660,13 @@ export interface PriceCacheStats {
 }
 
 export async function getPriceCacheStats() {
-  const response = await axios.get<PriceCacheStats>(`${API_URL}/api/admin/cache/prices/stats`);
+  const response = await api.get<PriceCacheStats>('/admin/cache/prices/stats');
   return response.data;
 }
 
 export async function reloadPriceCache() {
-  const response = await axios.post<{ message: string; stats: PriceCacheStats }>(
-    `${API_URL}/api/admin/cache/prices/reload`
+  const response = await api.post<{ message: string; stats: PriceCacheStats }>(
+    '/admin/cache/prices/reload'
   );
   return response.data;
 }
@@ -681,13 +679,13 @@ export interface StatisticsCacheStats {
 }
 
 export async function getStatisticsCacheStats() {
-  const response = await axios.get<StatisticsCacheStats>(`${API_URL}/api/admin/cache/statistics/stats`);
+  const response = await api.get<StatisticsCacheStats>('/admin/cache/statistics/stats');
   return response.data;
 }
 
 export async function reloadStatisticsCache() {
-  const response = await axios.post<{ message: string; keysDeleted: number; stats: StatisticsCacheStats }>(
-    `${API_URL}/api/admin/cache/statistics/reload`
+  const response = await api.post<{ message: string; keysDeleted: number; stats: StatisticsCacheStats }>(
+    '/admin/cache/statistics/reload'
   );
   return response.data;
 }
@@ -697,15 +695,15 @@ export async function reloadStatisticsCache() {
 // ============================================
 
 export async function getUpdatesClientsCount() {
-  const response = await axios.get<{ count: number }>(
-    `${API_URL}/api/admin/updates/clients-count`
+  const response = await api.get<{ count: number }>(
+    '/admin/updates/clients-count'
   );
   return response.data;
 }
 
 export async function broadcastUpdate() {
-  const response = await axios.post<{ message: string; timestamp: string }>(
-    `${API_URL}/api/admin/broadcast-update`
+  const response = await api.post<{ message: string; timestamp: string }>(
+    '/admin/broadcast-update'
   );
   return response.data;
 }
@@ -792,21 +790,21 @@ export async function getAdminCards(params?: {
     paramsToSend.colors = params.colors.join(',');
   }
 
-  const response = await axios.get<{ cards: AdminCard[]; pagination: Pagination }>(
-    `${API_URL}/api/admin/cards`,
+  const response = await api.get<{ cards: AdminCard[]; pagination: Pagination }>(
+    '/admin/cards',
     { params: paramsToSend }
   );
   return response.data;
 }
 
 export async function getAdminCardById(cardId: string) {
-  const response = await axios.get<AdminCardDetail>(`${API_URL}/api/admin/cards/${cardId}`);
+  const response = await api.get<AdminCardDetail>(`/admin/cards/${cardId}`);
   return response.data;
 }
 
 export async function updateAdminCardMarket(cardId: string, data: { cardMarketUrl?: string | null; cardMarketProductId?: number | null }) {
-  const response = await axios.patch<{ id: string; cardMarketUrl: string | null; cardMarketProductId: number | null }>(
-    `${API_URL}/api/admin/cards/${cardId}/cardmarket`,
+  const response = await api.patch<{ id: string; cardMarketUrl: string | null; cardMarketProductId: number | null }>(
+    `/admin/cards/${cardId}/cardmarket`,
     data
   );
   return response.data;
@@ -847,16 +845,16 @@ export interface AdminSubtype {
 }
 
 export async function getRefDataSets() {
-  const response = await axios.get<AdminSet[]>(`${API_URL}/api/admin/refdata/sets`);
+  const response = await api.get<AdminSet[]>('/admin/refdata/sets');
   return response.data;
 }
 
 export async function getRefDataAbilities() {
-  const response = await axios.get<AdminAbility[]>(`${API_URL}/api/admin/refdata/abilities`);
+  const response = await api.get<AdminAbility[]>('/admin/refdata/abilities');
   return response.data;
 }
 
 export async function getRefDataSubtypes() {
-  const response = await axios.get<AdminSubtype[]>(`${API_URL}/api/admin/refdata/subtypes`);
+  const response = await api.get<AdminSubtype[]>('/admin/refdata/subtypes');
   return response.data;
 }
