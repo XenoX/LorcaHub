@@ -57,3 +57,13 @@ export function getTeamUrl(id: string, name: string, suffix?: string): string {
 export function extractTeamId(id: string | undefined): string | undefined {
   return id;
 }
+
+/**
+ * Generate creator URL with slug
+ * @param id - Creator profile ID
+ * @param name - Creator name
+ */
+export function getCreatorUrl(id: string, name: string): string {
+  const slug = slugify(name);
+  return `/creators/${id}/${slug}`;
+}

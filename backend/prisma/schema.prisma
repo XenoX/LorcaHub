@@ -255,6 +255,10 @@ model User {
   // Deck play tracking
   createdDeckPlayMatches   DeckPlayMatch[]           @relation("CreatedDeckPlayMatches")
 
+  // Creator system
+  creatorProfile  CreatorProfile?
+  creatorFollows  CreatorFollow[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1479,4 +1483,47 @@ model DuelSpectator {
   @@unique([roomId, userId])
   @@index([roomId])
   @@index([userId])
+}
+
+// ============================================
+// CREATORS
+// ============================================
+
+model CreatorProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  creatorName String
+  description String?  @db.Text
+  youtubeUrl  String?
+  twitchUrl   String?
+  logoUrl     String?
+  languages   String[] // ["fr", "en", "de", etc.]
+  isActive    Boolean  @default(true)
+
+  // Relations
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  followers CreatorFollow[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([creatorName])
+  @@index([isActive])
+  @@index([createdAt])
+}
+
+model CreatorFollow {
+  id        String @id @default(cuid())
+  userId    String
+  creatorId String
+
+  // Relations
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, creatorId])
+  @@index([userId])
+  @@index([creatorId])
 }

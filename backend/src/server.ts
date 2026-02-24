@@ -43,6 +43,7 @@ import sitemapRoutes from './routes/sitemap.routes';
 import popularCardsRoutes from './routes/popular-cards.routes';
 import exchangeRatesRoutes from './routes/exchange-rates.routes';
 import statisticsRoutes from './routes/statistics.routes';
+import creatorsRoutes from './routes/creators.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -143,6 +144,7 @@ app.use('/api/duels', csrfProtection, duelRoutes);
 app.use('/api/popular-cards', apiLimiter, csrfProtection, popularCardsRoutes);
 app.use('/api/exchange-rates', apiLimiter, csrfProtection, exchangeRatesRoutes);
 app.use('/api/statistics', apiLimiter, csrfProtection, statisticsRoutes);
+app.use('/api/creators', apiLimiter, csrfProtection, creatorsRoutes);
 
 // Error handling
 app.use(errorHandler);

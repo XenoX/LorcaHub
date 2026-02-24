@@ -1,9 +1,9 @@
-import { Globe, Crown, FolderOpen, Filter, UsersRound, RotateCcw } from 'lucide-react';
+import { Globe, Crown, FolderOpen, Filter, UsersRound, RotateCcw, Heart } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface MobileDecksBarProps {
-  activeTab: 'community' | 'official' | 'myDecks' | 'teamDecks';
-  onTabChange: (tab: 'community' | 'official' | 'myDecks' | 'teamDecks') => void;
+  activeTab: 'community' | 'official' | 'myDecks' | 'teamDecks' | 'following';
+  onTabChange: (tab: 'community' | 'official' | 'myDecks' | 'teamDecks' | 'following') => void;
   activeFiltersCount: number;
   onFilterClick: () => void;
   isFilterOpen?: boolean;
@@ -40,6 +40,11 @@ export function MobileDecksBar({
       id: 'teamDecks' as const,
       icon: UsersRound,
       label: t.decks?.teamDecksShort || 'Équipe',
+    },
+    {
+      id: 'following' as const,
+      icon: Heart,
+      label: t.decks?.followingDecksShort || 'Suivis',
     },
   ];
 

@@ -7,7 +7,8 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { DeckCard } from '@/components/decks/DeckCard';
-import { getTeamUrl } from '@/utils/slugUtils';
+import { getTeamUrl, getCreatorUrl } from '@/utils/slugUtils';
+import { Sparkles } from 'lucide-react';
 import type { Team, PublicUserTeamEntry } from '@/types/team.types';
 
 export function UserProfilePage() {
@@ -144,6 +145,19 @@ export function UserProfilePage() {
                   }
                 </div>
               </div>
+
+              {/* Creator Profile Link */}
+              {userProfile.creatorProfile && (
+                <div className="mt-4">
+                  <Link
+                    to={getCreatorUrl(userProfile.creatorProfile.id, userProfile.creatorProfile.creatorName)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-gray-900 rounded-lg font-semibold transition"
+                  >
+                    <Sparkles className="w-5 h-5" />
+                    {t.creators?.viewProfile || 'Creator Profile'}
+                  </Link>
+                </div>
+              )}
 
               {/* Public Collection Links */}
               {(userProfile.isPublicCollection || userProfile.isPublicWishlist || userProfile.isPublicForTrade) && (

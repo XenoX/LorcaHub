@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { deckService, type DecksResponse, type DecksSummaryResponse } from '../services/deckService';
 import type { TeamDecksSummaryResponse } from '../types/deck.types';
 import { teamService } from '../services/teamService';
+import { creatorService } from '../services/creatorService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -24,14 +25,14 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
 import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
-import { Globe, Crown, FolderOpen, UsersRound } from 'lucide-react';
+import { Globe, Crown, FolderOpen, UsersRound, Heart } from 'lucide-react';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
 
 // Union type for deck list responses
 type DecksListResponse = DecksResponse | DecksSummaryResponse;
 
-type TabType = 'community' | 'official' | 'myDecks' | 'teamDecks';
+type TabType = 'community' | 'official' | 'myDecks' | 'teamDecks' | 'following';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (
@@ -176,7 +177,7 @@ function DecksPageContent() {
   // Parse sort option into sortBy and sortOrder (only if not default)
   const [sortBy, sortOrder] = sortOption === 'default'
     ? [undefined, undefined]
-    : sortOption.split('_') as ['createdAt' | 'updatedAt', 'asc' | 'desc'];
+    : sortOption.split('_') as ['createdAt' | 'updatedAt' | 'likes', 'asc' | 'desc'];
 
   const queryParams = {
     format: deckFilters.format,
@@ -277,15 +278,54 @@ function DecksPageContent() {
     initialPageParam: 0,
   });
 
+  // Fetch following creators decks with pagination (infinite scroll)
+  const followingDecksQueryParams = {
+    format: deckFilters.format,
+    colors: sortedColorFilters,
+    archetypes: deckFilters.tags.length > 0 ? deckFilters.tags : undefined,
+    cardSearch: deckFilters.cardSearch.length > 0 ? JSON.stringify(deckFilters.cardSearch) : undefined,
+    language,
+    limit: 18,
+  };
+
+  const {
+    data: followingDecksData,
+    fetchNextPage: fetchNextFollowingPage,
+    hasNextPage: hasNextFollowingPage,
+    isFetchingNextPage: isFetchingNextFollowingPage,
+    isLoading: isLoadingFollowingDecks,
+  } = useInfiniteQuery<{ decks: any[]; total: number; hasMore: boolean }, Error, { pages: { decks: any[]; total: number; hasMore: boolean }[]; pageParams: number[] }>({
+    queryKey: ['followingDecks', followingDecksQueryParams, sortOption],
+    queryFn: async ({ pageParam }) => {
+      const offset = pageParam as number;
+      return creatorService.getFollowingDecks({
+        ...followingDecksQueryParams,
+        offset,
+        sortBy,
+        sortOrder,
+      });
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      if (!lastPage.hasMore) return undefined;
+      return allPages.reduce((acc, page) => acc + page.decks.length, 0);
+    },
+    enabled: activeTab === 'following' && !!user,
+    initialPageParam: 0,
+  });
+
   // Flatten all pages into a single array
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allDecks = (data?.pages.flatMap((page: any) => page.decks) ?? []) as (DeckSummary | DeckWithCards)[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allTeamDecks = (teamDecksData?.pages.flatMap((page: any) => page.decks) ?? []) as DeckSummary[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const allFollowingDecks = (followingDecksData?.pages.flatMap((page: any) => page.decks) ?? []) as DeckSummary[];
 
   // Filter by collection percentage (frontend only) - threshold minimum
   const decks: (DeckSummary | DeckWithCards)[] = activeTab === 'teamDecks'
     ? allTeamDecks
+    : activeTab === 'following'
+    ? allFollowingDecks
     : user && deckFilters.collectionMin > 0
       ? allDecks.filter(deck => {
           if (deck.collectionPercentage === undefined) return true; // Show decks without collection data
@@ -370,9 +410,10 @@ function DecksPageContent() {
   useEffect(() => {
     // Determine which pagination to use based on active tab
     const isTeamTab = activeTab === 'teamDecks';
-    const currentHasNextPage = isTeamTab ? hasNextTeamDecksPage : hasNextPage;
-    const currentIsFetching = isTeamTab ? isFetchingNextTeamDecksPage : isFetchingNextPage;
-    const currentFetchNext = isTeamTab ? fetchNextTeamDecksPage : fetchNextPage;
+    const isFollowingTab = activeTab === 'following';
+    const currentHasNextPage = isFollowingTab ? hasNextFollowingPage : isTeamTab ? hasNextTeamDecksPage : hasNextPage;
+    const currentIsFetching = isFollowingTab ? isFetchingNextFollowingPage : isTeamTab ? isFetchingNextTeamDecksPage : isFetchingNextPage;
+    const currentFetchNext = isFollowingTab ? fetchNextFollowingPage : isTeamTab ? fetchNextTeamDecksPage : fetchNextPage;
 
     if (!loadMoreRef.current || !currentHasNextPage || currentIsFetching) return;
 
@@ -388,7 +429,7 @@ function DecksPageContent() {
     observer.observe(loadMoreRef.current);
 
     return () => observer.disconnect();
-  }, [activeTab, hasNextPage, isFetchingNextPage, fetchNextPage, hasNextTeamDecksPage, isFetchingNextTeamDecksPage, fetchNextTeamDecksPage]);
+  }, [activeTab, hasNextPage, isFetchingNextPage, fetchNextPage, hasNextTeamDecksPage, isFetchingNextTeamDecksPage, fetchNextTeamDecksPage, hasNextFollowingPage, isFetchingNextFollowingPage, fetchNextFollowingPage]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
@@ -486,6 +527,18 @@ function DecksPageContent() {
                 <span className="hidden md:inline lg:hidden">{t.decks.teamDecksShort}</span>
                 <span className="hidden lg:inline">{t.decks.teamDecksTab}</span>
               </button>
+              <button
+                onClick={() => setActiveTab('following')}
+                className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                  activeTab === 'following'
+                    ? 'bg-purple-600 text-white shadow-lg'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                <Heart className="w-5 h-5" />
+                <span className="hidden md:inline lg:hidden">{t.decks.followingDecksShort}</span>
+                <span className="hidden lg:inline">{t.decks.followingDecks}</span>
+              </button>
             </div>
           </div>
         )}
@@ -507,7 +560,7 @@ function DecksPageContent() {
         )}
 
         {/* Deck list */}
-        {(activeTab === 'teamDecks' ? isLoadingTeamDecks : isLoading) ? (
+        {(activeTab === 'following' ? isLoadingFollowingDecks : activeTab === 'teamDecks' ? isLoadingTeamDecks : isLoading) ? (
           <div className="text-center py-12">
             <LoadingSpinner size="lg" text={t.cardList.loading} />
           </div>
@@ -519,7 +572,7 @@ function DecksPageContent() {
                   key={deck.id}
                   deck={deck}
                   onDelete={activeTab === 'myDecks' && user && ('userId' in deck ? deck.userId === user.id : deck.user?.id === user.id) ? handleDeleteDeck : undefined}
-                  showCreator={activeTab === 'community' || activeTab === 'official' || activeTab === 'teamDecks'}
+                  showCreator={activeTab === 'community' || activeTab === 'official' || activeTab === 'teamDecks' || activeTab === 'following'}
                   isSelected={isSelected(deck.id)}
                   onToggleSelect={toggleDeckSelection}
                   canSelectMore={canSelectMore()}
@@ -529,9 +582,9 @@ function DecksPageContent() {
             </div>
 
             {/* Infinite scroll trigger */}
-            {((activeTab === 'teamDecks' && hasNextTeamDecksPage) || (activeTab !== 'teamDecks' && hasNextPage)) && (
+            {((activeTab === 'following' && hasNextFollowingPage) || (activeTab === 'teamDecks' && hasNextTeamDecksPage) || (activeTab !== 'teamDecks' && activeTab !== 'following' && hasNextPage)) && (
               <div ref={loadMoreRef} className="flex justify-center py-8">
-                {(activeTab === 'teamDecks' ? isFetchingNextTeamDecksPage : isFetchingNextPage) && (
+                {(activeTab === 'following' ? isFetchingNextFollowingPage : activeTab === 'teamDecks' ? isFetchingNextTeamDecksPage : isFetchingNextPage) && (
                   <LoadingSpinner size="md" />
                 )}
               </div>
@@ -573,6 +626,34 @@ function DecksPageContent() {
               <div>
                 <div className="text-gray-400 text-xl mb-4">{t.decks.noCommunityDecks}</div>
               </div>
+            ) : activeTab === 'following' ? (
+              !user ? (
+                <div className="max-w-md mx-auto">
+                  <div className="text-gray-400 text-xl mb-4">{t.decks.loginToViewFollowingDecks}</div>
+                  <p className="text-gray-500 mb-8">{t.decks.loginToViewFollowingDecksMessage}</p>
+                  <div className="flex gap-4 justify-center">
+                    <a
+                      href="/login"
+                      className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+                    >
+                      {t.decks.loginButton}
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div className="max-w-md mx-auto">
+                  <div className="text-gray-400 text-xl mb-4">{t.decks.noFollowingDecks}</div>
+                  <p className="text-gray-500 mb-8">{t.decks.noFollowingDecksMessage}</p>
+                  <div className="flex gap-4 justify-center">
+                    <a
+                      href="/creators"
+                      className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+                    >
+                      {t.nav.creators}
+                    </a>
+                  </div>
+                </div>
+              )
             ) : activeTab === 'teamDecks' ? (
               !user ? (
                 <div className="max-w-md mx-auto">

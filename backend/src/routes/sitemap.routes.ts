@@ -29,6 +29,7 @@ const STATIC_PAGES = [
   { path: '/popular-cards', changefreq: 'daily', priority: '0.8' },
   { path: '/decks', changefreq: 'daily', priority: '0.9' },
   { path: '/decks/compare', changefreq: 'monthly', priority: '0.7' },
+  { path: '/creators', changefreq: 'daily', priority: '0.8' },
   { path: '/teams', changefreq: 'daily', priority: '0.8' },
   { path: '/tournaments', changefreq: 'daily', priority: '0.9' },
   { path: '/tournaments/guide', changefreq: 'monthly', priority: '0.7' },
@@ -95,6 +96,29 @@ router.get('/', async (req: Request, res: Response) => {
       const lastmod = team.updatedAt.toISOString().split('T')[0];
       urls.push(generateUrlEntry(
         `${BASE_URL}/teams/${team.id}/${slug}`,
+        lastmod,
+        'weekly',
+        '0.7'
+      ));
+    }
+
+    // Fetch active creator profiles
+    const creators = await prisma.creatorProfile.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        creatorName: true,
+        updatedAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // Add creator profile pages
+    for (const creator of creators) {
+      const slug = slugify(creator.creatorName);
+      const lastmod = creator.updatedAt.toISOString().split('T')[0];
+      urls.push(generateUrlEntry(
+        `${BASE_URL}/creators/${creator.id}/${slug}`,
         lastmod,
         'weekly',
         '0.7'

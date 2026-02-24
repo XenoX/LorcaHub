@@ -74,6 +74,8 @@ import { DuelRoomPage } from './pages/DuelRoomPage'
 import { DuelGamePage } from './pages/DuelGamePage'
 import { PopularCardsPage } from './pages/PopularCardsPage'
 import { StatisticsPage } from './pages/StatisticsPage'
+import { CreatorsPage } from './pages/CreatorsPage'
+import { CreatorProfilePage } from './pages/CreatorProfilePage'
 import { useIsMobileDevice } from './hooks/useIsMobileDevice'
 
 const queryClient = new QueryClient({
@@ -206,6 +208,10 @@ function App() {
                 <Route path="/teams/invite/:code" element={<TeamInvitePage />} />
                 <Route path="/teams/:id/:slug" element={<TeamDetailPage />} />
                 <Route path="/teams/:id" element={<TeamDetailPage />} />
+                {/* Creators routes */}
+                <Route path="/creators" element={<CreatorsPage />} />
+                <Route path="/creators/:id/:slug" element={<CreatorProfilePage />} />
+                <Route path="/creators/:id" element={<CreatorProfilePage />} />
                 {/* Tournaments routes */}
                 <Route path="/tournaments" element={<TournamentsPage />} />
                 <Route path="/tournaments/guide" element={<TournamentGuidePage />} />

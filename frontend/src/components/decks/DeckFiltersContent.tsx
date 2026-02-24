@@ -7,7 +7,7 @@ import { CardSearchAutocomplete, type SelectedFilter } from '@/components/cards/
 import { Heart, ArrowUpDown } from 'lucide-react';
 import type { DeckFiltersType } from './DeckFilters';
 
-type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc';
+type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc' | 'likes_desc';
 
 interface DeckFiltersContentProps {
   filters: DeckFiltersType;
@@ -93,6 +93,7 @@ export function DeckFiltersContent({
             className="w-full bg-gray-700 text-white text-sm rounded-lg px-4 py-3 border border-gray-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none"
           >
             <option value="default">{t.decks.sort?.default || 'Default'}</option>
+            <option value="likes_desc">{t.decks.sort?.popularity || 'Popularity'}</option>
             <option value="updatedAt_desc">{t.decks.sort?.lastModifiedDesc || 'Last modified (newest)'}</option>
             <option value="updatedAt_asc">{t.decks.sort?.lastModifiedAsc || 'Last modified (oldest)'}</option>
             <option value="createdAt_desc">{t.decks.sort?.createdDesc || 'Created (newest)'}</option>

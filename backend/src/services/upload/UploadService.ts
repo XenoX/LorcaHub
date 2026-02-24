@@ -7,6 +7,7 @@ export class UploadService {
   private static readonly UPLOAD_DIR = path.join(__dirname, '../../../uploads');
   private static readonly TEAMS_DIR = path.join(this.UPLOAD_DIR, 'teams');
   private static readonly TOURNAMENTS_DIR = path.join(this.UPLOAD_DIR, 'tournaments');
+  private static readonly CREATORS_DIR = path.join(this.UPLOAD_DIR, 'creators');
 
   // Validation constants
   private static readonly MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
@@ -25,6 +26,7 @@ export class UploadService {
   static async ensureDirectories(): Promise<void> {
     await fs.mkdir(this.TEAMS_DIR, { recursive: true });
     await fs.mkdir(this.TOURNAMENTS_DIR, { recursive: true });
+    await fs.mkdir(this.CREATORS_DIR, { recursive: true });
   }
 
   /**
@@ -192,6 +194,64 @@ export class UploadService {
     } catch (error) {
       // File doesn't exist or can't be deleted, log but don't throw
       console.error('Error deleting tournament banner:', error);
+    }
+  }
+
+  /**
+   * Process and save creator logo
+   * Same pattern as team logo (200x200 min, 800x800 max, WebP)
+   */
+  static async processCreatorLogo(file: Express.Multer.File): Promise<string> {
+    this.validateFile(file);
+
+    const filename = `${randomUUID()}.webp`;
+    const filepath = path.join(this.CREATORS_DIR, filename);
+
+    try {
+      const image = sharp(file.buffer);
+      const metadata = await image.metadata();
+
+      if (!metadata.width || !metadata.height) {
+        throw new Error('Unable to read image dimensions');
+      }
+
+      if (metadata.width < this.MIN_DIMENSION || metadata.height < this.MIN_DIMENSION) {
+        throw new Error(`Image dimensions must be at least ${this.MIN_DIMENSION}x${this.MIN_DIMENSION}px`);
+      }
+
+      await image
+        .resize(800, 800, {
+          fit: 'inside',
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 85 })
+        .toFile(filepath);
+
+      return `/uploads/creators/${filename}`;
+    } catch (error) {
+      try {
+        await fs.unlink(filepath);
+      } catch (unlinkError) {
+        // Ignore unlink errors
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Delete creator logo file
+   */
+  static async deleteCreatorLogo(logoUrl: string): Promise<void> {
+    if (!logoUrl) return;
+
+    try {
+      const filename = path.basename(logoUrl);
+      const filepath = path.join(this.CREATORS_DIR, filename);
+
+      await fs.access(filepath);
+      await fs.unlink(filepath);
+    } catch (error) {
+      console.error('Error deleting creator logo:', error);
     }
   }
 }

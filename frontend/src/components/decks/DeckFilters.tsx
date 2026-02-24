@@ -16,7 +16,7 @@ export interface DeckFiltersType {
   cardSearch: SelectedFilter[];
 }
 
-export type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc';
+export type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc' | 'likes_desc';
 
 interface DeckFiltersProps {
   filters: DeckFiltersType;
@@ -217,6 +217,7 @@ export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showC
                 <div className="absolute right-0 top-full mt-2 w-56 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50">
                   {[
                     { value: 'default', label: t.decks?.sort?.default || 'Default' },
+                    { value: 'likes_desc', label: t.decks?.sort?.popularity || 'Popularity' },
                     { value: 'updatedAt_desc', label: t.decks?.sort?.lastModifiedDesc || 'Last modified (newest)' },
                     { value: 'updatedAt_asc', label: t.decks?.sort?.lastModifiedAsc || 'Last modified (oldest)' },
                     { value: 'createdAt_desc', label: t.decks?.sort?.createdDesc || 'Created (newest)' },

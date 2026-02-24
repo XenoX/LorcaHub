@@ -74,6 +74,12 @@ router.get('/:userId/public-profile', async (req: Request, res: Response) => {
         isPublicWishlist: true,
         isPublicForTrade: true,
         createdAt: true,
+        creatorProfile: {
+          select: {
+            id: true,
+            creatorName: true,
+          },
+        },
       },
     });
 
@@ -96,6 +102,10 @@ router.get('/:userId/public-profile', async (req: Request, res: Response) => {
       isPublicForTrade: user.isPublicForTrade,
       createdAt: user.createdAt,
       authProvider,
+      creatorProfile: user.creatorProfile ? {
+        id: user.creatorProfile.id,
+        creatorName: user.creatorProfile.creatorName,
+      } : null,
     });
   } catch (error: any) {
     console.error('Error fetching public user profile:', error);
