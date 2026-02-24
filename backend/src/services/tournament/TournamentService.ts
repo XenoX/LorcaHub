@@ -543,14 +543,14 @@ export class TournamentService {
       }
 
       // Build sanitized participant
-      const { tournamentDeck, colors, ...rest } = participant;
+      const { tournamentDeck, colors, tournamentDeckId, ...rest } = participant;
 
-      // Include tournamentDeck with colors if decks are visible
-      // (colors are inherently part of the deck metadata)
+      // Include tournamentDeck if decks are visible (colors are inherent to deck metadata)
       const sanitizedDeck = canViewDecks && tournamentDeck ? tournamentDeck : undefined;
 
       return {
         ...rest,
+        tournamentDeckId: canViewDecks ? tournamentDeckId : null,
         colors: (canViewColors || canViewDecks) ? colors : null,
         tournamentDeck: sanitizedDeck,
       };
@@ -1623,10 +1623,11 @@ export class TournamentService {
       ],
     });
 
-    // Filter out colors if user cannot view them (and decks are not public either)
+    // Filter out colors/deck info if user cannot view them
     if (!canViewColors && !canViewDecks) {
-      return participants.map(p => ({
+      return participants.map(({ tournamentDeckId, ...p }) => ({
         ...p,
+        tournamentDeckId: null,
         colors: null,
       }));
     }
