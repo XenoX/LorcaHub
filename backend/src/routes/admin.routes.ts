@@ -896,6 +896,82 @@ router.post('/duels/:id/close', requireAdmin, async (req: AuthRequest, res) => {
 });
 
 // ============================================
+// TEAMS
+// ============================================
+
+/**
+ * GET /api/admin/teams
+ * Get all teams including private ones (admin/moderator only)
+ */
+router.get('/teams', async (req: AuthRequest, res) => {
+  try {
+    const { query, isRecruiting, sortBy, sortOrder, limit, offset } = req.query;
+
+    const where: any = {};
+
+    if (query) {
+      where.OR = [
+        { name: { contains: query as string, mode: 'insensitive' } },
+        { tag: { contains: query as string, mode: 'insensitive' } },
+      ];
+    }
+
+    if (isRecruiting === 'true') {
+      where.isRecruiting = true;
+    } else if (isRecruiting === 'false') {
+      where.isRecruiting = false;
+    }
+
+    let orderBy: any = { createdAt: 'desc' };
+    if (sortBy === 'members') {
+      orderBy = { members: { _count: sortOrder === 'asc' ? 'asc' : 'desc' } };
+    } else if (sortBy === 'createdAt') {
+      orderBy = { createdAt: sortOrder === 'asc' ? 'asc' : 'desc' };
+    }
+
+    const takeLimit = limit ? parseInt(limit as string) : 20;
+    const skipOffset = offset ? parseInt(offset as string) : 0;
+
+    const [teams, total] = await Promise.all([
+      prisma.team.findMany({
+        where,
+        take: takeLimit,
+        skip: skipOffset,
+        orderBy,
+        select: {
+          id: true,
+          name: true,
+          tag: true,
+          tagNumber: true,
+          description: true,
+          shortDescription: true,
+          logoUrl: true,
+          isPrivate: true,
+          isRecruiting: true,
+          createdAt: true,
+          creator: {
+            select: {
+              id: true,
+              username: true,
+              discordUsername: true,
+            },
+          },
+          _count: {
+            select: { members: true },
+          },
+        },
+      }),
+      prisma.team.count({ where }),
+    ]);
+
+    res.json({ teams, total, limit: takeLimit, offset: skipOffset });
+  } catch (error) {
+    console.error('Error fetching teams (admin):', error);
+    res.status(500).json({ error: 'Failed to fetch teams' });
+  }
+});
+
+// ============================================
 // TOURNAMENTS
 // ============================================
 

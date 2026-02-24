@@ -3,9 +3,7 @@ import { Link } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 import { useLanguage } from '../../i18n/LanguageContext';
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+import { api } from '../../services/api';
 
 interface AdminTeam {
   id: string;
@@ -14,10 +12,9 @@ interface AdminTeam {
   tagNumber: number;
   description: string | null;
   shortDescription: string | null;
-  avatarUrl: string | null;
-  isPublic: boolean;
+  logoUrl: string | null;
+  isPrivate: boolean;
   isRecruiting: boolean;
-  maxMembers: number;
   createdAt: string;
   _count: {
     members: number;
@@ -69,8 +66,8 @@ export function AdminTeamsPage() {
       if (search) params.query = search;
       if (recruitingFilter !== 'all') params.isRecruiting = recruitingFilter === 'yes';
 
-      const response = await axios.get<{ teams: AdminTeam[]; total: number; limit: number; offset: number }>(
-        `${API_URL}/api/teams`,
+      const response = await api.get<{ teams: AdminTeam[]; total: number; limit: number; offset: number }>(
+        '/admin/teams',
         { params }
       );
 
@@ -239,6 +236,9 @@ export function AdminTeamsPage() {
                       {t.admin.teams.members} {getSortIcon('members')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      {t.admin.teams.visibility || 'Visibility'}
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.teams.recruit}
                     </th>
                     <th
@@ -257,9 +257,9 @@ export function AdminTeamsPage() {
                     <tr key={team.id} className="hover:bg-gray-750 transition-colors">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          {team.avatarUrl ? (
+                          {team.logoUrl ? (
                             <img
-                              src={team.avatarUrl}
+                              src={team.logoUrl}
                               alt={team.name}
                               className="w-10 h-10 rounded-full mr-3"
                             />
@@ -295,6 +295,17 @@ export function AdminTeamsPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
                         {team._count.members}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {team.isPrivate ? (
+                          <span className="px-2 py-1 text-xs font-medium rounded-full border bg-red-500/20 text-red-400 border-red-500/50">
+                            {t.admin.teams.private || 'Private'}
+                          </span>
+                        ) : (
+                          <span className="px-2 py-1 text-xs font-medium rounded-full border bg-green-500/20 text-green-400 border-green-500/50">
+                            {t.admin.teams.public || 'Public'}
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {team.isRecruiting ? (
