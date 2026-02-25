@@ -19,13 +19,14 @@ interface RoundsViewProps {
   currentUserRole?: string;
   canManage: boolean;
   canGenerateRounds?: boolean; // Separate permission for generating rounds and starting top cut
+  canReportResults?: boolean; // Permission for reporting match results (includes judges)
   canViewDecklists?: boolean; // Permission for judges/head judge to view decklists
   canStartTimer?: boolean; // Permission for starting the round timer (includes head judge)
   canAddTimeExtension?: boolean; // Permission for adding time extensions (includes judges)
   canDeletePublishedRound?: boolean; // Permission to delete published rounds (creator, admin, head judge, LH admin)
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage, canDeletePublishedRound = false }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canReportResults = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage, canDeletePublishedRound = false }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -915,6 +916,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         currentUserId={currentUserId}
                         currentUserRole={currentUserRole}
                         canEdit={canManage}
+                        canReportResults={canReportResults}
                         canViewDecklists={canViewDecklists}
                         canAddTimeExtension={canAddTimeExtension}
                         round={round}
