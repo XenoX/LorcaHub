@@ -126,7 +126,7 @@ export function TournamentAdminPage() {
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('settings');
   const initialTabSetRef = useRef(false);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
-  const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck' | 'no-colors'>('all');
+  const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck' | 'no-colors' | 'has-note' | 'has-staff-note'>('all');
 
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
   const { data: standings = [] } = useQuery({
@@ -725,6 +725,12 @@ export function TournamentAdminPage() {
               p.status !== ParticipantStatus.APPROVED ||
               (p.colors && p.colors.length > 0)) return false;
           break;
+        case 'has-note':
+          if (!p.notes) return false;
+          break;
+        case 'has-staff-note':
+          if (!p.staffNotes) return false;
+          break;
       }
     }
 
@@ -1046,6 +1052,28 @@ export function TournamentAdminPage() {
                     {(t.tournaments.admin as any).filterNoColors || 'Sans couleurs'}
                   </button>
                 )}
+                <button
+                  onClick={() => setParticipantFilter('has-note')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                    participantFilter === 'has-note'
+                      ? 'bg-gray-500 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  <MessageSquare size={14} />
+                  {t.tournaments.admin.filterHasNote || 'With note'}
+                </button>
+                <button
+                  onClick={() => setParticipantFilter('has-staff-note')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                    participantFilter === 'has-staff-note'
+                      ? 'bg-yellow-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  <StickyNote size={14} />
+                  {t.tournaments.admin.filterHasStaffNote || 'With staff note'}
+                </button>
               </div>
             </>
           )}

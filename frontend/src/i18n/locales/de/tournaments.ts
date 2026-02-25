@@ -1050,6 +1050,8 @@ export const tournaments = {
     staffNotesUpdated: 'Staff-Notizen aktualisiert',
     staffNotesError: 'Fehler beim Aktualisieren der Staff-Notizen',
     staffNotesClear: 'Notiz löschen',
+    filterHasNote: 'Mit Notiz',
+    filterHasStaffNote: 'Mit Staff-Notiz',
     viewDecklist: 'Deckliste ansehen',
     dropFromTournament: 'Vom Turnier zurückziehen',
     cancelDrop: 'Drop rückgängig machen',
