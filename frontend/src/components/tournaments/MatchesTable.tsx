@@ -19,6 +19,7 @@ interface MatchesTableProps {
   currentUserId: string | undefined;
   currentUserRole?: string;
   canEdit: boolean;
+  canReportResults?: boolean; // If true, can report match results (judges, head judges, admin)
   canViewDecklists?: boolean; // If true, show deck icon for judges/head judge
   canAddTimeExtension?: boolean; // If true, show time extension button (for judges)
   round?: TournamentRound;
@@ -34,6 +35,7 @@ export function MatchesTable({
   currentUserId,
   currentUserRole,
   canEdit,
+  canReportResults = canEdit,
   canViewDecklists = false,
   canAddTimeExtension: canAddTimeExtensionProp = false,
   round,
@@ -210,7 +212,7 @@ export function MatchesTable({
 
   const canReportResult = (match: TournamentMatch): boolean => {
     // Only admins/TO/judges can report results
-    if (!canEdit || !currentUserId) return false;
+    if (!canReportResults || !currentUserId) return false;
 
     // Cannot report for BYE matches
     if (match.isBye) return false;

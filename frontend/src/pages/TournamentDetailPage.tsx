@@ -528,6 +528,13 @@ export function TournamentDetailPage() {
     user.role === 'ADMIN'
   );
 
+  // Can report results on matches (creator, any staff member, or LH admin)
+  const canReportResults = tournament && user && (
+    tournament.creatorId === user.id ||
+    isAnyStaff ||
+    user.role === 'ADMIN'
+  );
+
   // Can add time extension to matches (any staff member or admin)
   const canAddTimeExtension = tournament && user && (
     tournament.creatorId === user.id ||
@@ -2013,6 +2020,7 @@ export function TournamentDetailPage() {
                 currentUserRole={user?.role}
                 canManage={canManageTournament || false}
                 canGenerateRounds={canGenerateRounds || false}
+                canReportResults={canReportResults || false}
                 canViewDecklists={canViewDecklists || false}
                 canStartTimer={canStartTimer || false}
                 canAddTimeExtension={canAddTimeExtension || false}
