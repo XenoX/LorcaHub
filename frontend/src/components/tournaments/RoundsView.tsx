@@ -24,9 +24,10 @@ interface RoundsViewProps {
   canStartTimer?: boolean; // Permission for starting the round timer (includes head judge)
   canAddTimeExtension?: boolean; // Permission for adding time extensions (includes judges)
   canDeletePublishedRound?: boolean; // Permission to delete published rounds (creator, admin, head judge, LH admin)
+  staffNotesMap?: Map<string, string>;
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canReportResults = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage, canDeletePublishedRound = false }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canReportResults = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage, canDeletePublishedRound = false, staffNotesMap }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -1012,6 +1013,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         canViewDecklists={canViewDecklists}
                         canAddTimeExtension={canAddTimeExtension}
                         round={round}
+                        staffNotesMap={staffNotesMap}
                         isFiltered={!!playerSearchQuery.trim() || showOnlyUnfinishedMatches}
                         onPlayerClick={(playerName) => {
                           setPlayerSearchQuery(playerName);

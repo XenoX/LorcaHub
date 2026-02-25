@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trophy, Edit2, AlertTriangle, Layers, Clock, Plus } from 'lucide-react';
+import { Trophy, Edit2, AlertTriangle, Layers, Clock, Plus, StickyNote } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../common/Avatar';
 import { ColorIcons } from '../cards/ColorIcon';
@@ -25,6 +25,7 @@ interface MatchesTableProps {
   round?: TournamentRound;
   onResultReported?: () => void;
   onMatchEdited?: () => void;
+  staffNotesMap?: Map<string, string>;
   isFiltered?: boolean; // If true, hide "missing players" warning (visual filter active)
   onPlayerClick?: (playerName: string) => void; // Callback when clicking on a player name
 }
@@ -39,6 +40,7 @@ export function MatchesTable({
   canViewDecklists = false,
   canAddTimeExtension: canAddTimeExtensionProp = false,
   round,
+  staffNotesMap,
   onResultReported,
   onMatchEdited,
   isFiltered = false,
@@ -568,6 +570,11 @@ export function MatchesTable({
                         {match.player1Id && duplicatePlayers.has(match.player1Id) && (
                           <span className="text-red-400 text-xs font-semibold">⚠️</span>
                         )}
+                        {match.player1Id && staffNotesMap?.has(match.player1Id) && (
+                          <span title={staffNotesMap.get(match.player1Id)}>
+                            <StickyNote size={14} className="text-yellow-400 shrink-0" />
+                          </span>
+                        )}
                         {/* Deck view icon for judges (only if decklists not publicly visible) */}
                         {!tournament.publicDecklists && tournament.status !== TournamentStatus.COMPLETED && canViewDecklists && getPlayerTournamentDeckId(match.player1Id) && (
                           <button
@@ -653,6 +660,11 @@ export function MatchesTable({
                       )}
                       {match.player2Id && duplicatePlayers.has(match.player2Id) && (
                         <span className="text-red-400 text-xs font-semibold">⚠️</span>
+                      )}
+                      {match.player2Id && staffNotesMap?.has(match.player2Id) && (
+                        <span title={staffNotesMap.get(match.player2Id)}>
+                          <StickyNote size={14} className="text-yellow-400 shrink-0" />
+                        </span>
                       )}
                       {/* Deck view icon for judges (only if decklists not publicly visible) */}
                       {!tournament.publicDecklists && tournament.status !== TournamentStatus.COMPLETED && canViewDecklists && getPlayerTournamentDeckId(match.player2Id) && (

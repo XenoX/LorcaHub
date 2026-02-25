@@ -538,12 +538,15 @@ export class TournamentService {
 
     // Filter deck and color information from participants if user is not authorized
     const sanitizedParticipants = tournament.participants.map(participant => {
+      // Always strip staffNotes and notes from public endpoint
+      const { staffNotes, notes, ...participantWithoutStaffNotes } = participant;
+
       if (canViewDecks && canViewColors) {
-        return participant;
+        return participantWithoutStaffNotes;
       }
 
       // Build sanitized participant
-      const { tournamentDeck, colors, tournamentDeckId, ...rest } = participant;
+      const { tournamentDeck, colors, tournamentDeckId, ...rest } = participantWithoutStaffNotes;
 
       // Include tournamentDeck if decks are visible (colors are inherent to deck metadata)
       const sanitizedDeck = canViewDecks && tournamentDeck ? tournamentDeck : undefined;
@@ -3113,5 +3116,54 @@ export class TournamentService {
     );
 
     return createdParticipants;
+  }
+
+  static async updateStaffNotes(tournamentId: string, participantId: string, userId: string, staffNotes: string | null) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      include: {
+        staff: {
+          where: { userId },
+        },
+      },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Check permissions (creator, staff member, or LH ADMIN)
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    const userStaffEntry = tournament.staff[0];
+
+    const canEdit =
+      user?.role === UserRole.ADMIN ||
+      tournament.creatorId === userId ||
+      !!userStaffEntry;
+
+    if (!canEdit) {
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Check participant exists and belongs to tournament
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: { id: participantId, tournamentId },
+    });
+
+    if (!participant) {
+      throw new Error('PARTICIPANT_NOT_FOUND');
+    }
+
+    // Update staffNotes (trim, null if empty)
+    const trimmed = staffNotes?.trim() || null;
+
+    return prisma.tournamentParticipant.update({
+      where: { id: participantId },
+      data: { staffNotes: trimmed },
+    });
   }
 }
