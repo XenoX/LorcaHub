@@ -877,6 +877,7 @@ model TournamentParticipant {
   colors          String[]            // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl       String?             // Pour streamers uniquement
   notes           String?             @db.Text
+  staffNotes      String?             @db.Text
 
   // Manual participant fields
   isManual        Boolean             @default(false)  // True for manually added participants without account

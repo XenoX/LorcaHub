@@ -138,6 +138,17 @@ export const tournamentService = {
   },
 
   /**
+   * Update staff notes for a participant
+   */
+  async updateStaffNotes(tournamentId: string, participantId: string, staffNotes: string | null): Promise<TournamentParticipant> {
+    const response = await api.patch<TournamentParticipant>(
+      `/tournaments/${tournamentId}/participants/${participantId}/staff-notes`,
+      { staffNotes }
+    );
+    return response.data;
+  },
+
+  /**
    * Player update deck during check-in phase
    * deckId can be null to remove the deck (only allowed before check-in period)
    */

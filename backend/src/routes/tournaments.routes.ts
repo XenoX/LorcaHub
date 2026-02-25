@@ -904,6 +904,26 @@ router.post('/:id/participants/:participantId/cancel-checkin', authenticate, asy
   }
 });
 
+// Protected route: Update staff notes on a participant
+router.patch('/:id/participants/:participantId/staff-notes', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, participantId } = req.params;
+    const userId = req.user!.id;
+    const { staffNotes } = req.body;
+
+    // Validate staffNotes length
+    if (staffNotes !== null && staffNotes !== undefined && typeof staffNotes === 'string' && staffNotes.length > 500) {
+      return res.status(400).json({ error: 'Staff notes must be 500 characters or less' });
+    }
+
+    const participant = await TournamentService.updateStaffNotes(id, participantId, userId, staffNotes ?? null);
+
+    res.json(participant);
+  } catch (error: any) {
+    return handleTournamentError(error, res);
+  }
+});
+
 // Protected route: Player update deck during check-in phase
 // deckId can be null to remove the deck (only allowed before check-in period)
 router.patch('/:id/checkin-deck', authenticate, async (req: AuthRequest, res: Response) => {
@@ -1489,6 +1509,14 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
     // Colors are visible if: tournament is completed, publicColors is enabled, or user is a staff judge
     const canViewColors = tournament.status === 'COMPLETED' || tournament.publicColors || isStaffJudge;
 
+    // Always strip staffNotes and notes from standings participants
+    const stripInternalNotes = (standingsList: typeof standings) =>
+      standingsList.map(standing => {
+        if (!standing.participant) return standing;
+        const { staffNotes, notes, ...participantRest } = standing.participant;
+        return { ...standing, participant: participantRest };
+      });
+
     // If user cannot view decks or colors, sanitize the standings
     if (!canViewDecks || !canViewColors) {
       const sanitizedStandings = standings.map(standing => {
@@ -1506,10 +1534,11 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
           }
         }
 
+        const { staffNotes, notes, ...participantRest } = standing.participant;
         return {
           ...standing,
           participant: {
-            ...standing.participant,
+            ...participantRest,
             tournamentDeck: sanitizedDeck,
             colors: canViewColors ? standing.participant.colors : undefined,
           },
@@ -1518,7 +1547,7 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
       return res.json(sanitizeNestedUsers(sanitizedStandings));
     }
 
-    res.json(sanitizeNestedUsers(standings));
+    res.json(sanitizeNestedUsers(stripInternalNotes(standings)));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
