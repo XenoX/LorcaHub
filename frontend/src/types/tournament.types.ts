@@ -74,6 +74,7 @@ export interface TournamentParticipant {
   colors?: string[]; // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl?: string;
   notes?: string;
+  staffNotes?: string;
   // Manual participant fields
   isManual?: boolean; // True for manually added participants without account
   pseudo?: string; // Display name for manual participants
@@ -396,6 +397,7 @@ export interface TournamentRound {
   createdAt: Date;
   publishedAt: Date | null;
   startedAt: Date | null;
+  timerAdjustmentMinutes: number;
   matches?: TournamentMatch[];
   tournament?: Tournament;
 }

@@ -114,6 +114,7 @@ export const tournaments = {
     soundNewMatch: 'Nouveau match disponible',
     soundTimerStarted: 'Timer de ronde lancé',
     soundTimerEnded: 'Temps écoulé',
+    soundTimer10min: '10 minutes restantes',
 
     // Match chat
     chat: {
@@ -721,6 +722,10 @@ export const tournaments = {
     startTimerMessage: 'Lancer le timer pour cette ronde ? Tous les participants seront notifiés par un son.',
     startTimerConfirm: 'Lancer le Timer',
     startTimerCancel: 'Annuler',
+    addMinutes: 'Ajouter 5 minutes',
+    removeMinutes: 'Retirer 5 minutes',
+    timerAdjusted: 'Timer ajusté : {minutes} min',
+    timerAdjustment: 'Ajustement du timer',
 
     // Tournament completed modal
     completedModalTitle: 'Tournoi terminé !',
@@ -1036,7 +1041,17 @@ export const tournaments = {
     refreshHistory: 'Rafraîchir l\'historique',
     droppedAfterRound: 'Abandonné',
     registeredOn: 'Inscrit le',
-    note: 'Note: ',
+    note: 'Note : ',
+    staffNote: 'Staff : ',
+    staffNotesButton: 'Notes staff',
+    staffNotesTitle: 'Notes du staff',
+    staffNotesDescription: 'Cette note est visible par tout le staff du tournoi',
+    staffNotesPlaceholder: 'Ajouter une note sur ce participant...',
+    staffNotesUpdated: 'Notes du staff mises à jour',
+    staffNotesError: 'Erreur lors de la mise à jour',
+    staffNotesClear: 'Effacer la note',
+    filterHasNote: 'Avec note',
+    filterHasStaffNote: 'Avec note staff',
     viewDecklist: 'Voir la decklist',
     dropFromTournament: 'Retirer du tournoi (Drop)',
     cancelDrop: 'Annuler le drop',

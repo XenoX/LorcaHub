@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trophy, Edit2, AlertTriangle, Layers, Clock, Plus } from 'lucide-react';
+import { Trophy, Edit2, AlertTriangle, Layers, Clock, Plus, StickyNote } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../common/Avatar';
 import { ColorIcons } from '../cards/ColorIcon';
@@ -19,11 +19,13 @@ interface MatchesTableProps {
   currentUserId: string | undefined;
   currentUserRole?: string;
   canEdit: boolean;
+  canReportResults?: boolean; // If true, can report match results (judges, head judges, admin)
   canViewDecklists?: boolean; // If true, show deck icon for judges/head judge
   canAddTimeExtension?: boolean; // If true, show time extension button (for judges)
   round?: TournamentRound;
   onResultReported?: () => void;
   onMatchEdited?: () => void;
+  staffNotesMap?: Map<string, string>;
   isFiltered?: boolean; // If true, hide "missing players" warning (visual filter active)
   onPlayerClick?: (playerName: string) => void; // Callback when clicking on a player name
 }
@@ -34,9 +36,11 @@ export function MatchesTable({
   currentUserId,
   currentUserRole,
   canEdit,
+  canReportResults = canEdit,
   canViewDecklists = false,
   canAddTimeExtension: canAddTimeExtensionProp = false,
   round,
+  staffNotesMap,
   onResultReported,
   onMatchEdited,
   isFiltered = false,
@@ -210,7 +214,7 @@ export function MatchesTable({
 
   const canReportResult = (match: TournamentMatch): boolean => {
     // Only admins/TO/judges can report results
-    if (!canEdit || !currentUserId) return false;
+    if (!canReportResults || !currentUserId) return false;
 
     // Cannot report for BYE matches
     if (match.isBye) return false;
@@ -488,7 +492,7 @@ export function MatchesTable({
               <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.player2}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.result}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">Lore</th>
-              {(canEdit || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
+              {(canEdit || canReportResults || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
                 <th className="text-right py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.actions}</th>
               )}
             </tr>
@@ -565,6 +569,11 @@ export function MatchesTable({
                         )}
                         {match.player1Id && duplicatePlayers.has(match.player1Id) && (
                           <span className="text-red-400 text-xs font-semibold">⚠️</span>
+                        )}
+                        {match.player1Id && staffNotesMap?.has(match.player1Id) && (
+                          <span title={staffNotesMap.get(match.player1Id)}>
+                            <StickyNote size={14} className="text-yellow-400 shrink-0" />
+                          </span>
                         )}
                         {/* Deck view icon for judges (only if decklists not publicly visible) */}
                         {!tournament.publicDecklists && tournament.status !== TournamentStatus.COMPLETED && canViewDecklists && getPlayerTournamentDeckId(match.player1Id) && (
@@ -652,6 +661,11 @@ export function MatchesTable({
                       {match.player2Id && duplicatePlayers.has(match.player2Id) && (
                         <span className="text-red-400 text-xs font-semibold">⚠️</span>
                       )}
+                      {match.player2Id && staffNotesMap?.has(match.player2Id) && (
+                        <span title={staffNotesMap.get(match.player2Id)}>
+                          <StickyNote size={14} className="text-yellow-400 shrink-0" />
+                        </span>
+                      )}
                       {/* Deck view icon for judges (only if decklists not publicly visible) */}
                       {!tournament.publicDecklists && tournament.status !== TournamentStatus.COMPLETED && canViewDecklists && getPlayerTournamentDeckId(match.player2Id) && (
                         <button
@@ -699,11 +713,11 @@ export function MatchesTable({
                 </td>
 
                 {/* Actions */}
-                {(canEdit || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
+                {(canEdit || canReportResults || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
                   <td className="py-3 px-4">
                     <div className="flex items-center justify-end gap-2">
                       {/* Report Result button - for PENDING/IN_PROGRESS matches */}
-                      {canEdit && canReportResult(match) && (
+                      {canReportResult(match) && (
                         <button
                           onClick={() => handleReportClick(match)}
                           className="p-2 lg:px-3 lg:py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"

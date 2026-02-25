@@ -19,13 +19,15 @@ interface RoundsViewProps {
   currentUserRole?: string;
   canManage: boolean;
   canGenerateRounds?: boolean; // Separate permission for generating rounds and starting top cut
+  canReportResults?: boolean; // Permission for reporting match results (includes judges)
   canViewDecklists?: boolean; // Permission for judges/head judge to view decklists
   canStartTimer?: boolean; // Permission for starting the round timer (includes head judge)
   canAddTimeExtension?: boolean; // Permission for adding time extensions (includes judges)
   canDeletePublishedRound?: boolean; // Permission to delete published rounds (creator, admin, head judge, LH admin)
+  staffNotesMap?: Map<string, string>;
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage, canDeletePublishedRound = false }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canReportResults = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage, canDeletePublishedRound = false, staffNotesMap }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -51,6 +53,8 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const previousUserMatchIdsRef = useRef<Set<string>>(new Set());
   const hasPlayedInitialSoundRef = useRef(false);
   const previousPublishedRoundIdsRef = useRef<Set<string>>(new Set());
+  const previousStartedRoundIdsRef = useRef<Set<string>>(new Set());
+  const hasInitializedStartedRoundsRef = useRef(false);
 
   // Fetch rounds - WebSocket handles real-time updates via useTournamentSocket
   // Also poll every 30s as fallback for users without active socket connection
@@ -116,6 +120,36 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     previousUserMatchIdsRef.current = currentUserMatchIds;
   }, [matches, tournament.userParticipation?.id, allRounds]);
 
+  // Detect when a round timer just started and play sound
+  // This covers all users (arbiters, players) via React Query data changes
+  useEffect(() => {
+    if (allRounds.length === 0) return;
+
+    const currentStartedRoundIds = new Set(
+      allRounds.filter(r => r.isPublished && r.startedAt).map(r => r.id)
+    );
+
+    // Skip sound on initial load
+    if (!hasInitializedStartedRoundsRef.current) {
+      previousStartedRoundIdsRef.current = currentStartedRoundIds;
+      hasInitializedStartedRoundsRef.current = true;
+      return;
+    }
+
+    // Check if a round just had its timer started
+    const newlyStartedRounds = [...currentStartedRoundIds].filter(
+      id => !previousStartedRoundIdsRef.current.has(id)
+    );
+
+    if (newlyStartedRounds.length > 0) {
+      const audio = new Audio('/sounds/tictactictac.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(() => {});
+    }
+
+    previousStartedRoundIdsRef.current = currentStartedRoundIds;
+  }, [allRounds]);
+
   // Get incidents from the cache (already fetched by MatchesTable)
   // Use the same query key as MatchesTable to avoid duplicate requests
   const incidents = queryClient.getQueryData<any[]>(['tournaments', tournament.id, 'incidents']) || [];
@@ -169,6 +203,10 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const startTimerMutation = useMutation({
     mutationFn: (roundId: string) => tournamentService.startRoundTimer(tournament.id, roundId),
     onSuccess: () => {
+      // Play sound directly in onSuccess (user gesture context) to avoid autoplay blocking
+      const audio = new Audio('/sounds/tictactictac.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(() => {});
       showToast(t.tournaments.rounds.timerStarted || 'Timer started', 'success');
       queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
       setShowStartTimerDialog(false);
@@ -176,6 +214,20 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     },
     onError: (error: any) => {
       showToast(error.response?.data?.error || t.tournaments.rounds.timerStartError || 'Failed to start timer', 'error');
+    },
+  });
+
+  // Adjust round timer mutation
+  const adjustTimerMutation = useMutation({
+    mutationFn: ({ roundId, minutes }: { roundId: string; minutes: number }) =>
+      tournamentService.adjustRoundTimer(tournament.id, roundId, minutes),
+    onSuccess: (_data, variables) => {
+      const label = variables.minutes > 0 ? `+${variables.minutes}` : `${variables.minutes}`;
+      showToast(t.tournaments.rounds.timerAdjusted?.replace('{minutes}', label) || `Timer adjusted: ${label} min`, 'success');
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || 'Failed to adjust timer', 'error');
     },
   });
 
@@ -798,18 +850,60 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
                       {/* Round Timer */}
                       {round.isPublished && round.startedAt && (tournament.roundDurationMinutes || tournament.topCutRoundDurationMinutes) && getRoundStats(round.id).isInProgress && (
-                        <RoundTimer
-                          tournament={{
-                            roundDurationMinutes: tournament.roundDurationMinutes,
-                            topCutRoundDurationMinutes: tournament.topCutRoundDurationMinutes,
-                          }}
-                          round={{
-                            startedAt: round.startedAt,
-                            roundNumber: round.roundNumber,
-                            roundType: round.roundType,
-                          }}
-                          compact
-                        />
+                        <div className="flex items-center gap-2">
+                          <RoundTimer
+                            tournament={{
+                              roundDurationMinutes: tournament.roundDurationMinutes,
+                              topCutRoundDurationMinutes: tournament.topCutRoundDurationMinutes,
+                            }}
+                            round={{
+                              startedAt: round.startedAt,
+                              roundNumber: round.roundNumber,
+                              roundType: round.roundType,
+                              timerAdjustmentMinutes: round.timerAdjustmentMinutes,
+                            }}
+                            compact
+                          />
+
+                          {/* Timer adjustment badge */}
+                          {round.timerAdjustmentMinutes !== 0 && (
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                              round.timerAdjustmentMinutes > 0
+                                ? 'bg-blue-900/30 text-blue-400'
+                                : 'bg-orange-900/30 text-orange-400'
+                            }`}>
+                              {round.timerAdjustmentMinutes > 0 ? '+' : ''}{round.timerAdjustmentMinutes} min
+                            </span>
+                          )}
+
+                          {/* Timer adjustment buttons */}
+                          {canStartTimer && (
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  adjustTimerMutation.mutate({ roundId: round.id, minutes: -5 });
+                                }}
+                                disabled={adjustTimerMutation.isPending}
+                                className="px-2 py-1 bg-orange-600/80 text-white text-xs rounded hover:bg-orange-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                title={t.tournaments.rounds.removeMinutes || 'Remove 5 minutes'}
+                              >
+                                -5 min
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  adjustTimerMutation.mutate({ roundId: round.id, minutes: 5 });
+                                }}
+                                disabled={adjustTimerMutation.isPending}
+                                className="px-2 py-1 bg-blue-600/80 text-white text-xs rounded hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                title={t.tournaments.rounds.addMinutes || 'Add 5 minutes'}
+                              >
+                                +5 min
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       )}
 
                       {/* Timer not started indicator */}
@@ -915,9 +1009,11 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         currentUserId={currentUserId}
                         currentUserRole={currentUserRole}
                         canEdit={canManage}
+                        canReportResults={canReportResults}
                         canViewDecklists={canViewDecklists}
                         canAddTimeExtension={canAddTimeExtension}
                         round={round}
+                        staffNotesMap={staffNotesMap}
                         isFiltered={!!playerSearchQuery.trim() || showOnlyUnfinishedMatches}
                         onPlayerClick={(playerName) => {
                           setPlayerSearchQuery(playerName);

@@ -528,6 +528,13 @@ export function TournamentDetailPage() {
     user.role === 'ADMIN'
   );
 
+  // Can report results on matches (creator, any staff member, or LH admin)
+  const canReportResults = tournament && user && (
+    tournament.creatorId === user.id ||
+    isAnyStaff ||
+    user.role === 'ADMIN'
+  );
+
   // Can add time extension to matches (any staff member or admin)
   const canAddTimeExtension = tournament && user && (
     tournament.creatorId === user.id ||
@@ -1143,6 +1150,20 @@ export function TournamentDetailPage() {
                             </button>
                             <span>{(t.tournaments.detail as any).soundTimerEnded || 'Temps écoulé'}</span>
                           </li>
+                          <li className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                const audio = new Audio('/sounds/pkmin_clock.mp3');
+                                audio.volume = 0.5;
+                                audio.play().catch(() => {});
+                              }}
+                              className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs rounded transition flex items-center gap-1"
+                            >
+                              <Volume2 size={12} />
+                              Test
+                            </button>
+                            <span>{(t.tournaments.detail as any).soundTimer10min || '10 minutes restantes'}</span>
+                          </li>
                         </ul>
                       </div>
 
@@ -1350,6 +1371,7 @@ export function TournamentDetailPage() {
                           roundType={myCurrentMatch.round?.roundType}
                           eliminationRound={myCurrentMatch.round?.eliminationRound}
                           timeExtensionMinutes={myCurrentMatch.timeExtensionMinutes}
+                          timerAdjustmentMinutes={myCurrentMatch.round?.timerAdjustmentMinutes}
                           onReportResult={() => {
                             setSelectedMatch(myCurrentMatch);
                             setShowResultModal(true);
@@ -2013,6 +2035,7 @@ export function TournamentDetailPage() {
                 currentUserRole={user?.role}
                 canManage={canManageTournament || false}
                 canGenerateRounds={canGenerateRounds || false}
+                canReportResults={canReportResults || false}
                 canViewDecklists={canViewDecklists || false}
                 canStartTimer={canStartTimer || false}
                 canAddTimeExtension={canAddTimeExtension || false}

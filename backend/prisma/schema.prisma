@@ -792,6 +792,7 @@ enum TournamentActionType {
   TOURNAMENT_COMPLETED
   TOURNAMENT_CANCELLED
   TIME_EXTENSION_ADDED
+  TIMER_ADJUSTED
 }
 
 model Tournament {
@@ -876,6 +877,7 @@ model TournamentParticipant {
   colors          String[]            // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl       String?             // Pour streamers uniquement
   notes           String?             @db.Text
+  staffNotes      String?             @db.Text
 
   // Manual participant fields
   isManual        Boolean             @default(false)  // True for manually added participants without account
@@ -916,6 +918,7 @@ model TournamentRound {
   createdAt     DateTime        @default(now())
   publishedAt   DateTime?
   startedAt     DateTime?       // Heure de début du timer (défini à la publication)
+  timerAdjustmentMinutes Int    @default(0) // Ajustement cumulatif du timer en minutes (+/-)
 
   // Relations
   tournament    Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)

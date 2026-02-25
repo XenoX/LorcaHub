@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
@@ -17,6 +17,7 @@ import { RoundsValidationModal } from '../components/tournaments/RoundsValidatio
 import { TournamentHistory } from '../components/tournaments/TournamentHistory';
 import { PermissionsTable } from '../components/tournaments/PermissionsTable';
 import { BroadcastMessageModal } from '../components/tournaments/BroadcastMessageModal';
+import { StaffNotesModal } from '../components/tournaments/StaffNotesModal';
 import { AddManualParticipantsModal } from '../components/tournaments/AddManualParticipantsModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -66,6 +67,7 @@ import {
   UserX,
   UserPlus,
   Copy,
+  StickyNote,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -119,10 +121,12 @@ export function TournamentAdminPage() {
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [showExportDecksModal, setShowExportDecksModal] = useState(false);
   const [showAddManualParticipantsModal, setShowAddManualParticipantsModal] = useState(false);
+  const [showStaffNotesModal, setShowStaffNotesModal] = useState(false);
+  const [staffNotesParticipant, setStaffNotesParticipant] = useState<{ id: string; name: string; notes: string | null } | null>(null);
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('settings');
   const initialTabSetRef = useRef(false);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
-  const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck' | 'no-colors'>('all');
+  const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck' | 'no-colors' | 'has-note' | 'has-staff-note'>('all');
 
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
   const { data: standings = [] } = useQuery({
@@ -180,6 +184,9 @@ export function TournamentAdminPage() {
   // Can start the round timer (admin, creator, staff ADMIN, or staff HEAD_JUDGE)
   const canStartTimer = canEditTournament || isStaffHeadJudge;
 
+  // Can report results on matches (creator, any staff member, or LH admin)
+  const canReportResults = canEditTournament || isAnyStaff;
+
   // Can add time extension to matches (any staff member or admin)
   const canAddTimeExtension = canEditTournament || isAnyStaff;
 
@@ -207,6 +214,19 @@ export function TournamentAdminPage() {
     queryFn: () => tournamentService.getParticipants(id!),
     enabled: !!id,
   });
+
+  // Build staffNotesMap from participants
+  const staffNotesMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (participants) {
+      for (const p of participants) {
+        if (p.staffNotes) {
+          map.set(p.id, p.staffNotes);
+        }
+      }
+    }
+    return map;
+  }, [participants]);
 
   // Approve mutation
   const approveMutation = useMutation({
@@ -313,6 +333,19 @@ export function TournamentAdminPage() {
     },
     onError: (error: any) => {
       showToast(translateError(error.response?.data?.error, (t.tournaments.checkIn as any)?.cancelCheckInError || 'Cancel check-in error'), 'error');
+    },
+  });
+
+  // Staff notes mutation
+  const staffNotesMutation = useMutation({
+    mutationFn: ({ participantId, staffNotes }: { participantId: string; staffNotes: string | null }) =>
+      tournamentService.updateStaffNotes(id!, participantId, staffNotes),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      showToast(t.tournaments.admin.staffNotesUpdated || 'Staff notes updated', 'success');
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.staffNotesError || 'Failed to update staff notes'), 'error');
     },
   });
 
@@ -692,6 +725,12 @@ export function TournamentAdminPage() {
               p.status !== ParticipantStatus.APPROVED ||
               (p.colors && p.colors.length > 0)) return false;
           break;
+        case 'has-note':
+          if (!p.notes) return false;
+          break;
+        case 'has-staff-note':
+          if (!p.staffNotes) return false;
+          break;
       }
     }
 
@@ -856,10 +895,12 @@ export function TournamentAdminPage() {
                 currentUserRole={user?.role}
                 canManage={!!canEditTournament}
                 canGenerateRounds={!!canEditTournament}
+                canReportResults={!!canReportResults}
                 canViewDecklists={canViewDecklists}
                 canStartTimer={!!canStartTimer}
                 canAddTimeExtension={!!canAddTimeExtension}
                 canDeletePublishedRound={!!(canEditTournament || isStaffHeadJudge)}
+                staffNotesMap={staffNotesMap}
               />
             </div>
           )}
@@ -1011,6 +1052,28 @@ export function TournamentAdminPage() {
                     {(t.tournaments.admin as any).filterNoColors || 'Sans couleurs'}
                   </button>
                 )}
+                <button
+                  onClick={() => setParticipantFilter('has-note')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                    participantFilter === 'has-note'
+                      ? 'bg-gray-500 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  <MessageSquare size={14} />
+                  {t.tournaments.admin.filterHasNote || 'With note'}
+                </button>
+                <button
+                  onClick={() => setParticipantFilter('has-staff-note')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                    participantFilter === 'has-staff-note'
+                      ? 'bg-yellow-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  <StickyNote size={14} />
+                  {t.tournaments.admin.filterHasStaffNote || 'With staff note'}
+                </button>
               </div>
             </>
           )}
@@ -1137,7 +1200,7 @@ export function TournamentAdminPage() {
                           </div>
 
                           {/* Row 2: Deck, colors, stream, notes (if any) */}
-                          {(participant.notes || participant.streamUrl || (canViewDecklists && participant.role === ParticipantRole.PLAYER && (participant.tournamentDeck || (participant.colors && participant.colors.length > 0)))) && (
+                          {(participant.notes || participant.staffNotes || participant.streamUrl || (canViewDecklists && participant.role === ParticipantRole.PLAYER && (participant.tournamentDeck || (participant.colors && participant.colors.length > 0)))) && (
                             <div className="mt-2 pl-12 space-y-1">
                               {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
                                 <div className="flex items-center gap-2">
@@ -1192,6 +1255,12 @@ export function TournamentAdminPage() {
                                   {t.tournaments.admin.note}{participant.notes}
                                 </p>
                               )}
+                              {participant.staffNotes && (
+                                <p className="text-sm text-yellow-400 italic flex items-center gap-1">
+                                  <StickyNote size={14} className="flex-shrink-0" />
+                                  {t.tournaments.admin.staffNote || 'Staff: '}{participant.staffNotes}
+                                </p>
+                              )}
                             </div>
                           )}
 
@@ -1217,6 +1286,24 @@ export function TournamentAdminPage() {
                             </div>
 
                             <div className="flex flex-wrap gap-1.5">
+                          {/* Staff notes button - visible to all staff */}
+                          <button
+                            onClick={() => {
+                              const name = participant.isManual
+                                ? (participant.pseudo || 'Unknown')
+                                : (participant.user?.username || participant.user?.discordUsername || 'Unknown');
+                              setStaffNotesParticipant({ id: participant.id, name, notes: participant.staffNotes || null });
+                              setShowStaffNotesModal(true);
+                            }}
+                            className={`p-1.5 rounded transition ${
+                              participant.staffNotes
+                                ? 'bg-yellow-600 hover:bg-yellow-700 text-white'
+                                : 'bg-gray-600 hover:bg-gray-500 text-white'
+                            }`}
+                            title={t.tournaments.admin.staffNotesButton || 'Staff notes'}
+                          >
+                            <StickyNote size={14} />
+                          </button>
                           {canEditTournament &&
                             tournament?.status === TournamentStatus.ONGOING &&
                             participant.role === ParticipantRole.PLAYER &&
@@ -1746,6 +1833,20 @@ export function TournamentAdminPage() {
           currentMessage={tournament.broadcastMessage || null}
           onSave={async (message) => await updateBroadcastMutation.mutateAsync(message)}
           onClose={() => setShowBroadcastModal(false)}
+        />
+      )}
+
+      {showStaffNotesModal && staffNotesParticipant && (
+        <StaffNotesModal
+          participantName={staffNotesParticipant.name}
+          currentNotes={staffNotesParticipant.notes}
+          onSave={async (notes) => {
+            await staffNotesMutation.mutateAsync({ participantId: staffNotesParticipant.id, staffNotes: notes });
+          }}
+          onClose={() => {
+            setShowStaffNotesModal(false);
+            setStaffNotesParticipant(null);
+          }}
         />
       )}
 

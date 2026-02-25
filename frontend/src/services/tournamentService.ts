@@ -138,6 +138,17 @@ export const tournamentService = {
   },
 
   /**
+   * Update staff notes for a participant
+   */
+  async updateStaffNotes(tournamentId: string, participantId: string, staffNotes: string | null): Promise<TournamentParticipant> {
+    const response = await api.patch<TournamentParticipant>(
+      `/tournaments/${tournamentId}/participants/${participantId}/staff-notes`,
+      { staffNotes }
+    );
+    return response.data;
+  },
+
+  /**
    * Player update deck during check-in phase
    * deckId can be null to remove the deck (only allowed before check-in period)
    */
@@ -537,6 +548,21 @@ export const tournamentService = {
   ): Promise<{ success: boolean; totalExtensionMinutes: number }> {
     const response = await api.post<{ success: boolean; totalExtensionMinutes: number }>(
       `/tournaments/${tournamentId}/matches/${matchId}/time-extension`,
+      { minutes }
+    );
+    return response.data;
+  },
+
+  /**
+   * Adjust round timer (add or remove minutes globally)
+   */
+  async adjustRoundTimer(
+    tournamentId: string,
+    roundId: string,
+    minutes: number
+  ): Promise<{ success: boolean; totalAdjustmentMinutes: number }> {
+    const response = await api.post<{ success: boolean; totalAdjustmentMinutes: number }>(
+      `/tournaments/${tournamentId}/rounds/${roundId}/timer-adjustment`,
       { minutes }
     );
     return response.data;
