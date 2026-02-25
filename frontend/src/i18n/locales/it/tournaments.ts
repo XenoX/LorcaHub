@@ -1050,6 +1050,8 @@ export const tournaments = {
       staffNotesUpdated: 'Note staff aggiornate',
       staffNotesError: 'Errore durante l\'aggiornamento delle note staff',
       staffNotesClear: 'Cancella nota',
+      filterHasNote: 'Con nota',
+      filterHasStaffNote: 'Con nota staff',
       viewDecklist: 'Visualizza Decklist',
       dropFromTournament: 'Ritira dal Torneo',
       cancelDrop: 'Annulla ritiro',
