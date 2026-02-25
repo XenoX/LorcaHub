@@ -29,6 +29,7 @@ interface MatchLoreCounterProps {
   roundType?: string;
   eliminationRound?: string | null;
   timeExtensionMinutes?: number | null;
+  timerAdjustmentMinutes?: number;
 }
 
 export function MatchLoreCounter({
@@ -52,6 +53,7 @@ export function MatchLoreCounter({
   roundType,
   eliminationRound,
   timeExtensionMinutes,
+  timerAdjustmentMinutes = 0,
 }: MatchLoreCounterProps) {
   const t = useTranslation();
   const isPlayer1 = currentUserId === player1Id;
@@ -84,8 +86,8 @@ export function MatchLoreCounter({
       return;
     }
 
-    // Calculate total duration including match extension
-    const totalDuration = roundDurationMinutes + (timeExtensionMinutes || 0);
+    // Calculate total duration including round adjustment and match extension
+    const totalDuration = roundDurationMinutes + timerAdjustmentMinutes + (timeExtensionMinutes || 0);
 
     const calculateTimeRemaining = () => {
       const now = new Date();
@@ -113,7 +115,7 @@ export function MatchLoreCounter({
     const interval = setInterval(calculateTimeRemaining, 1000);
 
     return () => clearInterval(interval);
-  }, [roundStartedAt, roundDurationMinutes, timeExtensionMinutes]);
+  }, [roundStartedAt, roundDurationMinutes, timerAdjustmentMinutes, timeExtensionMinutes]);
 
   const opponentName = isPlayer1 ? player2Name : player1Name;
   const myAvatar = isPlayer1 ? player1Avatar : player2Avatar;

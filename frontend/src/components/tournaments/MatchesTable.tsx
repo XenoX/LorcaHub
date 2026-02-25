@@ -490,7 +490,7 @@ export function MatchesTable({
               <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.player2}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.result}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">Lore</th>
-              {(canEdit || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
+              {(canEdit || canReportResults || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
                 <th className="text-right py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.actions}</th>
               )}
             </tr>
@@ -701,11 +701,11 @@ export function MatchesTable({
                 </td>
 
                 {/* Actions */}
-                {(canEdit || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
+                {(canEdit || canReportResults || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
                   <td className="py-3 px-4">
                     <div className="flex items-center justify-end gap-2">
                       {/* Report Result button - for PENDING/IN_PROGRESS matches */}
-                      {canEdit && canReportResult(match) && (
+                      {canReportResult(match) && (
                         <button
                           onClick={() => handleReportClick(match)}
                           className="p-2 lg:px-3 lg:py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"

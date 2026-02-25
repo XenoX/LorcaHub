@@ -180,6 +180,9 @@ export function TournamentAdminPage() {
   // Can start the round timer (admin, creator, staff ADMIN, or staff HEAD_JUDGE)
   const canStartTimer = canEditTournament || isStaffHeadJudge;
 
+  // Can report results on matches (creator, any staff member, or LH admin)
+  const canReportResults = canEditTournament || isAnyStaff;
+
   // Can add time extension to matches (any staff member or admin)
   const canAddTimeExtension = canEditTournament || isAnyStaff;
 
@@ -856,6 +859,7 @@ export function TournamentAdminPage() {
                 currentUserRole={user?.role}
                 canManage={!!canEditTournament}
                 canGenerateRounds={!!canEditTournament}
+                canReportResults={!!canReportResults}
                 canViewDecklists={canViewDecklists}
                 canStartTimer={!!canStartTimer}
                 canAddTimeExtension={!!canAddTimeExtension}

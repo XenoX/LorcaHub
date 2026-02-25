@@ -396,6 +396,7 @@ export interface TournamentRound {
   createdAt: Date;
   publishedAt: Date | null;
   startedAt: Date | null;
+  timerAdjustmentMinutes: number;
   matches?: TournamentMatch[];
   tournament?: Tournament;
 }

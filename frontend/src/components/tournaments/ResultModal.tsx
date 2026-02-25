@@ -74,9 +74,10 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
     if (!match.round?.startedAt || !tournament.roundDurationMinutes) return false;
     const startTime = new Date(match.round.startedAt).getTime();
     const extensionMinutes = match.timeExtensionMinutes || 0;
-    const totalDuration = (tournament.roundDurationMinutes + extensionMinutes) * 60 * 1000;
+    const timerAdjustment = match.round.timerAdjustmentMinutes || 0;
+    const totalDuration = (tournament.roundDurationMinutes + timerAdjustment + extensionMinutes) * 60 * 1000;
     return Date.now() > startTime + totalDuration;
-  }, [match.round?.startedAt, match.timeExtensionMinutes, tournament.roundDurationMinutes]);
+  }, [match.round?.startedAt, match.round?.timerAdjustmentMinutes, match.timeExtensionMinutes, tournament.roundDurationMinutes]);
 
   /**
    * Validate match result according to Lorcana rules

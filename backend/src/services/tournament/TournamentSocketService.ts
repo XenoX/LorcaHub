@@ -296,6 +296,25 @@ export class TournamentSocketService {
   }
 
   /**
+   * Emit round timer adjusted
+   * Notifies all participants that the round timer has been adjusted
+   */
+  static emitTimerAdjusted(
+    tournamentId: string,
+    roundId: string,
+    adjustmentMinutes: number,
+    totalAdjustmentMinutes: number
+  ) {
+    this.getIo().to(`tournament:${tournamentId}`).emit('tournament:timer-adjusted', {
+      tournamentId,
+      roundId,
+      adjustmentMinutes,
+      totalAdjustmentMinutes,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  /**
    * Emit match time extension granted
    * Notifies participants that a match has received extra time
    */
