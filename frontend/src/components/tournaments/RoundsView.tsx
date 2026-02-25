@@ -52,6 +52,8 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const previousUserMatchIdsRef = useRef<Set<string>>(new Set());
   const hasPlayedInitialSoundRef = useRef(false);
   const previousPublishedRoundIdsRef = useRef<Set<string>>(new Set());
+  const previousStartedRoundIdsRef = useRef<Set<string>>(new Set());
+  const hasInitializedStartedRoundsRef = useRef(false);
 
   // Fetch rounds - WebSocket handles real-time updates via useTournamentSocket
   // Also poll every 30s as fallback for users without active socket connection
@@ -117,6 +119,36 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     previousUserMatchIdsRef.current = currentUserMatchIds;
   }, [matches, tournament.userParticipation?.id, allRounds]);
 
+  // Detect when a round timer just started and play sound
+  // This covers all users (arbiters, players) via React Query data changes
+  useEffect(() => {
+    if (allRounds.length === 0) return;
+
+    const currentStartedRoundIds = new Set(
+      allRounds.filter(r => r.isPublished && r.startedAt).map(r => r.id)
+    );
+
+    // Skip sound on initial load
+    if (!hasInitializedStartedRoundsRef.current) {
+      previousStartedRoundIdsRef.current = currentStartedRoundIds;
+      hasInitializedStartedRoundsRef.current = true;
+      return;
+    }
+
+    // Check if a round just had its timer started
+    const newlyStartedRounds = [...currentStartedRoundIds].filter(
+      id => !previousStartedRoundIdsRef.current.has(id)
+    );
+
+    if (newlyStartedRounds.length > 0) {
+      const audio = new Audio('/sounds/tictactictac.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(() => {});
+    }
+
+    previousStartedRoundIdsRef.current = currentStartedRoundIds;
+  }, [allRounds]);
+
   // Get incidents from the cache (already fetched by MatchesTable)
   // Use the same query key as MatchesTable to avoid duplicate requests
   const incidents = queryClient.getQueryData<any[]>(['tournaments', tournament.id, 'incidents']) || [];
@@ -170,6 +202,10 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const startTimerMutation = useMutation({
     mutationFn: (roundId: string) => tournamentService.startRoundTimer(tournament.id, roundId),
     onSuccess: () => {
+      // Play sound directly in onSuccess (user gesture context) to avoid autoplay blocking
+      const audio = new Audio('/sounds/tictactictac.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(() => {});
       showToast(t.tournaments.rounds.timerStarted || 'Timer started', 'success');
       queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
       setShowStartTimerDialog(false);
