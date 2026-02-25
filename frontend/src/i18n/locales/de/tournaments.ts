@@ -114,6 +114,7 @@ export const tournaments = {
     soundNewMatch: 'Neues Match verfügbar',
     soundTimerStarted: 'Runden-Timer gestartet',
     soundTimerEnded: 'Zeit abgelaufen',
+    soundTimer10min: '10 Minuten verbleibend',
 
     // Match chat
     chat: {
@@ -721,6 +722,10 @@ export const tournaments = {
     startTimerMessage: 'Timer für diese Runde starten? Alle Teilnehmer werden mit einem Ton benachrichtigt.',
     startTimerConfirm: 'Timer starten',
     startTimerCancel: 'Abbrechen',
+    addMinutes: '5 Minuten hinzufügen',
+    removeMinutes: '5 Minuten entfernen',
+    timerAdjusted: 'Timer angepasst: {minutes} Min.',
+    timerAdjustment: 'Timer-Anpassung',
 
     // Tournament completed modal
     completedModalTitle: 'Turnier abgeschlossen!',

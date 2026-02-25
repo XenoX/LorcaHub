@@ -543,6 +543,21 @@ export const tournamentService = {
   },
 
   /**
+   * Adjust round timer (add or remove minutes globally)
+   */
+  async adjustRoundTimer(
+    tournamentId: string,
+    roundId: string,
+    minutes: number
+  ): Promise<{ success: boolean; totalAdjustmentMinutes: number }> {
+    const response = await api.post<{ success: boolean; totalAdjustmentMinutes: number }>(
+      `/tournaments/${tournamentId}/rounds/${roundId}/timer-adjustment`,
+      { minutes }
+    );
+    return response.data;
+  },
+
+  /**
    * Get chat messages for a match
    */
   async getChatMessages(

@@ -11,6 +11,7 @@ interface RoundTimerPropsNew {
     startedAt: string | Date | null;
     roundNumber: number;
     roundType?: 'SWISS' | 'ELIMINATION';
+    timerAdjustmentMinutes?: number;
   };
   compact?: boolean;
   startedAt?: never;
@@ -30,6 +31,7 @@ type RoundTimerProps = RoundTimerPropsNew | RoundTimerPropsOld;
 export function RoundTimer(props: RoundTimerProps) {
   const [currentTime, setCurrentTime] = useState(new Date());
   const hasPlayedTimerEndSoundRef = useRef(false);
+  const hasPlayedWarning10minSoundRef = useRef(false);
   const previousRemainingSecondsRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export function RoundTimer(props: RoundTimerProps) {
   let startedAt: string | Date | null;
   let durationMinutes: number | null | undefined;
   let roundNumber: number | undefined;
+  let timerAdjustmentMinutes = 0;
 
   if ('tournament' in props && props.tournament) {
     // New interface
@@ -55,6 +58,7 @@ export function RoundTimer(props: RoundTimerProps) {
       ? props.tournament.topCutRoundDurationMinutes
       : props.tournament.roundDurationMinutes ?? null;
     roundNumber = props.round?.roundNumber;
+    timerAdjustmentMinutes = props.round?.timerAdjustmentMinutes || 0;
   } else {
     // Old interface
     startedAt = props.startedAt;
@@ -63,14 +67,29 @@ export function RoundTimer(props: RoundTimerProps) {
 
   // Calculate remaining seconds for the sound effect
   const calculatedRemainingSeconds = (durationMinutes && startedAt)
-    ? (durationMinutes * 60) - Math.floor((currentTime.getTime() - new Date(startedAt).getTime()) / 1000)
+    ? ((durationMinutes + timerAdjustmentMinutes) * 60) - Math.floor((currentTime.getTime() - new Date(startedAt).getTime()) / 1000)
     : null;
 
-  // Play sound when timer reaches 0
+  // Play sounds at key timer thresholds
   useEffect(() => {
     if (calculatedRemainingSeconds === null) return;
 
     const previousSeconds = previousRemainingSecondsRef.current;
+
+    // Detect transition past 10 minutes remaining (600 seconds)
+    if (
+      previousSeconds !== null &&
+      previousSeconds > 600 &&
+      calculatedRemainingSeconds <= 600 &&
+      !hasPlayedWarning10minSoundRef.current
+    ) {
+      const audio = new Audio('/sounds/pkmin_clock.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(err => {
+        console.log('Could not play 10min warning sound:', err.message);
+      });
+      hasPlayedWarning10minSoundRef.current = true;
+    }
 
     // Detect transition from positive to 0 or negative
     if (
@@ -100,7 +119,7 @@ export function RoundTimer(props: RoundTimerProps) {
   const elapsedSeconds = Math.floor((currentTime.getTime() - new Date(startedAt).getTime()) / 1000);
 
   // Calculer le temps restant en secondes
-  const totalSeconds = durationMinutes * 60;
+  const totalSeconds = (durationMinutes + timerAdjustmentMinutes) * 60;
   const remainingSeconds = totalSeconds - elapsedSeconds;
 
   // Calculer minutes et secondes pour affichage

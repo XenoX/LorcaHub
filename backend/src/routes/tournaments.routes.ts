@@ -1061,6 +1061,53 @@ router.post('/:id/rounds/:roundId/start-timer', authenticate, async (req: AuthRe
   }
 });
 
+// Ajuster le timer global d'une ronde (créateur, TO ADMIN, Head Judge, ADMIN LH)
+const timerAdjustmentSchema = z.object({
+  minutes: z.number().int().min(-60).max(60).refine(v => v !== 0, 'Adjustment must be non-zero'),
+});
+
+router.post('/:id/rounds/:roundId/timer-adjustment', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, roundId } = req.params;
+    const userId = req.userId!;
+    const { minutes } = timerAdjustmentSchema.parse(req.body);
+
+    // Vérifier les permissions
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: {
+        creatorId: true,
+        staff: {
+          where: { userId },
+        },
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    const isCreator = tournament.creatorId === userId;
+    const isStaffAdmin = tournament.staff.some(s => s.roles.includes('ADMIN'));
+    const isStaffHeadJudge = tournament.staff.some(s => s.roles.includes('HEAD_JUDGE'));
+    const isLHAdmin = user?.role === 'ADMIN';
+
+    if (!isCreator && !isStaffAdmin && !isStaffHeadJudge && !isLHAdmin) {
+      return res.status(403).json({ error: 'NO_PERMISSION' });
+    }
+
+    const result = await TournamentMatchService.adjustRoundTimer(roundId, id, userId, minutes);
+    res.json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Supprimer une ronde
 router.delete('/:id/rounds/:roundId', authenticate, async (req: AuthRequest, res: Response) => {
   try {

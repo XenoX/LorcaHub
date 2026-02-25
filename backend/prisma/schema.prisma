@@ -792,6 +792,7 @@ enum TournamentActionType {
   TOURNAMENT_COMPLETED
   TOURNAMENT_CANCELLED
   TIME_EXTENSION_ADDED
+  TIMER_ADJUSTED
 }
 
 model Tournament {
@@ -916,6 +917,7 @@ model TournamentRound {
   createdAt     DateTime        @default(now())
   publishedAt   DateTime?
   startedAt     DateTime?       // Heure de début du timer (défini à la publication)
+  timerAdjustmentMinutes Int    @default(0) // Ajustement cumulatif du timer en minutes (+/-)
 
   // Relations
   tournament    Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)

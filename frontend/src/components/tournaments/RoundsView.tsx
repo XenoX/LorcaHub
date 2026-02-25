@@ -216,6 +216,20 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     },
   });
 
+  // Adjust round timer mutation
+  const adjustTimerMutation = useMutation({
+    mutationFn: ({ roundId, minutes }: { roundId: string; minutes: number }) =>
+      tournamentService.adjustRoundTimer(tournament.id, roundId, minutes),
+    onSuccess: (_data, variables) => {
+      const label = variables.minutes > 0 ? `+${variables.minutes}` : `${variables.minutes}`;
+      showToast(t.tournaments.rounds.timerAdjusted?.replace('{minutes}', label) || `Timer adjusted: ${label} min`, 'success');
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || 'Failed to adjust timer', 'error');
+    },
+  });
+
   // Complete tournament mutation
   const completeTournamentMutation = useMutation({
     mutationFn: () => {
@@ -835,18 +849,60 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
                       {/* Round Timer */}
                       {round.isPublished && round.startedAt && (tournament.roundDurationMinutes || tournament.topCutRoundDurationMinutes) && getRoundStats(round.id).isInProgress && (
-                        <RoundTimer
-                          tournament={{
-                            roundDurationMinutes: tournament.roundDurationMinutes,
-                            topCutRoundDurationMinutes: tournament.topCutRoundDurationMinutes,
-                          }}
-                          round={{
-                            startedAt: round.startedAt,
-                            roundNumber: round.roundNumber,
-                            roundType: round.roundType,
-                          }}
-                          compact
-                        />
+                        <div className="flex items-center gap-2">
+                          <RoundTimer
+                            tournament={{
+                              roundDurationMinutes: tournament.roundDurationMinutes,
+                              topCutRoundDurationMinutes: tournament.topCutRoundDurationMinutes,
+                            }}
+                            round={{
+                              startedAt: round.startedAt,
+                              roundNumber: round.roundNumber,
+                              roundType: round.roundType,
+                              timerAdjustmentMinutes: round.timerAdjustmentMinutes,
+                            }}
+                            compact
+                          />
+
+                          {/* Timer adjustment badge */}
+                          {round.timerAdjustmentMinutes !== 0 && (
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                              round.timerAdjustmentMinutes > 0
+                                ? 'bg-blue-900/30 text-blue-400'
+                                : 'bg-orange-900/30 text-orange-400'
+                            }`}>
+                              {round.timerAdjustmentMinutes > 0 ? '+' : ''}{round.timerAdjustmentMinutes} min
+                            </span>
+                          )}
+
+                          {/* Timer adjustment buttons */}
+                          {canStartTimer && (
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  adjustTimerMutation.mutate({ roundId: round.id, minutes: -5 });
+                                }}
+                                disabled={adjustTimerMutation.isPending}
+                                className="px-2 py-1 bg-orange-600/80 text-white text-xs rounded hover:bg-orange-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                title={t.tournaments.rounds.removeMinutes || 'Remove 5 minutes'}
+                              >
+                                -5 min
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  adjustTimerMutation.mutate({ roundId: round.id, minutes: 5 });
+                                }}
+                                disabled={adjustTimerMutation.isPending}
+                                className="px-2 py-1 bg-blue-600/80 text-white text-xs rounded hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                title={t.tournaments.rounds.addMinutes || 'Add 5 minutes'}
+                              >
+                                +5 min
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       )}
 
                       {/* Timer not started indicator */}

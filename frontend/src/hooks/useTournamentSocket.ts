@@ -21,6 +21,7 @@ interface TournamentSocketEvents {
   'tournament:completed': { tournamentId: string };
   'tournament:participant-status-changed': { tournamentId: string; participantId: string; status: string };
   'tournament:timer-started': { tournamentId: string; roundId: string; roundNumber: number; startedAt: string };
+  'tournament:timer-adjusted': { tournamentId: string; roundId: string; adjustmentMinutes: number; totalAdjustmentMinutes: number };
   'tournament:match-time-extended': { tournamentId: string; matchId: string; extensionMinutes: number; player1Id: string | null; player2Id: string | null };
   'match:chat-message': {
     matchId: string;
@@ -145,6 +146,11 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
     };
 
+    // Timer adjusted -> invalidate rounds
+    const onTimerAdjusted = () => {
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
+    };
+
     // Match time extended -> invalidate rounds
     const onMatchTimeExtended = () => {
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
@@ -195,6 +201,7 @@ export function useTournamentSocket(
     socket.on('tournament:top-cut-started', onTopCutStarted);
     socket.on('tournament:completed', onTournamentCompleted);
     socket.on('tournament:timer-started', onTimerStarted);
+    socket.on('tournament:timer-adjusted', onTimerAdjusted);
     socket.on('tournament:match-time-extended', onMatchTimeExtended);
 
     // Cleanup on unmount
@@ -216,6 +223,7 @@ export function useTournamentSocket(
       socket.off('tournament:top-cut-started', onTopCutStarted);
       socket.off('tournament:completed', onTournamentCompleted);
       socket.off('tournament:timer-started', onTimerStarted);
+      socket.off('tournament:timer-adjusted', onTimerAdjusted);
       socket.off('tournament:match-time-extended', onMatchTimeExtended);
     };
   }, [tournamentId, token, isAuthenticated, tournamentStatus, queryClient]);

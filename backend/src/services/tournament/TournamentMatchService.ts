@@ -612,7 +612,8 @@ export class TournamentMatchService {
     if (match.round.startedAt && roundDuration) {
       const startTime = new Date(match.round.startedAt).getTime();
       const extensionMinutes = match.timeExtensionMinutes || 0;
-      const totalDuration = (roundDuration + extensionMinutes) * 60 * 1000;
+      const timerAdjustment = match.round.timerAdjustmentMinutes || 0;
+      const totalDuration = (roundDuration + timerAdjustment + extensionMinutes) * 60 * 1000;
       isTimerExpired = Date.now() > startTime + totalDuration;
     }
     const matchFormat = isEliminationRound && tournament.topCutMatchFormat
@@ -2118,6 +2119,70 @@ export class TournamentMatchService {
     return {
       success: true,
       totalExtensionMinutes: newExtensionMinutes,
+    };
+  }
+
+  /**
+   * Ajuste le timer global d'une ronde (ajouter ou retirer des minutes)
+   */
+  static async adjustRoundTimer(
+    roundId: string,
+    tournamentId: string,
+    userId: string,
+    minutes: number
+  ) {
+    if (minutes === 0 || minutes < -60 || minutes > 60) {
+      throw new Error('Adjustment must be between -60 and 60 minutes (non-zero)');
+    }
+
+    const round = await prisma.tournamentRound.findUnique({
+      where: { id: roundId },
+    });
+
+    if (!round || round.tournamentId !== tournamentId) {
+      throw new Error('Round not found');
+    }
+
+    if (!round.isPublished) {
+      throw new Error('Round must be published before adjusting the timer');
+    }
+
+    if (!round.startedAt) {
+      throw new Error('Timer must be started before adjusting');
+    }
+
+    const newAdjustment = round.timerAdjustmentMinutes + minutes;
+
+    await prisma.tournamentRound.update({
+      where: { id: roundId },
+      data: {
+        timerAdjustmentMinutes: newAdjustment,
+      },
+    });
+
+    // Logger l'action
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      userId,
+      TournamentActionType.TIMER_ADJUSTED,
+      {
+        roundNumber: round.roundNumber,
+        adjustmentMinutes: minutes,
+        totalAdjustmentMinutes: newAdjustment,
+      }
+    );
+
+    // Émettre l'événement WebSocket
+    TournamentSocketService.emitTimerAdjusted(
+      tournamentId,
+      roundId,
+      minutes,
+      newAdjustment
+    );
+
+    return {
+      success: true,
+      totalAdjustmentMinutes: newAdjustment,
     };
   }
 }
