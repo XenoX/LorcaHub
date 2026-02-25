@@ -140,17 +140,8 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
     };
 
-    // Timer started -> play sound and invalidate rounds
+    // Timer started -> invalidate rounds (sound is played by RoundsView when it detects startedAt change)
     const onTimerStarted = () => {
-      // Play the tictactictac.mp3 sound to notify all participants
-      const audio = new Audio('/sounds/tictactictac.mp3');
-      audio.volume = 0.5;
-      audio.play().catch((err) => {
-        // Ignore autoplay errors (browser may block if no user interaction)
-        console.log('Could not play timer sound:', err.message);
-      });
-
-      // Invalidate rounds to update UI
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
     };
 
