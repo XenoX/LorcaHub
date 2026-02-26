@@ -12,6 +12,7 @@ export const footer = {
     legalNotice: 'Impressum',
     terms: 'Nutzungsbedingungen',
     privacy: 'Datenschutzerklärung',
+    developers: 'Entwickler',
   },
   community: 'Inoffizielle Fan-Community-Website',
 };

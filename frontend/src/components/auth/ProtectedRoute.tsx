@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -10,6 +10,7 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { isAuthenticated, loading } = useAuth();
   const { t } = useLanguage();
+  const location = useLocation();
 
   // Afficher un loader pendant la vérification de l'authentification
   if (loading) {
@@ -46,7 +47,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   // Rediriger vers /login si non authentifié
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
 
   // Afficher la page protégée si authentifié

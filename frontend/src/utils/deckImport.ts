@@ -170,6 +170,117 @@ export async function parseDeckFromJSON(jsonContent: string, language = 'en'): P
 }
 
 /**
+ * Parse a card line with setCode-number format (e.g., "2 Mickey Mouse - Brave Little Tailor (1-1)")
+ * Returns parsed data or null if the line doesn't match
+ */
+export function parseCardLineWithId(line: string): { quantity: number; fullName: string; setCode: string; number: number } | null {
+  const trimmed = line.trim();
+  if (!trimmed) return null;
+
+  const match = trimmed.match(/^(\d+)\s+(.+?)\s+\(([^)]+)-(\d+)\)$/);
+  if (!match) return null;
+
+  const quantity = parseInt(match[1], 10);
+  const fullName = match[2].trim();
+  const setCode = match[3];
+  const number = parseInt(match[4], 10);
+
+  if (quantity < 1 || !fullName) return null;
+
+  return { quantity, fullName, setCode, number };
+}
+
+/**
+ * Parse deck from URL import format (base64-encoded card list with setCode-number identifiers)
+ * Format per line: "{QTY} {FULLNAME} ({SETCODE}-{NUMBER})"
+ * Uses batch search by setCode+number for resolution
+ */
+export async function parseDeckFromUrlImport(
+  base64Data: string,
+  language = 'en'
+): Promise<{ cards: CardSearchResult[]; errors: string[] }> {
+  const errors: string[] = [];
+
+  // Decode base64 (UTF-8 safe)
+  let textContent: string;
+  try {
+    const binaryString = atob(base64Data);
+    const bytes = Uint8Array.from(binaryString, c => c.charCodeAt(0));
+    textContent = new TextDecoder().decode(bytes);
+  } catch {
+    errors.push('Invalid base64 data');
+    return { cards: [], errors };
+  }
+
+  const lines = textContent.split('\n');
+  const parsedLines: Array<{ fullName: string; setCode: string; number: number; quantity: number; index: number }> = [];
+
+  lines.forEach((line, index) => {
+    const parsed = parseCardLineWithId(line);
+    if (parsed) {
+      parsedLines.push({
+        fullName: parsed.fullName,
+        setCode: parsed.setCode,
+        number: parsed.number,
+        quantity: parsed.quantity,
+        index,
+      });
+    } else if (line.trim()) {
+      errors.push(`Line ${index + 1}: Invalid format "${line}"`);
+    }
+  });
+
+  if (parsedLines.length === 0) {
+    return { cards: [], errors };
+  }
+
+  try {
+    const { results } = await cardService.searchCardsBySetCodeAndNumber(
+      parsedLines.map(p => ({ setCode: p.setCode, number: p.number, quantity: p.quantity })),
+      language
+    );
+
+    const cards: CardSearchResult[] = [];
+
+    results.forEach((result, i) => {
+      const originalLine = parsedLines[i];
+
+      if (result.found && result.card) {
+        const translation = result.card.translations?.find(t => t.language === language)
+          || result.card.translations?.[0];
+        const cardFullName = translation?.fullName || originalLine.fullName;
+        const cardShortName = translation?.name || cardFullName;
+
+        cards.push({
+          cardId: result.card.id,
+          quantity: result.quantity,
+          name: cardFullName,
+          found: true,
+          colors: result.card.colors,
+          coreAllowed: result.card.coreAllowed,
+          cost: result.card.cost,
+          fullName: cardFullName,
+          shortName: cardShortName,
+        });
+      } else {
+        cards.push({
+          cardId: '',
+          quantity: result.quantity,
+          name: originalLine.fullName,
+          found: false,
+        });
+        errors.push(`Line ${originalLine.index + 1}: Card "${originalLine.fullName}" (${originalLine.setCode}-${originalLine.number}) not found`);
+      }
+    });
+
+    return { cards, errors };
+  } catch {
+    errors.push('Error searching cards. Please try again.');
+    return { cards: [], errors };
+  }
+}
+
+/**
  * Parse card text line (format: "2 Mickey Mouse - Brave Little Tailor")
  */
 function parseCardLine(line: string): { quantity: number; fullName: string } | null {

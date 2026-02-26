@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   parseDeckFromJSON,
+  parseDeckFromUrlImport,
+  parseCardLineWithId,
   detectDeckColorsFromResults,
   detectDeckFormatFromResults,
   detectDeckColors,
@@ -13,12 +15,14 @@ import { createMockCard, createMockCardTranslation } from '@/test-utils/mocks';
 vi.mock('@/services/cardService', () => ({
   cardService: {
     searchCardsByFullName: vi.fn(),
+    searchCardsBySetCodeAndNumber: vi.fn(),
   },
 }));
 
 import { cardService } from '@/services/cardService';
 
 const mockSearchCardsByFullName = vi.mocked(cardService.searchCardsByFullName);
+const mockSearchCardsBySetCodeAndNumber = vi.mocked(cardService.searchCardsBySetCodeAndNumber);
 
 describe('parseDeckFromJSON', () => {
   beforeEach(() => {
@@ -554,5 +558,139 @@ describe('detectDeckFormat (deprecated)', () => {
     ];
 
     expect(detectDeckFormat(cards)).toBe('INFINITY');
+  });
+});
+
+describe('parseCardLineWithId', () => {
+  it('should parse a valid line with numeric setCode', () => {
+    const result = parseCardLineWithId('2 Mickey Mouse - Brave Little Tailor (1-1)');
+    expect(result).toEqual({
+      quantity: 2,
+      fullName: 'Mickey Mouse - Brave Little Tailor',
+      setCode: '1',
+      number: 1,
+    });
+  });
+
+  it('should parse a line with non-numeric setCode', () => {
+    const result = parseCardLineWithId('3 Elsa - Snow Queen (Q1-5)');
+    expect(result).toEqual({
+      quantity: 3,
+      fullName: 'Elsa - Snow Queen',
+      setCode: 'Q1',
+      number: 5,
+    });
+  });
+
+  it('should parse a simple card name', () => {
+    const result = parseCardLineWithId('4 Smash (1-2)');
+    expect(result).toEqual({
+      quantity: 4,
+      fullName: 'Smash',
+      setCode: '1',
+      number: 2,
+    });
+  });
+
+  it('should return null for empty line', () => {
+    expect(parseCardLineWithId('')).toBeNull();
+    expect(parseCardLineWithId('   ')).toBeNull();
+  });
+
+  it('should return null for line without setCode-number', () => {
+    expect(parseCardLineWithId('2 Mickey Mouse')).toBeNull();
+  });
+
+  it('should return null for zero quantity', () => {
+    expect(parseCardLineWithId('0 Smash (1-2)')).toBeNull();
+  });
+});
+
+describe('parseDeckFromUrlImport', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should decode base64 and resolve cards', async () => {
+    const deckText = '2 Mickey Mouse - Brave Little Tailor (1-1)\n4 Smash (1-2)';
+    const base64 = btoa(deckText);
+
+    mockSearchCardsBySetCodeAndNumber.mockResolvedValue({
+      results: [
+        {
+          setCode: '1',
+          number: 1,
+          quantity: 2,
+          card: {
+            ...createMockCard({ id: 'card-mickey' }),
+            translations: [{
+              ...createMockCardTranslation(),
+              language: 'en',
+              fullName: 'Mickey Mouse - Brave Little Tailor',
+              name: 'Mickey Mouse',
+            }],
+          },
+          found: true,
+        },
+        {
+          setCode: '1',
+          number: 2,
+          quantity: 4,
+          card: {
+            ...createMockCard({ id: 'card-smash' }),
+            translations: [{
+              ...createMockCardTranslation(),
+              language: 'en',
+              fullName: 'Smash',
+              name: 'Smash',
+            }],
+          },
+          found: true,
+        },
+      ],
+    });
+
+    const result = await parseDeckFromUrlImport(base64, 'en');
+    expect(result.cards).toHaveLength(2);
+    expect(result.cards[0].cardId).toBe('card-mickey');
+    expect(result.cards[0].quantity).toBe(2);
+    expect(result.cards[0].found).toBe(true);
+    expect(result.cards[1].cardId).toBe('card-smash');
+    expect(result.cards[1].quantity).toBe(4);
+    expect(result.errors).toEqual([]);
+  });
+
+  it('should report errors for not found cards', async () => {
+    const deckText = '2 Unknown Card (99-99)';
+    const base64 = btoa(deckText);
+
+    mockSearchCardsBySetCodeAndNumber.mockResolvedValue({
+      results: [
+        {
+          setCode: '99',
+          number: 99,
+          quantity: 2,
+          card: null,
+          found: false,
+        },
+      ],
+    });
+
+    const result = await parseDeckFromUrlImport(base64, 'en');
+    expect(result.cards).toHaveLength(1);
+    expect(result.cards[0].found).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it('should handle invalid base64 data', async () => {
+    const result = await parseDeckFromUrlImport('!!!invalid!!!', 'en');
+    expect(result.cards).toEqual([]);
+    expect(result.errors).toContain('Invalid base64 data');
+  });
+
+  it('should handle empty content after decode', async () => {
+    const base64 = btoa('');
+    const result = await parseDeckFromUrlImport(base64, 'en');
+    expect(result.cards).toEqual([]);
   });
 });

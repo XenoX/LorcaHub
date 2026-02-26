@@ -30,6 +30,7 @@ import { popularCards } from './popularCards';
 import { updatePrompt } from './updatePrompt';
 import { statistics } from './statistics';
 import { creators } from './creators';
+import { developers } from './developers';
 
 export const de = {
   ...enums,
@@ -64,4 +65,5 @@ export const de = {
   updatePrompt,
   statistics,
   creators,
+  developers,
 };

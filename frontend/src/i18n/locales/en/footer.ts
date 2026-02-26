@@ -12,6 +12,7 @@ export const footer = {
     legalNotice: 'Legal Notice',
     terms: 'Terms of Service',
     privacy: 'Privacy Policy',
+    developers: 'Developers',
   },
   community: 'Unofficial fan-made community website',
 };
