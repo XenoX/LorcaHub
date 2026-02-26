@@ -64,6 +64,7 @@ interface DuplicateState {
   roundDurationMinutes?: number | null;
   requireDeckRegistration: boolean;
   requireColors: boolean;
+  requireDecklistExternal: boolean;
   requireApproval: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
@@ -113,6 +114,7 @@ export function TournamentCreatePage() {
     roundDurationMinutes: null as number | null,
     requireDeckRegistration: true,
     requireColors: false,
+    requireDecklistExternal: false,
     requireApproval: false,
     checkInEnabled: true,
     checkInStartMinutes: 60,
@@ -155,6 +157,7 @@ export function TournamentCreatePage() {
         roundDurationMinutes: duplicateData.roundDurationMinutes || null,
         requireDeckRegistration: duplicateData.requireDeckRegistration,
         requireColors: duplicateData.requireColors,
+        requireDecklistExternal: duplicateData.requireDecklistExternal ?? false,
         requireApproval: duplicateData.requireApproval,
         checkInEnabled: duplicateData.checkInEnabled ?? true,
         checkInStartMinutes: duplicateData.checkInStartMinutes ?? 60,
@@ -191,6 +194,7 @@ export function TournamentCreatePage() {
       roundDurationMinutes: formData.roundDurationMinutes || undefined,
       requireDeckRegistration: formData.requireDeckRegistration,
       requireColors: formData.requireColors,
+      requireDecklistExternal: formData.requireDecklistExternal,
       requireApproval: formData.requireApproval,
       checkInEnabled: formData.checkInEnabled,
       checkInStartMinutes: formData.checkInStartMinutes,
@@ -988,8 +992,8 @@ export function TournamentCreatePage() {
                             type="radio"
                             id="requireNothing"
                             name="deckRequirement"
-                            checked={!formData.requireDeckRegistration && !formData.requireColors}
-                            onChange={() => setFormData({ ...formData, requireDeckRegistration: false, requireColors: false })}
+                            checked={!formData.requireDeckRegistration && !formData.requireColors && !formData.requireDecklistExternal}
+                            onChange={() => setFormData({ ...formData, requireDeckRegistration: false, requireColors: false, requireDecklistExternal: false })}
                             className="mt-1 w-4 h-4 border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
                           />
                           <div>
@@ -1002,14 +1006,34 @@ export function TournamentCreatePage() {
                           </div>
                         </div>
 
-                        {/* Option 2: Colors only */}
+                        {/* Option 2: Decklist required (external management) */}
+                        <div className="flex items-start gap-3">
+                          <input
+                            type="radio"
+                            id="requireDecklistExternal"
+                            name="deckRequirement"
+                            checked={!formData.requireDeckRegistration && !formData.requireColors && formData.requireDecklistExternal}
+                            onChange={() => setFormData({ ...formData, requireDeckRegistration: false, requireColors: false, requireDecklistExternal: true })}
+                            className="mt-1 w-4 h-4 border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
+                          />
+                          <div>
+                            <label htmlFor="requireDecklistExternal" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                              {(t.tournaments.form as any).requireDecklist || 'Decklist obligatoire (gestion externe)'}
+                            </label>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {(t.tournaments.form as any).requireDecklistHelp || 'La gestion de la decklist est déléguée aux admins du tournoi (ex: decklist papier en boutique)'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Option 3: Colors only */}
                         <div className="flex items-start gap-3">
                           <input
                             type="radio"
                             id="requireColors"
                             name="deckRequirement"
                             checked={!formData.requireDeckRegistration && formData.requireColors}
-                            onChange={() => setFormData({ ...formData, requireDeckRegistration: false, requireColors: true })}
+                            onChange={() => setFormData({ ...formData, requireDeckRegistration: false, requireColors: true, requireDecklistExternal: false })}
                             className="mt-1 w-4 h-4 border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
                           />
                           <div>
@@ -1022,14 +1046,14 @@ export function TournamentCreatePage() {
                           </div>
                         </div>
 
-                        {/* Option 3: Full deck */}
+                        {/* Option 4: Full deck */}
                         <div className="flex items-start gap-3">
                           <input
                             type="radio"
                             id="requireDeckRegistration"
                             name="deckRequirement"
                             checked={formData.requireDeckRegistration}
-                            onChange={() => setFormData({ ...formData, requireDeckRegistration: true, requireColors: false })}
+                            onChange={() => setFormData({ ...formData, requireDeckRegistration: true, requireColors: false, requireDecklistExternal: false })}
                             className="mt-1 w-4 h-4 border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
                           />
                           <div>

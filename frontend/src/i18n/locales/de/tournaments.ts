@@ -134,6 +134,7 @@ export const tournaments = {
     required: 'Erforderlich',
     optional: 'Optional',
     notRequired: 'Nicht erforderlich',
+    decklistExternal: 'Deckliste erforderlich (extern)',
     swissRoundsCount: 'Schweizer Runde',
     eliminationRoundsCount: 'Eliminierungsrunden',
 
@@ -488,6 +489,8 @@ export const tournaments = {
     requireNothingHelp: 'Spieler können sich ohne Deck oder Farben anmelden',
     requireColors: 'Farben erforderlich',
     requireColorsHelp: 'Spieler müssen ihre Deck-Farben angeben, ohne die vollständige Liste zu enthüllen',
+    requireDecklist: 'Deckliste erforderlich (externe Verwaltung)',
+    requireDecklistHelp: 'Die Decklisten-Verwaltung wird an die Turnier-Admins delegiert (z.B. Papierdeckliste im Laden). Spieler müssen nichts auf LorcaHub angeben. Im Gegensatz zu "Deck erforderlich" können Admins manuelle Teilnehmer hinzufügen (ohne LorcaHub-Konto).',
     requireDeck: 'Deck erforderlich',
     requireDeckHelp: 'Spieler müssen ihr vollständiges Deck bei der Anmeldung oder beim Check-in registrieren',
     requireDeckCannotChange: 'Diese Einstellung kann nur vor der Turnierveröffentlichung geändert werden',
@@ -1525,7 +1528,7 @@ export const tournaments = {
         { title: 'Allgemeine Informationen', description: 'Basisinformationen eingeben.', tips: ['Beschreibenden Namen wählen'] },
         { title: 'Turnierkonfiguration', description: 'Spieleinstellungen konfigurieren.', tips: ['Empfehlungstabelle verwenden'] },
         { title: 'Ort und Organisation', description: 'Ort und Staff-Team angeben.', tips: ['Vollständige Adresse verwenden', 'Staff hinzufügen: Admins, Head Judges, Judges'] },
-        { title: 'Kapazität und Proxies', description: 'Max. Spieler, Teilnahmegebühr und Proxy-Regeln.', tips: ['Spieler begrenzen', 'Proxies pro Kapitel konfigurieren'] },
+        { title: 'Kapazität und Proxies', description: 'Max. Spieler, Teilnahmegebühr und Proxy-Regeln.', tips: ['Spieler begrenzen', 'Proxies pro Kapitel konfigurieren', '"Deckliste erforderlich (extern)" für physische Turniere mit Papierdeckliste verwenden'] },
         { title: 'Hybrid-Konfiguration', description: 'Top Cut Größe konfigurieren.', tips: ['Top Cut muss Potenz von 2 sein'] },
         { title: 'Präsentation', description: 'Beschreibung und Banner hinzufügen.', tips: ['Banner hochladen für visuelle Identität', 'Preisinformationen einbeziehen'] },
         { title: 'Veröffentlichung', description: 'Turnier veröffentlichen.', tips: ['Alle Einstellungen prüfen'] }
@@ -1570,7 +1573,8 @@ export const tournaments = {
         { term: 'Drop', definition: 'Spieler zieht sich zurück.' },
         { term: 'Vorfall', definition: 'Ereignis erfordert Schiedsrichter.' },
         { term: 'Game Loss', definition: 'Strafe: Spielverlust.' },
-        { term: 'Match Loss', definition: 'Strafe: Match-Verlust.' }
+        { term: 'Match Loss', definition: 'Strafe: Match-Verlust.' },
+        { term: 'Deckliste erforderlich (extern)', definition: 'Turnieroption, bei der die Deckliste obligatorisch ist, aber extern von den Admins verwaltet wird (z.B. Papierdeckliste im Laden). Spieler müssen nichts auf LorcaHub registrieren, und Admins können manuelle Teilnehmer ohne Konto hinzufügen.' }
       ],
     },
     faq: {
@@ -1586,6 +1590,7 @@ export const tournaments = {
         { question: 'Gestartetes Turnier abbrechen?', answer: 'Ja, aber nur Admin kann laufendes Turnier abbrechen.' },
         { question: 'Rundendauer?', answer: '30-40min für BO1, 50-60min für BO3, 80-100min für BO5.' },
         { question: 'Kann ich Teilnehmer ohne Discord-Konto hinzufügen?', answer: 'Ja, wenn keine Deck-Registrierung erforderlich ist, können Sie Teilnehmer manuell von der Admin-Seite hinzufügen. Dies ermöglicht die Anmeldung von Spielern ohne Discord/LorcaHub-Konto, z.B. Kinder. Wenn Farben erforderlich sind (aber nicht das vollständige Deck), können Sie diese beim Hinzufügen angeben.' },
+        { question: 'Was ist der Unterschied zwischen "Deck erforderlich" und "Deckliste erforderlich"?', answer: '"Deck erforderlich" zwingt Spieler, ihr vollständiges Deck auf LorcaHub zu registrieren. "Deckliste erforderlich (extern)" bedeutet, dass die Deckliste obligatorisch ist, aber außerhalb von LorcaHub verwaltet wird (z.B. Papierdeckliste im Laden). Mit der externen Option müssen Spieler nichts auf LorcaHub ausfüllen und Admins können manuelle Teilnehmer ohne Konto hinzufügen.' },
       ],
     },
     cta: {

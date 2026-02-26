@@ -469,14 +469,16 @@ export function TournamentImageExporter({
                 {/* Deck registration */}
                 <InfoCard
                   icon={<FileCheck style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
-                  iconBackground={tournament.requireDeckRegistration || tournament.requireColors ? 'linear-gradient(135deg, #F97316, #EA580C)' : 'linear-gradient(135deg, #6B7280, #4B5563)'}
+                  iconBackground={tournament.requireDeckRegistration || tournament.requireColors || tournament.requireDecklistExternal ? 'linear-gradient(135deg, #F97316, #EA580C)' : 'linear-gradient(135deg, #6B7280, #4B5563)'}
                   label={language === 'fr' ? 'Enreg. deck' : 'Deck reg.'}
                   value={tournament.requireDeckRegistration
                     ? (language === 'fr' ? 'Requis' : 'Required')
                     : tournament.requireColors
                       ? (language === 'fr' ? 'Couleurs requises' : 'Colors required')
-                      : (language === 'fr' ? 'Non requis' : 'Not required')}
-                  valueColor={tournament.requireDeckRegistration || tournament.requireColors ? '#FDBA74' : '#9CA3AF'}
+                      : tournament.requireDecklistExternal
+                        ? (language === 'fr' ? 'Decklist (externe)' : 'Decklist (external)')
+                        : (language === 'fr' ? 'Non requis' : 'Not required')}
+                  valueColor={tournament.requireDeckRegistration || tournament.requireColors || tournament.requireDecklistExternal ? '#FDBA74' : '#9CA3AF'}
                 />
 
                 {/* Number of rounds */}

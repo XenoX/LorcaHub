@@ -134,6 +134,7 @@ export const tournaments = {
     required: 'Requis',
     optional: 'Optionnel',
     notRequired: 'Non requis',
+    decklistExternal: 'Decklist obligatoire (externe)',
     swissRoundsCount: 'Rondes suisse',
     eliminationRoundsCount: 'Rondes élimination',
 
@@ -488,6 +489,8 @@ export const tournaments = {
     requireNothingHelp: 'Les joueurs peuvent s\'inscrire sans deck ni couleurs',
     requireColors: 'Couleurs obligatoires',
     requireColorsHelp: 'Les joueurs doivent indiquer les couleurs de leur deck sans révéler la liste complète',
+    requireDecklist: 'Decklist obligatoire (gestion externe)',
+    requireDecklistHelp: 'La gestion de la decklist est déléguée aux admins du tournoi (ex: decklist papier en boutique). Les joueurs n\'ont rien à renseigner sur LorcaHub lors de l\'inscription. Contrairement à "Deck obligatoire", les admins peuvent ajouter des participants manuellement (sans compte LorcaHub).',
     requireDeck: 'Deck obligatoire',
     requireDeckHelp: 'Les joueurs devront enregistrer leur deck complet lors de leur inscription ou du check-in',
     requireDeckCannotChange: 'Ce paramètre ne peut être modifié qu\'avant la publication du tournoi',
@@ -1593,6 +1596,7 @@ export const tournaments = {
             'Le check-in permet de confirmer la présence des joueurs avant le début du tournoi',
             'Définissez la fenêtre de check-in (ex: 60 min avant le début jusqu\'au lancement du tournoi)',
             'Si check-in ET deck requis : les joueurs non check-in seront automatiquement exclus au démarrage',
+            'Utilisez "Decklist obligatoire (gestion externe)" pour les tournois physiques où la decklist est gérée sur papier par les admins',
           ],
         },
         {
@@ -1791,6 +1795,10 @@ export const tournaments = {
           term: 'Match Loss',
           definition: 'Pénalité où le joueur perd automatiquement le match entier.',
         },
+        {
+          term: 'Decklist obligatoire (gestion externe)',
+          definition: 'Option de tournoi où la decklist est obligatoire mais gérée en externe par les admins (ex: decklist papier en boutique). Les joueurs n\'ont rien à enregistrer sur LorcaHub, et les admins peuvent ajouter des participants manuels sans compte.',
+        },
       ],
     },
 
@@ -1851,6 +1859,10 @@ export const tournaments = {
         {
           question: 'Puis-je ajouter des participants sans compte Discord ?',
           answer: 'Oui, si l\'enregistrement de deck n\'est pas requis, vous pouvez ajouter des participants manuellement depuis la page d\'administration. Cela permet d\'inscrire des joueurs qui n\'ont pas de compte Discord/LorcaHub, comme des enfants. Si les couleurs sont requises (mais pas le deck complet), vous pouvez les renseigner lors de l\'ajout.',
+        },
+        {
+          question: 'Quelle est la différence entre "Deck obligatoire" et "Decklist obligatoire" ?',
+          answer: '"Deck obligatoire" oblige les joueurs à enregistrer leur deck complet sur LorcaHub avant le début du tournoi. "Decklist obligatoire (gestion externe)" signifie que la decklist est obligatoire mais gérée en dehors de LorcaHub (ex: decklist papier en boutique). Avec l\'option externe, les joueurs n\'ont rien à remplir sur LorcaHub et les admins peuvent ajouter des participants manuels sans compte.',
         },
       ],
     },
