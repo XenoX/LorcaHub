@@ -44,6 +44,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
       rarities,
       types,
       costs,
+      inkwell,
       language = 'fr',
       considerReprints,
     } = req.query;
@@ -58,6 +59,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
       rarities: rarities ? (rarities as string).split(',') as any[] : undefined,
       types: types ? (types as string).split(',') : undefined,
       costs: costs ? (costs as string).split(',').map(Number) : undefined,
+      inkwell: inkwell !== undefined ? inkwell === 'true' : undefined,
       considerReprints: considerReprints === 'true',
     };
 
@@ -654,6 +656,7 @@ router.get('/public/:userId/stats', async (req: Request, res: Response) => {
       rarities,
       types,
       costs,
+      inkwell,
       language = 'fr',
       considerReprints,
     } = req.query;
@@ -668,6 +671,7 @@ router.get('/public/:userId/stats', async (req: Request, res: Response) => {
       rarities: rarities ? (rarities as string).split(',') as any[] : undefined,
       types: types ? (types as string).split(',') : undefined,
       costs: costs ? (costs as string).split(',').map(Number) : undefined,
+      inkwell: inkwell !== undefined ? inkwell === 'true' : undefined,
       considerReprints: considerReprints === 'true',
     };
 

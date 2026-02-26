@@ -32,6 +32,7 @@ const filtersToSearchParams = (
   if (cardFilters.query) params.set('query', cardFilters.query);
   if (cardFilters.costs && cardFilters.costs.length > 0) params.set('costs', cardFilters.costs.join(','));
   if (cardFilters.types && cardFilters.types.length > 0) params.set('types', cardFilters.types.join(','));
+  if (cardFilters.setCodes && cardFilters.setCodes.length > 0) params.set('setCodes', cardFilters.setCodes.join(','));
 
   return params;
 };
@@ -43,6 +44,7 @@ const searchParamsToFilters = (params: URLSearchParams): { format: PopularCardFo
   const query = params.get('query') || undefined;
   const costs = params.get('costs')?.split(',').filter(Boolean).map(Number) || [];
   const types = params.get('types')?.split(',').filter(Boolean) || [];
+  const setCodes = params.get('setCodes')?.split(',').filter(Boolean) || [];
 
   return {
     format,
@@ -52,6 +54,7 @@ const searchParamsToFilters = (params: URLSearchParams): { format: PopularCardFo
       query,
       costs: costs.length > 0 ? costs : undefined,
       types: types.length > 0 ? types as CardFilters['types'] : undefined,
+      setCodes: setCodes.length > 0 ? setCodes : undefined,
     },
   };
 };
@@ -96,7 +99,8 @@ export function PopularCardsPage() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [format, cardFilters.colors?.join(','), cardFilters.rarities?.join(','), cardFilters.query,
-      cardFilters.costs?.join(','), cardFilters.types?.join(','), isInitialized, setSearchParams]);
+      cardFilters.costs?.join(','), cardFilters.types?.join(','), cardFilters.setCodes?.join(','),
+      isInitialized, setSearchParams]);
 
   // Ref for infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -258,6 +262,9 @@ export function PopularCardsPage() {
                 <CardFiltersComponent
                   filters={cardFilters}
                   onChange={setCardFilters}
+                  hideFormat
+                  hideInkwell
+                  hideStats
                 />
               </div>
               {/* Missing Only toggle - only if logged in */}
@@ -394,6 +401,9 @@ export function PopularCardsPage() {
             <CardFiltersContent
               filters={cardFilters}
               onChange={setCardFilters}
+              hideFormat
+              hideInkwell
+              hideStats
             />
           </BottomSheet>
         </>

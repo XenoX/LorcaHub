@@ -78,6 +78,7 @@ export interface CollectionFilters {
   rarities?: CardRarity[];
   types?: CardType[];
   costs?: number[];
+  inkwell?: boolean;
   considerReprints?: boolean;
 }
 
