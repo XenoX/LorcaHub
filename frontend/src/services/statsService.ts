@@ -1,6 +1,5 @@
 import { api } from './api';
 import { cardService } from './cardService';
-import { teamService } from './teamService';
 
 export interface HomepageStats {
   cards: number;
@@ -22,18 +21,18 @@ export const statsService = {
    */
   async getHomepageStats(): Promise<HomepageStats> {
     try {
-      const [cardCount, decksCountResponse, tournamentsCountResponse, teamsResponse] = await Promise.all([
+      const [cardCount, decksCountResponse, tournamentsCountResponse, teamsCountResponse] = await Promise.all([
         cardService.getTotalCardCount(),
         api.get<{ count: number }>('/decks/count'),
         api.get<{ count: number }>('/tournaments/count'),
-        teamService.getTeams({ limit: 1 }),
+        api.get<{ count: number }>('/teams/count'),
       ]);
 
       return {
         cards: cardCount,
         decks: roundDownToTen(decksCountResponse.data.count),
         tournaments: tournamentsCountResponse.data.count,
-        teams: teamsResponse.total,
+        teams: teamsCountResponse.data.count,
       };
     } catch (error) {
       console.error('Failed to fetch homepage stats:', error);

@@ -1,5 +1,6 @@
 import { Router, Response } from 'express';
 import { z } from 'zod';
+import { prisma } from '../config/database';
 import { TeamService } from '../services/team/TeamService';
 import { DeckService } from '../services/deck/DeckService';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
@@ -74,6 +75,17 @@ const assignRoleSchema = z.object({
 
 const transferOwnershipSchema = z.object({
   newOwnerUserId: z.string().min(1),
+});
+
+// Public route: Get total team count (for homepage stats)
+router.get('/count', async (_req: AuthRequest, res: Response) => {
+  try {
+    const count = await prisma.team.count();
+    res.json({ count });
+  } catch (error) {
+    console.error('Error fetching team count:', error);
+    res.status(500).json({ error: 'Failed to fetch team count' });
+  }
 });
 
 // Public route: Get teams list with filters (optionalAuthenticate to show user's private team)
