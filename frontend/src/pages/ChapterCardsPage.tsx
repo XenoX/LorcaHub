@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { List, LayoutGrid } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
@@ -19,6 +19,7 @@ import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useListFilters } from '@/hooks/useListFilters';
 import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
 import type { Card } from '@/types/card.types';
+import { SortOrder, type CardFilters, type CardRarity, type CardSortBy, type ComparisonOperator } from '@/types/card.types';
 import type { CollectionFilters, FoilMode, CollectionMode, ShowMode } from '@/types/collection.types';
 import { isSpecialCard } from '@/utils/cardUtils';
 
@@ -61,13 +62,86 @@ function loadCollectionSpecificFilters(): CollectionSpecificFilters {
   return DEFAULT_COLLECTION_SPECIFIC;
 }
 
+const filtersToSearchParams = (
+  cardFilters: CardFilters,
+  collectionSpecific: CollectionSpecificFilters,
+): URLSearchParams => {
+  const params = new URLSearchParams();
+  if (cardFilters.colors && cardFilters.colors.length > 0) params.set('colors', cardFilters.colors.join(','));
+  if (cardFilters.rarities && cardFilters.rarities.length > 0) params.set('rarities', cardFilters.rarities.join(','));
+  if (cardFilters.query) params.set('query', cardFilters.query);
+  if (cardFilters.costs && cardFilters.costs.length > 0) params.set('costs', cardFilters.costs.join(','));
+  if (cardFilters.types && cardFilters.types.length > 0) params.set('types', cardFilters.types.join(','));
+  if (cardFilters.inkwell !== undefined) params.set('inkwell', String(cardFilters.inkwell));
+  if (cardFilters.strength) params.set('strength', `${cardFilters.strength.operator}:${cardFilters.strength.value}`);
+  if (cardFilters.willpower) params.set('willpower', `${cardFilters.willpower.operator}:${cardFilters.willpower.value}`);
+  if (cardFilters.lore) params.set('lore', `${cardFilters.lore.operator}:${cardFilters.lore.value}`);
+  if (collectionSpecific.foilMode !== 'all') params.set('foilMode', collectionSpecific.foilMode);
+  if (collectionSpecific.collectionMode !== 'master') params.set('collectionMode', collectionSpecific.collectionMode);
+  if (collectionSpecific.playsetQuantity !== 4) params.set('playsetQuantity', String(collectionSpecific.playsetQuantity));
+  if (collectionSpecific.showMode !== 'all') params.set('showMode', collectionSpecific.showMode);
+  if (collectionSpecific.considerReprints) params.set('considerReprints', 'true');
+  if (cardFilters.sortBy && cardFilters.sortBy !== 'set') params.set('sortBy', cardFilters.sortBy);
+  if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.DESC) params.set('sortOrder', cardFilters.sortOrder);
+  return params;
+};
+
+const searchParamsToFilters = (params: URLSearchParams): {
+  cardFilters: Partial<CardFilters>;
+  collectionSpecific: Partial<CollectionSpecificFilters>;
+} => {
+  const colors = params.get('colors')?.split(',').filter(Boolean) || [];
+  const rarities = (params.get('rarities')?.split(',').filter(Boolean) || []) as CardRarity[];
+  const query = params.get('query') || undefined;
+  const costs = params.get('costs')?.split(',').filter(Boolean).map(Number) || [];
+  const types = params.get('types')?.split(',').filter(Boolean) || [];
+  const inkwell = params.get('inkwell');
+  const parseNumeric = (raw: string | null) => {
+    if (!raw) return undefined;
+    const [op, val] = raw.split(':');
+    if (!op || val === undefined) return undefined;
+    return { operator: op as ComparisonOperator, value: Number(val) };
+  };
+  const strength = parseNumeric(params.get('strength'));
+  const willpower = parseNumeric(params.get('willpower'));
+  const lore = parseNumeric(params.get('lore'));
+  const sortBy = params.get('sortBy') as CardSortBy | null;
+  const sortOrder = params.get('sortOrder') as SortOrder | null;
+
+  const collectionSpecific: Partial<CollectionSpecificFilters> = {};
+  if (params.has('foilMode')) collectionSpecific.foilMode = params.get('foilMode') as FoilMode;
+  if (params.has('collectionMode')) collectionSpecific.collectionMode = params.get('collectionMode') as CollectionMode;
+  if (params.has('playsetQuantity')) collectionSpecific.playsetQuantity = Number(params.get('playsetQuantity'));
+  if (params.has('showMode')) collectionSpecific.showMode = params.get('showMode') as ShowMode;
+  if (params.has('considerReprints')) collectionSpecific.considerReprints = params.get('considerReprints') === 'true';
+
+  return {
+    cardFilters: {
+      colors: colors.length > 0 ? colors : undefined,
+      rarities: rarities.length > 0 ? rarities : undefined,
+      query,
+      costs: costs.length > 0 ? costs : undefined,
+      types: types.length > 0 ? types as CardFilters['types'] : undefined,
+      ...(inkwell !== null ? { inkwell: inkwell === 'true' } : {}),
+      ...(strength ? { strength } : {}),
+      ...(willpower ? { willpower } : {}),
+      ...(lore ? { lore } : {}),
+      ...(sortBy ? { sortBy } : {}),
+      ...(sortOrder ? { sortOrder } : {}),
+    },
+    collectionSpecific,
+  };
+};
+
 export function ChapterCardsPage() {
   const { setCode } = useParams<{ setCode: string }>();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { filters: cardFilters, setFilters: setCardFilters, displayOptions } = useListFilters({ hiddenSortOptions: ['popularity'] });
   const [collectionFiltersState, setCollectionFiltersState] = useState<CollectionSpecificFilters>(loadCollectionSpecificFilters);
+  const [isInitialized, setIsInitialized] = useState(false);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
@@ -83,6 +157,39 @@ export function ChapterCardsPage() {
       // ignore
     }
   }, [collectionFiltersState]);
+
+  // Sync filters from URL (on mount)
+  useEffect(() => {
+    const urlFilters = searchParamsToFilters(searchParams);
+    setCardFilters(prev => ({ ...prev, ...urlFilters.cardFilters }));
+    if (Object.keys(urlFilters.collectionSpecific).length > 0) {
+      setCollectionFiltersState(prev => ({ ...prev, ...urlFilters.collectionSpecific }));
+    }
+    if (!isInitialized) {
+      setIsInitialized(true);
+    }
+  }, [searchParams]);
+
+  // Update URL when filters change
+  useEffect(() => {
+    if (isInitialized) {
+      const newParams = filtersToSearchParams(cardFilters, collectionFiltersState);
+      const currentParams = new URLSearchParams(window.location.search);
+      if (newParams.toString() !== currentParams.toString()) {
+        setSearchParams(newParams, { replace: true });
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardFilters.colors?.join(','), cardFilters.rarities?.join(','), cardFilters.query,
+      cardFilters.costs?.join(','), cardFilters.types?.join(','), cardFilters.inkwell,
+      cardFilters.strength?.operator, cardFilters.strength?.value,
+      cardFilters.willpower?.operator, cardFilters.willpower?.value,
+      cardFilters.lore?.operator, cardFilters.lore?.value,
+      cardFilters.sortBy, cardFilters.sortOrder,
+      collectionFiltersState.foilMode, collectionFiltersState.collectionMode,
+      collectionFiltersState.playsetQuantity, collectionFiltersState.showMode,
+      collectionFiltersState.considerReprints,
+      isInitialized, setSearchParams]);
 
   const updateCollectionFilter = <K extends keyof CollectionSpecificFilters>(key: K, value: CollectionSpecificFilters[K]) => {
     setCollectionFiltersState(prev => ({ ...prev, [key]: value }));
@@ -310,6 +417,8 @@ export function ChapterCardsPage() {
             filters={cardFilters}
             onChange={setCardFilters}
             displayOptions={displayOptions}
+            hideFormat
+            hideChapters
           />
         </div>
 
