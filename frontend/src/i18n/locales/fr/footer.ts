@@ -12,6 +12,7 @@ export const footer = {
     legalNotice: 'Mentions Légales',
     terms: 'Conditions d\'Utilisation',
     privacy: 'Politique de Confidentialité',
+    developers: 'Développeurs',
   },
   community: 'Site communautaire non-officiel',
 };

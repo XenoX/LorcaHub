@@ -76,6 +76,8 @@ import { PopularCardsPage } from './pages/PopularCardsPage'
 import { StatisticsPage } from './pages/StatisticsPage'
 import { CreatorsPage } from './pages/CreatorsPage'
 import { CreatorProfilePage } from './pages/CreatorProfilePage'
+import { DeckImportPage } from './pages/DeckImportPage'
+import { DevelopersPage } from './pages/DevelopersPage'
 import { useIsMobileDevice } from './hooks/useIsMobileDevice'
 
 const queryClient = new QueryClient({
@@ -152,6 +154,14 @@ function App() {
                 <Route path="/decks" element={<DecksPage />} />
                 <Route path="/decks/compare" element={<DeckComparePage />} />
                 <Route path="/decks/shared/:shareToken" element={<PublicSessionsPage />} />
+                <Route
+                  path="/decks/import"
+                  element={
+                    <ProtectedRoute>
+                      <DeckImportPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/decks/:id" element={<DeckBuilderPage />} />
                 <Route path="/decks/:id/simulator" element={<DeckSimulatorPage />} />
                 <Route
@@ -348,6 +358,8 @@ function App() {
                 <Route path="/legal-notice" element={<LegalNoticePage />} />
                 <Route path="/terms-of-service" element={<TermsOfServicePage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                {/* Developers */}
+                <Route path="/developers" element={<DevelopersPage />} />
                 {/* Brand Kit */}
                 <Route path="/brand-kit" element={<BrandKitPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />

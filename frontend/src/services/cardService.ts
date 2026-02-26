@@ -241,6 +241,34 @@ export const cardService = {
   },
 
   /**
+   * Batch search cards by setCode and number
+   * Used for deck import from external sites using the setCode-number format
+   */
+  async searchCardsBySetCodeAndNumber(
+    cards: Array<{ setCode: string; number: number; quantity: number }>,
+    language = 'en'
+  ): Promise<{
+    results: Array<{
+      setCode: string;
+      number: number;
+      quantity: number;
+      card: Card | null;
+      found: boolean;
+    }>;
+  }> {
+    const response = await api.post<{
+      results: Array<{
+        setCode: string;
+        number: number;
+        quantity: number;
+        card: Card | null;
+        found: boolean;
+      }>;
+    }>('/cards/search/batch-by-id', { cards, language });
+    return response.data;
+  },
+
+  /**
    * Get popular cards with optional filters
    */
   async getPopularCards(filters: PopularCardFilters): Promise<PopularCardsResponse> {

@@ -164,6 +164,7 @@ const createTournamentSchema = z.object({
   requireDeckRegistration: z.boolean().optional().default(true),
   requireColors: z.boolean().optional().default(false),
   publicColors: z.boolean().optional().default(false),
+  requireDecklistExternal: z.boolean().optional().default(false),
   requireApproval: z.boolean().optional().default(false),
   topCutSize: z.number().int().min(4).max(64).optional().refine(
     (n) => !n || (n & (n - 1)) === 0,
@@ -204,6 +205,7 @@ const updateTournamentSchema = z.object({
   requireDeckRegistration: z.boolean().optional(),
   requireColors: z.boolean().optional(),
   publicColors: z.boolean().optional(),
+  requireDecklistExternal: z.boolean().optional(),
   requireApproval: z.boolean().optional(),
   topCutSize: z.number().int().min(4).max(64).optional().nullable().refine(
     (n) => !n || (n & (n - 1)) === 0,

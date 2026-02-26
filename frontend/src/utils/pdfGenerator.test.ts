@@ -261,6 +261,35 @@ describe('pdfGenerator', () => {
     expect(global.fetch).toHaveBeenCalledTimes(9); // 3x3 = 9 cards
   });
 
+  it('should generate PDF in LETTER format', async () => {
+    const cardsWithQuantities = [
+      { card: mockCard, quantity: 1 },
+    ];
+
+    const pdfBytes = await generateProxyPDF(cardsWithQuantities, 'LETTER');
+
+    expect(pdfBytes).toBeInstanceOf(Uint8Array);
+    expect(pdfBytes.length).toBeGreaterThan(0);
+
+    const signature = String.fromCharCode(...pdfBytes.slice(0, 4));
+    expect(signature).toBe('%PDF');
+  });
+
+  it('should default to A4 when no paper size is specified', async () => {
+    const cardsWithQuantities = [
+      { card: mockCard, quantity: 1 },
+    ];
+
+    // Call without second parameter - should work (backward compatibility)
+    const pdfBytes = await generateProxyPDF(cardsWithQuantities);
+
+    expect(pdfBytes).toBeInstanceOf(Uint8Array);
+    expect(pdfBytes.length).toBeGreaterThan(0);
+
+    const signature = String.fromCharCode(...pdfBytes.slice(0, 4));
+    expect(signature).toBe('%PDF');
+  });
+
   it('should handle mixed quantities correctly', async () => {
     const card2 = { ...mockCard, id: 'card2' };
     const card3 = { ...mockCard, id: 'card3' };

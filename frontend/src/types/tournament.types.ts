@@ -119,6 +119,7 @@ export interface Tournament {
   requireDeckRegistration: boolean;
   requireColors: boolean;
   publicColors: boolean;
+  requireDecklistExternal: boolean;
   requireApproval: boolean;
   publicDecklists: boolean;
   structure: TournamentStructure;
@@ -173,6 +174,7 @@ export interface CreateTournamentData {
   requireDeckRegistration?: boolean;
   requireColors?: boolean;
   publicColors?: boolean;
+  requireDecklistExternal?: boolean;
   requireApproval?: boolean;
   publicDecklists?: boolean;
   allowLateRegistration?: boolean;
@@ -221,6 +223,7 @@ export interface UpdateTournamentData {
   requireDeckRegistration?: boolean;
   requireColors?: boolean;
   publicColors?: boolean;
+  requireDecklistExternal?: boolean;
   requireApproval?: boolean;
 }
 

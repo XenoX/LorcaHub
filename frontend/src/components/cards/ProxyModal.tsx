@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useProxy, type ProxyCard } from '../../contexts/ProxyContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { cardService } from '../../services/cardService';
-import { generateProxyPDF } from '../../utils/pdfGenerator';
+import { generateProxyPDF, type PaperSize } from '../../utils/pdfGenerator';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 
 interface DeckModeConfig {
@@ -26,6 +26,7 @@ export function ProxyModal({ isOpen, onClose, deckMode }: ProxyModalProps) {
   const [pdfGenerated, setPdfGenerated] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [onlyMissing, setOnlyMissing] = useState(false);
+  const [paperSize, setPaperSize] = useState<PaperSize>('A4');
   const previousCardsRef = useRef<ProxyCard[] | null>(null);
   const wasOpenRef = useRef(false);
   const lastOnlyMissingRef = useRef(false);
@@ -99,7 +100,7 @@ export function ProxyModal({ isOpen, onClose, deckMode }: ProxyModalProps) {
       });
 
       // Generate PDF
-      const pdfBytes = await generateProxyPDF(cardsWithQuantities);
+      const pdfBytes = await generateProxyPDF(cardsWithQuantities, paperSize);
 
       // Create blob and URL (convert to ArrayBuffer for compatibility)
       const arrayBuffer = pdfBytes.buffer.slice(0) as ArrayBuffer;
@@ -239,6 +240,35 @@ export function ProxyModal({ isOpen, onClose, deckMode }: ProxyModalProps) {
                   <span className="font-semibold">{totalCards}</span> {t.proxy?.cardsTotal || `carte${totalCards > 1 ? 's' : ''} au total`}
                 </p>
               </div>
+
+              {/* Paper size selector */}
+              <div className="mb-6">
+                <label className="block text-gray-300 text-sm font-medium mb-2">
+                  {t.proxy?.paperSize || 'Format de papier'}
+                </label>
+                <div className="flex rounded-lg overflow-hidden border border-gray-600">
+                  <button
+                    onClick={() => setPaperSize('A4')}
+                    className={`flex-1 px-4 py-2 text-sm font-medium transition ${
+                      paperSize === 'A4'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
+                  >
+                    {t.proxy?.paperA4 || 'A4 (210×297mm)'}
+                  </button>
+                  <button
+                    onClick={() => setPaperSize('LETTER')}
+                    className={`flex-1 px-4 py-2 text-sm font-medium transition ${
+                      paperSize === 'LETTER'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
+                  >
+                    {t.proxy?.paperLetter || 'US Letter (8.5×11in)'}
+                  </button>
+                </div>
+              </div>
             </>
           ) : (
             /* Printing instructions */
@@ -260,7 +290,9 @@ export function ProxyModal({ isOpen, onClose, deckMode }: ProxyModalProps) {
                 </h4>
                 <div className="space-y-2 text-gray-300 text-sm">
                   <p><strong>1.</strong> {t.proxy?.instruction1 || 'Téléchargez le fichier PDF généré'}</p>
-                  <p><strong>2.</strong> {t.proxy?.instruction2 || 'Imprimez le document sur du papier A4 (210x297mm)'}</p>
+                  <p><strong>2.</strong> {paperSize === 'LETTER'
+                    ? (t.proxy?.instruction2Letter || 'Print the document on US Letter paper (8.5×11in)')
+                    : (t.proxy?.instruction2A4 || 'Imprimez le document sur du papier A4 (210×297mm)')}</p>
                   <p><strong>3.</strong> {t.proxy?.instruction3 || 'Assurez-vous que l\'échelle d\'impression est à 100% (pas d\'ajustement automatique)'}</p>
                   <p><strong>4.</strong> {t.proxy?.instruction4 || 'Les cartes sont dimensionnées à 63x88mm (taille standard)'}</p>
                   <p><strong>5.</strong> {t.proxy?.instruction5 || 'Découpez soigneusement les cartes en suivant les bordures'}</p>

@@ -39,4 +39,14 @@ export const seo = {
     description: 'Découvrez les créateurs de contenu Disney Lorcana. Suivez vos créateurs préférés, retrouvez leurs decks et leur contenu YouTube et Twitch.',
     keywords: ['créateurs lorcana', 'contenu lorcana', 'youtube lorcana', 'twitch lorcana', 'communauté lorcana'],
   },
+  deckImport: {
+    title: 'Importer un deck - LorcaHub',
+    description: 'Importez un deck Disney Lorcana directement sur LorcaHub depuis un lien externe.',
+    keywords: ['import deck', 'importer deck lorcana', 'constructeur de deck'],
+  },
+  developers: {
+    title: 'Développeurs - LorcaHub',
+    description: 'Intégrez les fonctionnalités de LorcaHub dans votre site web. API d\'import de deck, données de tournoi en JSON, et plus.',
+    keywords: ['lorcahub api', 'développeurs lorcana', 'api import deck', 'données tournoi'],
+  },
 };

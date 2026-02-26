@@ -844,6 +844,7 @@ model Tournament {
   // Colors requirement (alternative to deck registration)
   requireColors        Boolean        @default(false) // Si true, les joueurs doivent soumettre leurs couleurs (sans deck complet)
   publicColors         Boolean        @default(false) // Si true, les couleurs sont visibles par tous
+  requireDecklistExternal Boolean     @default(false) // Si true, la decklist est obligatoire mais gérée en externe (ex: papier en boutique)
 
   // Rôles officiels
   creatorId       String
@@ -1124,6 +1125,7 @@ enum ReportableType {
   DECK
   TEAM
   TOURNAMENT
+  CREATOR
 }
 
 enum ReportStatus {

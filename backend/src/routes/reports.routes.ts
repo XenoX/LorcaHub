@@ -86,6 +86,33 @@ router.post('/tournament/:tournamentId', authenticate, async (req: AuthRequest, 
 });
 
 /**
+ * POST /api/reports/creator/:creatorId
+ * Signaler un profil créateur (utilisateurs authentifiés uniquement)
+ */
+router.post('/creator/:creatorId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { creatorId } = req.params;
+    const { reason } = req.body;
+    const userId = req.user!.id;
+
+    const report = await ReportService.createReport({
+      reporterId: userId,
+      reportableType: 'CREATOR',
+      reportableId: creatorId,
+      reason,
+    });
+
+    res.status(201).json({
+      message: 'Report created successfully',
+      report,
+    });
+  } catch (error: any) {
+    console.error('Error creating creator report:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
  * GET /api/reports/limit
  * Récupère le nombre de signalements créés aujourd'hui
  */

@@ -134,6 +134,7 @@ export const tournaments = {
     required: 'Required',
     optional: 'Optional',
     notRequired: 'Not required',
+    decklistExternal: 'Decklist required (external)',
     swissRoundsCount: 'Swiss round',
     eliminationRoundsCount: 'Elimination rounds',
 
@@ -488,6 +489,8 @@ export const tournaments = {
     requireNothingHelp: 'Players can register without deck or colors',
     requireColors: 'Colors required',
     requireColorsHelp: 'Players must indicate their deck colors without revealing the full list',
+    requireDecklist: 'Decklist required (external management)',
+    requireDecklistHelp: 'Decklist management is delegated to tournament admins (e.g., paper decklist in store). Players don\'t need to register anything on LorcaHub. Unlike "Deck required", admins can add manual participants (without a LorcaHub account).',
     requireDeck: 'Deck required',
     requireDeckHelp: 'Players must register their full deck during registration or check-in',
     requireDeckCannotChange: 'This setting can only be changed before tournament publication',
@@ -1593,6 +1596,7 @@ export const tournaments = {
             'Check-in allows confirming player presence before the tournament starts',
             'Define the check-in window (e.g., 60 min before start until tournament launch)',
             'If check-in AND deck required: players who don\'t check-in will be automatically excluded at start',
+            'Use "Decklist required (external)" for physical tournaments where decklist management is done on paper by admins',
           ],
         },
         {
@@ -1791,6 +1795,10 @@ export const tournaments = {
           term: 'Match Loss',
           definition: 'Penalty where the player automatically loses the entire match.',
         },
+        {
+          term: 'Decklist Required (External)',
+          definition: 'Tournament option where the decklist is mandatory but managed externally by admins (e.g., paper decklist in store). Players don\'t need to register anything on LorcaHub, and admins can add manual participants without accounts.',
+        },
       ],
     },
 
@@ -1851,6 +1859,10 @@ export const tournaments = {
         {
           question: 'Can I add participants without a Discord account?',
           answer: 'Yes, if deck registration is not required, you can add participants manually from the admin page. This allows you to register players who don\'t have a Discord/LorcaHub account, such as children. If colors are required (but not the full deck), you can specify them when adding.',
+        },
+        {
+          question: 'What is the difference between "Deck required" and "Decklist required"?',
+          answer: '"Deck required" forces players to register their full deck on LorcaHub before the tournament starts. "Decklist required (external)" means the decklist is mandatory but managed outside of LorcaHub (e.g., paper decklist in store). With the external option, players have nothing to fill in on LorcaHub and admins can add manual participants without accounts.',
         },
       ],
     },
