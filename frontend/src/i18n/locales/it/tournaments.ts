@@ -134,6 +134,7 @@ export const tournaments = {
       required: 'Obbligatorio',
       optional: 'Opzionale',
       notRequired: 'Non obbligatorio',
+      decklistExternal: 'Decklist obbligatoria (esterna)',
       swissRoundsCount: 'Round svizzero',
       eliminationRoundsCount: 'Round eliminazione',
 
@@ -488,6 +489,8 @@ export const tournaments = {
       requireNothingHelp: 'I giocatori possono iscriversi senza deck o colori',
       requireColors: 'Colori obbligatori',
       requireColorsHelp: 'I giocatori devono indicare i colori del loro deck senza rivelare la lista completa',
+      requireDecklist: 'Decklist obbligatoria (gestione esterna)',
+      requireDecklistHelp: 'La gestione della decklist è delegata agli admin del torneo (es: decklist cartacea in negozio). I giocatori non devono registrare nulla su LorcaHub. A differenza di "Deck obbligatorio", gli admin possono aggiungere partecipanti manuali (senza account LorcaHub).',
       requireDeck: 'Deck obbligatorio',
       requireDeckHelp: 'I giocatori devono registrare il loro deck completo durante l\'iscrizione o il check-in',
       requireDeckCannotChange: 'Questa impostazione può essere modificata solo prima della pubblicazione del torneo',
@@ -1525,7 +1528,7 @@ export const tournaments = {
           { title: 'Informazioni Generali', description: 'Inserire informazioni base.', tips: ['Scegliere nome descrittivo'] },
           { title: 'Configurazione Torneo', description: 'Configurare impostazioni di gioco.', tips: ['Usare tabella raccomandazioni'] },
           { title: 'Luogo e Organizzazione', description: 'Specificare luogo e team staff.', tips: ['Usare indirizzo completo', 'Aggiungere staff: Admin, Head Judge, Judge'] },
-          { title: 'Capacità e Proxy', description: 'Max giocatori, quota e regole proxy.', tips: ['Limitare giocatori', 'Configurare proxy per capitolo'] },
+          { title: 'Capacità e Proxy', description: 'Max giocatori, quota e regole proxy.', tips: ['Limitare giocatori', 'Configurare proxy per capitolo', 'Usare "Decklist obbligatoria (esterna)" per tornei fisici con decklist cartacea'] },
           { title: 'Configurazione Ibrida', description: 'Configurare dimensione Top Cut.', tips: ['Top Cut deve essere potenza di 2'] },
           { title: 'Presentazione', description: 'Aggiungere descrizione e banner.', tips: ['Caricare banner personalizzato', 'Includere info premi'] },
           { title: 'Pubblicazione', description: 'Pubblicare torneo.', tips: ['Controllare tutte le impostazioni'] },
@@ -1571,6 +1574,7 @@ export const tournaments = {
           { term: 'Incidente', definition: 'Evento richiede arbitro.' },
           { term: 'Game Loss', definition: 'Penalità: perdita partita.' },
           { term: 'Match Loss', definition: 'Penalità: perdita match.' },
+          { term: 'Decklist obbligatoria (esterna)', definition: 'Opzione torneo dove la decklist è obbligatoria ma gestita esternamente dagli admin (es: decklist cartacea in negozio). I giocatori non devono registrare nulla su LorcaHub, e gli admin possono aggiungere partecipanti manuali senza account.' },
         ],
       },
       faq: {
@@ -1586,6 +1590,7 @@ export const tournaments = {
           { question: 'Annullare torneo avviato?', answer: 'Sì, ma solo admin può annullare torneo in corso.' },
           { question: 'Durata turno?', answer: '30-40min per BO1, 50-60min per BO3, 80-100min per BO5.' },
           { question: 'Posso aggiungere partecipanti senza account Discord?', answer: 'Sì, se la registrazione del mazzo non è richiesta, puoi aggiungere partecipanti manualmente dalla pagina admin. Questo permette di registrare giocatori senza account Discord/LorcaHub, come bambini. Se i colori sono richiesti (ma non il mazzo completo), puoi specificarli durante l\'aggiunta.' },
+          { question: 'Qual è la differenza tra "Deck obbligatorio" e "Decklist obbligatoria"?', answer: '"Deck obbligatorio" obbliga i giocatori a registrare il loro deck completo su LorcaHub. "Decklist obbligatoria (gestione esterna)" significa che la decklist è obbligatoria ma gestita al di fuori di LorcaHub (es: decklist cartacea in negozio). Con l\'opzione esterna, i giocatori non devono compilare nulla su LorcaHub e gli admin possono aggiungere partecipanti manuali senza account.' },
         ],
       },
       cta: {

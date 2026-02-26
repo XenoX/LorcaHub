@@ -33,6 +33,7 @@ interface CreateTournamentData {
   requireDeckRegistration?: boolean;
   requireColors?: boolean;
   publicColors?: boolean;
+  requireDecklistExternal?: boolean;
   topCutSize?: number;
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5';
   topCutRoundDurationMinutes?: number;
@@ -69,6 +70,7 @@ interface UpdateTournamentData {
   requireDeckRegistration?: boolean;
   requireColors?: boolean;
   publicColors?: boolean;
+  requireDecklistExternal?: boolean;
   topCutSize?: number | null;
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5' | null;
   topCutRoundDurationMinutes?: number | null;
@@ -618,6 +620,7 @@ export class TournamentService {
         requireDeckRegistration: data.requireDeckRegistration ?? true,
         requireColors: data.requireColors ?? false,
         publicColors: data.publicColors ?? false,
+        requireDecklistExternal: data.requireDecklistExternal ?? false,
         topCutSize: data.topCutSize,
         topCutMatchFormat: data.topCutMatchFormat as any,
         topCutRoundDurationMinutes: data.topCutRoundDurationMinutes,
@@ -788,6 +791,7 @@ export class TournamentService {
     if (filteredData.requireDeckRegistration !== undefined) updateData.requireDeckRegistration = filteredData.requireDeckRegistration;
     if (filteredData.requireColors !== undefined) updateData.requireColors = filteredData.requireColors;
     if (filteredData.publicColors !== undefined) updateData.publicColors = filteredData.publicColors;
+    if (filteredData.requireDecklistExternal !== undefined) updateData.requireDecklistExternal = filteredData.requireDecklistExternal;
     if (filteredData.topCutSize !== undefined) updateData.topCutSize = filteredData.topCutSize;
     if (filteredData.topCutMatchFormat !== undefined) updateData.topCutMatchFormat = filteredData.topCutMatchFormat as any;
     if (filteredData.topCutRoundDurationMinutes !== undefined) updateData.topCutRoundDurationMinutes = filteredData.topCutRoundDurationMinutes;
