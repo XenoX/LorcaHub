@@ -11,6 +11,7 @@ export const reports = {
   deck: 'mazzo',
   team: 'squadra',
   tournament: 'torneo',
+  creator: 'creatore',
 
   // Form
   reasonLabel: 'Motivo (opzionale)',

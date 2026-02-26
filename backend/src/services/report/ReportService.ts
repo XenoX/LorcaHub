@@ -114,6 +114,15 @@ export class ReportService {
         }
         break;
 
+      case 'CREATOR':
+        const creator = await prisma.creatorProfile.findUnique({
+          where: { id },
+        });
+        if (!creator) {
+          throw new Error('Creator not found');
+        }
+        break;
+
       default:
         throw new Error('Invalid reportable type');
     }

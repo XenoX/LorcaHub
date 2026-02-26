@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { FollowButton } from '../components/creators/FollowButton';
+import { ReportButton } from '../components/reports/ReportButton';
 import { CreatorFormModal } from '../components/creators/CreatorFormModal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckCard } from '../components/decks/DeckCard';
@@ -218,7 +219,10 @@ function CreatorProfilePageContent() {
                   {/* Actions */}
                   <div className="flex items-center gap-3 justify-center md:justify-end">
                     {!isOwner && (
-                      <FollowButton creatorId={creator.id} isFollowing={creator.isFollowing || false} />
+                      <>
+                        <FollowButton creatorId={creator.id} isFollowing={creator.isFollowing || false} />
+                        <ReportButton resourceType="CREATOR" resourceId={creator.id} resourceName={creator.creatorName} />
+                      </>
                     )}
                     {isOwner && (
                       <>
