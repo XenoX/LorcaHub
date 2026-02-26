@@ -70,6 +70,13 @@ export function Footer() {
           </Link>
           <span className="text-gray-700 hidden sm:inline">•</span>
           <Link
+            to="/developers"
+            className="text-gray-500 hover:text-amber-400 transition"
+          >
+            {t.footer.links.developers}
+          </Link>
+          <span className="text-gray-700 hidden sm:inline">•</span>
+          <Link
             to="/legal-notice"
             className="text-gray-500 hover:text-purple-400 transition"
           >

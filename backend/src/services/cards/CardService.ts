@@ -1308,6 +1308,75 @@ export class CardService {
   }
 
   /**
+   * Batch search cards by setCode and number (e.g., "1-1" for set 1, card 1)
+   * Used for deck import from external sites using the setCode-number format
+   */
+  static async searchCardsBySetCodeAndNumber(
+    cards: Array<{ setCode: string; number: number; quantity: number }>,
+    language = 'en'
+  ): Promise<Array<{
+    setCode: string;
+    number: number;
+    quantity: number;
+    card: any | null;
+    found: boolean;
+  }>> {
+    // Get all cards from cache
+    const allCachedCards = await CardCacheService.getAllCards();
+
+    // Build index: "setCode-number" -> CachedCard (prefer non-variant cards)
+    const cardsByKey = new Map<string, CachedCard>();
+    for (const card of allCachedCards) {
+      const key = `${card.setCode}-${card.number}`;
+      const existing = cardsByKey.get(key);
+      // Prefer non-variant cards
+      if (!existing || (existing.variant && !card.variant)) {
+        cardsByKey.set(key, card);
+      }
+    }
+
+    // Resolve each requested card
+    const results = cards.map(({ setCode, number, quantity }) => {
+      const key = `${setCode}-${number}`;
+      const cachedCard = cardsByKey.get(key);
+
+      if (!cachedCard) {
+        return {
+          setCode,
+          number,
+          quantity,
+          card: null,
+          found: false,
+        };
+      }
+
+      const cardTranslation = cachedCard.translations[language] || cachedCard.translations['en'] || Object.values(cachedCard.translations)[0];
+
+      return {
+        setCode,
+        number,
+        quantity,
+        card: {
+          id: cachedCard.id,
+          globalId: cachedCard.globalId,
+          setCode: cachedCard.setCode,
+          number: cachedCard.number,
+          colors: cachedCard.colors,
+          rarity: cachedCard.rarity,
+          type: cachedCard.type,
+          cost: cachedCard.cost,
+          variant: cachedCard.variant,
+          coreAllowed: cachedCard.coreAllowed,
+          translations: cardTranslation ? [cardTranslation] : [],
+        },
+        found: true,
+      };
+    });
+
+    return results;
+  }
+
+  /**
    * Get multiple cards by their IDs in a single query
    * Optimized for batch fetching (e.g., decklist display)
    */

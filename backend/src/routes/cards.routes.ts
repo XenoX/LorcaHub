@@ -39,6 +39,31 @@ cardsBatchRouter.post('/search/batch', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * Batch search cards by setCode and number (no rate limit - used for deck import)
+ * Body: { cards: [{ setCode: string, number: number, quantity: number }], language?: string }
+ * Returns: { results: [{ setCode, number, quantity, card, found }] }
+ */
+cardsBatchRouter.post('/search/batch-by-id', async (req: Request, res: Response) => {
+  try {
+    const { cards, language = 'en' } = req.body;
+
+    if (!Array.isArray(cards) || cards.length === 0) {
+      return res.status(400).json({ error: 'cards array is required' });
+    }
+
+    if (cards.length > 100) {
+      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
+    }
+
+    const results = await CardService.searchCardsBySetCodeAndNumber(cards, language);
+
+    res.json({ results });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Search cards
 router.get('/search', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
