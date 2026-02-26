@@ -1,6 +1,6 @@
 import { api } from './api';
 
-export type ReportableType = 'DECK' | 'TEAM' | 'TOURNAMENT';
+export type ReportableType = 'DECK' | 'TEAM' | 'TOURNAMENT' | 'CREATOR';
 
 export interface CreateReportRequest {
   reason?: string;
@@ -47,6 +47,14 @@ export const reportService = {
    */
   async reportTournament(tournamentId: string, data: CreateReportRequest): Promise<CreateReportResponse> {
     const response = await api.post<CreateReportResponse>(`/reports/tournament/${tournamentId}`, data);
+    return response.data;
+  },
+
+  /**
+   * Report a creator
+   */
+  async reportCreator(creatorId: string, data: CreateReportRequest): Promise<CreateReportResponse> {
+    const response = await api.post<CreateReportResponse>(`/reports/creator/${creatorId}`, data);
     return response.data;
   },
 

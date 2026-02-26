@@ -40,6 +40,9 @@ export function ReportModal({
         case 'TOURNAMENT':
           await reportService.reportTournament(resourceId, data);
           break;
+        case 'CREATOR':
+          await reportService.reportCreator(resourceId, data);
+          break;
       }
 
       showToast(t.reports.reportCreated, 'success');

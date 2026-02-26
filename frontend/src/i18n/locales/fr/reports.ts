@@ -11,6 +11,7 @@ export const reports = {
   deck: 'deck',
   team: 'équipe',
   tournament: 'tournoi',
+  creator: 'créateur',
 
   // Form
   reasonLabel: 'Raison (optionnel)',
