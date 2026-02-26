@@ -6,9 +6,7 @@ interface CardWithQuantity {
   quantity: number;
 }
 
-// A4 dimensions in points (1 point = 1/72 inch)
-const A4_WIDTH = 595.28; // 210mm
-const A4_HEIGHT = 841.89; // 297mm
+export type PaperSize = 'A4' | 'LETTER';
 
 // Card dimensions in points (63x88mm)
 const CARD_WIDTH = 178.58; // 63mm
@@ -22,11 +20,20 @@ const CARDS_PER_ROW = 3;
 const CARDS_PER_COLUMN = 3;
 const CARDS_PER_PAGE = CARDS_PER_ROW * CARDS_PER_COLUMN;
 
-// Calculate margins to center the grid on the page
+// Grid dimensions (same for all paper sizes)
 const TOTAL_GRID_WIDTH = CARDS_PER_ROW * CARD_WIDTH + (CARDS_PER_ROW - 1) * SPACING;
 const TOTAL_GRID_HEIGHT = CARDS_PER_COLUMN * CARD_HEIGHT + (CARDS_PER_COLUMN - 1) * SPACING;
-const MARGIN_X = (A4_WIDTH - TOTAL_GRID_WIDTH) / 2;
-const MARGIN_Y = (A4_HEIGHT - TOTAL_GRID_HEIGHT) / 2;
+
+function getPageLayout(paperSize: PaperSize) {
+  const width = paperSize === 'LETTER' ? 612 : 595.28;
+  const height = paperSize === 'LETTER' ? 792 : 841.89;
+  return {
+    width,
+    height,
+    marginX: (width - TOTAL_GRID_WIDTH) / 2,
+    marginY: (height - TOTAL_GRID_HEIGHT) / 2,
+  };
+}
 
 /**
  * Fetch image from URL and return as ArrayBuffer
@@ -50,11 +57,15 @@ async function fetchImageAsArrayBuffer(url: string): Promise<ArrayBuffer> {
 /**
  * Generate a PDF with proxy cards
  * @param cardsWithQuantities Array of cards with their quantities
+ * @param paperSize Paper size format ('A4' or 'LETTER')
  * @returns PDF as Uint8Array
  */
 export async function generateProxyPDF(
-  cardsWithQuantities: CardWithQuantity[]
+  cardsWithQuantities: CardWithQuantity[],
+  paperSize: PaperSize = 'A4'
 ): Promise<Uint8Array> {
+  const layout = getPageLayout(paperSize);
+
   // Create a new PDF document
   const pdfDoc = await PDFDocument.create();
 
@@ -71,7 +82,7 @@ export async function generateProxyPDF(
 
   // Process each page
   for (let pageIndex = 0; pageIndex < totalPages; pageIndex++) {
-    const page = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+    const page = pdfDoc.addPage([layout.width, layout.height]);
 
     // Get cards for this page
     const startIndex = pageIndex * CARDS_PER_PAGE;
@@ -85,8 +96,8 @@ export async function generateProxyPDF(
       const col = i % CARDS_PER_ROW;
 
       // Calculate position (Y is inverted in PDF coordinates)
-      const x = MARGIN_X + col * (CARD_WIDTH + SPACING);
-      const y = A4_HEIGHT - MARGIN_Y - (row + 1) * CARD_HEIGHT - row * SPACING;
+      const x = layout.marginX + col * (CARD_WIDTH + SPACING);
+      const y = layout.height - layout.marginY - (row + 1) * CARD_HEIGHT - row * SPACING;
 
       try {
         // Get the image URL from the first translation
