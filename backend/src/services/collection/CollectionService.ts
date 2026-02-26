@@ -43,6 +43,7 @@ export interface CollectionFilters {
   rarities?: CardRarity[];
   types?: string[];
   costs?: number[];
+  inkwell?: boolean;
   considerReprints?: boolean;
 }
 
@@ -376,6 +377,7 @@ export class CollectionService {
       rarities,
       types,
       costs,
+      inkwell,
       considerReprints = false,
     } = filters;
 
@@ -426,6 +428,10 @@ export class CollectionService {
       } else if (normalCosts.length > 0) {
         cardFilters.cost = { in: normalCosts };
       }
+    }
+
+    if (inkwell !== undefined) {
+      cardFilters.inkwell = inkwell;
     }
 
     // Add search query filter on translations
@@ -1596,6 +1602,11 @@ export class CollectionService {
       rarity: cachedCard.rarity,
       type: cachedCard.type,
       cost: cachedCard.cost,
+      inkwell: cachedCard.inkwell,
+      strength: cachedCard.strength,
+      willpower: cachedCard.willpower,
+      lore: cachedCard.lore,
+      globalId: cachedCard.globalId,
       hasNonFoil: cachedCard.hasNonFoil,
       hasFoil: cachedCard.hasFoil,
       imageUrl: cachedCard.imageUrl,

@@ -71,6 +71,10 @@ class CollectionService {
       params.costs = filters.costs.join(',');
     }
 
+    if (filters.inkwell !== undefined) {
+      params.inkwell = String(filters.inkwell);
+    }
+
     if (filters.considerReprints) {
       params.considerReprints = 'true';
     }

@@ -23,6 +23,7 @@ import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useListFilters } from '@/hooks/useListFilters';
 import { SEO } from '@/components/common/SEO';
 import type { CollectionFilters, FoilMode, CollectionMode } from '@/types/collection.types';
+import { SortOrder, type CardFilters, type CardRarity, type CardSortBy, type DeckFormat, type ComparisonOperator } from '@/types/card.types';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
 
 type CollectionTabType = 'collection' | 'wishlist' | 'trade';
@@ -61,6 +62,89 @@ function loadCollectionSpecificFilters(): CollectionSpecificFilters {
   return DEFAULT_COLLECTION_SPECIFIC;
 }
 
+// Helper functions to sync filters with URL
+const filtersToSearchParams = (
+  tab: CollectionTabType,
+  cardFilters: CardFilters,
+  collectionSpecific: CollectionSpecificFilters,
+): URLSearchParams => {
+  const params = new URLSearchParams();
+
+  if (tab !== 'collection') params.set('tab', tab);
+  if (cardFilters.colors && cardFilters.colors.length > 0) params.set('colors', cardFilters.colors.join(','));
+  if (cardFilters.rarities && cardFilters.rarities.length > 0) params.set('rarities', cardFilters.rarities.join(','));
+  if (cardFilters.query) params.set('query', cardFilters.query);
+  if (cardFilters.costs && cardFilters.costs.length > 0) params.set('costs', cardFilters.costs.join(','));
+  if (cardFilters.types && cardFilters.types.length > 0) params.set('types', cardFilters.types.join(','));
+  if (cardFilters.format) params.set('format', cardFilters.format);
+  if (cardFilters.setCodes && cardFilters.setCodes.length > 0) params.set('setCodes', cardFilters.setCodes.join(','));
+  if (cardFilters.inkwell !== undefined) params.set('inkwell', String(cardFilters.inkwell));
+  if (cardFilters.strength) params.set('strength', `${cardFilters.strength.operator}:${cardFilters.strength.value}`);
+  if (cardFilters.willpower) params.set('willpower', `${cardFilters.willpower.operator}:${cardFilters.willpower.value}`);
+  if (cardFilters.lore) params.set('lore', `${cardFilters.lore.operator}:${cardFilters.lore.value}`);
+  if (collectionSpecific.foilMode !== 'all') params.set('foilMode', collectionSpecific.foilMode);
+  if (collectionSpecific.collectionMode !== 'master') params.set('collectionMode', collectionSpecific.collectionMode);
+  if (collectionSpecific.playsetQuantity !== 4) params.set('playsetQuantity', String(collectionSpecific.playsetQuantity));
+  if (collectionSpecific.considerReprints) params.set('considerReprints', 'true');
+  if (cardFilters.sortBy && cardFilters.sortBy !== 'set') params.set('sortBy', cardFilters.sortBy);
+  if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.DESC) params.set('sortOrder', cardFilters.sortOrder);
+
+  return params;
+};
+
+const searchParamsToFilters = (params: URLSearchParams): {
+  tab: CollectionTabType;
+  cardFilters: Partial<CardFilters>;
+  collectionSpecific: Partial<CollectionSpecificFilters>;
+} => {
+  const tab = (params.get('tab') as CollectionTabType) || 'collection';
+  const colors = params.get('colors')?.split(',').filter(Boolean) || [];
+  const rarities = (params.get('rarities')?.split(',').filter(Boolean) || []) as CardRarity[];
+  const query = params.get('query') || undefined;
+  const costs = params.get('costs')?.split(',').filter(Boolean).map(Number) || [];
+  const types = params.get('types')?.split(',').filter(Boolean) || [];
+  const format = params.get('format') as DeckFormat | null;
+  const setCodes = params.get('setCodes')?.split(',').filter(Boolean) || [];
+  const inkwell = params.get('inkwell');
+  const parseNumeric = (raw: string | null) => {
+    if (!raw) return undefined;
+    const [op, val] = raw.split(':');
+    if (!op || val === undefined) return undefined;
+    return { operator: op as ComparisonOperator, value: Number(val) };
+  };
+  const strength = parseNumeric(params.get('strength'));
+  const willpower = parseNumeric(params.get('willpower'));
+  const lore = parseNumeric(params.get('lore'));
+  const sortBy = params.get('sortBy') as CardSortBy | null;
+  const sortOrder = params.get('sortOrder') as SortOrder | null;
+
+  const collectionSpecific: Partial<CollectionSpecificFilters> = {};
+  if (params.has('foilMode')) collectionSpecific.foilMode = params.get('foilMode') as FoilMode;
+  if (params.has('collectionMode')) collectionSpecific.collectionMode = params.get('collectionMode') as CollectionMode;
+  if (params.has('playsetQuantity')) collectionSpecific.playsetQuantity = Number(params.get('playsetQuantity'));
+  if (params.has('considerReprints')) collectionSpecific.considerReprints = params.get('considerReprints') === 'true';
+
+  return {
+    tab,
+    cardFilters: {
+      colors: colors.length > 0 ? colors : undefined,
+      rarities: rarities.length > 0 ? rarities : undefined,
+      query,
+      costs: costs.length > 0 ? costs : undefined,
+      types: types.length > 0 ? types as CardFilters['types'] : undefined,
+      ...(format ? { format } : {}),
+      setCodes: setCodes.length > 0 ? setCodes : undefined,
+      ...(inkwell !== null ? { inkwell: inkwell === 'true' } : {}),
+      ...(strength ? { strength } : {}),
+      ...(willpower ? { willpower } : {}),
+      ...(lore ? { lore } : {}),
+      ...(sortBy ? { sortBy } : {}),
+      ...(sortOrder ? { sortOrder } : {}),
+    },
+    collectionSpecific,
+  };
+};
+
 export function CollectionPage() {
   const { t, language } = useLanguage();
   const { user } = useAuth();
@@ -68,6 +152,8 @@ export function CollectionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters: cardFilters, setFilters: setCardFilters } = useListFilters();
   const [collectionFiltersState, setCollectionFiltersState] = useState<CollectionSpecificFilters>(loadCollectionSpecificFilters);
+  const [activeTab, setActiveTab] = useState<CollectionTabType>('collection');
+  const [isInitialized, setIsInitialized] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -92,16 +178,40 @@ export function CollectionPage() {
     setCollectionFiltersState(prev => ({ ...prev, [key]: value }));
   };
 
-  // Tab state from URL
-  const activeTab: CollectionTabType = (searchParams.get('tab') as CollectionTabType) || 'collection';
-  const setActiveTab = (tab: CollectionTabType) => {
-    if (tab === 'collection') {
-      searchParams.delete('tab');
-    } else {
-      searchParams.set('tab', tab);
+  // Sync filters from URL (on mount and when URL changes externally)
+  useEffect(() => {
+    const urlFilters = searchParamsToFilters(searchParams);
+    setActiveTab(urlFilters.tab);
+    setCardFilters(prev => ({
+      ...prev,
+      ...urlFilters.cardFilters,
+    }));
+    if (Object.keys(urlFilters.collectionSpecific).length > 0) {
+      setCollectionFiltersState(prev => ({ ...prev, ...urlFilters.collectionSpecific }));
     }
-    setSearchParams(searchParams);
-  };
+    if (!isInitialized) {
+      setIsInitialized(true);
+    }
+  }, [searchParams]);
+
+  // Update URL when filters change
+  useEffect(() => {
+    if (isInitialized) {
+      const newParams = filtersToSearchParams(activeTab, cardFilters, collectionFiltersState);
+      const currentParams = new URLSearchParams(window.location.search);
+      if (newParams.toString() !== currentParams.toString()) {
+        setSearchParams(newParams, { replace: true });
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, cardFilters.colors?.join(','), cardFilters.rarities?.join(','), cardFilters.query,
+      cardFilters.costs?.join(','), cardFilters.types?.join(','), cardFilters.format, cardFilters.setCodes?.join(','),
+      cardFilters.inkwell, cardFilters.strength?.operator, cardFilters.strength?.value,
+      cardFilters.willpower?.operator, cardFilters.willpower?.value, cardFilters.lore?.operator, cardFilters.lore?.value,
+      cardFilters.sortBy, cardFilters.sortOrder,
+      collectionFiltersState.foilMode, collectionFiltersState.collectionMode,
+      collectionFiltersState.playsetQuantity, collectionFiltersState.considerReprints,
+      isInitialized, setSearchParams]);
 
   // Build server-side CollectionFilters from card filters + collection-specific filters
   const serverFilters: CollectionFilters = {
@@ -114,6 +224,7 @@ export function CollectionPage() {
     rarities: cardFilters.rarities,
     types: cardFilters.types,
     costs: cardFilters.costs,
+    inkwell: cardFilters.inkwell,
   };
 
   // Fetch collection stats
@@ -317,6 +428,9 @@ export function CollectionPage() {
               <CardFiltersComponent
                 filters={cardFilters}
                 onChange={setCardFilters}
+                hideFormat
+                hideStats
+                hideChapters
               />
             </div>
 

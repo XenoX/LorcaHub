@@ -42,6 +42,14 @@ interface CardFiltersProps {
   alwaysShowAdvanced?: boolean;
   // Show active filters as chips in the search bar
   showFilterChips?: boolean;
+  // Hide format filter (when already shown elsewhere on the page)
+  hideFormat?: boolean;
+  // Hide inkwell filter
+  hideInkwell?: boolean;
+  // Hide stats filters (strength, willpower, lore)
+  hideStats?: boolean;
+  // Hide chapters filter
+  hideChapters?: boolean;
 }
 
 // Helper to convert CardFilters to SelectedFilter[]
@@ -305,7 +313,7 @@ const StatFilter = ({
   );
 };
 
-export function CardFiltersComponent({ filters, onChange, autoFocus, openFiltersUpward, displayOptions, showOwnedFilter, defaultFilters, alwaysShowAdvanced, showFilterChips }: CardFiltersProps) {
+export function CardFiltersComponent({ filters, onChange, autoFocus, openFiltersUpward, displayOptions, showOwnedFilter, defaultFilters, alwaysShowAdvanced, showFilterChips, hideFormat, hideInkwell, hideStats, hideChapters }: CardFiltersProps) {
   const { t, language } = useLanguage();
   // Filtres avancés cachés par défaut
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -691,32 +699,34 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
       </FilterPanel>
 
       {/* Encrable */}
-      <FilterPanel>
-        <div className="flex gap-0.5">
-          <button
-            onClick={() => onChange({ ...filters, inkwell: filters.inkwell === true ? undefined : true })}
-            className={`p-1 rounded transition ${
-              filters.inkwell === true
-                ? 'ring-2 ring-blue-400'
-                : 'hover:bg-gray-700'
-            }`}
-            title={t.filters.inkableYes}
-          >
-            <img src={inkwellIcon} alt={t.filters.inkableYes} className="w-8 h-8" />
-          </button>
-          <button
-            onClick={() => onChange({ ...filters, inkwell: filters.inkwell === false ? undefined : false })}
-            className={`p-1 rounded transition ${
-              filters.inkwell === false
-                ? 'ring-2 ring-red-400'
-                : 'hover:bg-gray-700'
-            }`}
-            title={t.filters.inkableNo}
-          >
-            <img src={inkCostIcon} alt={t.filters.inkableNo} className="w-8 h-8" />
-          </button>
-        </div>
-      </FilterPanel>
+      {!hideInkwell && (
+        <FilterPanel>
+          <div className="flex gap-0.5">
+            <button
+              onClick={() => onChange({ ...filters, inkwell: filters.inkwell === true ? undefined : true })}
+              className={`p-1 rounded transition ${
+                filters.inkwell === true
+                  ? 'ring-2 ring-blue-400'
+                  : 'hover:bg-gray-700'
+              }`}
+              title={t.filters.inkableYes}
+            >
+              <img src={inkwellIcon} alt={t.filters.inkableYes} className="w-8 h-8" />
+            </button>
+            <button
+              onClick={() => onChange({ ...filters, inkwell: filters.inkwell === false ? undefined : false })}
+              className={`p-1 rounded transition ${
+                filters.inkwell === false
+                  ? 'ring-2 ring-red-400'
+                  : 'hover:bg-gray-700'
+              }`}
+              title={t.filters.inkableNo}
+            >
+              <img src={inkCostIcon} alt={t.filters.inkableNo} className="w-8 h-8" />
+            </button>
+          </div>
+        </FilterPanel>
+      )}
 
       {/* Types — dropdown multi-select */}
       <FilterDropdown
@@ -733,66 +743,72 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
       />
 
       {/* Format — segmented control */}
-      <div className="flex rounded-lg overflow-hidden border border-gray-600 min-h-[54px]">
-        <button
-          onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.INFINITY ? undefined : DeckFormat.INFINITY })}
-          className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition ${
-            filters.format === DeckFormat.INFINITY
-              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
-              : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
-          }`}
-        >
-          {filters.format === DeckFormat.INFINITY && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-          Infinity
-        </button>
-        <button
-          onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.CORE ? undefined : DeckFormat.CORE })}
-          className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition ${
-            filters.format === DeckFormat.CORE
-              ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white'
-              : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
-          }`}
-        >
-          {filters.format === DeckFormat.CORE && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-          Core
-        </button>
-      </div>
+      {!hideFormat && (
+        <div className="flex rounded-lg overflow-hidden border border-gray-600 min-h-[54px]">
+          <button
+            onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.INFINITY ? undefined : DeckFormat.INFINITY })}
+            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition ${
+              filters.format === DeckFormat.INFINITY
+                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
+                : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+            }`}
+          >
+            {filters.format === DeckFormat.INFINITY && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+            Infinity
+          </button>
+          <button
+            onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.CORE ? undefined : DeckFormat.CORE })}
+            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition ${
+              filters.format === DeckFormat.CORE
+                ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white'
+                : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+            }`}
+          >
+            {filters.format === DeckFormat.CORE && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+            Core
+          </button>
+        </div>
+      )}
 
       {/* Chapitres — dropdown multi-select */}
-      <FilterDropdown
-        label={t.filters.chapters}
-        options={[...sets]
-          .reverse()
-          .filter((s) => s.cardCount > 0)
-          .map((s) => ({ value: s.setCode, label: `${s.name} (${s.setCode})` }))}
-        value={filters.setCodes || []}
-        onChange={handleChapterDropdownChange}
-        multiple
-        placeholder={t.filters.chapters}
-        buttonClassName="min-h-[54px]"
-      />
+      {!hideChapters && (
+        <FilterDropdown
+          label={t.filters.chapters}
+          options={[...sets]
+            .reverse()
+            .filter((s) => s.cardCount > 0)
+            .map((s) => ({ value: s.setCode, label: `${s.name} (${s.setCode})` }))}
+          value={filters.setCodes || []}
+          onChange={handleChapterDropdownChange}
+          multiple
+          placeholder={t.filters.chapters}
+          buttonClassName="min-h-[54px]"
+        />
+      )}
 
       {/* Stats (Strength / Willpower / Lore) */}
-      <FilterPanel className="flex flex-wrap gap-x-4 gap-y-2 items-center">
-        <StatFilter
-          icon={strengthIcon}
-          alt={t.filters.strength}
-          stat={filters.strength}
-          onChange={(value) => onChange({ ...filters, strength: value })}
-        />
-        <StatFilter
-          icon={willpowerIcon}
-          alt={t.filters.willpower}
-          stat={filters.willpower}
-          onChange={(value) => onChange({ ...filters, willpower: value })}
-        />
-        <StatFilter
-          icon={loreIcon}
-          alt={t.filters.lore}
-          stat={filters.lore}
-          onChange={(value) => onChange({ ...filters, lore: value })}
-        />
-      </FilterPanel>
+      {!hideStats && (
+        <FilterPanel className="flex flex-wrap gap-x-4 gap-y-2 items-center">
+          <StatFilter
+            icon={strengthIcon}
+            alt={t.filters.strength}
+            stat={filters.strength}
+            onChange={(value) => onChange({ ...filters, strength: value })}
+          />
+          <StatFilter
+            icon={willpowerIcon}
+            alt={t.filters.willpower}
+            stat={filters.willpower}
+            onChange={(value) => onChange({ ...filters, willpower: value })}
+          />
+          <StatFilter
+            icon={loreIcon}
+            alt={t.filters.lore}
+            stat={filters.lore}
+            onChange={(value) => onChange({ ...filters, lore: value })}
+          />
+        </FilterPanel>
+      )}
 
     </div>
   );
