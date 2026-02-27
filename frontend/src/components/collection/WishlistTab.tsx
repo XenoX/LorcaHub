@@ -8,6 +8,7 @@ import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { ListShareExportModal } from '@/components/collection/ListShareExportModal';
 import { UserCardCollection } from '@/types/collection.types';
 import { sortColors } from '@/components/cards/ColorIcon';
+import { SortOrder } from '@/types/card.types';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { BulkAddModal } from '@/components/collection/BulkAddModal';
 import { ListPriceModal } from '@/components/collection/ListPriceModal';
@@ -199,7 +200,7 @@ export function WishlistTab() {
   const { formatPrice } = useCurrency();
   const { user, toggleWishlistVisibility } = useAuth();
   const queryClient = useQueryClient();
-  const { filters, setFilters, displayOptions } = useListFilters();
+  const { filters, setFilters, displayOptions } = useListFilters({ defaultSortOrder: SortOrder.ASC });
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isBulkAddModalOpen, setIsBulkAddModalOpen] = useState(false);
