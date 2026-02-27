@@ -317,6 +317,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
   const [isCopying, setIsCopying] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
   const [cardTransform, setCardTransform] = useState({ rotateX: 0, rotateY: 0 });
+  const [pointerPos, setPointerPos] = useState({ x: 50, y: 50 });
   const [isHovering, setIsHovering] = useState(false);
   const [activeCollectionTab, setActiveCollectionTab] = useState<'collection' | 'wishlist' | 'trade'>('collection');
   const cardRef = useRef<HTMLDivElement>(null);
@@ -404,7 +405,11 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
     const rotateX = ((y - centerY) / centerY) * -10;
     const rotateY = ((x - centerX) / centerX) * 10;
 
+    const pxPercent = Math.round((x / rect.width) * 100);
+    const pyPercent = Math.round((y / rect.height) * 100);
+
     setCardTransform({ rotateX, rotateY });
+    setPointerPos({ x: pxPercent, y: pyPercent });
   };
 
   const handleMouseEnter = () => {
@@ -414,6 +419,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
   const handleMouseLeave = () => {
     setIsHovering(false);
     setCardTransform({ rotateX: 0, rotateY: 0 });
+    setPointerPos({ x: 50, y: 50 });
   };
 
   // Fetch card data in current language
@@ -685,61 +691,92 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                   className="w-full rounded-lg transition-shadow duration-300"
                   style={{
                     boxShadow: isHovering
-                      ? `0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 30px rgba(168, 85, 247, 0.4)`
+                      ? '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
                       : '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
                   }}
                 />
-                {/* Shine overlay effect on hover */}
+                {/* Foil shine — holographic rainbow layer */}
                 <div
-                  className="absolute inset-0 rounded-lg pointer-events-none transition-opacity duration-300"
+                  className="absolute inset-0 rounded-lg pointer-events-none"
                   style={{
-                    background: isHovering
-                      ? `linear-gradient(
-                          ${105 + cardTransform.rotateY * 2.5}deg,
-                          transparent 35%,
-                          rgba(255, 255, 255, 0.12) 42%,
-                          rgba(255, 255, 255, 0.25) 50%,
-                          rgba(255, 255, 255, 0.12) 58%,
-                          transparent 65%
-                        )`
-                      : 'none',
-                    opacity: isHovering ? 1 : 0,
+                    backgroundImage: `repeating-linear-gradient(
+                      ${pointerPos.x * 3 - 100}deg,
+                      hsla(0, 100%, 60%, 0.5) 0%,
+                      hsla(40, 100%, 60%, 0.5) 8%,
+                      hsla(60, 100%, 60%, 0.5) 16%,
+                      hsla(120, 100%, 60%, 0.5) 28%,
+                      hsla(180, 100%, 60%, 0.5) 40%,
+                      hsla(220, 100%, 60%, 0.5) 52%,
+                      hsla(270, 100%, 60%, 0.5) 64%,
+                      hsla(320, 100%, 60%, 0.5) 78%,
+                      hsla(360, 100%, 60%, 0.5) 90%,
+                      hsla(0, 100%, 60%, 0.5) 100%
+                    )`,
+                    backgroundSize: '200% 200%',
+                    backgroundPosition: `${pointerPos.x}% ${pointerPos.y}%`,
+                    mixBlendMode: 'color-dodge',
+                    filter: 'brightness(0.65) contrast(2.1) saturate(0.55)',
+                    opacity: isHovering ? 0.6 : 0,
+                    transition: 'opacity 0.4s ease',
                   }}
                 />
-                {/* Idle shine animation when not hovering */}
+                {/* Foil glare — radial light that follows cursor */}
+                <div
+                  className="absolute inset-0 rounded-lg pointer-events-none"
+                  style={{
+                    backgroundImage: `radial-gradient(
+                      farthest-corner circle at ${pointerPos.x}% ${pointerPos.y}%,
+                      rgba(255, 255, 255, 0.65) 10%,
+                      rgba(255, 255, 255, 0.2) 30%,
+                      rgba(0, 0, 0, 0.4) 70%
+                    )`,
+                    mixBlendMode: 'overlay',
+                    opacity: isHovering ? 0.5 : 0,
+                    transition: 'opacity 0.4s ease',
+                  }}
+                />
+                {/* Idle foil animation when not hovering */}
                 <div
                   className="absolute inset-0 rounded-lg pointer-events-none overflow-hidden"
                   style={{
                     opacity: isHovering ? 0 : 1,
-                    transition: 'opacity 0.3s',
+                    transition: 'opacity 0.4s ease',
                   }}
                 >
                   <div
-                    className="absolute inset-0"
                     style={{
-                      background: `linear-gradient(
+                      position: 'absolute',
+                      top: 0,
+                      left: '-100%',
+                      width: '300%',
+                      height: '100%',
+                      backgroundImage: `linear-gradient(
                         105deg,
                         transparent 0%,
-                        transparent 40%,
-                        rgba(255, 255, 255, 0.08) 45%,
-                        rgba(255, 255, 255, 0.15) 50%,
-                        rgba(255, 255, 255, 0.08) 55%,
+                        transparent 30%,
+                        hsla(0, 100%, 60%, 0.5) 33%,
+                        hsla(60, 100%, 60%, 0.5) 37%,
+                        hsla(120, 100%, 60%, 0.5) 41%,
+                        hsla(180, 100%, 60%, 0.5) 45%,
+                        hsla(270, 100%, 60%, 0.5) 49%,
+                        hsla(320, 100%, 60%, 0.5) 53%,
+                        hsla(360, 100%, 60%, 0.5) 57%,
                         transparent 60%,
                         transparent 100%
                       )`,
-                      animation: 'idle-shine-modal 6s ease-in-out infinite',
+                      mixBlendMode: 'color-dodge',
+                      filter: 'brightness(0.65) contrast(2.1) saturate(0.55)',
+                      opacity: 0.4,
+                      animation: 'idle-foil-modal 6s ease-in-out infinite',
                     }}
                   />
                   <style>{`
-                    @keyframes idle-shine-modal {
-                      0%, 60% {
-                        transform: translateX(150%);
+                    @keyframes idle-foil-modal {
+                      0%, 55% {
+                        transform: translateX(100%);
                       }
-                      90% {
-                        transform: translateX(-150%);
-                      }
-                      100% {
-                        transform: translateX(-150%);
+                      85%, 100% {
+                        transform: translateX(-33%);
                       }
                     }
                   `}</style>
