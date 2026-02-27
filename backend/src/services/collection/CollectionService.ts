@@ -2261,6 +2261,9 @@ export class CollectionService {
         this.loadTranslationCache(),
       ]);
 
+      // Track unique cardIds for deduplication (multiple CSV lines can map to the same card)
+      const seenCardIds = new Map<string, number>();
+
       for (const item of data) {
         const { name, setCode, number, variant, quantity, foilQuantity } = item;
 
@@ -2298,13 +2301,16 @@ export class CollectionService {
         }
 
         if (cardId) {
-          totalSuccess++;
-          totalQuantity += (quantity || 0) + (foilQuantity || 0);
+          const qty = (quantity || 0) + (foilQuantity || 0);
+          seenCardIds.set(cardId, (seenCardIds.get(cardId) || 0) + qty);
         } else {
           const variantStr = variant ? `${variant}` : '';
           failedIds.push(`${normalizedSetCode}-${number}${variantStr}`);
         }
       }
+
+      totalSuccess = seenCardIds.size;
+      totalQuantity = Array.from(seenCardIds.values()).reduce((a, b) => a + b, 0);
     } else {
       throw new Error('Invalid format. Must be "json" or "csv"');
     }
@@ -2424,13 +2430,7 @@ export class CollectionService {
           const key = `${normalizedSetCode}:${cardNumber}:${normalizedVariant}`;
           cardId = cardCache.get(key);
 
-          // If not found and we had a variant, try without variant (fallback)
-          if (!cardId && normalizedVariant) {
-            const keyNoVariant = `${normalizedSetCode}:${cardNumber}:`;
-            cardId = cardCache.get(keyNoVariant);
-          }
-
-          // If still not found and we have a name, try searching by name
+          // If not found and we have a name, try searching by name
           if (!cardId && name) {
             const normalizedName = name
               .toLowerCase()
@@ -2457,12 +2457,25 @@ export class CollectionService {
       throw new Error('Invalid format. Must be "json" or "csv"');
     }
 
+    // Deduplicate: aggregate by cardId (sum quantities when multiple CSV lines map to the same card)
+    const deduped = new Map<string, { userId: string; cardId: string; quantity: number; foilQuantity: number }>();
+    for (const update of updates) {
+      const existing = deduped.get(update.cardId);
+      if (existing) {
+        existing.quantity += update.quantity;
+        existing.foilQuantity += update.foilQuantity;
+      } else {
+        deduped.set(update.cardId, { ...update });
+      }
+    }
+    const finalUpdates = Array.from(deduped.values());
+
     // Use transaction for better performance - batch in smaller chunks to reduce CPU spikes
     const BATCH_SIZE = 30; // Smaller batches for less CPU pressure
     const BATCH_DELAY_MS = 300; // Longer delay between batches to free event loop
 
-    for (let i = 0; i < updates.length; i += BATCH_SIZE) {
-      const batch = updates.slice(i, i + BATCH_SIZE);
+    for (let i = 0; i < finalUpdates.length; i += BATCH_SIZE) {
+      const batch = finalUpdates.slice(i, i + BATCH_SIZE);
       await prisma.$transaction(
         batch.map(update =>
           prisma.userCardCollection.upsert({
@@ -2482,7 +2495,7 @@ export class CollectionService {
       );
 
       // Add delay between batches to prevent CPU spikes and allow other requests to be processed
-      if (i + BATCH_SIZE < updates.length) {
+      if (i + BATCH_SIZE < finalUpdates.length) {
         await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
       }
     }
@@ -2492,7 +2505,7 @@ export class CollectionService {
 
     return {
       success: true,
-      imported: updates.length,
+      imported: finalUpdates.length,
     };
   }
 
