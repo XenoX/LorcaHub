@@ -4,12 +4,14 @@ import type { CardSortBy } from '@/types/card.types';
 
 interface UseListFiltersOptions {
   hiddenSortOptions?: CardSortBy[];
+  defaultSortOrder?: SortOrder;
 }
 
 export function useListFilters(options?: UseListFiltersOptions) {
+  const defaultOrder = options?.defaultSortOrder ?? SortOrder.DESC;
   const [filters, setFilters] = useState<CardFilters>({
     sortBy: 'set',
-    sortOrder: SortOrder.DESC,
+    sortOrder: defaultOrder,
   });
 
   const displayOptions = {

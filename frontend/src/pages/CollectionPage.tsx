@@ -87,7 +87,7 @@ const filtersToSearchParams = (
   if (collectionSpecific.playsetQuantity !== 4) params.set('playsetQuantity', String(collectionSpecific.playsetQuantity));
   if (collectionSpecific.considerReprints) params.set('considerReprints', 'true');
   if (cardFilters.sortBy && cardFilters.sortBy !== 'set') params.set('sortBy', cardFilters.sortBy);
-  if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.DESC) params.set('sortOrder', cardFilters.sortOrder);
+  if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.ASC) params.set('sortOrder', cardFilters.sortOrder);
 
   return params;
 };
@@ -150,7 +150,7 @@ export function CollectionPage() {
   const { user } = useAuth();
   const { formatPrice } = useCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { filters: cardFilters, setFilters: setCardFilters } = useListFilters();
+  const { filters: cardFilters, setFilters: setCardFilters } = useListFilters({ defaultSortOrder: SortOrder.ASC });
   const [collectionFiltersState, setCollectionFiltersState] = useState<CollectionSpecificFilters>(loadCollectionSpecificFilters);
   const [activeTab, setActiveTab] = useState<CollectionTabType>('collection');
   const [isInitialized, setIsInitialized] = useState(false);
