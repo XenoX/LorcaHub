@@ -1,2 +1,0 @@
--- AlterEnum
-ALTER TYPE "DuelActionType" ADD VALUE 'BOOST_FROM_BOARD';
