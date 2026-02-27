@@ -8,7 +8,7 @@ CREATE TYPE "CardRarity" AS ENUM ('COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'L
 CREATE TYPE "UserRole" AS ENUM ('USER', 'MODERATOR', 'ADMIN');
 
 -- CreateEnum
-CREATE TYPE "TeamMemberRole" AS ENUM ('CREATOR', 'MEMBER');
+CREATE TYPE "TeamMemberRole" AS ENUM ('CREATOR', 'ADMINISTRATOR', 'MODERATOR', 'RECRUITER', 'MEMBER');
 
 -- CreateEnum
 CREATE TYPE "TeamApplicationStatus" AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED');
@@ -20,9 +20,6 @@ CREATE TYPE "DeckFormat" AS ENUM ('INFINITY', 'CORE');
 CREATE TYPE "DeckPlayGameResult" AS ENUM ('WIN', 'LOSS', 'DRAW');
 
 -- CreateEnum
-CREATE TYPE "MatchStatus" AS ENUM ('IN_PROGRESS', 'COMPLETED', 'ABANDONED');
-
--- CreateEnum
 CREATE TYPE "TournamentStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'ONGOING', 'COMPLETED', 'CANCELLED');
 
 -- CreateEnum
@@ -32,7 +29,10 @@ CREATE TYPE "TournamentPlayType" AS ENUM ('REMOTE', 'PHYSICAL');
 CREATE TYPE "TournamentFormat" AS ENUM ('CORE', 'INFINITY');
 
 -- CreateEnum
-CREATE TYPE "ParticipantRole" AS ENUM ('PLAYER', 'JUDGE', 'STREAMER');
+CREATE TYPE "ParticipantRole" AS ENUM ('PLAYER', 'STREAMER');
+
+-- CreateEnum
+CREATE TYPE "TournamentRole" AS ENUM ('ADMIN', 'HEAD_JUDGE', 'JUDGE');
 
 -- CreateEnum
 CREATE TYPE "ParticipantStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'WAITLISTED');
@@ -50,16 +50,22 @@ CREATE TYPE "RoundType" AS ENUM ('SWISS', 'ELIMINATION');
 CREATE TYPE "TournamentMatchStatus" AS ENUM ('PENDING', 'IN_PROGRESS', 'COMPLETED');
 
 -- CreateEnum
-CREATE TYPE "MatchResultType" AS ENUM ('WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2', 'DRAW', 'BYE', 'WIN_BY_FORFEIT');
+CREATE TYPE "MatchResultType" AS ENUM ('WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_1_0_INCOMPLETE', 'WIN_1_1_INCOMPLETE', 'WIN_1_1_DRAW', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2', 'WIN_1_0_INCOMPLETE_BO5', 'WIN_2_0_INCOMPLETE', 'WIN_2_1_INCOMPLETE', 'WIN_2_2_DRAW', 'DRAW', 'BYE', 'WIN_BY_FORFEIT');
 
 -- CreateEnum
-CREATE TYPE "TournamentActionType" AS ENUM ('TOURNAMENT_CREATED', 'TOURNAMENT_UPDATED', 'TOURNAMENT_PUBLISHED', 'TOURNAMENT_STARTED', 'TOURNAMENT_START_CANCELLED', 'ROUND_GENERATED', 'ROUND_PUBLISHED', 'ROUND_DELETED', 'MATCH_EDITED', 'RESULT_REPORTED', 'RESULT_OVERRIDDEN', 'PLAYER_DROPPED', 'TOURNAMENT_COMPLETED', 'TOURNAMENT_CANCELLED');
+CREATE TYPE "TournamentActionType" AS ENUM ('TOURNAMENT_CREATED', 'TOURNAMENT_UPDATED', 'TOURNAMENT_PUBLISHED', 'TOURNAMENT_STARTED', 'TOURNAMENT_START_CANCELLED', 'ROUND_GENERATED', 'ROUND_PUBLISHED', 'ROUND_DELETED', 'TIMER_STARTED', 'MATCH_EDITED', 'RESULT_REPORTED', 'RESULT_OVERRIDDEN', 'PLAYER_DROPPED', 'PLAYER_UNDROPPED', 'TOURNAMENT_COMPLETED', 'TOURNAMENT_CANCELLED', 'TIME_EXTENSION_ADDED', 'TIMER_ADJUSTED');
 
 -- CreateEnum
-CREATE TYPE "ReportableType" AS ENUM ('DECK', 'TEAM', 'TOURNAMENT');
+CREATE TYPE "ReportableType" AS ENUM ('DECK', 'TEAM', 'TOURNAMENT', 'CREATOR');
 
 -- CreateEnum
 CREATE TYPE "ReportStatus" AS ENUM ('PENDING', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED');
+
+-- CreateEnum
+CREATE TYPE "DuelRoomStatus" AS ENUM ('WAITING', 'DECK_SELECTION', 'TOSS', 'STARTING_HANDS', 'MULLIGAN', 'IN_PROGRESS', 'BETWEEN_GAMES', 'COMPLETED', 'ABANDONED');
+
+-- CreateEnum
+CREATE TYPE "DuelActionType" AS ENUM ('JOIN_ROOM', 'SELECT_DECK', 'READY', 'DRAW_STARTING_HAND', 'MULLIGAN', 'NEXT_TURN', 'DRAW_CARD', 'PLAY_CARD', 'DISCARD_CARD', 'MOVE_FROM_HAND_TO_DECK', 'INK_CARD_FROM_HAND', 'INK_CARD_FROM_DECK', 'INK_CARD_FROM_BOARD', 'MOVE_TO_BOARD', 'MOVE_TO_HAND', 'MOVE_TO_DECK', 'MOVE_TO_DISCARD', 'MOVE_FROM_DISCARD_TO_HAND', 'MOVE_FROM_DISCARD_TO_INK', 'MOVE_FROM_DISCARD_TO_DECK', 'MOVE_FROM_DISCARD_TO_BOARD', 'MOVE_FROM_INK_TO_HAND', 'MOVE_FROM_INK_TO_DISCARD', 'MOVE_FROM_INK_TO_BOARD', 'MOVE_FROM_INK_TO_DECK', 'TAP_CARD', 'UNTAP_CARD', 'ADD_MARKER', 'REMOVE_MARKER', 'MODIFY_DAMAGE', 'SCRY_START', 'SCRY_COMPLETE', 'SCRY_DIG_DEEPER', 'REVEAL_TOP_CARD', 'REVEAL_HAND_CARD', 'REVEAL_FULL_HAND', 'REVEAL_INK_CARDS', 'CHOOSE_OPPONENT_HAND_CARDS', 'CHOOSE_OPPONENT_BOARD_CARDS', 'CHOOSE_OWN_BOARD_CARDS', 'SHUFFLE_DECK', 'BOOST_FROM_DECK', 'BOOST_FROM_HAND', 'BOOST_FROM_DISCARD', 'BOOST_FROM_BOARD', 'REVEAL_STACKED_CARD', 'MOVE_STACKED_TO_HAND', 'MOVE_STACKED_TO_DISCARD', 'MOVE_STACKED_TO_DECK', 'MOVE_STACKED_TO_BOARD', 'MOVE_STACKED_TO_INK', 'ALTER_FROM_HAND', 'MOVE_TO_LOCATION', 'LEAVE_LOCATION', 'SEARCH_DECK_START', 'SEARCH_DECK_TO_HAND', 'SEARCH_DECK_TO_HAND_REVEALED', 'SEARCH_DECK_TO_BOARD', 'SEARCH_DECK_TO_INK', 'SEARCH_DECK_TO_INK_HIDDEN', 'SEARCH_DECK_TO_DISCARD', 'UPDATE_LORE', 'SURRENDER', 'DECLARE_VICTORY', 'CONFIRM_VICTORY', 'REJECT_VICTORY', 'DECLARE_DRAW', 'CONFIRM_DRAW', 'REJECT_DRAW');
 
 -- CreateTable
 CREATE TABLE "Set" (
@@ -110,6 +116,7 @@ CREATE TABLE "Card" (
     "hasFoil" BOOLEAN NOT NULL DEFAULT false,
     "cardMarketUrl" TEXT,
     "cardMarketProductId" INTEGER,
+    "cardMarketUrlSetByUserId" TEXT,
     "coreAllowed" BOOLEAN NOT NULL DEFAULT true,
     "coreBannedSince" TIMESTAMP(3),
     "infinityAllowed" BOOLEAN NOT NULL DEFAULT true,
@@ -170,8 +177,13 @@ CREATE TABLE "User" (
     "discordUsername" TEXT,
     "avatar" TEXT,
     "preferredLanguage" TEXT NOT NULL DEFAULT 'en',
+    "preferredCurrency" TEXT NOT NULL DEFAULT 'EUR',
     "isPublicCollection" BOOLEAN NOT NULL DEFAULT false,
+    "isPublicWishlist" BOOLEAN NOT NULL DEFAULT false,
+    "isPublicForTrade" BOOLEAN NOT NULL DEFAULT false,
     "role" "UserRole" NOT NULL DEFAULT 'USER',
+    "isDeleted" BOOLEAN NOT NULL DEFAULT false,
+    "deletedAt" TIMESTAMP(3),
     "leftTeamAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -191,7 +203,9 @@ CREATE TABLE "Team" (
     "location" TEXT,
     "locationLat" DECIMAL(10,8),
     "locationLng" DECIMAL(11,8),
+    "countryCode" VARCHAR(2),
     "isRecruiting" BOOLEAN NOT NULL DEFAULT true,
+    "isPrivate" BOOLEAN NOT NULL DEFAULT false,
     "creatorId" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -234,6 +248,30 @@ CREATE TABLE "TeamInvite" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "TeamInvite_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "TeamApplicationQuestion" (
+    "id" TEXT NOT NULL,
+    "teamId" TEXT NOT NULL,
+    "text" TEXT NOT NULL,
+    "isRequired" BOOLEAN NOT NULL DEFAULT false,
+    "order" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "TeamApplicationQuestion_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "TeamApplicationAnswer" (
+    "id" TEXT NOT NULL,
+    "applicationId" TEXT NOT NULL,
+    "questionId" TEXT NOT NULL,
+    "answer" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "TeamApplicationAnswer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -286,6 +324,8 @@ CREATE TABLE "DeckPlaySession" (
     "name" TEXT NOT NULL,
     "description" TEXT,
     "deckSnapshot" JSONB NOT NULL,
+    "tournamentId" TEXT,
+    "tournamentParticipantId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -300,6 +340,9 @@ CREATE TABLE "DeckPlayMatch" (
     "opponentColors" TEXT[],
     "opponentArchetypes" TEXT[],
     "format" "MatchFormat" NOT NULL,
+    "tournamentMatchId" TEXT,
+    "createdById" TEXT,
+    "duelRoomId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -351,6 +394,10 @@ CREATE TABLE "UserCardCollection" (
     "cardId" TEXT NOT NULL,
     "quantity" INTEGER NOT NULL DEFAULT 0,
     "foilQuantity" INTEGER NOT NULL DEFAULT 0,
+    "wishQuantity" INTEGER NOT NULL DEFAULT 0,
+    "wishFoilQuantity" INTEGER NOT NULL DEFAULT 0,
+    "tradeQuantity" INTEGER NOT NULL DEFAULT 0,
+    "tradeFoilQuantity" INTEGER NOT NULL DEFAULT 0,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -374,48 +421,6 @@ CREATE TABLE "UserRanking" (
 );
 
 -- CreateTable
-CREATE TABLE "Match" (
-    "id" TEXT NOT NULL,
-    "player1Id" TEXT NOT NULL,
-    "player2Id" TEXT NOT NULL,
-    "format" "DeckFormat" NOT NULL,
-    "ranked" BOOLEAN NOT NULL,
-    "winnerId" TEXT,
-    "status" "MatchStatus" NOT NULL DEFAULT 'IN_PROGRESS',
-    "player1EloChange" INTEGER,
-    "player2EloChange" INTEGER,
-    "startedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "completedAt" TIMESTAMP(3),
-
-    CONSTRAINT "Match_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "MatchHistory" (
-    "id" TEXT NOT NULL,
-    "matchId" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
-    "deckUsed" JSONB NOT NULL,
-    "finalLore" INTEGER NOT NULL,
-    "turnsPlayed" INTEGER NOT NULL,
-
-    CONSTRAINT "MatchHistory_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "GameAction" (
-    "id" TEXT NOT NULL,
-    "matchId" TEXT NOT NULL,
-    "turn" INTEGER NOT NULL,
-    "playerId" TEXT NOT NULL,
-    "actionType" TEXT NOT NULL,
-    "actionData" JSONB NOT NULL,
-    "timestamp" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "GameAction_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "Tournament" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -428,8 +433,10 @@ CREATE TABLE "Tournament" (
     "entryFee" DECIMAL(10,2),
     "format" "TournamentFormat" NOT NULL,
     "proxiesAllowed" BOOLEAN NOT NULL DEFAULT false,
+    "allowedProxySets" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "streamUrl" TEXT,
     "isPublic" BOOLEAN NOT NULL DEFAULT true,
+    "publicDecklists" BOOLEAN NOT NULL DEFAULT false,
     "status" "TournamentStatus" NOT NULL DEFAULT 'DRAFT',
     "organizedBy" TEXT,
     "timezone" TEXT NOT NULL DEFAULT 'Europe/Paris',
@@ -440,14 +447,21 @@ CREATE TABLE "Tournament" (
     "matchFormat" "MatchFormat" NOT NULL DEFAULT 'BO3',
     "roundDurationMinutes" INTEGER,
     "requireDeckRegistration" BOOLEAN NOT NULL DEFAULT true,
+    "requireApproval" BOOLEAN NOT NULL DEFAULT false,
     "topCutSize" INTEGER,
     "topCutMatchFormat" "MatchFormat",
+    "topCutRoundDurationMinutes" INTEGER,
     "eliminationStartRound" INTEGER,
     "thirdPlaceMatch" BOOLEAN NOT NULL DEFAULT true,
+    "isInterTeam" BOOLEAN NOT NULL DEFAULT false,
     "broadcastMessage" TEXT,
+    "checkInEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "checkInStartMinutes" INTEGER NOT NULL DEFAULT 60,
+    "checkInEndMinutes" INTEGER NOT NULL DEFAULT 0,
+    "requireColors" BOOLEAN NOT NULL DEFAULT false,
+    "publicColors" BOOLEAN NOT NULL DEFAULT false,
+    "requireDecklistExternal" BOOLEAN NOT NULL DEFAULT false,
     "creatorId" TEXT NOT NULL,
-    "tournamentOrganizerId" TEXT,
-    "headJudgeId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -458,14 +472,20 @@ CREATE TABLE "Tournament" (
 CREATE TABLE "TournamentParticipant" (
     "id" TEXT NOT NULL,
     "tournamentId" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
+    "userId" TEXT,
     "role" "ParticipantRole" NOT NULL,
     "status" "ParticipantStatus" NOT NULL DEFAULT 'PENDING',
     "approvalOrder" INTEGER,
-    "deckId" TEXT,
     "tournamentDeckId" TEXT,
+    "colors" TEXT[],
     "streamUrl" TEXT,
     "notes" TEXT,
+    "staffNotes" TEXT,
+    "isManual" BOOLEAN NOT NULL DEFAULT false,
+    "pseudo" TEXT,
+    "checkedIn" BOOLEAN NOT NULL DEFAULT false,
+    "checkedInAt" TIMESTAMP(3),
+    "checkedInById" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -483,6 +503,7 @@ CREATE TABLE "TournamentRound" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "publishedAt" TIMESTAMP(3),
     "startedAt" TIMESTAMP(3),
+    "timerAdjustmentMinutes" INTEGER NOT NULL DEFAULT 0,
 
     CONSTRAINT "TournamentRound_pkey" PRIMARY KEY ("id")
 );
@@ -507,6 +528,9 @@ CREATE TABLE "TournamentMatch" (
     "bracketPosition" INTEGER,
     "nextMatchId" TEXT,
     "isThirdPlaceMatch" BOOLEAN NOT NULL DEFAULT false,
+    "timeExtensionMinutes" INTEGER,
+    "timeExtensionGrantedAt" TIMESTAMP(3),
+    "timeExtensionGrantedById" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -566,6 +590,17 @@ CREATE TABLE "TournamentActionHistory" (
 );
 
 -- CreateTable
+CREATE TABLE "TournamentStaff" (
+    "id" TEXT NOT NULL,
+    "tournamentId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "roles" "TournamentRole"[],
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "TournamentStaff_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "TournamentMatchIncident" (
     "id" TEXT NOT NULL,
     "matchId" TEXT NOT NULL,
@@ -577,6 +612,17 @@ CREATE TABLE "TournamentMatchIncident" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "TournamentMatchIncident_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "MatchChatMessage" (
+    "id" TEXT NOT NULL,
+    "matchId" TEXT NOT NULL,
+    "senderId" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "MatchChatMessage_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -634,6 +680,137 @@ CREATE TABLE "SubtypeTranslation" (
     "name" TEXT NOT NULL,
 
     CONSTRAINT "SubtypeTranslation_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "DuelRoom" (
+    "id" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "hostId" TEXT NOT NULL,
+    "guestId" TEXT,
+    "format" "DeckFormat" NOT NULL,
+    "matchFormat" "MatchFormat" NOT NULL DEFAULT 'BO1',
+    "allowSpectators" BOOLEAN NOT NULL DEFAULT false,
+    "spectatorCanSeeHands" BOOLEAN NOT NULL DEFAULT false,
+    "trainingMode" BOOLEAN NOT NULL DEFAULT false,
+    "revealedHands" BOOLEAN NOT NULL DEFAULT false,
+    "status" "DuelRoomStatus" NOT NULL DEFAULT 'WAITING',
+    "winnerId" TEXT,
+    "player1Wins" INTEGER NOT NULL DEFAULT 0,
+    "player2Wins" INTEGER NOT NULL DEFAULT 0,
+    "draws" INTEGER NOT NULL DEFAULT 0,
+    "currentGameNumber" INTEGER NOT NULL DEFAULT 1,
+    "matchId" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "lastActivityAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "startedAt" TIMESTAMP(3),
+    "completedAt" TIMESTAMP(3),
+
+    CONSTRAINT "DuelRoom_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "DuelGameResult" (
+    "id" TEXT NOT NULL,
+    "roomId" TEXT NOT NULL,
+    "gameNumber" INTEGER NOT NULL,
+    "winnerId" TEXT,
+    "firstPlayer" INTEGER NOT NULL,
+    "reason" TEXT NOT NULL,
+    "completedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "DuelGameResult_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "DuelGameState" (
+    "id" TEXT NOT NULL,
+    "roomId" TEXT NOT NULL,
+    "player1State" JSONB NOT NULL,
+    "player1DeckId" TEXT,
+    "player2State" JSONB NOT NULL,
+    "player2DeckId" TEXT,
+    "previousPlayer1DeckId" TEXT,
+    "previousPlayer2DeckId" TEXT,
+    "player1Ready" BOOLEAN NOT NULL DEFAULT false,
+    "player2Ready" BOOLEAN NOT NULL DEFAULT false,
+    "currentTurn" INTEGER NOT NULL DEFAULT 1,
+    "activePlayer" INTEGER NOT NULL DEFAULT 1,
+    "phase" TEXT NOT NULL DEFAULT 'starting',
+    "victoryClaimBy" INTEGER,
+    "drawClaimBy" INTEGER,
+    "activeActionCard" JSONB,
+    "tossMethod" TEXT,
+    "firstPlayer" INTEGER,
+    "tossCompletedAt" TIMESTAMP(3),
+    "player1TrackingSessionId" TEXT,
+    "player2TrackingSessionId" TEXT,
+    "player1TrackingMatchId" TEXT,
+    "player2TrackingMatchId" TEXT,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "DuelGameState_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "DuelHistory" (
+    "id" TEXT NOT NULL,
+    "roomId" TEXT NOT NULL,
+    "playerId" TEXT NOT NULL,
+    "turn" INTEGER NOT NULL,
+    "actionType" "DuelActionType" NOT NULL,
+    "actionData" JSONB NOT NULL,
+    "timestamp" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "DuelHistory_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "DuelChatMessage" (
+    "id" TEXT NOT NULL,
+    "roomId" TEXT NOT NULL,
+    "senderId" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "DuelChatMessage_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "DuelSpectator" (
+    "id" TEXT NOT NULL,
+    "roomId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "joinedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "DuelSpectator_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "CreatorProfile" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "creatorName" TEXT NOT NULL,
+    "description" TEXT,
+    "youtubeUrl" TEXT,
+    "twitchUrl" TEXT,
+    "logoUrl" TEXT,
+    "languages" TEXT[],
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CreatorProfile_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "CreatorFollow" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "creatorId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "CreatorFollow_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -706,6 +883,9 @@ CREATE INDEX "User_email_idx" ON "User"("email");
 CREATE INDEX "User_discordId_idx" ON "User"("discordId");
 
 -- CreateIndex
+CREATE INDEX "User_isDeleted_idx" ON "User"("isDeleted");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Team_creatorId_key" ON "Team"("creatorId");
 
 -- CreateIndex
@@ -713,6 +893,9 @@ CREATE INDEX "Team_tag_idx" ON "Team"("tag");
 
 -- CreateIndex
 CREATE INDEX "Team_isRecruiting_idx" ON "Team"("isRecruiting");
+
+-- CreateIndex
+CREATE INDEX "Team_isPrivate_idx" ON "Team"("isPrivate");
 
 -- CreateIndex
 CREATE INDEX "Team_createdAt_idx" ON "Team"("createdAt");
@@ -749,6 +932,18 @@ CREATE INDEX "TeamInvite_code_idx" ON "TeamInvite"("code");
 
 -- CreateIndex
 CREATE INDEX "TeamInvite_teamId_idx" ON "TeamInvite"("teamId");
+
+-- CreateIndex
+CREATE INDEX "TeamApplicationQuestion_teamId_order_idx" ON "TeamApplicationQuestion"("teamId", "order");
+
+-- CreateIndex
+CREATE INDEX "TeamApplicationAnswer_applicationId_idx" ON "TeamApplicationAnswer"("applicationId");
+
+-- CreateIndex
+CREATE INDEX "TeamApplicationAnswer_questionId_idx" ON "TeamApplicationAnswer"("questionId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "TeamApplicationAnswer_applicationId_questionId_key" ON "TeamApplicationAnswer"("applicationId", "questionId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Deck_sessionsShareToken_key" ON "Deck"("sessionsShareToken");
@@ -790,10 +985,22 @@ CREATE INDEX "DeckPlaySession_deckId_idx" ON "DeckPlaySession"("deckId");
 CREATE INDEX "DeckPlaySession_createdAt_idx" ON "DeckPlaySession"("createdAt");
 
 -- CreateIndex
+CREATE INDEX "DeckPlaySession_tournamentId_idx" ON "DeckPlaySession"("tournamentId");
+
+-- CreateIndex
 CREATE INDEX "DeckPlayMatch_sessionId_idx" ON "DeckPlayMatch"("sessionId");
 
 -- CreateIndex
 CREATE INDEX "DeckPlayMatch_createdAt_idx" ON "DeckPlayMatch"("createdAt");
+
+-- CreateIndex
+CREATE INDEX "DeckPlayMatch_tournamentMatchId_idx" ON "DeckPlayMatch"("tournamentMatchId");
+
+-- CreateIndex
+CREATE INDEX "DeckPlayMatch_createdById_idx" ON "DeckPlayMatch"("createdById");
+
+-- CreateIndex
+CREATE INDEX "DeckPlayMatch_duelRoomId_idx" ON "DeckPlayMatch"("duelRoomId");
 
 -- CreateIndex
 CREATE INDEX "DeckPlayGame_matchId_idx" ON "DeckPlayGame"("matchId");
@@ -832,43 +1039,10 @@ CREATE INDEX "UserRanking_format_eloUnranked_idx" ON "UserRanking"("format", "el
 CREATE UNIQUE INDEX "UserRanking_userId_format_key" ON "UserRanking"("userId", "format");
 
 -- CreateIndex
-CREATE INDEX "Match_player1Id_idx" ON "Match"("player1Id");
-
--- CreateIndex
-CREATE INDEX "Match_player2Id_idx" ON "Match"("player2Id");
-
--- CreateIndex
-CREATE INDEX "Match_status_idx" ON "Match"("status");
-
--- CreateIndex
-CREATE INDEX "Match_format_ranked_idx" ON "Match"("format", "ranked");
-
--- CreateIndex
-CREATE INDEX "Match_startedAt_idx" ON "Match"("startedAt");
-
--- CreateIndex
-CREATE INDEX "MatchHistory_userId_idx" ON "MatchHistory"("userId");
-
--- CreateIndex
-CREATE UNIQUE INDEX "MatchHistory_matchId_userId_key" ON "MatchHistory"("matchId", "userId");
-
--- CreateIndex
-CREATE INDEX "GameAction_matchId_turn_idx" ON "GameAction"("matchId", "turn");
-
--- CreateIndex
-CREATE INDEX "GameAction_timestamp_idx" ON "GameAction"("timestamp");
-
--- CreateIndex
 CREATE INDEX "Tournament_status_isPublic_startDate_idx" ON "Tournament"("status", "isPublic", "startDate");
 
 -- CreateIndex
 CREATE INDEX "Tournament_creatorId_idx" ON "Tournament"("creatorId");
-
--- CreateIndex
-CREATE INDEX "Tournament_tournamentOrganizerId_idx" ON "Tournament"("tournamentOrganizerId");
-
--- CreateIndex
-CREATE INDEX "Tournament_headJudgeId_idx" ON "Tournament"("headJudgeId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "TournamentParticipant_tournamentDeckId_key" ON "TournamentParticipant"("tournamentDeckId");
@@ -937,6 +1111,15 @@ CREATE INDEX "TournamentActionHistory_userId_idx" ON "TournamentActionHistory"("
 CREATE INDEX "TournamentActionHistory_actionType_idx" ON "TournamentActionHistory"("actionType");
 
 -- CreateIndex
+CREATE INDEX "TournamentStaff_tournamentId_idx" ON "TournamentStaff"("tournamentId");
+
+-- CreateIndex
+CREATE INDEX "TournamentStaff_userId_idx" ON "TournamentStaff"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "TournamentStaff_tournamentId_userId_key" ON "TournamentStaff"("tournamentId", "userId");
+
+-- CreateIndex
 CREATE INDEX "TournamentMatchIncident_matchId_idx" ON "TournamentMatchIncident"("matchId");
 
 -- CreateIndex
@@ -947,6 +1130,12 @@ CREATE INDEX "TournamentMatchIncident_resolvedById_idx" ON "TournamentMatchIncid
 
 -- CreateIndex
 CREATE INDEX "TournamentMatchIncident_resolved_idx" ON "TournamentMatchIncident"("resolved");
+
+-- CreateIndex
+CREATE INDEX "MatchChatMessage_matchId_createdAt_idx" ON "MatchChatMessage"("matchId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "MatchChatMessage_senderId_idx" ON "MatchChatMessage"("senderId");
 
 -- CreateIndex
 CREATE INDEX "Report_reportableType_reportableId_idx" ON "Report"("reportableType", "reportableId");
@@ -984,6 +1173,84 @@ CREATE INDEX "SubtypeTranslation_name_idx" ON "SubtypeTranslation"("name");
 -- CreateIndex
 CREATE UNIQUE INDEX "SubtypeTranslation_subtypeId_language_key" ON "SubtypeTranslation"("subtypeId", "language");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "DuelRoom_code_key" ON "DuelRoom"("code");
+
+-- CreateIndex
+CREATE INDEX "DuelRoom_code_idx" ON "DuelRoom"("code");
+
+-- CreateIndex
+CREATE INDEX "DuelRoom_hostId_idx" ON "DuelRoom"("hostId");
+
+-- CreateIndex
+CREATE INDEX "DuelRoom_guestId_idx" ON "DuelRoom"("guestId");
+
+-- CreateIndex
+CREATE INDEX "DuelRoom_status_idx" ON "DuelRoom"("status");
+
+-- CreateIndex
+CREATE INDEX "DuelRoom_status_lastActivityAt_idx" ON "DuelRoom"("status", "lastActivityAt");
+
+-- CreateIndex
+CREATE INDEX "DuelRoom_matchId_idx" ON "DuelRoom"("matchId");
+
+-- CreateIndex
+CREATE INDEX "DuelGameResult_roomId_idx" ON "DuelGameResult"("roomId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "DuelGameResult_roomId_gameNumber_key" ON "DuelGameResult"("roomId", "gameNumber");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "DuelGameState_roomId_key" ON "DuelGameState"("roomId");
+
+-- CreateIndex
+CREATE INDEX "DuelGameState_roomId_idx" ON "DuelGameState"("roomId");
+
+-- CreateIndex
+CREATE INDEX "DuelHistory_roomId_turn_idx" ON "DuelHistory"("roomId", "turn");
+
+-- CreateIndex
+CREATE INDEX "DuelHistory_roomId_timestamp_idx" ON "DuelHistory"("roomId", "timestamp");
+
+-- CreateIndex
+CREATE INDEX "DuelHistory_playerId_idx" ON "DuelHistory"("playerId");
+
+-- CreateIndex
+CREATE INDEX "DuelChatMessage_roomId_createdAt_idx" ON "DuelChatMessage"("roomId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "DuelChatMessage_senderId_idx" ON "DuelChatMessage"("senderId");
+
+-- CreateIndex
+CREATE INDEX "DuelSpectator_roomId_idx" ON "DuelSpectator"("roomId");
+
+-- CreateIndex
+CREATE INDEX "DuelSpectator_userId_idx" ON "DuelSpectator"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "DuelSpectator_roomId_userId_key" ON "DuelSpectator"("roomId", "userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CreatorProfile_userId_key" ON "CreatorProfile"("userId");
+
+-- CreateIndex
+CREATE INDEX "CreatorProfile_creatorName_idx" ON "CreatorProfile"("creatorName");
+
+-- CreateIndex
+CREATE INDEX "CreatorProfile_isActive_idx" ON "CreatorProfile"("isActive");
+
+-- CreateIndex
+CREATE INDEX "CreatorProfile_createdAt_idx" ON "CreatorProfile"("createdAt");
+
+-- CreateIndex
+CREATE INDEX "CreatorFollow_userId_idx" ON "CreatorFollow"("userId");
+
+-- CreateIndex
+CREATE INDEX "CreatorFollow_creatorId_idx" ON "CreatorFollow"("creatorId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CreatorFollow_userId_creatorId_key" ON "CreatorFollow"("userId", "creatorId");
+
 -- AddForeignKey
 ALTER TABLE "SetTranslation" ADD CONSTRAINT "SetTranslation_setId_fkey" FOREIGN KEY ("setId") REFERENCES "Set"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -1018,6 +1285,15 @@ ALTER TABLE "TeamInvite" ADD CONSTRAINT "TeamInvite_teamId_fkey" FOREIGN KEY ("t
 ALTER TABLE "TeamInvite" ADD CONSTRAINT "TeamInvite_creatorId_fkey" FOREIGN KEY ("creatorId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "TeamApplicationQuestion" ADD CONSTRAINT "TeamApplicationQuestion_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TeamApplicationAnswer" ADD CONSTRAINT "TeamApplicationAnswer_applicationId_fkey" FOREIGN KEY ("applicationId") REFERENCES "TeamApplication"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TeamApplicationAnswer" ADD CONSTRAINT "TeamApplicationAnswer_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "TeamApplicationQuestion"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Deck" ADD CONSTRAINT "Deck_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1036,7 +1312,16 @@ ALTER TABLE "DeckCard" ADD CONSTRAINT "DeckCard_cardId_fkey" FOREIGN KEY ("cardI
 ALTER TABLE "DeckPlaySession" ADD CONSTRAINT "DeckPlaySession_deckId_fkey" FOREIGN KEY ("deckId") REFERENCES "Deck"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "DeckPlaySession" ADD CONSTRAINT "DeckPlaySession_tournamentId_fkey" FOREIGN KEY ("tournamentId") REFERENCES "Tournament"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DeckPlayMatch" ADD CONSTRAINT "DeckPlayMatch_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "DeckPlayMatch" ADD CONSTRAINT "DeckPlayMatch_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "DeckPlaySession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DeckPlayMatch" ADD CONSTRAINT "DeckPlayMatch_tournamentMatchId_fkey" FOREIGN KEY ("tournamentMatchId") REFERENCES "TournamentMatch"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "DeckPlayGame" ADD CONSTRAINT "DeckPlayGame_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "DeckPlayMatch"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1060,25 +1345,7 @@ ALTER TABLE "UserCardCollection" ADD CONSTRAINT "UserCardCollection_cardId_fkey"
 ALTER TABLE "UserRanking" ADD CONSTRAINT "UserRanking_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Match" ADD CONSTRAINT "Match_player1Id_fkey" FOREIGN KEY ("player1Id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "Match" ADD CONSTRAINT "Match_player2Id_fkey" FOREIGN KEY ("player2Id") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "MatchHistory" ADD CONSTRAINT "MatchHistory_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "Match"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "MatchHistory" ADD CONSTRAINT "MatchHistory_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "Tournament" ADD CONSTRAINT "Tournament_creatorId_fkey" FOREIGN KEY ("creatorId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "Tournament" ADD CONSTRAINT "Tournament_tournamentOrganizerId_fkey" FOREIGN KEY ("tournamentOrganizerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "Tournament" ADD CONSTRAINT "Tournament_headJudgeId_fkey" FOREIGN KEY ("headJudgeId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TournamentParticipant" ADD CONSTRAINT "TournamentParticipant_tournamentId_fkey" FOREIGN KEY ("tournamentId") REFERENCES "Tournament"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1087,28 +1354,22 @@ ALTER TABLE "TournamentParticipant" ADD CONSTRAINT "TournamentParticipant_tourna
 ALTER TABLE "TournamentParticipant" ADD CONSTRAINT "TournamentParticipant_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "TournamentParticipant" ADD CONSTRAINT "TournamentParticipant_deckId_fkey" FOREIGN KEY ("deckId") REFERENCES "Deck"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "TournamentParticipant" ADD CONSTRAINT "TournamentParticipant_tournamentDeckId_fkey" FOREIGN KEY ("tournamentDeckId") REFERENCES "TournamentDeck"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "TournamentParticipant" ADD CONSTRAINT "TournamentParticipant_checkedInById_fkey" FOREIGN KEY ("checkedInById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "TournamentRound" ADD CONSTRAINT "TournamentRound_tournamentId_fkey" FOREIGN KEY ("tournamentId") REFERENCES "Tournament"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TournamentMatch" ADD CONSTRAINT "TournamentMatch_timeExtensionGrantedById_fkey" FOREIGN KEY ("timeExtensionGrantedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TournamentMatch" ADD CONSTRAINT "TournamentMatch_roundId_fkey" FOREIGN KEY ("roundId") REFERENCES "TournamentRound"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TournamentMatch" ADD CONSTRAINT "TournamentMatch_tournamentId_fkey" FOREIGN KEY ("tournamentId") REFERENCES "Tournament"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TournamentMatch" ADD CONSTRAINT "TournamentMatch_player1Id_fkey" FOREIGN KEY ("player1Id") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TournamentMatch" ADD CONSTRAINT "TournamentMatch_player2Id_fkey" FOREIGN KEY ("player2Id") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TournamentMatch" ADD CONSTRAINT "TournamentMatch_winnerId_fkey" FOREIGN KEY ("winnerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TournamentMatch" ADD CONSTRAINT "TournamentMatch_reportedById_fkey" FOREIGN KEY ("reportedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1118,12 +1379,6 @@ ALTER TABLE "TournamentMatchResultOverride" ADD CONSTRAINT "TournamentMatchResul
 
 -- AddForeignKey
 ALTER TABLE "TournamentMatchResultOverride" ADD CONSTRAINT "TournamentMatchResultOverride_overriddenById_fkey" FOREIGN KEY ("overriddenById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TournamentMatchResultOverride" ADD CONSTRAINT "TournamentMatchResultOverride_previousWinnerId_fkey" FOREIGN KEY ("previousWinnerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "TournamentMatchResultOverride" ADD CONSTRAINT "TournamentMatchResultOverride_newWinnerId_fkey" FOREIGN KEY ("newWinnerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TournamentStanding" ADD CONSTRAINT "TournamentStanding_tournamentId_fkey" FOREIGN KEY ("tournamentId") REFERENCES "Tournament"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1138,6 +1393,12 @@ ALTER TABLE "TournamentActionHistory" ADD CONSTRAINT "TournamentActionHistory_to
 ALTER TABLE "TournamentActionHistory" ADD CONSTRAINT "TournamentActionHistory_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "TournamentStaff" ADD CONSTRAINT "TournamentStaff_tournamentId_fkey" FOREIGN KEY ("tournamentId") REFERENCES "Tournament"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TournamentStaff" ADD CONSTRAINT "TournamentStaff_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "TournamentMatchIncident" ADD CONSTRAINT "TournamentMatchIncident_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "TournamentMatch"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1145,6 +1406,12 @@ ALTER TABLE "TournamentMatchIncident" ADD CONSTRAINT "TournamentMatchIncident_re
 
 -- AddForeignKey
 ALTER TABLE "TournamentMatchIncident" ADD CONSTRAINT "TournamentMatchIncident_resolvedById_fkey" FOREIGN KEY ("resolvedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MatchChatMessage" ADD CONSTRAINT "MatchChatMessage_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "TournamentMatch"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MatchChatMessage" ADD CONSTRAINT "MatchChatMessage_senderId_fkey" FOREIGN KEY ("senderId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Report" ADD CONSTRAINT "Report_reporterId_fkey" FOREIGN KEY ("reporterId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1157,4 +1424,55 @@ ALTER TABLE "AbilityTranslation" ADD CONSTRAINT "AbilityTranslation_abilityId_fk
 
 -- AddForeignKey
 ALTER TABLE "SubtypeTranslation" ADD CONSTRAINT "SubtypeTranslation_subtypeId_fkey" FOREIGN KEY ("subtypeId") REFERENCES "Subtype"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelRoom" ADD CONSTRAINT "DuelRoom_hostId_fkey" FOREIGN KEY ("hostId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelRoom" ADD CONSTRAINT "DuelRoom_guestId_fkey" FOREIGN KEY ("guestId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelRoom" ADD CONSTRAINT "DuelRoom_winnerId_fkey" FOREIGN KEY ("winnerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelGameResult" ADD CONSTRAINT "DuelGameResult_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "DuelRoom"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelGameResult" ADD CONSTRAINT "DuelGameResult_winnerId_fkey" FOREIGN KEY ("winnerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelGameState" ADD CONSTRAINT "DuelGameState_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "DuelRoom"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelGameState" ADD CONSTRAINT "DuelGameState_player1DeckId_fkey" FOREIGN KEY ("player1DeckId") REFERENCES "Deck"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelGameState" ADD CONSTRAINT "DuelGameState_player2DeckId_fkey" FOREIGN KEY ("player2DeckId") REFERENCES "Deck"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelHistory" ADD CONSTRAINT "DuelHistory_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "DuelRoom"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelHistory" ADD CONSTRAINT "DuelHistory_playerId_fkey" FOREIGN KEY ("playerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelChatMessage" ADD CONSTRAINT "DuelChatMessage_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "DuelRoom"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelChatMessage" ADD CONSTRAINT "DuelChatMessage_senderId_fkey" FOREIGN KEY ("senderId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelSpectator" ADD CONSTRAINT "DuelSpectator_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "DuelRoom"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DuelSpectator" ADD CONSTRAINT "DuelSpectator_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CreatorProfile" ADD CONSTRAINT "CreatorProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CreatorFollow" ADD CONSTRAINT "CreatorFollow_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CreatorFollow" ADD CONSTRAINT "CreatorFollow_creatorId_fkey" FOREIGN KEY ("creatorId") REFERENCES "CreatorProfile"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
