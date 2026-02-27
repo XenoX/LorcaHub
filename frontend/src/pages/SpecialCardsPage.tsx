@@ -72,7 +72,7 @@ const filtersToSearchParams = (
   if (collectionSpecific.playsetQuantity !== 4) params.set('playsetQuantity', String(collectionSpecific.playsetQuantity));
   if (collectionSpecific.showMode !== 'all') params.set('showMode', collectionSpecific.showMode);
   if (cardFilters.sortBy && cardFilters.sortBy !== 'set') params.set('sortBy', cardFilters.sortBy);
-  if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.DESC) params.set('sortOrder', cardFilters.sortOrder);
+  if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.ASC) params.set('sortOrder', cardFilters.sortOrder);
   return params;
 };
 
@@ -126,7 +126,7 @@ export function SpecialCardsPage() {
   const { t, language } = useLanguage();
   const { formatPrice } = useCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { filters: cardFilters, setFilters: setCardFilters, displayOptions } = useListFilters({ hiddenSortOptions: ['popularity'] });
+  const { filters: cardFilters, setFilters: setCardFilters, displayOptions } = useListFilters({ hiddenSortOptions: ['popularity'], defaultSortOrder: SortOrder.ASC });
   const [collectionFiltersState, setCollectionFiltersState] = useState<SpecialCollectionFilters>(loadSpecialCollectionFilters);
   const [isInitialized, setIsInitialized] = useState(false);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);

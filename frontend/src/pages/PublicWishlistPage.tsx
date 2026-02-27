@@ -12,7 +12,7 @@ import { sortColors } from '@/components/cards/ColorIcon';
 import { CardFiltersComponent } from '@/components/cards/CardFilters';
 import { useListFilters } from '@/hooks/useListFilters';
 import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
-import { Card } from '@/types/card.types';
+import { Card, SortOrder } from '@/types/card.types';
 
 // Helper to get card trend prices for a language (with fallback to low prices if trend is 0)
 const getCardPrices = (card: Card, language: string) => {
@@ -53,7 +53,7 @@ export function PublicWishlistPage() {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { formatPrice } = useCurrency();
-  const { filters, setFilters, displayOptions } = useListFilters();
+  const { filters, setFilters, displayOptions } = useListFilters({ defaultSortOrder: SortOrder.ASC });
 
   // Fetch public user profile
   const { data: userProfile } = useQuery({
