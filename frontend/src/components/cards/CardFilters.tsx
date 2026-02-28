@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { CardFilters, CardRarity, CardType, ComparisonOperator, SortOrder, CardSortBy } from '@/types/card.types';
 import { LORCANA_COLORS, DeckFormat } from '@/types/card.types';
 import { ColorIcon } from './ColorIcon';
@@ -315,8 +315,9 @@ const StatFilter = ({
 
 export function CardFiltersComponent({ filters, onChange, autoFocus, openFiltersUpward, displayOptions, showOwnedFilter, defaultFilters, alwaysShowAdvanced, showFilterChips, hideFormat, hideInkwell, hideStats, hideChapters }: CardFiltersProps) {
   const { t, language } = useLanguage();
-  // Filtres avancés cachés par défaut
+  // Filtres avancés cachés par défaut (auto-expand si des filtres sont actifs)
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const hasAutoExpanded = useRef(false);
   const [sets, setSets] = useState<Set[]>([]);
   const [selectedFilters, setSelectedFilters] = useState<SelectedFilter[]>(() => filtersToSelectedFilters(filters, t));
 
@@ -592,6 +593,14 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
   };
 
   const advancedFiltersCount = countAdvancedFilters();
+
+  // Auto-expand advanced filters when at least one is active (only once)
+  useEffect(() => {
+    if (!hasAutoExpanded.current && advancedFiltersCount > 0) {
+      setShowAdvancedFilters(true);
+      hasAutoExpanded.current = true;
+    }
+  }, [advancedFiltersCount]);
 
   // Type dropdown helpers
   const getTypeFilterValue = (): string[] => {
