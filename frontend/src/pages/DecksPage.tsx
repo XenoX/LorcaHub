@@ -561,8 +561,36 @@ function DecksPageContent() {
 
         {/* Deck list */}
         {(activeTab === 'following' ? isLoadingFollowingDecks : activeTab === 'teamDecks' ? isLoadingTeamDecks : isLoading) ? (
-          <div className="text-center py-12">
-            <LoadingSpinner size="lg" text={t.cardList.loading} />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 min-[2560px]:grid-cols-5 gap-6">
+            {[...Array(18)].map((_, i) => (
+              <div key={i} className="bg-gray-800 rounded-xl p-4 border-2 border-gray-700 animate-pulse h-[185px]">
+                {/* Colors + actions */}
+                <div className="flex justify-between items-center mb-4">
+                  <div className="flex gap-1.5">
+                    <div className="w-6 h-6 rounded-full bg-gray-600" />
+                    <div className="w-6 h-6 rounded-full bg-gray-600" />
+                  </div>
+                  <div className="w-8 h-8 rounded bg-gray-700" />
+                </div>
+                {/* Title */}
+                <div className="h-5 bg-gray-600 rounded w-3/4 mb-1" />
+                {/* Creator + date */}
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="h-3 bg-gray-700 rounded w-1/4" />
+                  <div className="h-3 bg-gray-700 rounded w-1/5" />
+                </div>
+                {/* Separator */}
+                <div className="border-t border-gray-700/50 my-3" />
+                {/* Stats */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="h-4 bg-gray-700 rounded w-10" />
+                    <div className="h-4 bg-gray-700 rounded w-10" />
+                  </div>
+                  <div className="h-4 bg-gray-700 rounded w-8" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : decks && decks.length > 0 ? (
           <>

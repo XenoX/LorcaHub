@@ -624,7 +624,7 @@ export function CardList() {
           {/* Info */}
           <div className="mb-4 flex flex-col md:flex-row items-start justify-between gap-4">
             <div className="space-y-2 flex-1">
-              <p className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 font-semibold text-lg">
+              <p className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 font-semibold text-lg min-h-[28px]">
                 {isLoading && allCards.length === 0 ? (
                   <span className="animate-pulse">{t.cardList.loading}</span>
                 ) : data ? (
