@@ -115,7 +115,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
       <div {...locationHoverProps}>
       <LongPressPreview previewContent={previewContent}>
       <div
-        className={`w-full relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
+        className={`w-full aspect-[2/3] relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
         onClick={handleClick}
       >
         {/* Placeholder with fade-out animation */}
@@ -213,7 +213,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
     <div {...locationHoverProps}>
     <LongPressPreview previewContent={previewContent}>
     <div
-      className={`w-full relative cursor-pointer rounded-xl hover:ring-4 transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl group ${selected ? 'ring-4 ring-green-500' : ''}`}
+      className={`w-full aspect-[2/3] relative cursor-pointer rounded-xl hover:ring-4 transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl group ${selected ? 'ring-4 ring-green-500' : ''}`}
       style={{ '--tw-ring-color': ringColor } as React.CSSProperties}
       onClick={handleClick}
     >
