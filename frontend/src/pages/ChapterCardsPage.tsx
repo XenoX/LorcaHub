@@ -622,9 +622,9 @@ export function ChapterCardsPage() {
               ))}
             </div>
           ) : (
-            <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 2xl:columns-8 min-[2560px]:columns-9 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
               {filteredCards.map((cardInfo) => (
-                <div key={cardInfo.card.id} className="break-inside-avoid mb-4">
+                <div key={cardInfo.card.id}>
                   <ChapterCardImageItem cardInfo={cardInfo} onCardClick={handleCardClick} />
                 </div>
               ))}
