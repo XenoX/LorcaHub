@@ -784,13 +784,45 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               </div>
             </div>
 
-            {/* Mobile: Simple image display */}
-            <div className="md:hidden">
+            {/* Mobile: Image display with idle foil animation */}
+            <div className="relative md:hidden">
               <img
                 src={primaryTranslation?.imageUrl}
                 alt={primaryTranslation?.fullName}
                 className="w-full rounded-lg"
               />
+              {/* Idle foil animation */}
+              <div
+                className="absolute inset-0 rounded-lg pointer-events-none overflow-hidden"
+              >
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: '-100%',
+                    width: '300%',
+                    height: '100%',
+                    backgroundImage: `linear-gradient(
+                      105deg,
+                      transparent 0%,
+                      transparent 30%,
+                      hsla(0, 100%, 60%, 0.5) 33%,
+                      hsla(60, 100%, 60%, 0.5) 37%,
+                      hsla(120, 100%, 60%, 0.5) 41%,
+                      hsla(180, 100%, 60%, 0.5) 45%,
+                      hsla(270, 100%, 60%, 0.5) 49%,
+                      hsla(320, 100%, 60%, 0.5) 53%,
+                      hsla(360, 100%, 60%, 0.5) 57%,
+                      transparent 60%,
+                      transparent 100%
+                    )`,
+                    mixBlendMode: 'color-dodge',
+                    filter: 'brightness(0.65) contrast(2.1) saturate(0.55)',
+                    opacity: 0.4,
+                    animation: 'idle-foil-modal 6s ease-in-out infinite',
+                  }}
+                />
+              </div>
             </div>
 
             {/* Copy Image Button */}

@@ -62,6 +62,35 @@ function loadCollectionSpecificFilters(): CollectionSpecificFilters {
   return DEFAULT_COLLECTION_SPECIFIC;
 }
 
+function loadCardFilters(): Partial<CardFilters> {
+  try {
+    const stored = localStorage.getItem(COLLECTION_FILTERS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      const result: Partial<CardFilters> = {};
+      if (parsed.sortBy) result.sortBy = parsed.sortBy;
+      if (parsed.sortOrder) result.sortOrder = parsed.sortOrder;
+      if (parsed.colors?.length) result.colors = parsed.colors;
+      if (parsed.rarities?.length) result.rarities = parsed.rarities;
+      if (parsed.costs?.length) result.costs = parsed.costs;
+      if (parsed.types?.length) result.types = parsed.types;
+      if (parsed.inkwell !== undefined && parsed.inkwell !== null) result.inkwell = parsed.inkwell;
+      if (parsed.strength) result.strength = parsed.strength;
+      if (parsed.willpower) result.willpower = parsed.willpower;
+      if (parsed.lore) result.lore = parsed.lore;
+      if (parsed.query) result.query = parsed.query;
+      if (parsed.keyword) result.keyword = parsed.keyword;
+      if (parsed.subtypes?.length) result.subtypes = parsed.subtypes;
+      if (parsed.licenses?.length) result.licenses = parsed.licenses;
+      if (parsed.searchMode) result.searchMode = parsed.searchMode;
+      return result;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
 const filtersToSearchParams = (
   cardFilters: CardFilters,
   collectionSpecific: CollectionSpecificFilters,
@@ -152,16 +181,68 @@ export function ChapterCardsPage() {
   // Persist collection-specific filters to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(COLLECTION_FILTERS_KEY, JSON.stringify(collectionFiltersState));
+      const existing = JSON.parse(localStorage.getItem(COLLECTION_FILTERS_KEY) || '{}');
+      localStorage.setItem(COLLECTION_FILTERS_KEY, JSON.stringify({
+        ...existing,
+        foilMode: collectionFiltersState.foilMode,
+        collectionMode: collectionFiltersState.collectionMode,
+        playsetQuantity: collectionFiltersState.playsetQuantity,
+        showMode: collectionFiltersState.showMode,
+        considerReprints: collectionFiltersState.considerReprints,
+      }));
     } catch {
       // ignore
     }
   }, [collectionFiltersState]);
 
+  // Persist card filters to localStorage
+  useEffect(() => {
+    if (!isInitialized) return;
+    try {
+      const existing = JSON.parse(localStorage.getItem(COLLECTION_FILTERS_KEY) || '{}');
+      localStorage.setItem(COLLECTION_FILTERS_KEY, JSON.stringify({
+        ...existing,
+        sortBy: cardFilters.sortBy,
+        sortOrder: cardFilters.sortOrder,
+        colors: cardFilters.colors,
+        rarities: cardFilters.rarities,
+        costs: cardFilters.costs,
+        types: cardFilters.types,
+        inkwell: cardFilters.inkwell,
+        strength: cardFilters.strength,
+        willpower: cardFilters.willpower,
+        lore: cardFilters.lore,
+        query: cardFilters.query,
+        keyword: cardFilters.keyword,
+        subtypes: cardFilters.subtypes,
+        licenses: cardFilters.licenses,
+        searchMode: cardFilters.searchMode,
+      }));
+    } catch {
+      // ignore
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInitialized, cardFilters.sortBy, cardFilters.sortOrder, cardFilters.colors?.join(','),
+      cardFilters.rarities?.join(','), cardFilters.costs?.join(','), cardFilters.types?.join(','),
+      cardFilters.inkwell, cardFilters.strength?.operator, cardFilters.strength?.value,
+      cardFilters.willpower?.operator, cardFilters.willpower?.value,
+      cardFilters.lore?.operator, cardFilters.lore?.value,
+      cardFilters.query, cardFilters.keyword, cardFilters.subtypes?.join(','),
+      cardFilters.licenses?.join(','), cardFilters.searchMode]);
+
   // Sync filters from URL (on mount)
   useEffect(() => {
     const urlFilters = searchParamsToFilters(searchParams);
-    setCardFilters(prev => ({ ...prev, ...urlFilters.cardFilters }));
+
+    // If URL has card filter params, use them; otherwise fallback to localStorage
+    const hasUrlCardFilters = ['colors', 'rarities', 'costs', 'types', 'inkwell', 'strength', 'willpower', 'lore', 'sortBy', 'sortOrder', 'query'].some(key => searchParams.has(key));
+    if (hasUrlCardFilters) {
+      setCardFilters(prev => ({ ...prev, ...urlFilters.cardFilters }));
+    } else {
+      const savedCardFilters = loadCardFilters();
+      setCardFilters(prev => ({ ...prev, ...urlFilters.cardFilters, ...savedCardFilters }));
+    }
+
     if (Object.keys(urlFilters.collectionSpecific).length > 0) {
       setCollectionFiltersState(prev => ({ ...prev, ...urlFilters.collectionSpecific }));
     }

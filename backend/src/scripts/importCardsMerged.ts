@@ -281,6 +281,22 @@ async function importMergedCardsFromCategory(
         // Override setCode with the current set in the loop
         mergedCard.setCode = setCode;
 
+        // Skip Quest SPECIAL cards that already exist in a regular (non-Quest) set
+        // e.g. card 34/P2 exists in both chapter 8 and Q2, keep the chapter 8 version
+        if (setCode.toLowerCase().startsWith('q') && mergedCard.variant) {
+          const existsInRegularSet = await prisma.card.findFirst({
+            where: {
+              number: mergedCard.number,
+              variant: mergedCard.variant,
+              NOT: { setCode: { startsWith: 'Q' } },
+            },
+          });
+          if (existsInRegularSet) {
+            console.log(`⏭️  Skipping Quest card ${mergedCard.number}/${mergedCard.variant} (already exists in set ${existsInRegularSet.setCode})`);
+            continue;
+          }
+        }
+
         // Check if card exists (by setCode, number, variant)
         const existingCard = await prisma.card.findFirst({
           where: {
@@ -456,7 +472,7 @@ async function importQuestSpecialCards(allLanguagesLorcana: any): Promise<number
       const cardNumber = typeof card.number === 'number' ? card.number : parseInt(card.number, 10);
       const cardVariant = card.promoGrouping?.toLowerCase() || card.variant || '';
 
-      // Check if card already exists
+      // Check if card already exists in this Quest set
       const existingCard = await prisma.card.findFirst({
         where: {
           setCode: card.setCode,
@@ -468,6 +484,21 @@ async function importQuestSpecialCards(allLanguagesLorcana: any): Promise<number
       if (existingCard) {
         // Card already exists, skip
         continue;
+      }
+
+      // Skip Quest SPECIAL cards that already exist in a regular (non-Quest) set
+      if (cardVariant) {
+        const existsInRegularSet = await prisma.card.findFirst({
+          where: {
+            number: cardNumber,
+            variant: cardVariant,
+            NOT: { setCode: { startsWith: 'Q' } },
+          },
+        });
+        if (existsInRegularSet) {
+          console.log(`⏭️  Skipping Quest card ${cardNumber}/${cardVariant} (already exists in set ${existsInRegularSet.setCode})`);
+          continue;
+        }
       }
 
       // Create new Quest SPECIAL card
