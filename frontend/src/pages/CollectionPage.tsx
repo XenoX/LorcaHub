@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
@@ -21,6 +21,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useListFilters } from '@/hooks/useListFilters';
+import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
 import { SEO } from '@/components/common/SEO';
 import type { CollectionFilters, FoilMode, CollectionMode } from '@/types/collection.types';
 import { SortOrder, type CardFilters, type CardRarity, type CardSortBy, type DeckFormat, type ComparisonOperator } from '@/types/card.types';
@@ -60,6 +61,35 @@ function loadCollectionSpecificFilters(): CollectionSpecificFilters {
     // ignore
   }
   return DEFAULT_COLLECTION_SPECIFIC;
+}
+
+function loadCardFilters(): Partial<CardFilters> {
+  try {
+    const stored = localStorage.getItem(COLLECTION_FILTERS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      const result: Partial<CardFilters> = {};
+      if (parsed.sortBy) result.sortBy = parsed.sortBy;
+      if (parsed.sortOrder) result.sortOrder = parsed.sortOrder;
+      if (parsed.colors?.length) result.colors = parsed.colors;
+      if (parsed.rarities?.length) result.rarities = parsed.rarities;
+      if (parsed.costs?.length) result.costs = parsed.costs;
+      if (parsed.types?.length) result.types = parsed.types;
+      if (parsed.inkwell !== undefined && parsed.inkwell !== null) result.inkwell = parsed.inkwell;
+      if (parsed.strength) result.strength = parsed.strength;
+      if (parsed.willpower) result.willpower = parsed.willpower;
+      if (parsed.lore) result.lore = parsed.lore;
+      if (parsed.query) result.query = parsed.query;
+      if (parsed.keyword) result.keyword = parsed.keyword;
+      if (parsed.subtypes?.length) result.subtypes = parsed.subtypes;
+      if (parsed.licenses?.length) result.licenses = parsed.licenses;
+      if (parsed.searchMode) result.searchMode = parsed.searchMode;
+      return result;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
 }
 
 // Helper functions to sync filters with URL
@@ -174,6 +204,41 @@ export function CollectionPage() {
     }
   }, [collectionFiltersState]);
 
+  // Persist card filters to localStorage
+  useEffect(() => {
+    if (!isInitialized) return;
+    try {
+      const existing = JSON.parse(localStorage.getItem(COLLECTION_FILTERS_KEY) || '{}');
+      localStorage.setItem(COLLECTION_FILTERS_KEY, JSON.stringify({
+        ...existing,
+        sortBy: cardFilters.sortBy,
+        sortOrder: cardFilters.sortOrder,
+        colors: cardFilters.colors,
+        rarities: cardFilters.rarities,
+        costs: cardFilters.costs,
+        types: cardFilters.types,
+        inkwell: cardFilters.inkwell,
+        strength: cardFilters.strength,
+        willpower: cardFilters.willpower,
+        lore: cardFilters.lore,
+        query: cardFilters.query,
+        keyword: cardFilters.keyword,
+        subtypes: cardFilters.subtypes,
+        licenses: cardFilters.licenses,
+        searchMode: cardFilters.searchMode,
+      }));
+    } catch {
+      // ignore
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInitialized, cardFilters.sortBy, cardFilters.sortOrder, cardFilters.colors?.join(','),
+      cardFilters.rarities?.join(','), cardFilters.costs?.join(','), cardFilters.types?.join(','),
+      cardFilters.inkwell, cardFilters.strength?.operator, cardFilters.strength?.value,
+      cardFilters.willpower?.operator, cardFilters.willpower?.value,
+      cardFilters.lore?.operator, cardFilters.lore?.value,
+      cardFilters.query, cardFilters.keyword, cardFilters.subtypes?.join(','),
+      cardFilters.licenses?.join(','), cardFilters.searchMode]);
+
   const updateCollectionFilter = <K extends keyof CollectionSpecificFilters>(key: K, value: CollectionSpecificFilters[K]) => {
     setCollectionFiltersState(prev => ({ ...prev, [key]: value }));
   };
@@ -182,10 +247,16 @@ export function CollectionPage() {
   useEffect(() => {
     const urlFilters = searchParamsToFilters(searchParams);
     setActiveTab(urlFilters.tab);
-    setCardFilters(prev => ({
-      ...prev,
-      ...urlFilters.cardFilters,
-    }));
+
+    // If URL has card filter params, use them; otherwise fallback to localStorage
+    const hasUrlCardFilters = ['colors', 'rarities', 'costs', 'types', 'inkwell', 'strength', 'willpower', 'lore', 'sortBy', 'sortOrder', 'query'].some(key => searchParams.has(key));
+    if (hasUrlCardFilters) {
+      setCardFilters(prev => ({ ...prev, ...urlFilters.cardFilters }));
+    } else {
+      const savedCardFilters = loadCardFilters();
+      setCardFilters(prev => ({ ...prev, ...urlFilters.cardFilters, ...savedCardFilters }));
+    }
+
     if (Object.keys(urlFilters.collectionSpecific).length > 0) {
       setCollectionFiltersState(prev => ({ ...prev, ...urlFilters.collectionSpecific }));
     }
@@ -264,12 +335,17 @@ export function CollectionPage() {
     0
   ) || 0;
 
-  // Calculate special cards stats
-  const specialCardsTotal = specialCards?.reduce((acc, section) => acc + section.cards.length, 0) || 0;
-  const specialCardsOwned = specialCards?.reduce(
-    (acc, section) => acc + section.cards.filter(card => card.quantity > 0 || card.foilQuantity > 0).length,
-    0
-  ) || 0;
+  // Calculate special cards stats (applying card filters)
+  const filteredSpecialCards = useMemo(() => {
+    if (!specialCards) return [];
+    const allSpecial = specialCards.flatMap(section => section.cards);
+    return filterAndSortCollectionCards(allSpecial, cardFilters, language);
+  }, [specialCards, cardFilters, language]);
+
+  const specialCardsTotal = filteredSpecialCards.length;
+  const specialCardsOwned = filteredSpecialCards.filter(
+    card => card.quantity > 0 || card.foilQuantity > 0
+  ).length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
@@ -492,8 +568,8 @@ export function CollectionPage() {
                         />
                       ))}
 
-                    {/* Special Cards Category - Always last */}
-                    <Link
+                    {/* Special Cards Category - Always last (hidden when 0/0 with filters) */}
+                    {specialCardsTotal > 0 && <Link
                       to="/collection/special"
                       className="relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-purple-500/50 hover:shadow-purple-500/20 hover:shadow-2xl"
                     >
@@ -539,7 +615,7 @@ export function CollectionPage() {
                           />
                         </div>
                       </div>
-                    </Link>
+                    </Link>}
                   </div>
                 )}
 
