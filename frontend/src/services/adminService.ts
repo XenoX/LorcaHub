@@ -326,6 +326,16 @@ export async function getMonthlyGrowth(months?: number) {
   return response.data;
 }
 
+export interface LanguageDistribution {
+  language: string;
+  count: number;
+}
+
+export async function getLanguageDistribution() {
+  const response = await api.get<LanguageDistribution[]>('/admin/analytics/language-distribution');
+  return response.data;
+}
+
 // ============================================
 // DUELS
 // ============================================

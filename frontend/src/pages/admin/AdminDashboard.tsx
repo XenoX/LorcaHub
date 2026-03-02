@@ -27,6 +27,7 @@ import {
   broadcastUpdate,
   getUpdatesClientsCount,
   getMonthlyGrowth,
+  getLanguageDistribution,
   type GlobalStats,
   type ReportStats,
   type AdminUser,
@@ -39,6 +40,7 @@ import {
   type StatisticsCacheStats,
   type RoomStats,
   type MonthlyGrowthData,
+  type LanguageDistribution,
 } from '../../services/adminService';
 import {
   BarChart,
@@ -48,6 +50,9 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
 } from 'recharts';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -101,7 +106,9 @@ export function AdminDashboard() {
   const [totalCards, setTotalCards] = useState<number>(0);
   const [updatesClientsCount, setUpdatesClientsCount] = useState<number>(0);
   const [monthlyGrowth, setMonthlyGrowth] = useState<MonthlyGrowthData[]>([]);
+  const [languageDistribution, setLanguageDistribution] = useState<LanguageDistribution[]>([]);
   const [growthType, setGrowthType] = useState<'users' | 'decks' | 'teams' | 'tournaments' | 'duels'>('decks');
+  const [chartTab, setChartTab] = useState<'growth' | 'languages'>('growth');
   const [loading, setLoading] = useState(true);
   const [cacheReloading, setCacheReloading] = useState(false);
   const [priceCacheReloading, setPriceCacheReloading] = useState(false);
@@ -121,7 +128,7 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, statisticsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData, updatesClientsData, monthlyGrowthData] = await Promise.all([
+      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, statisticsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData, updatesClientsData, monthlyGrowthData, languageDistributionData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         cardService.getTotalCardCount(),
@@ -138,6 +145,7 @@ export function AdminDashboard() {
         getRoomStats().catch(() => null),
         getUpdatesClientsCount().catch(() => ({ count: 0 })),
         getMonthlyGrowth(12).catch(() => []),
+        getLanguageDistribution().catch(() => []),
       ]);
 
       setStats(statsData);
@@ -156,6 +164,7 @@ export function AdminDashboard() {
       setRoomStats(roomStatsData);
       setUpdatesClientsCount(updatesClientsData.count);
       setMonthlyGrowth(monthlyGrowthData);
+      setLanguageDistribution(languageDistributionData);
     } catch (err: any) {
       console.error('Error loading dashboard data:', err);
       setError(err.response?.data?.error || t.admin.dashboard.error);
@@ -513,143 +522,274 @@ export function AdminDashboard() {
           </Link>
         </div>
 
-        {/* Monthly Growth Chart */}
-        {monthlyGrowth.length > 0 && (
-          <div className="bg-gray-800 rounded-lg border border-gray-700 mb-8">
-            <div className="p-4 border-b border-gray-700 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <TrendingUp size={18} className="text-emerald-400" />
-                <h3 className="font-semibold text-white hidden sm:block">Croissance mensuelle</h3>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setGrowthType('users')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                    growthType === 'users'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
-                  }`}
-                >
-                  Utilisateurs
-                </button>
-                <button
-                  onClick={() => setGrowthType('decks')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                    growthType === 'decks'
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
-                  }`}
-                >
-                  Decks
-                </button>
-                <button
-                  onClick={() => setGrowthType('teams')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                    growthType === 'teams'
-                      ? 'bg-green-600 text-white'
-                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
-                  }`}
-                >
-                  Équipes
-                </button>
-                <button
-                  onClick={() => setGrowthType('tournaments')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                    growthType === 'tournaments'
-                      ? 'bg-yellow-600 text-white'
-                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
-                  }`}
-                >
-                  Tournois
-                </button>
-                <button
-                  onClick={() => setGrowthType('duels')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                    growthType === 'duels'
-                      ? 'bg-orange-600 text-white'
-                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
-                  }`}
-                >
-                  Duels
-                </button>
-              </div>
+        {/* Charts Section */}
+        {(monthlyGrowth.length > 0 || languageDistribution.length > 0) && (
+          <div className="xl:flex xl:gap-6 mb-8">
+            {/* Tab switcher — visible only on < xl */}
+            <div className="xl:hidden flex mb-4 bg-gray-800 rounded-lg border border-gray-700 p-1">
+              <button
+                onClick={() => setChartTab('growth')}
+                className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-all ${
+                  chartTab === 'growth'
+                    ? 'bg-gray-700 text-white'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Croissance mensuelle
+              </button>
+              <button
+                onClick={() => setChartTab('languages')}
+                className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-all ${
+                  chartTab === 'languages'
+                    ? 'bg-gray-700 text-white'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Langues
+              </button>
             </div>
-            <div className="p-4">
-              {(() => {
-                // Transform data with forecast for current month
-                const chartData = monthlyGrowth.map((d, index) => {
-                  const isLastMonth = index === monthlyGrowth.length - 1;
-                  const monthDate = new Date(d.month + '-01');
-                  const now = new Date();
-                  const isCurrentMonth = monthDate.getMonth() === now.getMonth() && monthDate.getFullYear() === now.getFullYear();
 
-                  let forecast = 0;
-                  if (isLastMonth && isCurrentMonth) {
-                    const dayOfMonth = now.getDate();
-                    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-                    const remainingDays = daysInMonth - dayOfMonth;
-                    const currentValue = d[growthType];
-                    const avgPerDay = currentValue / dayOfMonth;
-                    forecast = Math.round(avgPerDay * remainingDays);
-                  }
+            {/* Monthly Growth — always visible on xl, conditional on < xl */}
+            {monthlyGrowth.length > 0 && (
+              <div className={`xl:flex-[2] ${chartTab !== 'growth' ? 'hidden xl:block' : ''}`}>
+                <div className="bg-gray-800 rounded-lg border border-gray-700">
+                  <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp size={18} className="text-emerald-400" />
+                      <h3 className="font-semibold text-white hidden sm:block">Croissance mensuelle</h3>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setGrowthType('users')}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                          growthType === 'users'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                        }`}
+                      >
+                        Utilisateurs
+                      </button>
+                      <button
+                        onClick={() => setGrowthType('decks')}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                          growthType === 'decks'
+                            ? 'bg-purple-600 text-white'
+                            : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                        }`}
+                      >
+                        Decks
+                      </button>
+                      <button
+                        onClick={() => setGrowthType('teams')}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                          growthType === 'teams'
+                            ? 'bg-green-600 text-white'
+                            : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                        }`}
+                      >
+                        Équipes
+                      </button>
+                      <button
+                        onClick={() => setGrowthType('tournaments')}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                          growthType === 'tournaments'
+                            ? 'bg-yellow-600 text-white'
+                            : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                        }`}
+                      >
+                        Tournois
+                      </button>
+                      <button
+                        onClick={() => setGrowthType('duels')}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                          growthType === 'duels'
+                            ? 'bg-orange-600 text-white'
+                            : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                        }`}
+                      >
+                        Duels
+                      </button>
+                    </div>
+                  </div>
+                  <div className="p-4">
+                    {(() => {
+                      const chartData = monthlyGrowth.map((d, index) => {
+                        const isLastMonth = index === monthlyGrowth.length - 1;
+                        const monthDate = new Date(d.month + '-01');
+                        const now = new Date();
+                        const isCurrentMonth = monthDate.getMonth() === now.getMonth() && monthDate.getFullYear() === now.getFullYear();
 
-                  return {
-                    ...d,
-                    month: monthDate.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
-                    forecast,
-                    isCurrentMonth,
-                  };
-                });
+                        let forecast = 0;
+                        if (isLastMonth && isCurrentMonth) {
+                          const dayOfMonth = now.getDate();
+                          const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+                          const remainingDays = daysInMonth - dayOfMonth;
+                          const currentValue = d[growthType];
+                          const avgPerDay = currentValue / dayOfMonth;
+                          forecast = Math.round(avgPerDay * remainingDays);
+                        }
 
-                const barColor = growthType === 'users' ? '#3B82F6' : growthType === 'decks' ? '#A855F7' : growthType === 'teams' ? '#22C55E' : growthType === 'tournaments' ? '#EAB308' : '#F97316';
+                        return {
+                          ...d,
+                          month: monthDate.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
+                          forecast,
+                          isCurrentMonth,
+                        };
+                      });
 
-                return (
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart
-                      data={chartData}
-                      margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                    >
-                      <defs>
-                        <pattern id="forecastPattern" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
-                          <line x1="0" y1="0" x2="0" y2="6" stroke={barColor} strokeWidth="3" strokeOpacity="0.4" />
-                        </pattern>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                      <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
-                      <YAxis stroke="#9CA3AF" fontSize={12} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#1F2937',
-                          border: '1px solid #374151',
-                          borderRadius: '8px',
-                          color: '#F9FAFB',
-                        }}
-                        labelStyle={{ color: '#F9FAFB' }}
-                        formatter={(value, name) => {
-                          const label = growthType === 'users' ? 'Utilisateurs' : growthType === 'decks' ? 'Decks' : growthType === 'teams' ? 'Équipes' : growthType === 'tournaments' ? 'Tournois' : 'Duels';
-                          if (name === 'forecast') {
-                            return [value ?? 0, `Prévision ${label}`];
-                          }
-                          return [value ?? 0, label];
-                        }}
-                      />
-                      <Bar
-                        dataKey={growthType}
-                        stackId="stack"
-                        fill={barColor}
-                        radius={[0, 0, 0, 0]}
-                      />
-                      <Bar
-                        dataKey="forecast"
-                        stackId="stack"
-                        fill="url(#forecastPattern)"
-                        radius={[4, 4, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                );
-              })()}
-            </div>
+                      const barColor = growthType === 'users' ? '#3B82F6' : growthType === 'decks' ? '#A855F7' : growthType === 'teams' ? '#22C55E' : growthType === 'tournaments' ? '#EAB308' : '#F97316';
+
+                      return (
+                        <ResponsiveContainer width="100%" height={300}>
+                          <BarChart
+                            data={chartData}
+                            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                          >
+                            <defs>
+                              <pattern id="forecastPattern" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+                                <line x1="0" y1="0" x2="0" y2="6" stroke={barColor} strokeWidth="3" strokeOpacity="0.4" />
+                              </pattern>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                            <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
+                            <YAxis stroke="#9CA3AF" fontSize={12} />
+                            <Tooltip
+                              contentStyle={{
+                                backgroundColor: '#1F2937',
+                                border: '1px solid #374151',
+                                borderRadius: '8px',
+                                color: '#F9FAFB',
+                              }}
+                              labelStyle={{ color: '#F9FAFB' }}
+                              formatter={(value, name) => {
+                                const label = growthType === 'users' ? 'Utilisateurs' : growthType === 'decks' ? 'Decks' : growthType === 'teams' ? 'Équipes' : growthType === 'tournaments' ? 'Tournois' : 'Duels';
+                                if (name === 'forecast') {
+                                  return [value ?? 0, `Prévision ${label}`];
+                                }
+                                return [value ?? 0, label];
+                              }}
+                            />
+                            <Bar
+                              dataKey={growthType}
+                              stackId="stack"
+                              fill={barColor}
+                              radius={[0, 0, 0, 0]}
+                            />
+                            <Bar
+                              dataKey="forecast"
+                              stackId="stack"
+                              fill="url(#forecastPattern)"
+                              radius={[4, 4, 0, 0]}
+                            />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      );
+                    })()}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Language Distribution — always visible on xl, conditional on < xl */}
+            {languageDistribution.length > 0 && (
+              <div className={`xl:flex-[1] ${chartTab !== 'languages' ? 'hidden xl:block' : ''} mt-4 xl:mt-0`}>
+                <div className="bg-gray-800 rounded-lg border border-gray-700">
+                  <div className="p-4 border-b border-gray-700">
+                    <h3 className="font-semibold text-white">Langues utilisateurs</h3>
+                  </div>
+                  <div className="p-4">
+                    {(() => {
+                      const LANGUAGE_COLORS: Record<string, string> = {
+                        fr: '#3B82F6',
+                        en: '#EF4444',
+                        de: '#FBBF24',
+                        it: '#22C55E',
+                        es: '#F97316',
+                      };
+
+                      const LANGUAGE_FLAGS: Record<string, string> = {
+                        fr: '\uD83C\uDDEB\uD83C\uDDF7',
+                        en: '\uD83C\uDDEC\uD83C\uDDE7',
+                        de: '\uD83C\uDDE9\uD83C\uDDEA',
+                        it: '\uD83C\uDDEE\uD83C\uDDF9',
+                        es: '\uD83C\uDDEA\uD83C\uDDF8',
+                      };
+
+                      const LANGUAGE_NAMES: Record<string, string> = {
+                        fr: 'Fran\u00E7ais',
+                        en: 'English',
+                        de: 'Deutsch',
+                        it: 'Italiano',
+                        es: 'Espa\u00F1ol',
+                      };
+
+                      const total = languageDistribution.reduce((sum, d) => sum + d.count, 0);
+
+                      const sortedData = [...languageDistribution].sort((a, b) => b.count - a.count);
+
+                      return (
+                        <>
+                          <ResponsiveContainer width="100%" height={200}>
+                            <PieChart>
+                              <Pie
+                                data={sortedData as any[]}
+                                cx="50%"
+                                cy="50%"
+                                innerRadius={50}
+                                outerRadius={80}
+                                dataKey="count"
+                                nameKey="language"
+                                stroke="#1F2937"
+                                strokeWidth={2}
+                              >
+                                {sortedData.map((entry) => (
+                                  <Cell
+                                    key={entry.language}
+                                    fill={LANGUAGE_COLORS[entry.language] || '#6B7280'}
+                                  />
+                                ))}
+                              </Pie>
+                              <Tooltip
+                                contentStyle={{
+                                  backgroundColor: '#1F2937',
+                                  border: '1px solid #374151',
+                                  borderRadius: '8px',
+                                  color: '#F9FAFB',
+                                }}
+                                formatter={(value, name) => {
+                                  const v = (value as number) ?? 0;
+                                  const n = (name as string) ?? '';
+                                  const pct = total > 0 ? ((v / total) * 100).toFixed(1) : '0';
+                                  return [`${v} (${pct}%)`, LANGUAGE_NAMES[n] || n];
+                                }}
+                              />
+                            </PieChart>
+                          </ResponsiveContainer>
+                          <div className="mt-3 space-y-2">
+                            {sortedData.map((entry) => {
+                              const pct = total > 0 ? ((entry.count / total) * 100).toFixed(1) : '0';
+                              return (
+                                <div key={entry.language} className="flex items-center justify-between text-sm">
+                                  <div className="flex items-center gap-2">
+                                    <div
+                                      className="w-3 h-3 rounded-full flex-shrink-0"
+                                      style={{ backgroundColor: LANGUAGE_COLORS[entry.language] || '#6B7280' }}
+                                    />
+                                    <span>{LANGUAGE_FLAGS[entry.language] || ''}</span>
+                                    <span className="text-gray-300">{LANGUAGE_NAMES[entry.language] || entry.language}</span>
+                                  </div>
+                                  <span className="text-gray-400">{entry.count} ({pct}%)</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
