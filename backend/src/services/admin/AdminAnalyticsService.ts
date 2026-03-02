@@ -356,6 +356,20 @@ export class AdminAnalyticsService {
   }
 
   /**
+   * Get language distribution among users
+   */
+  static async getLanguageDistribution() {
+    const result = await prisma.user.groupBy({
+      by: ['preferredLanguage'],
+      _count: { id: true },
+    });
+    return result.map(r => ({
+      language: r.preferredLanguage,
+      count: r._count.id,
+    }));
+  }
+
+  /**
    * Get recent activity log
    */
   static async getRecentActivity(limit: number = 20) {

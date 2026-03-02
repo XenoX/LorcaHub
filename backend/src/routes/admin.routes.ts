@@ -846,6 +846,20 @@ router.get('/analytics/recent-activity', async (req: AuthRequest, res) => {
   }
 });
 
+/**
+ * GET /api/admin/analytics/language-distribution
+ * Get language distribution among users
+ */
+router.get('/analytics/language-distribution', async (req: AuthRequest, res) => {
+  try {
+    const distribution = await AdminAnalyticsService.getLanguageDistribution();
+    res.json(distribution);
+  } catch (error) {
+    console.error('Error fetching language distribution:', error);
+    res.status(500).json({ error: 'Failed to fetch language distribution' });
+  }
+});
+
 // ============================================
 // DUELS
 // ============================================
