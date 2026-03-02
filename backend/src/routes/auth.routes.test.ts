@@ -485,7 +485,7 @@ describe('Auth Routes', () => {
 
     it('should return 400 for invalid language', async () => {
       (mockRequest as AuthRequest).userId = 'user-123';
-      mockRequest.body = { language: 'es' }; // Spanish not supported
+      mockRequest.body = { language: 'ja' }; // Japanese not supported
 
       const { default: router } = await import('./auth.routes');
       const routeHandler = router.stack[4]?.route?.stack[1]?.handle;

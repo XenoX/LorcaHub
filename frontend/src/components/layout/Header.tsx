@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, ArrowLeftRight, Sparkles } from 'lucide-react';
-import { FR, GB, DE, IT } from 'country-flag-icons/react/3x2';
+import { FR, GB, DE, IT, ES } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMobileMenu } from '@/contexts/MobileMenuContext';
@@ -11,7 +11,8 @@ const languageFlags: Record<Language, React.ComponentType<{ className?: string }
   fr: FR,
   en: GB,
   de: DE,
-  it: IT
+  it: IT,
+  es: ES
 };
 
 // Native language names (always displayed in their own language)
@@ -19,7 +20,8 @@ const languageNativeNames: Record<Language, string> = {
   fr: 'Français',
   en: 'English',
   de: 'Deutsch',
-  it: 'Italiano'
+  it: 'Italiano',
+  es: 'Español'
 };
 
 // Short codes for mobile
@@ -27,7 +29,8 @@ const languageShortCodes: Record<Language, string> = {
   fr: 'FR',
   en: 'EN',
   de: 'DE',
-  it: 'IT'
+  it: 'IT',
+  es: 'ES'
 };
 
 type DropdownType = 'cards' | 'collections' | 'decks' | 'esport' | 'tools' | 'language' | 'user' | null;
@@ -497,7 +500,7 @@ export function Header() {
 
                   {/* Menu */}
                   <div className="absolute right-0 mt-2 w-44 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
-                    {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
+                    {(['fr', 'en', 'de', 'it', 'es'] as Language[]).map((lang) => (
                       <button
                         key={lang}
                         onClick={() => {
@@ -953,8 +956,8 @@ export function Header() {
 
                 {/* Language Selector */}
                 <div className="mb-4">
-                  <div className="grid grid-cols-4 gap-1">
-                    {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
+                  <div className="grid grid-cols-5 gap-1">
+                    {(['fr', 'en', 'de', 'it', 'es'] as Language[]).map((lang) => (
                       <button
                         key={lang}
                         onClick={() => {

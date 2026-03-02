@@ -320,7 +320,9 @@ export function CardDetailPage() {
 
   const [copyingImage, setCopyingImage] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
-  const [selectedCardLanguage, setSelectedCardLanguage] = useState<CardLanguage>(language as CardLanguage);
+  const [selectedCardLanguage, setSelectedCardLanguage] = useState<CardLanguage>(
+    CARD_LANGUAGES.includes(language as CardLanguage) ? language as CardLanguage : 'en'
+  );
   const [showFullscreen, setShowFullscreen] = useState(false);
   const [cardTransform, setCardTransform] = useState({ rotateX: 0, rotateY: 0 });
   const [pointerPos, setPointerPos] = useState({ x: 50, y: 50 });
@@ -414,7 +416,7 @@ export function CardDetailPage() {
 
   // Reset selected language when app language changes
   useEffect(() => {
-    setSelectedCardLanguage(language as CardLanguage);
+    setSelectedCardLanguage(CARD_LANGUAGES.includes(language as CardLanguage) ? language as CardLanguage : 'en');
   }, [language]);
 
 

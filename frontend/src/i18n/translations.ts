@@ -9,6 +9,7 @@ import { fr } from './locales/fr';
 import { en } from './locales/en';
 import { de } from './locales/de';
 import { it } from './locales/it';
+import { es } from './locales/es';
 import type { Translations } from './types';
 
 /**
@@ -19,6 +20,7 @@ export const translations: Translations = {
   en,
   de,
   it,
+  es,
 };
 
 /**

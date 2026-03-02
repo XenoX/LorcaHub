@@ -26,7 +26,7 @@ const DEFAULT_FILTERS: CollectionFilters = {
 export function PublicCollectionPage() {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
-  const { t, language } = useLanguage();
+  const { t, cardLanguage } = useLanguage();
   const [filters, setFilters] = useState<CollectionFilters>(DEFAULT_FILTERS);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -46,10 +46,10 @@ export function PublicCollectionPage() {
 
   // Fetch public collection stats
   const { data: stats, isLoading, isError, error } = useQuery({
-    queryKey: ['publicCollectionStats', userId, filters, language],
+    queryKey: ['publicCollectionStats', userId, filters, cardLanguage],
     queryFn: () => {
       if (!userId) throw new Error('User ID is required');
-      return collectionService.getPublicCollectionStats(userId, filters, language);
+      return collectionService.getPublicCollectionStats(userId, filters, cardLanguage);
     },
     staleTime: 30000, // 30 seconds
     enabled: !!userId,
@@ -58,10 +58,10 @@ export function PublicCollectionPage() {
 
   // Fetch public special cards stats
   const { data: specialCards } = useQuery({
-    queryKey: ['publicSpecialCards', userId, language],
+    queryKey: ['publicSpecialCards', userId, cardLanguage],
     queryFn: () => {
       if (!userId) throw new Error('User ID is required');
-      return collectionService.getPublicSpecialCards(userId, language);
+      return collectionService.getPublicSpecialCards(userId, cardLanguage);
     },
     staleTime: 30000, // 30 seconds
     enabled: !!userId,
