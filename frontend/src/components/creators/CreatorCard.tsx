@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Youtube, Twitch, Users } from 'lucide-react';
+import { Youtube, Twitch, Instagram, Users } from 'lucide-react';
 import { CreatorProfile } from '../../types/creator.types';
 import { FollowButton } from './FollowButton';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -135,6 +135,18 @@ export function CreatorCard({ creator }: CreatorCardProps) {
                 title="Twitch"
               >
                 <Twitch className="w-4 h-4" />
+              </a>
+            )}
+            {creator.instagramUrl && (
+              <a
+                href={creator.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-gray-400 hover:text-pink-400 transition"
+                title="Instagram"
+              >
+                <Instagram className="w-4 h-4" />
               </a>
             )}
           </div>

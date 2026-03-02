@@ -5,6 +5,7 @@ export interface CreatorProfile {
   description?: string | null;
   youtubeUrl?: string | null;
   twitchUrl?: string | null;
+  instagramUrl?: string | null;
   logoUrl?: string | null;
   languages: string[];
   isActive: boolean;
@@ -27,6 +28,7 @@ export interface CreateCreatorData {
   description?: string;
   youtubeUrl?: string;
   twitchUrl?: string;
+  instagramUrl?: string;
   languages: string[];
 }
 
@@ -35,6 +37,7 @@ export interface UpdateCreatorData {
   description?: string | null;
   youtubeUrl?: string | null;
   twitchUrl?: string | null;
+  instagramUrl?: string | null;
   languages?: string[];
 }
 
