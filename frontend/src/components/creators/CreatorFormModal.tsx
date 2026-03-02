@@ -32,6 +32,7 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
     description: '',
     youtubeUrl: '',
     twitchUrl: '',
+    instagramUrl: '',
     languages: [] as string[],
   });
 
@@ -46,6 +47,7 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
         description: existingProfile.description || '',
         youtubeUrl: existingProfile.youtubeUrl || '',
         twitchUrl: existingProfile.twitchUrl || '',
+        instagramUrl: existingProfile.instagramUrl || '',
         languages: existingProfile.languages,
       });
       if (existingProfile.logoUrl) {
@@ -61,6 +63,7 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
         description: formData.description || undefined,
         youtubeUrl: formData.youtubeUrl || undefined,
         twitchUrl: formData.twitchUrl || undefined,
+        instagramUrl: formData.instagramUrl || undefined,
         languages: formData.languages,
       };
       const profile = await creatorService.createCreatorProfile(data);
@@ -78,6 +81,7 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['creators'] });
+      queryClient.invalidateQueries({ queryKey: ['creator'] });
       queryClient.invalidateQueries({ queryKey: ['myCreatorProfile'] });
       showToast(t.creators.profileCreated, 'success');
       onClose();
@@ -94,6 +98,7 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
         description: formData.description || null,
         youtubeUrl: formData.youtubeUrl || null,
         twitchUrl: formData.twitchUrl || null,
+        instagramUrl: formData.instagramUrl || null,
         languages: formData.languages,
       };
       const profile = await creatorService.updateCreatorProfile(data);
@@ -111,6 +116,7 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['creators'] });
+      queryClient.invalidateQueries({ queryKey: ['creator'] });
       queryClient.invalidateQueries({ queryKey: ['myCreatorProfile'] });
       showToast(t.creators.profileUpdated, 'success');
       onClose();
@@ -122,12 +128,22 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
-    if (!formData.creatorName.trim()) newErrors.creatorName = 'Required';
-    if (formData.creatorName.length > 50) newErrors.creatorName = 'Max 50 characters';
-    if (formData.description.length > 2000) newErrors.description = 'Max 2000 characters';
-    if (formData.languages.length === 0) newErrors.languages = 'Select at least one language';
-    if (formData.youtubeUrl && !isValidUrl(formData.youtubeUrl)) newErrors.youtubeUrl = 'Invalid URL';
-    if (formData.twitchUrl && !isValidUrl(formData.twitchUrl)) newErrors.twitchUrl = 'Invalid URL';
+    if (!formData.creatorName.trim()) newErrors.creatorName = t.creators.creatorNameRequired;
+    if (formData.creatorName.length > 50) newErrors.creatorName = t.creators.creatorNameMaxLength;
+    if (formData.description.length > 2000) newErrors.description = t.creators.descriptionMaxLength;
+    if (formData.languages.length === 0) newErrors.languages = t.creators.languagesRequired;
+    if (formData.youtubeUrl) {
+      if (!isValidUrl(formData.youtubeUrl)) newErrors.youtubeUrl = t.creators.invalidUrl;
+      else if (!isYoutubeUrl(formData.youtubeUrl)) newErrors.youtubeUrl = t.creators.invalidYoutubeUrl;
+    }
+    if (formData.twitchUrl) {
+      if (!isValidUrl(formData.twitchUrl)) newErrors.twitchUrl = t.creators.invalidUrl;
+      else if (!isTwitchUrl(formData.twitchUrl)) newErrors.twitchUrl = t.creators.invalidTwitchUrl;
+    }
+    if (formData.instagramUrl) {
+      if (!isValidUrl(formData.instagramUrl)) newErrors.instagramUrl = t.creators.invalidUrl;
+      else if (!isInstagramUrl(formData.instagramUrl)) newErrors.instagramUrl = t.creators.invalidInstagramUrl;
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -139,6 +155,27 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
     } catch {
       return false;
     }
+  };
+
+  const isYoutubeUrl = (url: string): boolean => {
+    try {
+      const hostname = new URL(url).hostname;
+      return ['youtube.com', 'www.youtube.com', 'youtu.be'].includes(hostname);
+    } catch { return false; }
+  };
+
+  const isTwitchUrl = (url: string): boolean => {
+    try {
+      const hostname = new URL(url).hostname;
+      return ['twitch.tv', 'www.twitch.tv'].includes(hostname);
+    } catch { return false; }
+  };
+
+  const isInstagramUrl = (url: string): boolean => {
+    try {
+      const hostname = new URL(url).hostname;
+      return ['instagram.com', 'www.instagram.com'].includes(hostname);
+    } catch { return false; }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -228,6 +265,7 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
             <label className="block text-sm font-medium text-gray-300 mb-1.5">
               {t.creators.logo}
             </label>
+            <p className="text-gray-500 text-xs mb-2">{t.creators.logoHint}</p>
             <div className="flex items-center gap-4">
               {logoPreview && (
                 <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-gray-600">
@@ -286,6 +324,21 @@ export function CreatorFormModal({ isOpen, onClose, existingProfile }: CreatorFo
               className="w-full px-4 py-2.5 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
             />
             {errors.twitchUrl && <p className="text-red-400 text-xs mt-1">{errors.twitchUrl}</p>}
+          </div>
+
+          {/* Instagram */}
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-1.5">
+              {t.creators.instagramAccount}
+            </label>
+            <input
+              type="text"
+              value={formData.instagramUrl}
+              onChange={(e) => setFormData(prev => ({ ...prev, instagramUrl: e.target.value }))}
+              placeholder={t.creators.instagramAccountPlaceholder}
+              className="w-full px-4 py-2.5 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+            />
+            {errors.instagramUrl && <p className="text-red-400 text-xs mt-1">{errors.instagramUrl}</p>}
           </div>
 
           {/* Languages */}

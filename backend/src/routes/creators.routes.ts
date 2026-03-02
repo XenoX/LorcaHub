@@ -10,19 +10,42 @@ const ALLOWED_LANGUAGES = ['fr', 'en', 'de', 'it', 'es', 'pt', 'ja', 'ko', 'zh',
 
 const urlSchema = z.string().url().max(500);
 
+const youtubeUrlSchema = urlSchema.refine((url) => {
+  try {
+    const hostname = new URL(url).hostname;
+    return ['youtube.com', 'www.youtube.com', 'youtu.be'].includes(hostname);
+  } catch { return false; }
+}, { message: 'Must be a YouTube URL' });
+
+const twitchUrlSchema = urlSchema.refine((url) => {
+  try {
+    const hostname = new URL(url).hostname;
+    return ['twitch.tv', 'www.twitch.tv'].includes(hostname);
+  } catch { return false; }
+}, { message: 'Must be a Twitch URL' });
+
+const instagramUrlSchema = urlSchema.refine((url) => {
+  try {
+    const hostname = new URL(url).hostname;
+    return ['instagram.com', 'www.instagram.com'].includes(hostname);
+  } catch { return false; }
+}, { message: 'Must be an Instagram URL' });
+
 const createCreatorSchema = z.object({
   creatorName: z.string().min(1).max(50),
   description: z.string().max(2000).optional(),
-  youtubeUrl: urlSchema.optional().or(z.literal('')),
-  twitchUrl: urlSchema.optional().or(z.literal('')),
+  youtubeUrl: youtubeUrlSchema.optional().or(z.literal('')),
+  twitchUrl: twitchUrlSchema.optional().or(z.literal('')),
+  instagramUrl: instagramUrlSchema.optional().or(z.literal('')),
   languages: z.array(z.enum(ALLOWED_LANGUAGES as [string, ...string[]])).min(1),
 });
 
 const updateCreatorSchema = z.object({
   creatorName: z.string().min(1).max(50).optional(),
   description: z.string().max(2000).optional().nullable(),
-  youtubeUrl: urlSchema.optional().nullable().or(z.literal('')),
-  twitchUrl: urlSchema.optional().nullable().or(z.literal('')),
+  youtubeUrl: youtubeUrlSchema.optional().nullable().or(z.literal('')),
+  twitchUrl: twitchUrlSchema.optional().nullable().or(z.literal('')),
+  instagramUrl: instagramUrlSchema.optional().nullable().or(z.literal('')),
   languages: z.array(z.enum(ALLOWED_LANGUAGES as [string, ...string[]])).min(1).optional(),
 });
 
@@ -75,6 +98,7 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
       ...validatedData,
       youtubeUrl: validatedData.youtubeUrl || undefined,
       twitchUrl: validatedData.twitchUrl || undefined,
+      instagramUrl: validatedData.instagramUrl || undefined,
     };
 
     const creator = await CreatorService.createCreatorProfile(req.user!.id, cleanData);
@@ -100,6 +124,7 @@ router.put('/me', authenticate, async (req: AuthRequest, res: Response) => {
       ...validatedData,
       youtubeUrl: validatedData.youtubeUrl === '' ? null : validatedData.youtubeUrl,
       twitchUrl: validatedData.twitchUrl === '' ? null : validatedData.twitchUrl,
+      instagramUrl: validatedData.instagramUrl === '' ? null : validatedData.instagramUrl,
     };
 
     const creator = await CreatorService.updateCreatorProfile(req.user!.id, cleanData);

@@ -1500,8 +1500,9 @@ model CreatorProfile {
   creatorName String
   description String?  @db.Text
   youtubeUrl  String?
-  twitchUrl   String?
-  logoUrl     String?
+  twitchUrl    String?
+  instagramUrl String?
+  logoUrl      String?
   languages   String[] // ["fr", "en", "de", etc.]
   isActive    Boolean  @default(true)
 
