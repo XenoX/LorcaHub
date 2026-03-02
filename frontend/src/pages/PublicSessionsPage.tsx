@@ -16,14 +16,16 @@ const languageFlags: Record<Language, string> = {
   fr: '🇫🇷',
   en: '🇬🇧',
   de: '🇩🇪',
-  it: '🇮🇹'
+  it: '🇮🇹',
+  es: '🇪🇸'
 };
 
 const languageNativeNames: Record<Language, string> = {
   fr: 'Français',
   en: 'English',
   de: 'Deutsch',
-  it: 'Italiano'
+  it: 'Italiano',
+  es: 'Español'
 };
 
 export function PublicSessionsPage() {

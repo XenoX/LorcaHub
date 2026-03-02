@@ -8,7 +8,7 @@ export type TranslationDictionary = typeof fr;
 /**
  * Supported languages
  */
-export type SupportedLanguage = 'fr' | 'en' | 'de' | 'it';
+export type SupportedLanguage = 'fr' | 'en' | 'de' | 'it' | 'es';
 
 /**
  * All translations object type
