@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Youtube, Twitch, Users, Trash2, Edit } from 'lucide-react';
+import { ArrowLeft, Youtube, Twitch, Instagram, Users, Trash2, Edit } from 'lucide-react';
 import { creatorService } from '../services/creatorService';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
@@ -38,6 +38,7 @@ function CreatorProfilePageContent() {
   const { isSelected, toggleDeckSelection, canSelectMore } = useDeckCompare();
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deckPage, setDeckPage] = useState(0);
   const DECKS_PER_PAGE = 12;
   const [sortOption, setSortOption] = useState<SortOption>('default');
@@ -273,6 +274,17 @@ function CreatorProfilePageContent() {
                       Twitch
                     </a>
                   )}
+                  {creator.instagramUrl && (
+                    <a
+                      href={creator.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 px-3 py-1.5 bg-pink-900/30 text-pink-400 rounded-lg hover:bg-pink-900/50 transition text-sm"
+                    >
+                      <Instagram className="w-4 h-4" />
+                      Instagram
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -360,13 +372,31 @@ function CreatorProfilePageContent() {
       {/* Delete Confirm */}
       <ConfirmDialog
         isOpen={showDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
+        onClose={() => { setShowDeleteConfirm(false); setDeleteConfirmText(''); }}
         title={t.creators.deleteProfile}
         message={t.creators.confirmDelete}
         confirmLabel={t.creators.deleteProfile}
         onConfirm={() => deleteMutation.mutate()}
         variant="danger"
-      />
+        confirmDisabled={deleteConfirmText !== creator.creatorName}
+      >
+        <div>
+          <label className="block text-sm text-gray-300 mb-2">
+            {t.creators.deleteConfirmationLabel} <span className="font-mono bg-gray-700 px-2 py-1 rounded text-red-400">{creator.creatorName}</span>
+          </label>
+          <input
+            type="text"
+            value={deleteConfirmText}
+            onChange={(e) => setDeleteConfirmText(e.target.value)}
+            placeholder={creator.creatorName}
+            className="w-full px-4 py-2.5 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-red-500 transition"
+            autoFocus
+          />
+          {deleteConfirmText && deleteConfirmText !== creator.creatorName && (
+            <p className="text-xs text-red-400 mt-1">{t.creators.deleteTextMismatch}</p>
+          )}
+        </div>
+      </ConfirmDialog>
     </>
   );
 }

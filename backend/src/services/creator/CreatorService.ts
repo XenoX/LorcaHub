@@ -9,6 +9,7 @@ interface CreateCreatorData {
   description?: string;
   youtubeUrl?: string;
   twitchUrl?: string;
+  instagramUrl?: string;
   languages: string[];
 }
 
@@ -17,6 +18,7 @@ interface UpdateCreatorData {
   description?: string | null;
   youtubeUrl?: string | null;
   twitchUrl?: string | null;
+  instagramUrl?: string | null;
   languages?: string[];
 }
 
@@ -50,6 +52,7 @@ export class CreatorService {
         description: data.description,
         youtubeUrl: data.youtubeUrl,
         twitchUrl: data.twitchUrl,
+        instagramUrl: data.instagramUrl,
         languages: data.languages,
       },
       include: {
@@ -86,6 +89,7 @@ export class CreatorService {
     if (data.description !== undefined) updateData.description = data.description;
     if (data.youtubeUrl !== undefined) updateData.youtubeUrl = data.youtubeUrl;
     if (data.twitchUrl !== undefined) updateData.twitchUrl = data.twitchUrl;
+    if (data.instagramUrl !== undefined) updateData.instagramUrl = data.instagramUrl;
     if (data.languages !== undefined) updateData.languages = data.languages;
 
     const updated = await prisma.creatorProfile.update({
