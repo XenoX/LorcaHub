@@ -152,7 +152,7 @@ const searchParamsToFilters = (params: URLSearchParams): {
 
 export function SpecialCardsPage() {
   const navigate = useNavigate();
-  const { t, language } = useLanguage();
+  const { t, cardLanguage } = useLanguage();
   const { formatPrice } = useCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters: cardFilters, setFilters: setCardFilters, displayOptions } = useListFilters({ hiddenSortOptions: ['popularity'], defaultSortOrder: SortOrder.ASC });
@@ -268,8 +268,8 @@ export function SpecialCardsPage() {
 
   // Load all special cards
   const { data: sections, isLoading, isError, refetch } = useQuery({
-    queryKey: ['specialCards', language],
-    queryFn: () => collectionService.getSpecialCards(language),
+    queryKey: ['specialCards', cardLanguage],
+    queryFn: () => collectionService.getSpecialCards(cardLanguage),
   });
 
   // Flatten all cards from all sections
@@ -281,8 +281,8 @@ export function SpecialCardsPage() {
   // Step 1: Apply card-level filters via unified filter utility
   const cardFilteredCards = useMemo(() => {
     if (!allCards.length) return [];
-    return filterAndSortCollectionCards(allCards, cardFilters, language);
-  }, [allCards, cardFilters, language]);
+    return filterAndSortCollectionCards(allCards, cardFilters, cardLanguage);
+  }, [allCards, cardFilters, cardLanguage]);
 
   // Step 2: Apply collection-level filters (showMode, collectionMode)
   const filteredCards = useMemo(() => {
@@ -334,7 +334,7 @@ export function SpecialCardsPage() {
 
   // Helper to get card prices with fallback (trendFoil -> lowFoil)
   const getCardFoilPrice = (card: Card): number | null => {
-    const prices = card.cardMarketPrices?.find(p => p.language === language)
+    const prices = card.cardMarketPrices?.find(p => p.language === cardLanguage)
       || card.cardMarketPrices?.[0];
 
     const trendFoil = prices?.trendFoil ?? null;
@@ -354,7 +354,7 @@ export function SpecialCardsPage() {
       if (price === null) return sum;
       return sum + (price * cardInfo.foilQuantity);
     }, 0);
-  }, [allCards, language]);
+  }, [allCards, cardLanguage]);
 
   // Convert to collection filters for export
   const exportFilters: CollectionFilters = {

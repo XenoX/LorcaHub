@@ -51,6 +51,7 @@ export function formatDateInTimezone(
     fr: 'fr-FR',
     de: 'de-DE',
     it: 'it-IT',
+    es: 'es-ES',
   };
 
   const locale = localeMap[language] || 'fr-FR';
@@ -286,6 +287,7 @@ export function formatRelativeDateTime(
     en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
     it: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
+    es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
   };
   const month = monthNames[language][targetDate.getMonth()];
 

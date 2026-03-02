@@ -165,7 +165,7 @@ const searchParamsToFilters = (params: URLSearchParams): {
 export function ChapterCardsPage() {
   const { setCode } = useParams<{ setCode: string }>();
   const navigate = useNavigate();
-  const { t, language } = useLanguage();
+  const { t, cardLanguage } = useLanguage();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters: cardFilters, setFilters: setCardFilters, displayOptions } = useListFilters({ hiddenSortOptions: ['popularity'], defaultSortOrder: SortOrder.ASC });
@@ -304,8 +304,8 @@ export function ChapterCardsPage() {
   // Step 1: Apply card-level filters (query, colors, rarities, costs, types, etc.) via unified filter utility
   const cardFilteredCards = useMemo(() => {
     if (!allCards) return [];
-    return filterAndSortCollectionCards(allCards, cardFilters, language);
-  }, [allCards, cardFilters, language]);
+    return filterAndSortCollectionCards(allCards, cardFilters, cardLanguage);
+  }, [allCards, cardFilters, cardLanguage]);
 
   // Step 2: Apply foilMode filter (removes special cards in non-foil mode)
   const availableCards = useMemo(() => {
@@ -379,7 +379,7 @@ export function ChapterCardsPage() {
   }
 
   // Get set name from set translations (or use setCode as fallback)
-  const setTranslation = set?.translations.find(t => t.language === language) || set?.translations[0];
+  const setTranslation = set?.translations.find(t => t.language === cardLanguage) || set?.translations[0];
   const setName = setTranslation?.name || setCode;
 
   // Calculate collection percentage for this chapter

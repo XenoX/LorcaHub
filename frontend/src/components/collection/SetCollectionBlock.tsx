@@ -28,7 +28,7 @@ const SET_LOGO_MAP: Record<string, { code: string; logoNumber: number } | null> 
 };
 
 export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
-  const { t, language } = useLanguage();
+  const { t, cardLanguage } = useLanguage();
   const { formatPrice } = useCurrency();
   const { setName, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed, totalPrice } =
     stats;
@@ -38,7 +38,7 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   let logoSrc: string | null = null;
 
   if (logoInfo) {
-    logoSrc = `/logo/sets/${String(logoInfo.logoNumber).padStart(2, '0')}_${logoInfo.code}_${language}.png`;
+    logoSrc = `/logo/sets/${String(logoInfo.logoNumber).padStart(2, '0')}_${logoInfo.code}_${cardLanguage}.png`;
   }
 
   // Calculate completion percentage

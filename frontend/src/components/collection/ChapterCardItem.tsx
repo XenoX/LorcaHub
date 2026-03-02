@@ -36,7 +36,7 @@ const COLOR_HEX: Record<string, string> = {
 
 export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showReprintIndicator = false }: ChapterCardItemProps) {
   const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity, ownedViaReprint } = cardInfo;
-  const { language, t } = useLanguage();
+  const { cardLanguage, t } = useLanguage();
   const queryClient = useQueryClient();
 
   const [quantity, setQuantity] = useState(initialQuantity);
@@ -131,7 +131,7 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
     setMousePosition({ x: e.clientX, y: e.clientY });
   };
 
-  const translation = card.translations.find(t => t.language === language) || card.translations[0];
+  const translation = card.translations.find(t => t.language === cardLanguage) || card.translations[0];
   const cardName = translation?.name || '';
   const cardVersion = translation?.version || '';
   const fullName = cardVersion ? `${cardName} - ${cardVersion}` : cardName;

@@ -1,8 +1,12 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
 import { translations, Language, TranslationKeys } from './translations';
 
+// Languages that have official Lorcana card translations
+const CARD_LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
+
 interface LanguageContextType {
   language: Language;
+  cardLanguage: Language;
   setLanguage: (lang: Language) => void;
   t: TranslationKeys;
 }
@@ -15,7 +19,7 @@ interface LanguageProviderProps {
 }
 
 // Supported languages
-const SUPPORTED_LANGUAGES: Language[] = ['en', 'fr', 'de', 'it'];
+const SUPPORTED_LANGUAGES: Language[] = ['en', 'fr', 'de', 'it', 'es'];
 
 /**
  * Détecte la langue du navigateur et retourne une langue supportée
@@ -56,8 +60,11 @@ export function LanguageProvider({ children, defaultLanguage }: LanguageProvider
     localStorage.setItem('preferredLanguage', lang);
   };
 
+  const cardLanguage: Language = (CARD_LANGUAGES as readonly string[]).includes(language) ? language : 'en';
+
   const value: LanguageContextType = {
     language,
+    cardLanguage,
     setLanguage,
     t: translations[language],
   };

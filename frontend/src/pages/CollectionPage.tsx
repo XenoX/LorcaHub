@@ -176,7 +176,7 @@ const searchParamsToFilters = (params: URLSearchParams): {
 };
 
 export function CollectionPage() {
-  const { t, language } = useLanguage();
+  const { t, cardLanguage } = useLanguage();
   const { user } = useAuth();
   const { formatPrice } = useCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -300,14 +300,14 @@ export function CollectionPage() {
 
   // Fetch collection stats
   const { data: stats, isLoading, isError, refetch } = useQuery({
-    queryKey: ['collectionStats', serverFilters, language],
-    queryFn: () => collectionService.getCollectionStats(serverFilters, language),
+    queryKey: ['collectionStats', serverFilters, cardLanguage],
+    queryFn: () => collectionService.getCollectionStats(serverFilters, cardLanguage),
   });
 
   // Fetch special cards stats
   const { data: specialCards } = useQuery({
-    queryKey: ['specialCards', language],
-    queryFn: () => collectionService.getSpecialCards(language),
+    queryKey: ['specialCards', cardLanguage],
+    queryFn: () => collectionService.getSpecialCards(cardLanguage),
   });
 
   // Calculate overall stats
@@ -339,8 +339,8 @@ export function CollectionPage() {
   const filteredSpecialCards = useMemo(() => {
     if (!specialCards) return [];
     const allSpecial = specialCards.flatMap(section => section.cards);
-    return filterAndSortCollectionCards(allSpecial, cardFilters, language);
-  }, [specialCards, cardFilters, language]);
+    return filterAndSortCollectionCards(allSpecial, cardFilters, cardLanguage);
+  }, [specialCards, cardFilters, cardLanguage]);
 
   const specialCardsTotal = filteredSpecialCards.length;
   const specialCardsOwned = filteredSpecialCards.filter(

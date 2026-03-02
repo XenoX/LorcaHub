@@ -26,7 +26,7 @@ const updateUsernameSchema = z.object({
 });
 
 const updateLanguageSchema = z.object({
-  language: z.enum(['en', 'fr', 'de', 'it']),
+  language: z.enum(['en', 'fr', 'de', 'it', 'es']),
 });
 
 const updateCurrencySchema = z.object({

@@ -1,0 +1,16 @@
+export const time = {
+  justNow: 'Ahora mismo',
+  minuteAgo: 'Hace {count} minuto',
+  minutesAgo: 'Hace {count} minutos',
+  hourAgo: 'Hace {count} hora',
+  hoursAgo: 'Hace {count} horas',
+  today: 'Hoy',
+  yesterday: 'Ayer',
+  dayAgo: 'Hace {count} día',
+  daysAgo: 'Hace {count} días',
+  monthAgo: 'Hace {count} mes',
+  monthsAgo: 'Hace {count} meses',
+  yearAgo: 'Hace {count} año',
+  yearsAgo: 'Hace {count} años',
+  at: 'a las',
+};
