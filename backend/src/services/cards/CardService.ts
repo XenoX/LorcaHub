@@ -1496,11 +1496,51 @@ export class CardService {
         return a.number - b.number;
       });
 
-    // 3. Group by CORE/non-CORE
+    // 3. Deduplicate by fullName: prefer expansion cards and higher rarity
+    const RARITY_ORDER: Record<string, number> = {
+      ENCHANTED: 6, LEGENDARY: 5, SUPER_RARE: 4, RARE: 3, UNCOMMON: 2, COMMON: 1, SPECIAL: 0,
+    };
+
+    const deduplicatedTargets = (() => {
+      const seen = new Map<string, CachedCard>();
+
+      for (const card of alterTargets) {
+        const cardTranslation = card.translations[language] || card.translations['en'];
+        const cardFullName = cardTranslation?.fullName?.toLowerCase();
+        if (!cardFullName) continue;
+
+        const existing = seen.get(cardFullName);
+        if (!existing) {
+          seen.set(cardFullName, card);
+          continue;
+        }
+
+        // Prefer expansion over other set types (promo, quest, etc.)
+        const isExpansion = card.setType === 'expansion';
+        const existingIsExpansion = existing.setType === 'expansion';
+
+        if (isExpansion && !existingIsExpansion) {
+          seen.set(cardFullName, card);
+        } else if (!isExpansion && existingIsExpansion) {
+          // Keep existing
+        } else {
+          // Same set type category: prefer higher rarity
+          const cardRarity = RARITY_ORDER[card.rarity] ?? 0;
+          const existingRarity = RARITY_ORDER[existing.rarity] ?? 0;
+          if (cardRarity > existingRarity) {
+            seen.set(cardFullName, card);
+          }
+        }
+      }
+
+      return Array.from(seen.values());
+    })();
+
+    // 4. Group by CORE/non-CORE
     const coreCards: Array<{ id: string; setCode: string; number: number; variant: string | null }> = [];
     const otherCards: Array<{ id: string; setCode: string; number: number; variant: string | null }> = [];
 
-    for (const card of alterTargets) {
+    for (const card of deduplicatedTargets) {
       const cardInfo = {
         id: card.id,
         setCode: card.setCode,
