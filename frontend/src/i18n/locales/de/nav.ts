@@ -31,5 +31,5 @@ export const nav = {
   trade: 'Tausch / Verkauf',
   creators: 'Creators',
   followingDecks: 'Gefolgte',
-  gameModes: 'Modes de jeu',
+  gameModes: 'Spielmodi',
 };
