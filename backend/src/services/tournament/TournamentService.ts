@@ -42,6 +42,8 @@ interface CreateTournamentData {
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
+  requireApproval?: boolean;
+  publicDecklists?: boolean;
 }
 
 interface UpdateTournamentData {
@@ -617,6 +619,11 @@ export class TournamentService {
         numberOfRounds: data.numberOfRounds,
         matchFormat: data.matchFormat as any,
         roundDurationMinutes: data.roundDurationMinutes,
+        checkInEnabled: data.checkInEnabled ?? true,
+        checkInStartMinutes: data.checkInStartMinutes ?? 60,
+        checkInEndMinutes: data.checkInEndMinutes ?? 0,
+        requireApproval: data.requireApproval ?? false,
+        publicDecklists: data.publicDecklists ?? false,
         requireDeckRegistration: data.requireDeckRegistration ?? true,
         requireColors: data.requireColors ?? false,
         publicColors: data.publicColors ?? false,
