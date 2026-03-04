@@ -31,6 +31,7 @@ import { updatePrompt } from './updatePrompt';
 import { statistics } from './statistics';
 import { creators } from './creators';
 import { developers } from './developers';
+import { gameModes } from './gameModes';
 
 export const es = {
   ...enums,
@@ -66,4 +67,5 @@ export const es = {
   statistics,
   creators,
   developers,
+  gameModes,
 };

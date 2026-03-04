@@ -171,6 +171,17 @@ router.get('/autocomplete', async (req: Request, res: Response) => {
   }
 });
 
+// Get banned cards
+router.get('/banned', async (req: Request, res: Response) => {
+  try {
+    const { language = 'en' } = req.query;
+    const bannedCards = await CardService.getBannedCards(language as string);
+    res.json(bannedCards);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Get total card count
 router.get('/count', async (_req: Request, res: Response) => {
   try {

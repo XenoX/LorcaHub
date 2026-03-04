@@ -8,7 +8,7 @@ export interface DeckFormatValidity {
 /**
  * Get the English card name from translations
  */
-function getEnglishCardName(translations: Array<{ language: string; name?: string }>): string {
+export function getEnglishCardName(translations: Array<{ language: string; name?: string }>): string {
   const enTranslation = translations.find(t => t.language?.toLowerCase() === 'en');
   if (enTranslation?.name) {
     return enTranslation.name;
@@ -22,7 +22,7 @@ function getEnglishCardName(translations: Array<{ language: string; name?: strin
  * - Dalmatian Puppy: 99 copies
  * - The Glass Slipper: 2 copies
  */
-function getCardQuantityLimit(cardName: string): number {
+export function getCardQuantityLimit(cardName: string): number {
   if (cardName.includes('Dalmatian Puppy')) {
     return 99;
   }

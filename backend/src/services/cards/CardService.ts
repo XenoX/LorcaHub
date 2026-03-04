@@ -1568,6 +1568,46 @@ export class CardService {
   }
 
   /**
+   * Get all individually banned cards (not set rotation bans)
+   */
+  static async getBannedCards(language: string = 'en'): Promise<Array<{
+    id: string;
+    number: number;
+    setCode: string;
+    rarity: string;
+    imageUrl: string;
+    coreAllowed: boolean;
+    coreBannedSince: string | null;
+    infinityAllowed: boolean;
+    infinityBannedSince: string | null;
+    name: string;
+    version: string | null;
+    fullName: string;
+  }>> {
+    const allCards = await CardCacheService.getAllCards();
+
+    return allCards
+      .filter(card => card.coreBannedSince !== null || card.infinityBannedSince !== null)
+      .map(card => {
+        const translation = card.translations[language] || card.translations['en'];
+        return {
+          id: card.id,
+          number: card.number,
+          setCode: card.setCode,
+          rarity: card.rarity,
+          imageUrl: translation?.imageUrl || card.imageUrl,
+          coreAllowed: card.coreAllowed,
+          coreBannedSince: card.coreBannedSince,
+          infinityAllowed: card.infinityAllowed,
+          infinityBannedSince: card.infinityBannedSince,
+          name: translation?.name || '',
+          version: translation?.version || null,
+          fullName: translation?.fullName || '',
+        };
+      });
+  }
+
+  /**
    * Invalidate all alter targets cache entries
    * Called when cards are imported/updated
    */
