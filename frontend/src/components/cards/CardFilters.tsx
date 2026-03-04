@@ -66,7 +66,7 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
 
     const parts: string[] = [];
     const remaining = filters.query.replace(/"[^"]+"/g, (match) => {
-      parts.push(match);
+      parts.push(match.slice(1, -1));
       return '';
     });
     remaining.split(/\s+/).filter(w => w.length > 0).forEach(w => {
@@ -471,7 +471,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
     // so preserve existing advanced filter values instead of resetting them
     const updatedFilters: CardFilters = {
       ...filters,
-      query: textQueries.length > 0 ? textQueries.join(' ') : names.length > 0 ? names.join(' ') : undefined,
+      query: textQueries.length > 0 ? textQueries.join(' ') : names.length > 0 ? names.map(n => n.includes(' ') ? `"${n}"` : n).join(' ') : undefined,
       keyword: abilities.length > 0 ? abilities.join(' ') : undefined,
       subtypes: subtypes.length > 0 ? subtypes : undefined,
       licenses: licenses.length > 0 ? licenses : undefined,
