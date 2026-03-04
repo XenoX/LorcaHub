@@ -84,6 +84,9 @@ export const statistics = {
   decksCreated: 'Decks Created',
   noTrendData: 'No trend data available',
   trendsSection: 'Trends',
+  decksSection: 'Decks',
+  matchesSection: 'Matches',
+  cardsSection: 'Cards',
 
   // Quick stats
   decksAnalyzed: 'decks analyzed',
@@ -99,6 +102,21 @@ export const statistics = {
   // SEO
   seoTitle: 'Statistics - LorcaHub',
   seoDescription: 'Explore Disney Lorcana community statistics: popular bi-color combinations, card stats, archetypes, win rates, and deck creation trends.',
+
+  // Matchup matrix
+  matchupMatrix: 'Matchup Matrix',
+  matchupMatrixDescription: 'Win rates of each bi-color against every other (minimum 5 matches)',
+  matchupWins: 'wins',
+  matchupLosses: 'losses',
+  matchupNoData: 'Not enough data',
+  matchupMinMatches: 'Minimum 5 matches per matchup',
+
+  // Cost curve
+  costCurve: 'Ink Cost Curve',
+  costCurveDescription: 'Distribution of cards by ink cost for each color',
+  costLabel: 'Cost',
+  costGrouped: '10+',
+  percentageOfCards: '% of cards',
 
   // Navigation
   statistics: 'Statistics',

@@ -21,6 +21,7 @@ export interface ColorCardStats {
   averageStrength: number;
   averageWillpower: number;
   averageLore: number;
+  costDistribution: { cost: number; count: number; percentage: number }[];
 }
 
 export interface ArchetypeByColorStats {
@@ -55,6 +56,15 @@ export interface ArchetypeTrendStats {
   archetypes: Record<string, number>; // { "Aggro": 10, "Control": 5, ... }
 }
 
+export interface MatchupMatrixEntry {
+  playerColorKey: string;
+  opponentColorKey: string;
+  wins: number;
+  losses: number;
+  total: number;
+  winRate: number;
+}
+
 export interface StatisticsSummary {
   biColorPopularity: BiColorStats[];
   cardStatsByColor: ColorCardStats[];
@@ -62,6 +72,7 @@ export interface StatisticsSummary {
   winRates: WinRateByColorStats[];
   deckTrends: DeckTrendStats[];
   archetypeTrends: ArchetypeTrendStats[];
+  matchupMatrix: MatchupMatrixEntry[];
 }
 
 // Cache configuration
@@ -134,7 +145,7 @@ export class StatisticsService {
     const startDate = this.getStartDate(dateRange);
 
     // Calculate all statistics
-    const [biColorPopularity, cardStatsByColor, archetypesByColor, winRates, deckTrends, archetypeTrends] =
+    const [biColorPopularity, cardStatsByColor, archetypesByColor, winRates, deckTrends, archetypeTrends, matchupMatrix] =
       await Promise.all([
         this.getBiColorPopularity(format, startDate),
         this.getCardStatsByColor(),
@@ -142,6 +153,7 @@ export class StatisticsService {
         this.getWinRates(format, startDate),
         this.getDeckTrends(dateRange),
         this.getArchetypeTrends(dateRange),
+        this.getMatchupMatrix(format, startDate),
       ]);
 
     const summary: StatisticsSummary = {
@@ -151,6 +163,7 @@ export class StatisticsService {
       winRates,
       deckTrends,
       archetypeTrends,
+      matchupMatrix,
     };
 
     // Cache the result
@@ -295,6 +308,7 @@ export class StatisticsService {
       const keywordAbilities: Record<string, number> = {};
       const subtypes: Record<string, number> = {};
       const typeDistribution: Record<string, number> = {};
+      const costCounts: Record<number, number> = {};
       let totalInkCost = 0;
       let cardCount = 0;
 
@@ -320,6 +334,10 @@ export class StatisticsService {
         totalInkCost += card.cost;
         cardCount++;
 
+        // Count cost distribution (group 10+)
+        const costBucket = Math.min(card.cost, 10);
+        costCounts[costBucket] = (costCounts[costBucket] || 0) + 1;
+
         // Character-specific stats
         if (card.type === 'CHARACTER') {
           if (card.strength !== null) totalStrength += card.strength;
@@ -344,6 +362,15 @@ export class StatisticsService {
         }
       }
 
+      // Build cost distribution sorted by cost
+      const costDistribution = Object.entries(costCounts)
+        .map(([cost, count]) => ({
+          cost: Number(cost),
+          count,
+          percentage: cardCount > 0 ? Math.round((count / cardCount) * 1000) / 10 : 0,
+        }))
+        .sort((a, b) => a.cost - b.cost);
+
       stats.push({
         color,
         keywordAbilities,
@@ -353,6 +380,7 @@ export class StatisticsService {
         averageStrength: characterCount > 0 ? Math.round((totalStrength / characterCount) * 10) / 10 : 0,
         averageWillpower: characterCount > 0 ? Math.round((totalWillpower / characterCount) * 10) / 10 : 0,
         averageLore: characterCount > 0 ? Math.round((totalLore / characterCount) * 10) / 10 : 0,
+        costDistribution,
       });
     }
 
@@ -499,6 +527,100 @@ export class StatisticsService {
       .sort((a, b) => b.winRate - a.winRate);
 
     return stats;
+  }
+
+  /**
+   * Get matchup matrix: win rates of each bi-color vs each other bi-color
+   */
+  private static async getMatchupMatrix(
+    format: 'CORE' | 'INFINITY' | 'ALL',
+    startDate: Date | null
+  ): Promise<MatchupMatrixEntry[]> {
+    // Get all games with results (same query as getWinRates but we also need opponentColors)
+    const games = await prisma.deckPlayGame.findMany({
+      where: {
+        result: { in: ['WIN', 'LOSS'] },
+        ...(startDate && { createdAt: { gte: startDate } }),
+      },
+      include: {
+        match: {
+          include: {
+            session: {
+              include: {
+                deck: {
+                  select: {
+                    colors: true,
+                    format: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // Aggregate by player color key + opponent color key
+    const matchups = new Map<string, { wins: number; losses: number }>();
+
+    for (const game of games) {
+      const deck = game.match.session.deck;
+
+      // Filter by format if specified
+      if (format !== 'ALL' && deck.format !== format) continue;
+
+      // Only bi-color decks
+      if (deck.colors.length !== 2) continue;
+
+      // Only bi-color opponents
+      const opponentColors = game.match.opponentColors;
+      if (!opponentColors || opponentColors.length !== 2) continue;
+
+      // Sort colors according to the defined order
+      const playerColors = [...deck.colors].sort(
+        (a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b)
+      );
+      const sortedOpponentColors = [...opponentColors].sort(
+        (a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b)
+      );
+
+      const playerColorKey = playerColors.join('/');
+      const opponentColorKey = sortedOpponentColors.join('/');
+
+      const key = `${playerColorKey}|${opponentColorKey}`;
+
+      if (!matchups.has(key)) {
+        matchups.set(key, { wins: 0, losses: 0 });
+      }
+
+      const stats = matchups.get(key)!;
+      if (game.result === 'WIN') {
+        stats.wins++;
+      } else {
+        stats.losses++;
+      }
+    }
+
+    // Convert to array, filter by minimum matches
+    const result: MatchupMatrixEntry[] = [];
+
+    for (const [key, { wins, losses }] of matchups.entries()) {
+      const [playerColorKey, opponentColorKey] = key.split('|');
+      const total = wins + losses;
+
+      if (total < 5) continue; // Minimum 5 matches per matchup pair
+
+      result.push({
+        playerColorKey,
+        opponentColorKey,
+        wins,
+        losses,
+        total,
+        winRate: Math.round((wins / total) * 1000) / 10,
+      });
+    }
+
+    return result;
   }
 
   /**
