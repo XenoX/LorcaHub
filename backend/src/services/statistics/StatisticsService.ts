@@ -113,6 +113,28 @@ export class StatisticsService {
   }
 
   /**
+   * Expected top-level keys in StatisticsSummary.
+   * Update this list when adding new fields to keep the cache auto-healing.
+   */
+  private static readonly SUMMARY_KEYS: (keyof StatisticsSummary)[] = [
+    'biColorPopularity',
+    'cardStatsByColor',
+    'archetypesByColor',
+    'winRates',
+    'deckTrends',
+    'archetypeTrends',
+    'matchupMatrix',
+  ];
+
+  /**
+   * Check if a cached summary has all expected fields
+   */
+  private static isSummaryComplete(data: unknown): boolean {
+    if (!data || typeof data !== 'object') return false;
+    return this.SUMMARY_KEYS.every((key) => key in (data as Record<string, unknown>));
+  }
+
+  /**
    * Calculate the start date based on date range
    */
   private static getStartDate(dateRange: DateRange): Date | null {
@@ -136,7 +158,13 @@ export class StatisticsService {
     try {
       const cached = await redisClient.get(cacheKey);
       if (cached) {
-        return JSON.parse(cached);
+        const parsed = JSON.parse(cached);
+        if (this.isSummaryComplete(parsed)) {
+          return parsed;
+        }
+        // Cache is stale (missing fields), delete and recalculate
+        console.log(`[Statistics] Cache ${cacheKey} is missing fields, recalculating...`);
+        await redisClient.del(cacheKey);
       }
     } catch (error) {
       console.error('Redis cache read error:', error);
