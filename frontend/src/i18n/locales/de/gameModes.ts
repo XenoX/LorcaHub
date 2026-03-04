@@ -1,0 +1,140 @@
+export const gameModes = {
+  // Index page
+  title: 'Spielmodi',
+  subtitle: 'Entdecke die verschiedenen Formate, um Disney Lorcana TCG zu spielen.',
+  officialBadge: 'Offiziell',
+  unofficialBadge: 'Inoffiziell',
+  officialTitle: 'Offizielle Formate',
+  officialDescription: 'Die CORE- und INFINITY-Formate, von Ravensburger für Turniere und kompetitives Spiel definiert.',
+  mousequetairesTitle: 'Mousequetaires',
+  mousequetairesDescription: 'Ein Singleton-Format, erstellt von der Altercana-Community. 100 Karten, 3 Mousequetaires, 25 Lore-Punkte.',
+  learnMore: 'Mehr erfahren',
+
+  // Official page
+  officialPageTitle: 'Offizielle Formate',
+  officialPageSubtitle: 'Die von Ravensburger definierten Spielformate für Disney Lorcana TCG.',
+  back: 'Zurück zu den Spielmodi',
+
+  commonRulesTitle: 'Gemeinsame Regeln',
+  commonRulesLore: '20 Lore-Punkte zum Gewinnen',
+  commonRulesDeckSize: 'Mindestens 60 Karten pro Deck',
+  commonRulesMaxCopies: 'Maximal 4 Exemplare jeder Karte',
+  commonRulesInkColors: '1 bis 2 Tintenfarben pro Deck',
+
+  coreTitle: 'CORE',
+  coreDescription: 'Das CORE-Format ist das kompetitive Hauptformat von Disney Lorcana. Es verwendet ein Set-Rotationssystem, um das Meta frisch und für neue Spieler zugänglich zu halten.',
+  coreRotationTitle: 'Set-Rotation',
+  coreRotationDescription: 'Sets sind in Blöcken von 4 organisiert. Wenn ein neuer Block beginnt, rotiert der älteste Block aus dem CORE-Format heraus. Nur die 2 neuesten Blöcke sind legal.',
+  coreRotationBlock: 'Block {n}',
+  coreRotationLegal: 'Legal in CORE',
+  coreRotationRotated: 'Rotiert',
+  coreLegalSetsTitle: 'Legale Sets',
+  coreLegalSetsDescription: 'Besuche die offizielle Ravensburger-Website für die aktuell legalen Sets in CORE.',
+  coreBanListTitle: 'CORE-Bannliste',
+  coreBanListDescription: 'Das CORE-Format hat seine eigene Bannliste, getrennt von INFINITY. Manche Karten können in CORE gebannt, aber in INFINITY erlaubt sein, und umgekehrt.',
+
+  infinityTitle: 'INFINITY',
+  infinityDescription: 'Das INFINITY-Format ist das ewige Format von Disney Lorcana. Alle Karten aus allen jemals veröffentlichten Sets sind legal und bieten die größte Strategievielfalt.',
+  infinityLegalSetsTitle: 'Legale Sets',
+  infinityLegalSetsDescription: 'Alle Disney Lorcana Sets sind in INFINITY legal, vom ersten bis zum zuletzt veröffentlichten.',
+  infinityBanListTitle: 'INFINITY-Bannliste',
+  infinityBanListDescription: 'Das INFINITY-Format hat seine eigene Bannliste, unabhängig vom CORE-Format.',
+
+  // Sealed & Draft
+  limitedFormatsTitle: 'Limitierte Formate',
+  limitedFormatsDescription: 'Sealed und Draft sind offizielle Formate, die bei Pre-Release-Events neuer Kapitel sehr beliebt sind. Jeder Spieler baut sein Deck aus vor Ort geöffneten Booster-Packs.',
+
+  sealedTitle: 'Sealed',
+  sealedDescription: 'Jeder Spieler öffnet Booster-Packs und baut ein Deck aus den erhaltenen Karten.',
+  sealedRulesBoosters: '6 Booster-Packs pro Spieler',
+  sealedRulesDeckSize: 'Mindestens 40 Karten pro Deck',
+  sealedRulesColors: 'Alle Tintenfarben sind erlaubt',
+  sealedRulesLore: '20 Lore-Punkte zum Gewinnen',
+
+  draftTitle: 'Draft',
+  draftDescription: 'Spieler öffnen nacheinander Booster-Packs, wählen eine Karte und geben den Rest an den nächsten Spieler weiter.',
+  draftRulesBoosters: '4 Booster-Packs pro Spieler (je 12 Karten)',
+  draftRulesPick: '1 Karte wählen, dann das Pack an den nächsten Spieler weitergeben',
+  draftRulesDeckSize: 'Mindestens 40 Karten (aus den 48 gedrafteten)',
+  draftRulesColors: 'Alle Tintenfarben sind erlaubt',
+  draftRulesLore: '20 Lore-Punkte zum Gewinnen',
+
+  // Ban list & Rules (shared)
+  banListEmpty: 'Derzeit sind keine Karten in diesem Format gebannt.',
+  banListBannedSince: 'Gebannt seit {date}',
+  officialRulesLink: 'Offizielles vollständiges Regelwerk (PDF)',
+
+  // Mousequetaires page
+  mousequetairesPageTitle: 'Mousequetaires',
+  mousequetairesPageSubtitle: 'Ein inoffizielles Singleton-Format, erstellt von der Altercana-Community.',
+  mousequetairesCreditPrefix: 'Format erstellt von ',
+  mousequetairesCreditName: 'Altercana',
+  mousequetairesCreditUrl: 'https://altercana.com',
+
+  buildingRulesTitle: 'Bauregeln',
+  buildingRulesSingleton: 'Singleton: nur ein Exemplar jeder Karte (außer Basisländer)',
+  buildingRulesDeckSize: '100 Karten im Deck',
+  buildingRulesMousequetaires: '3 Mousequetaires (nur Charaktere)',
+  buildingRulesInkColors: 'Maximal 3 Tintenfarben, passend zu den Farben eurer Mousequetaires',
+
+  mousequetairesZoneTitle: 'Mousequetaires-Zone (MZ)',
+  mousequetairesZoneDescription: 'Die Mousequetaires beginnen offen in der Mousequetaires-Zone, getrennt vom Deck.',
+  mousequetairesZonePlayable: 'Sie können gespielt werden, als wären sie auf der Hand',
+  mousequetairesZoneReturn: 'Wird ein Mousequetaire verbannt, getintet oder ins Deck gemischt, kehrt er mit +1 Zähler in die MZ zurück',
+  mousequetairesZoneCost: 'Jeder Zähler fügt 2 zusätzliche Tintenkosten hinzu, um ihn erneut zu spielen',
+
+  victoryTitle: 'Siegbedingungen',
+  victoryLore: '25 Lore-Punkte zum Gewinnen (statt 20)',
+
+  banListTitle: 'Bannliste',
+  banListMerlin: 'Merlin - Hase ist als Mousequetaire verboten',
+  banListNote: 'Besuche die Altercana-Website für die vollständige und aktuelle Bannliste.',
+
+  visitAltercana: 'Altercana besuchen',
+
+  // Budget (Bauer) page
+  budgetTitle: 'Budget',
+  budgetAltName: 'Bauer',
+  budgetDescription: 'Ein zugängliches Format, in dem nur Common- und Uncommon-Karten erlaubt sind. Ideal für Einsteiger oder budgetfreundliches Spielen.',
+  budgetPageTitle: 'Budget',
+  budgetPageSubtitle: 'Ein zugängliches inoffizielles Format, auch "Bauer" genannt. Nur Common- und Uncommon-Karten sind erlaubt.',
+  budgetRulesRarities: 'Nur Common- und Uncommon-Karten sind erlaubt',
+  budgetRulesDeckSize: 'Mindestens 60 Karten pro Deck',
+  budgetRulesMaxCopies: 'Maximal 4 Exemplare jeder Karte',
+  budgetRulesInkColors: '1 bis 2 Tintenfarben pro Deck',
+  budgetRulesLore: '20 Lore-Punkte zum Gewinnen',
+  budgetWhyTitle: 'Warum Budget spielen?',
+  budgetWhyAccessible: 'Für alle zugänglich: keine teuren seltenen oder legendären Karten nötig',
+  budgetWhyCreative: 'Kreativität: zwingt dazu, oft unterschätzte Karten zu erkunden',
+  budgetWhyBalanced: 'Ausgeglichen: reduziert den Machtunterschied zwischen Decks',
+
+  // Singleton (Highlander) page
+  singletonTitle: 'Singleton',
+  singletonAltName: 'Highlander',
+  singletonDescription: 'Ein Format, in dem jede Karte einzigartig im Deck ist. Maximal 3 Farben erlaubt für mehr Vielfalt.',
+  singletonPageTitle: 'Singleton',
+  singletonPageSubtitle: 'Ein inoffizielles Format, auch "Highlander" genannt. Nur ein Exemplar jeder Karte, maximal 3 Farben.',
+  singletonRulesSingleton: 'Nur ein Exemplar jeder Karte im Deck',
+  singletonRulesDeckSize: 'Mindestens 60 Karten pro Deck',
+  singletonRulesInkColors: 'Maximal 3 Tintenfarben pro Deck',
+  singletonRulesLore: '20 Lore-Punkte zum Gewinnen',
+  singletonWhyTitle: 'Warum Singleton spielen?',
+  singletonWhyVariety: 'Vielfalt: jedes Spiel ist anders, weniger Wiederholung',
+  singletonWhyCreative: 'Kreativität: ermutigt, den gesamten Kartenkatalog zu erkunden',
+  singletonWhyFun: 'Spaß: Spiele sind unvorhersehbarer und überraschender',
+
+  // 1 Deck 1 Film page
+  oneDeckOneFilmTitle: '1 Deck 1 Film',
+  oneDeckOneFilmDescription: 'Ein thematisches Format, in dem nur Karten einer einzigen Lizenz (Film/Universum) erlaubt sind, ohne Farbeinschränkungen.',
+  oneDeckOneFilmPageTitle: '1 Deck 1 Film',
+  oneDeckOneFilmPageSubtitle: 'Ein inoffizielles thematisches Format. Baue ein Deck nur mit Karten aus einem einzigen Disney-Film oder -Universum.',
+  oneDeckOneFilmRulesLicense: 'Alle Karten im Deck müssen zu einer einzigen Lizenz gehören (z.B. Arielle, Der König der Löwen...)',
+  oneDeckOneFilmRulesColors: 'Keine Tintenfarben-Beschränkung',
+  oneDeckOneFilmRulesDeckSize: 'Mindestens 60 Karten pro Deck',
+  oneDeckOneFilmRulesMaxCopies: 'Maximal 4 Exemplare jeder Karte',
+  oneDeckOneFilmRulesLore: '20 Lore-Punkte zum Gewinnen',
+  oneDeckOneFilmWhyTitle: 'Warum 1 Deck 1 Film spielen?',
+  oneDeckOneFilmWhyThematic: 'Thematisch: verkörpere dein liebstes Disney-Universum',
+  oneDeckOneFilmWhyCreative: 'Kreativität: erkunde Synergien innerhalb einer einzelnen Lizenz',
+  oneDeckOneFilmWhyFun: 'Spaß: erlebe Disney-Geschichten durch deine Spiele',
+};

@@ -49,4 +49,34 @@ export const seo = {
     description: 'Integrate LorcaHub features into your website. Deck import API, tournament data in JSON, and more.',
     keywords: ['lorcahub api', 'lorcana developers', 'deck import api', 'tournament data'],
   },
+  gameModes: {
+    title: 'Modes de jeu Disney Lorcana',
+    description: 'Découvrez les différents modes de jeu Disney Lorcana : formats officiels CORE et INFINITY, et le format communautaire Mousequetaires.',
+    keywords: ['modes de jeu lorcana', 'format core', 'format infinity', 'mousequetaires', 'singleton lorcana', 'règles lorcana'],
+  },
+  gameModeOfficial: {
+    title: 'Formats officiels - Disney Lorcana',
+    description: 'Les formats officiels de Disney Lorcana TCG : CORE (rotation des sets) et INFINITY (tous les sets). Règles de deckbuilding, ban lists et rotation.',
+    keywords: ['format core lorcana', 'format infinity lorcana', 'rotation sets', 'ban list lorcana', 'règles officielles'],
+  },
+  gameModeMousequetaires: {
+    title: 'Mousequetaires - Format Singleton Lorcana',
+    description: 'Le format Mousequetaires : un mode singleton non-officiel pour Disney Lorcana. 100 cartes, 3 mousequetaires, 25 points de lore. Créé par Altercana.',
+    keywords: ['mousequetaires lorcana', 'singleton lorcana', 'altercana', 'format communautaire', '100 cartes'],
+  },
+  gameModeBudget: {
+    title: 'Budget (Peasant) - Lorcana Format',
+    description: 'The Budget (Peasant) format for Disney Lorcana: only Common and Uncommon cards allowed. An accessible and budget-friendly format.',
+    keywords: ['budget lorcana', 'peasant lorcana', 'budget format', 'common uncommon', 'budget friendly'],
+  },
+  gameModeSingleton: {
+    title: 'Singleton (Highlander) - Lorcana Format',
+    description: 'The Singleton (Highlander) format for Disney Lorcana: only one copy of each card, 3 colors maximum. Variety and creativity guaranteed.',
+    keywords: ['singleton lorcana', 'highlander lorcana', 'singleton format', 'one card', 'varied format'],
+  },
+  gameModeOneDeckOneFilm: {
+    title: '1 Deck 1 Film - Lorcana Format',
+    description: 'The 1 Deck 1 Film format for Disney Lorcana: build a deck using cards from a single Disney franchise. A thematic and immersive format.',
+    keywords: ['1 deck 1 film lorcana', 'thematic format', 'disney franchise', 'film format', 'thematic deck'],
+  },
 };
