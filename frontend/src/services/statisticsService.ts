@@ -18,6 +18,7 @@ export interface ColorCardStats {
   averageStrength: number;
   averageWillpower: number;
   averageLore: number;
+  costDistribution: { cost: number; count: number; percentage: number }[];
 }
 
 export interface ArchetypeByColorStats {
@@ -52,6 +53,15 @@ export interface ArchetypeTrendStats {
   archetypes: Record<string, number>;
 }
 
+export interface MatchupMatrixEntry {
+  playerColorKey: string;
+  opponentColorKey: string;
+  wins: number;
+  losses: number;
+  total: number;
+  winRate: number;
+}
+
 export interface StatisticsSummary {
   biColorPopularity: BiColorStats[];
   cardStatsByColor: ColorCardStats[];
@@ -59,6 +69,7 @@ export interface StatisticsSummary {
   winRates: WinRateByColorStats[];
   deckTrends: DeckTrendStats[];
   archetypeTrends: ArchetypeTrendStats[];
+  matchupMatrix: MatchupMatrixEntry[];
 }
 
 export interface CachedAbility {

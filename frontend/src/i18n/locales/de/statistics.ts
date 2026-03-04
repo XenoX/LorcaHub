@@ -84,6 +84,9 @@ export const statistics = {
   decksCreated: 'Erstellte Decks',
   noTrendData: 'Keine Trenddaten verfügbar',
   trendsSection: 'Trends',
+  decksSection: 'Decks',
+  matchesSection: 'Matches',
+  cardsSection: 'Karten',
 
   // Quick stats
   decksAnalyzed: 'analysierte Decks',
@@ -99,6 +102,21 @@ export const statistics = {
   // SEO
   seoTitle: 'Statistiken - LorcaHub',
   seoDescription: 'Erkunden Sie die Disney Lorcana Community-Statistiken: beliebte zweifarbige Kombinationen, Kartenstatistiken, Archetypen, Siegesraten und Deck-Erstellungstrends.',
+
+  // Matchup matrix
+  matchupMatrix: 'Matchup-Matrix',
+  matchupMatrixDescription: 'Siegesraten jeder Zweifarbigen gegen jede andere (mindestens 5 Matches)',
+  matchupWins: 'Siege',
+  matchupLosses: 'Niederlagen',
+  matchupNoData: 'Nicht genügend Daten',
+  matchupMinMatches: 'Mindestens 5 Matches pro Paarung',
+
+  // Cost curve
+  costCurve: 'Tintenkostenkurve',
+  costCurveDescription: 'Verteilung der Karten nach Tintenkosten für jede Farbe',
+  costLabel: 'Kosten',
+  costGrouped: '10+',
+  percentageOfCards: '% der Karten',
 
   // Navigation
   statistics: 'Statistiken',
