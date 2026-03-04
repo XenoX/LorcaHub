@@ -17,6 +17,8 @@ import {
   Brush,
   PartyPopper,
 } from 'lucide-react';
+import { GameModeDeckValidator } from '../components/gameModes/GameModeDeckValidator';
+import { singletonConfig } from '../utils/gameModeValidation';
 
 interface RuleItem {
   icon: LucideIcon;
@@ -124,6 +126,9 @@ export function GameModeSingletonPage() {
               ))}
             </div>
           </div>
+
+          {/* Deck Validator */}
+          <GameModeDeckValidator config={singletonConfig} colorTheme="violet" />
         </main>
 
         <Footer />

@@ -26,6 +26,8 @@ import {
   Package,
   ArrowRightLeft,
 } from 'lucide-react';
+import { GameModeDeckValidator } from '../components/gameModes/GameModeDeckValidator';
+import { coreConfig, infinityConfig } from '../utils/gameModeValidation';
 
 interface RuleItem {
   icon: LucideIcon;
@@ -156,8 +158,8 @@ export function GameModeOfficialPage() {
           </div>
 
           {/* CORE Format */}
-          <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden mb-8">
-            <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-6">
+          <div className="bg-gray-800 rounded-xl border border-gray-700 mb-8">
+            <div className="bg-gradient-to-r from-indigo-600 to-blue-600 p-6 rounded-t-xl">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
                   <Copyright className="w-6 h-6 text-white" />
@@ -251,12 +253,15 @@ export function GameModeOfficialPage() {
                   <p className="text-gray-500 text-sm italic">{t.gameModes.banListEmpty}</p>
                 ) : null}
               </div>
+
+              {/* CORE Deck Validator */}
+              <GameModeDeckValidator config={coreConfig} colorTheme="indigo" compact />
             </div>
           </div>
 
           {/* INFINITY Format */}
-          <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden mb-8">
-            <div className="bg-gradient-to-r from-purple-600 to-pink-600 p-6">
+          <div className="bg-gray-800 rounded-xl border border-gray-700 mb-8">
+            <div className="bg-gradient-to-r from-purple-600 to-pink-600 p-6 rounded-t-xl">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
                   <Infinity className="w-6 h-6 text-white" />
@@ -314,10 +319,14 @@ export function GameModeOfficialPage() {
                   ) : null}
                 </div>
               </div>
+
+              {/* INFINITY Deck Validator */}
+              <GameModeDeckValidator config={infinityConfig} colorTheme="purple" compact />
             </div>
           </div>
+
           {/* Sealed & Draft */}
-          <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+          <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden mt-8">
             <div className="bg-gradient-to-r from-cyan-600 to-sky-600 p-6">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">

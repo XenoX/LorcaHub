@@ -18,6 +18,8 @@ import {
   Brush,
   PartyPopper,
 } from 'lucide-react';
+import { GameModeDeckValidator } from '../components/gameModes/GameModeDeckValidator';
+import { oneDeckOneFilmConfig } from '../utils/gameModeValidation';
 
 interface RuleItem {
   icon: LucideIcon;
@@ -123,6 +125,9 @@ export function GameModeOneDeckOneFilmPage() {
               ))}
             </div>
           </div>
+
+          {/* Deck Validator */}
+          <GameModeDeckValidator config={oneDeckOneFilmConfig} colorTheme="rose" />
         </main>
 
         <Footer />
