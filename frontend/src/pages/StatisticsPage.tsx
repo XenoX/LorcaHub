@@ -13,6 +13,8 @@ import { ArchetypesByColorChart } from '@/components/statistics/ArchetypesByColo
 import { WinRatesTable } from '@/components/statistics/WinRatesTable';
 import { DeckTrendsChart } from '@/components/statistics/DeckTrendsChart';
 import { ArchetypeTrendsChart } from '@/components/statistics/ArchetypeTrendsChart';
+import { MatchupMatrixChart } from '@/components/statistics/MatchupMatrixChart';
+import { CostCurveChart } from '@/components/statistics/CostCurveChart';
 import { QuickStatsBar } from '@/components/statistics/QuickStatsBar';
 import { SectionDivider } from '@/components/statistics/SectionDivider';
 import { BarChart3, RefreshCw } from 'lucide-react';
@@ -124,21 +126,18 @@ function StatisticsContent({ statistics, refData }: StatisticsContentProps) {
         totalMatches={quickStats.totalMatches}
       />
 
-      {/* Featured: Bi-color popularity */}
-      <BiColorPopularityChart data={statistics.biColorPopularity} />
+      {/* ===== SECTION 1: DECKS ===== */}
+      <SectionDivider label={t.statistics.decksSection} />
 
-      {/* Split row: WinRates + Archetypes (natural heights) */}
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
-        <div className="w-full lg:w-1/2">
-          <WinRatesTable data={statistics.winRates} />
+      {/* Bi-color popularity + Archetypes by color */}
+      <div className="flex flex-col xl:flex-row gap-6 items-start">
+        <div className="w-full xl:w-1/2">
+          <BiColorPopularityChart data={statistics.biColorPopularity} />
         </div>
-        <div className="w-full lg:w-1/2">
+        <div className="w-full xl:w-1/2">
           <ArchetypesByColorChart data={statistics.archetypesByColor} />
         </div>
       </div>
-
-      {/* Section divider */}
-      <SectionDivider label={t.statistics.trendsSection} />
 
       {/* Trends row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -146,7 +145,26 @@ function StatisticsContent({ statistics, refData }: StatisticsContentProps) {
         <ArchetypeTrendsChart data={statistics.archetypeTrends} />
       </div>
 
-      {/* Full width: Card stats by color */}
+      {/* ===== SECTION 2: MATCHES ===== */}
+      <SectionDivider label={t.statistics.matchesSection} />
+
+      {/* WinRates + Matchup matrix */}
+      <div className="flex flex-col xl:flex-row gap-6 items-start">
+        <div className="w-full xl:w-auto xl:flex-shrink-0">
+          <MatchupMatrixChart data={statistics.matchupMatrix} />
+        </div>
+        <div className="w-full xl:flex-1 xl:min-w-0">
+          <WinRatesTable data={statistics.winRates} />
+        </div>
+      </div>
+
+      {/* ===== SECTION 3: CARDS ===== */}
+      <SectionDivider label={t.statistics.cardsSection} />
+
+      {/* Cost curve */}
+      <CostCurveChart data={statistics.cardStatsByColor} />
+
+      {/* Card stats by color */}
       <CardStatsByColorPanel data={statistics.cardStatsByColor} refData={refData} />
     </div>
   );
