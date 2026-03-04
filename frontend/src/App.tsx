@@ -78,6 +78,12 @@ import { CreatorsPage } from './pages/CreatorsPage'
 import { CreatorProfilePage } from './pages/CreatorProfilePage'
 import { DeckImportPage } from './pages/DeckImportPage'
 import { DevelopersPage } from './pages/DevelopersPage'
+import { GameModesPage } from './pages/GameModesPage'
+import { GameModeOfficialPage } from './pages/GameModeOfficialPage'
+import { GameModeMousequetairesPage } from './pages/GameModeMousequetairesPage'
+import { GameModeBudgetPage } from './pages/GameModeBudgetPage'
+import { GameModeSingletonPage } from './pages/GameModeSingletonPage'
+import { GameModeOneDeckOneFilmPage } from './pages/GameModeOneDeckOneFilmPage'
 import { useIsMobileDevice } from './hooks/useIsMobileDevice'
 
 const queryClient = new QueryClient({
@@ -354,6 +360,13 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
+                {/* Game Modes routes */}
+                <Route path="/game-modes" element={<GameModesPage />} />
+                <Route path="/game-modes/official" element={<GameModeOfficialPage />} />
+                <Route path="/game-modes/mousequetaires" element={<GameModeMousequetairesPage />} />
+                <Route path="/game-modes/budget" element={<GameModeBudgetPage />} />
+                <Route path="/game-modes/singleton" element={<GameModeSingletonPage />} />
+                <Route path="/game-modes/1-deck-1-film" element={<GameModeOneDeckOneFilmPage />} />
                 {/* Legal pages */}
                 <Route path="/legal-notice" element={<LegalNoticePage />} />
                 <Route path="/terms-of-service" element={<TermsOfServicePage />} />

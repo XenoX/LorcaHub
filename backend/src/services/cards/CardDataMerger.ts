@@ -53,8 +53,8 @@ interface LorcanaCard {
   };
   foilTypes?: string[]; // Array of foil types (e.g., ["Standard", "Foil"])
   allowedInFormats: {
-    Core: { allowed: boolean };
-    Infinity: { allowed: boolean };
+    Core: { allowed: boolean; bannedSinceDate?: string };
+    Infinity: { allowed: boolean; bannedSinceDate?: string };
   };
   subtypes?: string[];
   artists?: string[];
@@ -299,7 +299,9 @@ export interface MergedCardData {
   hasFoil: boolean; // Indicates if card exists in foil version
   cardMarketUrl: string | null;
   coreAllowed: boolean;
+  coreBannedSince: Date | null;
   infinityAllowed: boolean;
+  infinityBannedSince: Date | null;
   artists: string[];
 
   // Translation data per language
@@ -378,6 +380,12 @@ export async function mergeCardData(
   // Format legality from card's set_rotation_state (Official API provides it at card level)
   const coreAllowed = deriveCoreAllowed(officialCard.set_rotation_state);
   const infinityAllowed = deriveInfinityAllowed(officialCard.set_rotation_state);
+
+  // Ban dates from LorcanaJSON (individual card bans, not set rotation)
+  const coreBannedSince = lorcanaCard?.allowedInFormats?.Core?.bannedSinceDate
+    ? new Date(lorcanaCard.allowedInFormats.Core.bannedSinceDate) : null;
+  const infinityBannedSince = lorcanaCard?.allowedInFormats?.Infinity?.bannedSinceDate
+    ? new Date(lorcanaCard.allowedInFormats.Infinity.bannedSinceDate) : null;
 
   // CardMarket URL only from LorcanaJSON (with normalization for known issues)
   const cardMarketUrl = normalizeCardMarketUrl(lorcanaCard?.externalLinks?.cardmarketUrl || null);
@@ -479,7 +487,9 @@ export async function mergeCardData(
     hasFoil,
     cardMarketUrl,
     coreAllowed,
+    coreBannedSince,
     infinityAllowed,
+    infinityBannedSince,
     artists,
     translations,
   };

@@ -327,7 +327,9 @@ async function importMergedCardsFromCategory(
             existingCard.hasFoil !== mergedCard.hasFoil ||
             (!existingCard.cardMarketUrl && mergedCard.cardMarketUrl !== existingCard.cardMarketUrl) ||
             existingCard.coreAllowed !== mergedCard.coreAllowed ||
+            existingCard.coreBannedSince?.getTime() !== mergedCard.coreBannedSince?.getTime() ||
             existingCard.infinityAllowed !== mergedCard.infinityAllowed ||
+            existingCard.infinityBannedSince?.getTime() !== mergedCard.infinityBannedSince?.getTime() ||
             JSON.stringify(existingCard.artists) !== JSON.stringify(mergedCard.artists);
 
           // Update existing card
@@ -350,7 +352,9 @@ async function importMergedCardsFromCategory(
               hasFoil: mergedCard.hasFoil,
               cardMarketUrl: existingCard.cardMarketUrl || mergedCard.cardMarketUrl,
               coreAllowed: mergedCard.coreAllowed,
+              coreBannedSince: mergedCard.coreBannedSince,
               infinityAllowed: mergedCard.infinityAllowed,
+              infinityBannedSince: mergedCard.infinityBannedSince,
               artists: mergedCard.artists,
             },
           });
@@ -382,7 +386,9 @@ async function importMergedCardsFromCategory(
               hasFoil: mergedCard.hasFoil,
               cardMarketUrl: mergedCard.cardMarketUrl,
               coreAllowed: mergedCard.coreAllowed,
+              coreBannedSince: mergedCard.coreBannedSince,
               infinityAllowed: mergedCard.infinityAllowed,
+              infinityBannedSince: mergedCard.infinityBannedSince,
               artists: mergedCard.artists,
             },
           });

@@ -1,0 +1,140 @@
+export const gameModes = {
+  // Index page
+  title: 'Game Modes',
+  subtitle: 'Discover the different formats to play Disney Lorcana TCG.',
+  officialBadge: 'Official',
+  unofficialBadge: 'Unofficial',
+  officialTitle: 'Official Formats',
+  officialDescription: 'The CORE and INFINITY formats, defined by Ravensburger for tournaments and competitive play.',
+  mousequetairesTitle: 'Mousequetaires',
+  mousequetairesDescription: 'A singleton format created by the Altercana community. 100 cards, 3 mousequetaires, 25 lore points.',
+  learnMore: 'Learn more',
+
+  // Official page
+  officialPageTitle: 'Official Formats',
+  officialPageSubtitle: 'The game formats defined by Ravensburger for Disney Lorcana TCG.',
+  back: 'Back to game modes',
+
+  commonRulesTitle: 'Common Rules',
+  commonRulesLore: '20 lore points to win',
+  commonRulesDeckSize: '60 cards minimum per deck',
+  commonRulesMaxCopies: 'Maximum 4 copies of each card',
+  commonRulesInkColors: '1 to 2 ink colors per deck',
+
+  coreTitle: 'CORE',
+  coreDescription: 'The CORE format is the main competitive format in Disney Lorcana. It uses a set rotation system to keep the meta fresh and accessible to new players.',
+  coreRotationTitle: 'Set Rotation',
+  coreRotationDescription: 'Sets are organized in blocks of 4. When a new block starts, the oldest block rotates out of the CORE format. Only the 2 most recent blocks are legal.',
+  coreRotationBlock: 'Block {n}',
+  coreRotationLegal: 'Legal in CORE',
+  coreRotationRotated: 'Rotated out',
+  coreLegalSetsTitle: 'Legal Sets',
+  coreLegalSetsDescription: 'Check the official Ravensburger website for the currently legal sets in CORE.',
+  coreBanListTitle: 'CORE Ban List',
+  coreBanListDescription: 'The CORE format has its own ban list, separate from INFINITY. Some cards may be banned in CORE but allowed in INFINITY, and vice versa.',
+
+  infinityTitle: 'INFINITY',
+  infinityDescription: 'The INFINITY format is the eternal format of Disney Lorcana. All cards from every set ever released are legal, offering the greatest diversity of strategies.',
+  infinityLegalSetsTitle: 'Legal Sets',
+  infinityLegalSetsDescription: 'All Disney Lorcana sets are legal in INFINITY, from the first to the latest released.',
+  infinityBanListTitle: 'INFINITY Ban List',
+  infinityBanListDescription: 'The INFINITY format has its own ban list, independent from the CORE format.',
+
+  // Sealed & Draft
+  limitedFormatsTitle: 'Limited Formats',
+  limitedFormatsDescription: 'Sealed and Draft are official formats very popular during pre-release events for new chapters. Each player builds their deck from booster packs opened on site.',
+
+  sealedTitle: 'Sealed',
+  sealedDescription: 'Each player opens booster packs and builds a deck from the cards they get.',
+  sealedRulesBoosters: '6 booster packs per player',
+  sealedRulesDeckSize: '40 cards minimum per deck',
+  sealedRulesColors: 'All ink colors are allowed',
+  sealedRulesLore: '20 lore points to win',
+
+  draftTitle: 'Draft',
+  draftDescription: 'Players open booster packs one at a time, pick a card and pass the rest to the next player.',
+  draftRulesBoosters: '4 booster packs per player (12 cards each)',
+  draftRulesPick: 'Pick 1 card then pass the pack to the next player',
+  draftRulesDeckSize: '40 cards minimum (from the 48 drafted)',
+  draftRulesColors: 'All ink colors are allowed',
+  draftRulesLore: '20 lore points to win',
+
+  // Ban list & Rules (shared)
+  banListEmpty: 'No cards are currently banned in this format.',
+  banListBannedSince: 'Banned since {date}',
+  officialRulesLink: 'Official Comprehensive Rules (PDF)',
+
+  // Mousequetaires page
+  mousequetairesPageTitle: 'Mousequetaires',
+  mousequetairesPageSubtitle: 'An unofficial singleton format created by the Altercana community.',
+  mousequetairesCreditPrefix: 'Format created by ',
+  mousequetairesCreditName: 'Altercana',
+  mousequetairesCreditUrl: 'https://altercana.com',
+
+  buildingRulesTitle: 'Building Rules',
+  buildingRulesSingleton: 'Singleton: only one copy of each card (except basic lands)',
+  buildingRulesDeckSize: '100 cards in the deck',
+  buildingRulesMousequetaires: '3 mousequetaires (characters only)',
+  buildingRulesInkColors: 'Maximum 3 ink colors, matching your mousequetaires\' colors',
+
+  mousequetairesZoneTitle: 'Mousequetaires Zone (MZ)',
+  mousequetairesZoneDescription: 'Mousequetaires start face up in the Mousequetaires Zone, separate from the deck.',
+  mousequetairesZonePlayable: 'They can be played as if they were in your hand',
+  mousequetairesZoneReturn: 'If a mousequetaire is banished, inked or shuffled into the deck, it returns to the MZ with +1 counter',
+  mousequetairesZoneCost: 'Each counter adds a surcharge of 2 ink to replay it',
+
+  victoryTitle: 'Victory Conditions',
+  victoryLore: '25 lore points to win (instead of 20)',
+
+  banListTitle: 'Ban List',
+  banListMerlin: 'Merlin - Rabbit is banned as a mousequetaire',
+  banListNote: 'Check the Altercana website for the complete and up-to-date ban list.',
+
+  visitAltercana: 'Visit Altercana',
+
+  // Budget (Peasant) page
+  budgetTitle: 'Budget',
+  budgetAltName: 'Peasant',
+  budgetDescription: 'An accessible format where only Common and Uncommon cards are allowed. Ideal for beginners or playing on a budget.',
+  budgetPageTitle: 'Budget',
+  budgetPageSubtitle: 'An accessible unofficial format, also known as "Peasant". Only Common and Uncommon cards are allowed.',
+  budgetRulesRarities: 'Only Common and Uncommon cards are allowed',
+  budgetRulesDeckSize: '60 cards minimum per deck',
+  budgetRulesMaxCopies: 'Maximum 4 copies of each card',
+  budgetRulesInkColors: '1 to 2 ink colors per deck',
+  budgetRulesLore: '20 lore points to win',
+  budgetWhyTitle: 'Why play Budget?',
+  budgetWhyAccessible: 'Accessible to all: no need for expensive rare or legendary cards',
+  budgetWhyCreative: 'Creativity: forces you to explore often underestimated cards',
+  budgetWhyBalanced: 'Balanced: reduces the power gap between decks',
+
+  // Singleton (Highlander) page
+  singletonTitle: 'Singleton',
+  singletonAltName: 'Highlander',
+  singletonDescription: 'A format where each card is unique in the deck. Maximum 3 colors allowed for more diversity.',
+  singletonPageTitle: 'Singleton',
+  singletonPageSubtitle: 'An unofficial format also known as "Highlander". Only one copy of each card, 3 colors maximum.',
+  singletonRulesSingleton: 'Only one copy of each card in the deck',
+  singletonRulesDeckSize: '60 cards minimum per deck',
+  singletonRulesInkColors: 'Maximum 3 ink colors per deck',
+  singletonRulesLore: '20 lore points to win',
+  singletonWhyTitle: 'Why play Singleton?',
+  singletonWhyVariety: 'Variety: every game is different, less repetition',
+  singletonWhyCreative: 'Creativity: pushes you to explore the entire card catalog',
+  singletonWhyFun: 'Fun: games are more unpredictable and surprising',
+
+  // 1 Deck 1 Film page
+  oneDeckOneFilmTitle: '1 Deck 1 Film',
+  oneDeckOneFilmDescription: 'A thematic format where only cards from a single franchise (film/universe) are allowed, with no color restrictions.',
+  oneDeckOneFilmPageTitle: '1 Deck 1 Film',
+  oneDeckOneFilmPageSubtitle: 'An unofficial thematic format. Build a deck using only cards from a single Disney film or universe.',
+  oneDeckOneFilmRulesLicense: 'All cards in the deck must belong to a single franchise (e.g., The Little Mermaid, The Lion King...)',
+  oneDeckOneFilmRulesColors: 'No ink color restrictions',
+  oneDeckOneFilmRulesDeckSize: '60 cards minimum per deck',
+  oneDeckOneFilmRulesMaxCopies: 'Maximum 4 copies of each card',
+  oneDeckOneFilmRulesLore: '20 lore points to win',
+  oneDeckOneFilmWhyTitle: 'Why play 1 Deck 1 Film?',
+  oneDeckOneFilmWhyThematic: 'Thematic: embody your favorite Disney universe',
+  oneDeckOneFilmWhyCreative: 'Creativity: explore synergies within a single franchise',
+  oneDeckOneFilmWhyFun: 'Fun: relive Disney stories through your games',
+};

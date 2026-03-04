@@ -28,4 +28,11 @@ export const setService = {
     });
     return response.data;
   },
+
+  async getComprehensiveRulesUrl(language: string = 'en'): Promise<{ url: string; name: string } | null> {
+    const response = await api.get('/sets/rules', {
+      params: { language },
+    });
+    return response.data;
+  },
 };

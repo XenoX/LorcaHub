@@ -12,6 +12,19 @@ vi.mock('../services/sets/SetService', () => ({
   },
 }));
 
+// Mock axios for the /rules route
+vi.mock('axios', () => ({
+  default: { get: vi.fn() },
+}));
+
+// Mock redis for the /rules route
+vi.mock('../config/redis', () => ({
+  redisClient: {
+    get: vi.fn().mockResolvedValue(null),
+    setEx: vi.fn().mockResolvedValue('OK'),
+  },
+}));
+
 describe('Sets Routes', () => {
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
@@ -67,7 +80,7 @@ describe('Sets Routes', () => {
       mockGetAllSets.mockResolvedValue(mockSets);
 
       const { default: router } = await import('./sets.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -85,7 +98,7 @@ describe('Sets Routes', () => {
       mockGetAllSets.mockResolvedValue(mockSets);
 
       const { default: router } = await import('./sets.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -103,7 +116,7 @@ describe('Sets Routes', () => {
       mockGetAllSets.mockRejectedValue(error);
 
       const { default: router } = await import('./sets.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -136,7 +149,7 @@ describe('Sets Routes', () => {
       mockGetSetByCode.mockResolvedValue(mockSet);
 
       const { default: router } = await import('./sets.routes');
-      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -155,7 +168,7 @@ describe('Sets Routes', () => {
       mockGetSetByCode.mockResolvedValue(mockSet);
 
       const { default: router } = await import('./sets.routes');
-      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -173,7 +186,7 @@ describe('Sets Routes', () => {
       mockGetSetByCode.mockResolvedValue(null);
 
       const { default: router } = await import('./sets.routes');
-      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -192,7 +205,7 @@ describe('Sets Routes', () => {
       mockGetSetByCode.mockRejectedValue(error);
 
       const { default: router } = await import('./sets.routes');
-      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(

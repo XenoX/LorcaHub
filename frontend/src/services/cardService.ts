@@ -349,6 +349,29 @@ export const cardService = {
   },
 
   /**
+   * Get all individually banned cards
+   */
+  async getBannedCards(language = 'en'): Promise<Array<{
+    id: string;
+    number: number;
+    setCode: string;
+    rarity: string;
+    imageUrl: string;
+    coreAllowed: boolean;
+    coreBannedSince: string | null;
+    infinityAllowed: boolean;
+    infinityBannedSince: string | null;
+    name: string;
+    version: string | null;
+    fullName: string;
+  }>> {
+    const response = await api.get('/cards/banned', {
+      params: { language },
+    });
+    return response.data;
+  },
+
+  /**
    * Get alter-compatible cards (CHARACTER cards with the same base name)
    * Only applicable for cards with Alter keyword ability
    */
