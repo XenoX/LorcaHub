@@ -33,7 +33,7 @@ const languageShortCodes: Record<Language, string> = {
   es: 'ES'
 };
 
-type DropdownType = 'cards' | 'collections' | 'decks' | 'esport' | 'tools' | 'language' | 'user' | null;
+type DropdownType = 'cards' | 'decks' | 'esport' | 'tools' | 'language' | 'user' | null;
 
 export function Header() {
   const { language, setLanguage, t } = useLanguage();
@@ -65,11 +65,10 @@ export function Header() {
   };
 
   // Check if any route in a dropdown is active
-  const isCardsDropdownActive = isActive('/cards') || isActive('/popular-cards') || isActive('/statistics');
-  const isCollectionsDropdownActive = isActivePath('/collection');
+  const isCardsDropdownActive = isActive('/cards') || isActive('/popular-cards') || isActivePath('/collection');
   const isDecksDropdownActive = isActivePath('/decks');
   const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments') || isActivePath('/duel');
-  const isToolsDropdownActive = isActivePath('/tools') || isActivePath('/game-modes');
+  const isToolsDropdownActive = isActivePath('/tools') || isActivePath('/game-modes') || isActive('/statistics');
   const isCreatorsActive = isActivePath('/creators');
 
   return (
@@ -157,50 +156,7 @@ export function Header() {
                       <TrendingUp className="w-4 h-4" />
                       {t.popularCards.title}
                     </Link>
-                    <Link
-                      to="/statistics"
-                      onClick={closeDropdown}
-                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
-                        isActive('/statistics')
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                      }`}
-                    >
-                      <PieChart className="w-4 h-4" />
-                      {t.statistics.statistics}
-                    </Link>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Collections Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => toggleDropdown('collections')}
-                className={`flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 ${
-                  isCollectionsDropdownActive
-                    ? 'text-amber-300 bg-amber-500/10'
-                    : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
-                }`}
-              >
-                {t.nav.collectionsMenu}
-                <svg
-                  className={`w-4 h-4 transition-transform duration-200 ${openDropdown === 'collections' ? 'rotate-180' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-                {isCollectionsDropdownActive && (
-                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
-                )}
-              </button>
-              {openDropdown === 'collections' && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={closeDropdown}></div>
-                  <div className="absolute left-0 mt-2 w-56 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
+                    <div className="border-t border-amber-500/10 my-1"></div>
                     <Link
                       to="/collection"
                       onClick={closeDropdown}
@@ -305,6 +261,21 @@ export function Header() {
               )}
             </div>
 
+            {/* Créateurs - Direct Link */}
+            <Link
+              to="/creators"
+              className={`flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 relative ${
+                isCreatorsActive
+                  ? 'text-amber-300 bg-amber-500/10'
+                  : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
+              }`}
+            >
+              {t.nav.creators}
+              {isCreatorsActive && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
+              )}
+            </Link>
+
             {/* E-Sport Dropdown */}
             <div className="relative">
               <button
@@ -373,21 +344,6 @@ export function Header() {
               )}
             </div>
 
-            {/* Créateurs - Direct Link */}
-            <Link
-              to="/creators"
-              className={`flex items-center gap-1 text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 relative ${
-                isCreatorsActive
-                  ? 'text-amber-300 bg-amber-500/10'
-                  : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
-              }`}
-            >
-              {t.nav.creators}
-              {isCreatorsActive && (
-                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
-              )}
-            </Link>
-
             {/* Outils Dropdown */}
             <div className="relative">
               <button
@@ -415,6 +371,42 @@ export function Header() {
                 <>
                   <div className="fixed inset-0 z-10" onClick={closeDropdown}></div>
                   <div className="absolute left-0 mt-2 w-56 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
+                    <Link
+                      to="/statistics"
+                      onClick={closeDropdown}
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
+                        isActive('/statistics')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      <PieChart className="w-4 h-4" />
+                      {t.statistics.statistics}
+                    </Link>
+                    <Link
+                      to="/game-modes"
+                      onClick={closeDropdown}
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
+                        isActivePath('/game-modes')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      <Gamepad2 className="w-4 h-4" />
+                      {t.nav.gameModes}
+                    </Link>
+                    <Link
+                      to="/tools/lore-counter"
+                      onClick={closeDropdown}
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
+                        isActive('/tools/lore-counter')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      <Calculator className="w-4 h-4" />
+                      {t.nav.loreCounter}
+                    </Link>
                     <Link
                       to="/tools/proxy"
                       onClick={closeDropdown}
@@ -450,30 +442,6 @@ export function Header() {
                     >
                       <BarChart3 className="w-4 h-4" />
                       {t.nav.deckTracker}
-                    </Link>
-                    <Link
-                      to="/tools/lore-counter"
-                      onClick={closeDropdown}
-                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
-                        isActive('/tools/lore-counter')
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                      }`}
-                    >
-                      <Calculator className="w-4 h-4" />
-                      {t.nav.loreCounter}
-                    </Link>
-                    <Link
-                      to="/game-modes"
-                      onClick={closeDropdown}
-                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
-                        isActivePath('/game-modes')
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                      }`}
-                    >
-                      <Gamepad2 className="w-4 h-4" />
-                      {t.nav.gameModes}
                     </Link>
                   </div>
                 </>
@@ -740,25 +708,6 @@ export function Header() {
                         {t.popularCards.title}
                       </Link>
                       <Link
-                        to="/statistics"
-                        onClick={() => closeMobileMenu()}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          isActive('/statistics')
-                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                        }`}
-                      >
-                        <PieChart className="w-4 h-4" />
-                        {t.statistics.statistics}
-                      </Link>
-                    </div>
-                  </div>
-
-                  {/* Collections Section */}
-                  <div>
-                    <p className="text-xs text-amber-400/60 uppercase mb-2 px-2 font-medium">{t.nav.collectionsMenu}</p>
-                    <div className="flex flex-col gap-1">
-                      <Link
                         to="/collection"
                         onClick={() => closeMobileMenu()}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
@@ -841,6 +790,20 @@ export function Header() {
                   {/* Separator */}
                   <div className="border-t border-amber-500/10 my-1"></div>
 
+                  {/* Créateurs - Direct Link */}
+                  <Link
+                    to="/creators"
+                    onClick={() => closeMobileMenu()}
+                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                      isCreatorsActive
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                    }`}
+                  >
+                    <Sparkles size={16} />
+                    {t.nav.creators}
+                  </Link>
+
                   {/* Tournois - Direct Link */}
                   <Link
                     to="/tournaments"
@@ -869,20 +832,6 @@ export function Header() {
                     {t.nav.teams}
                   </Link>
 
-                  {/* Créateurs - Direct Link */}
-                  <Link
-                    to="/creators"
-                    onClick={() => closeMobileMenu()}
-                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
-                      isCreatorsActive
-                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                    }`}
-                  >
-                    <Sparkles size={16} />
-                    {t.nav.creators}
-                  </Link>
-
                   {/* Plus Section - Collapsible */}
                   <div>
                     <button
@@ -901,6 +850,30 @@ export function Header() {
                     </button>
                     {showMoreSection && (
                       <div className="flex flex-col gap-1 mt-1 pl-2">
+                        <Link
+                          to="/statistics"
+                          onClick={() => closeMobileMenu()}
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            isActive('/statistics')
+                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                          }`}
+                        >
+                          <PieChart className="w-4 h-4" />
+                          {t.statistics.statistics}
+                        </Link>
+                        <Link
+                          to="/game-modes"
+                          onClick={() => closeMobileMenu()}
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            isActivePath('/game-modes')
+                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                          }`}
+                        >
+                          <Gamepad2 className="w-4 h-4" />
+                          {t.nav.gameModes}
+                        </Link>
                         <Link
                           to="/tools/lore-counter"
                           onClick={() => closeMobileMenu()}
@@ -960,18 +933,6 @@ export function Header() {
                         >
                           <BarChart3 className="w-4 h-4" />
                           {t.nav.deckTracker}
-                        </Link>
-                        <Link
-                          to="/game-modes"
-                          onClick={() => closeMobileMenu()}
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-                            isActivePath('/game-modes')
-                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                          }`}
-                        >
-                          <Gamepad2 className="w-4 h-4" />
-                          {t.nav.gameModes}
                         </Link>
                       </div>
                     )}
