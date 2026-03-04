@@ -18,6 +18,8 @@ import {
   Brush,
   Scale,
 } from 'lucide-react';
+import { GameModeDeckValidator } from '../components/gameModes/GameModeDeckValidator';
+import { budgetConfig } from '../utils/gameModeValidation';
 
 interface RuleItem {
   icon: LucideIcon;
@@ -126,6 +128,9 @@ export function GameModeBudgetPage() {
               ))}
             </div>
           </div>
+
+          {/* Deck Validator */}
+          <GameModeDeckValidator config={budgetConfig} colorTheme="emerald" />
         </main>
 
         <Footer />

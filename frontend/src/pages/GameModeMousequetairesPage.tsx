@@ -16,6 +16,8 @@ import {
   Layers,
   Palette,
 } from 'lucide-react';
+import { GameModeDeckValidator } from '../components/gameModes/GameModeDeckValidator';
+import { mousequetairesConfig } from '../utils/gameModeValidation';
 
 interface RuleItem {
   icon: LucideIcon;
@@ -174,6 +176,13 @@ export function GameModeMousequetairesPage() {
               <ExternalLink className="w-4 h-4" />
             </a>
           </div>
+
+          {/* Deck Validator */}
+          <GameModeDeckValidator
+            config={mousequetairesConfig}
+            colorTheme="amber"
+            infoNote={t.gameModes.validatorMousequetairesNote}
+          />
         </main>
 
         <Footer />
