@@ -60,6 +60,7 @@ import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { AdminCardsPage } from './pages/admin/AdminCardsPage'
 import { AdminCardDetailPage } from './pages/admin/AdminCardDetailPage'
 import { AdminDataPage } from './pages/admin/AdminDataPage'
+import { AdminCardMarketUrlsPage } from './pages/admin/AdminCardMarketUrlsPage'
 import { DevImpersonatePage } from './pages/DevImpersonatePage'
 import { BrandKitPage } from './pages/BrandKitPage'
 import { CardDetailPage } from './pages/CardDetailPage'
@@ -301,6 +302,14 @@ function App() {
                   element={
                     <AdminRoute>
                       <AdminReportsPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/cardmarket-urls"
+                  element={
+                    <AdminRoute>
+                      <AdminCardMarketUrlsPage />
                     </AdminRoute>
                   }
                 />

@@ -7,6 +7,7 @@ import { normalizeCardMarketUrl } from '../utils/cardDataNormalizers';
 import { CardCacheService } from '../services/cards/CardCacheService';
 import { CardPriceCacheService } from '../services/cards/CardPriceCacheService';
 import { resolveProductId, fetchPricesForProduct } from '../services/cardmarket/CardMarketJSONService';
+import { RateLimitService } from '../services/RateLimitService';
 import { Prisma } from '@prisma/client';
 
 const router = Router();
@@ -304,6 +305,31 @@ router.patch('/:id/cardmarket-url', authenticate, async (req: AuthRequest, res: 
       }
     }
 
+    // Check user role and ban status
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, cardMarketBanned: true },
+    });
+
+    const isPrivileged = user?.role === 'ADMIN' || user?.role === 'MODERATOR';
+
+    // Banned users cannot change CardMarket URLs
+    if (!isPrivileged && user?.cardMarketBanned) {
+      return res.status(403).json({ error: 'You are banned from changing CardMarket URLs' });
+    }
+
+    // Rate limit for non-privileged users
+    if (!isPrivileged) {
+      const rateLimit = await RateLimitService.checkDailyLimit(userId, 'cardmarket_url');
+      if (!rateLimit.allowed) {
+        return res.status(429).json({
+          error: 'Daily CardMarket URL change limit reached',
+          current: rateLimit.current,
+          limit: rateLimit.limit,
+        });
+      }
+    }
+
     // Get card with EN translation for name resolution
     const card = await prisma.card.findUnique({
       where: { id },
@@ -318,6 +344,10 @@ router.patch('/:id/cardmarket-url', authenticate, async (req: AuthRequest, res: 
     if (!card) {
       return res.status(404).json({ error: 'Card not found' });
     }
+
+    // Save old values for history
+    const oldUrl = card.cardMarketUrl;
+    const oldProductId = card.cardMarketProductId;
 
     let normalizedUrl: string | null = null;
     let productId: number | null = null;
@@ -349,6 +379,20 @@ router.patch('/:id/cardmarket-url', authenticate, async (req: AuthRequest, res: 
         cardMarketUrlSetByUserId: cardMarketUrl ? userId : null,
       },
     });
+
+    // Create history record for non-privileged users
+    if (!isPrivileged) {
+      await prisma.cardMarketUrlChange.create({
+        data: {
+          cardId: id,
+          userId,
+          oldUrl,
+          newUrl: normalizedUrl,
+          oldProductId,
+          newProductId: productId,
+        },
+      });
+    }
 
     // If productId resolved, fetch and store prices immediately
     let pricesFetched = false;
