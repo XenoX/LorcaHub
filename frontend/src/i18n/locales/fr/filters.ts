@@ -3,7 +3,7 @@ export const filters = {
   reset: 'Réinitialiser',
   search: {
     label: 'Recherche',
-    placeholder: 'Rechercher cartes, capacités, classifications, licences...',
+    placeholder: 'Rechercher cartes, capacités, couleurs, raretés, types, chapitres, classifications, licences...',
     loading: 'Chargement...',
     noResults: 'Aucun résultat trouvé',
     phraseHint: 'Utilisez des "guillemets" pour une phrase exacte',

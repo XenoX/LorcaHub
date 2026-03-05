@@ -491,6 +491,28 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
       updatedFilters.strength = strength;
       updatedFilters.willpower = willpower;
       updatedFilters.lore = lore;
+    } else {
+      // Merge autocomplete-selected values with defaults (chips only show non-default values)
+      const defaultColors = defaultFilters?.colors || [];
+      const mergedColors = [...new Set([...defaultColors, ...colors])];
+      updatedFilters.colors = mergedColors.length > 0 ? mergedColors : undefined;
+
+      const defaultRarities = defaultFilters?.rarities || [];
+      const mergedRarities = [...new Set([...defaultRarities, ...rarities])];
+      updatedFilters.rarities = mergedRarities.length > 0 ? mergedRarities as CardRarity[] : undefined;
+
+      updatedFilters.inkwell = inkwell;
+
+      const defaultCosts = defaultFilters?.costs || [];
+      const mergedCosts = [...new Set([...defaultCosts, ...costs])];
+      updatedFilters.costs = mergedCosts.length > 0 ? mergedCosts : undefined;
+
+      updatedFilters.types = types.length > 0 ? types as CardType[] : undefined;
+      updatedFilters.includeSongs = includeSongs || undefined;
+
+      const defaultSetCodes = defaultFilters?.setCodes || [];
+      const mergedSetCodes = [...new Set([...defaultSetCodes, ...setCodes])];
+      updatedFilters.setCodes = mergedSetCodes.length > 0 ? mergedSetCodes : undefined;
     }
 
     onChange(updatedFilters);
@@ -828,7 +850,16 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
       {/* Barre de recherche */}
       <div className="flex-1 min-w-0">
         <CardSearchAutocomplete
-          selectedFilters={showFilterChips ? selectedFilters : selectedFilters.filter(f => ['name', 'text', 'ability', 'subtype', 'license'].includes(f.type))}
+          selectedFilters={showFilterChips ? selectedFilters : selectedFilters.filter(f => {
+            if (['name', 'text', 'ability', 'subtype', 'license'].includes(f.type)) return true;
+            if (f.type === 'color') return !defaultFilters?.colors?.includes(f.value);
+            if (f.type === 'rarity') return !defaultFilters?.rarities?.includes(f.value as CardRarity);
+            if (f.type === 'inkwell') return true;
+            if (f.type === 'cost') return !defaultFilters?.costs?.includes(Number(f.value));
+            if (f.type === 'cardType') return true;
+            if (f.type === 'chapter') return !defaultFilters?.setCodes?.includes(f.value);
+            return false;
+          })}
           onFiltersChange={handleFiltersChange}
           language={language}
           placeholder={t.filters.search.placeholder}
