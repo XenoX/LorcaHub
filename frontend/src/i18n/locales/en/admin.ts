@@ -11,6 +11,7 @@ export const admin = {
     tournaments: 'Tournaments',
     reports: 'Reports',
     data: 'Data',
+    cardMarketUrls: 'CardMarket URLs',
     newUsersLast7Days: 'New Users (7 days)',
     newDecksLast7Days: 'New Decks (7 days)',
     newTeamsLast7Days: 'New Teams (7 days)',
@@ -80,6 +81,12 @@ export const admin = {
     viewTeam: 'View Team',
     backToUsers: 'Back to Users',
     userNotFound: 'User not found',
+    cardMarketBanned: 'CardMarket Banned',
+    banCardMarket: 'Ban from CardMarket URLs',
+    unbanCardMarket: 'Unban from CardMarket URLs',
+    cardMarketBanEnabled: 'User banned from CardMarket URL changes',
+    cardMarketBanDisabled: 'User unbanned from CardMarket URL changes',
+    cardMarketBanFailed: 'Failed to update CardMarket ban',
   },
 
   // Decks Management
@@ -292,6 +299,48 @@ export const admin = {
     loading: 'Loading data...',
     loadError: 'Failed to load data',
     missing: 'Missing',
+  },
+
+  // CardMarket URL Moderation
+  cardMarketUrls: {
+    title: 'CardMarket URL Changes',
+    subtitle: 'Review and moderate CardMarket URL changes made by users',
+    backToDashboard: 'Back to Dashboard',
+    // Stats
+    totalChanges: 'Total Changes',
+    pendingReview: 'Pending Review',
+    approvedToday: 'Approved Today',
+    revertedToday: 'Reverted Today',
+    // Filters
+    search: 'Search',
+    searchPlaceholder: 'Search by card name or username...',
+    status: 'Status',
+    allStatus: 'All Statuses',
+    statusPending: 'Pending',
+    statusApproved: 'Approved',
+    statusReverted: 'Reverted',
+    // Table
+    tableCard: 'Card',
+    tableChangedBy: 'Changed By',
+    tableOldUrl: 'Old URL',
+    tableNewUrl: 'New URL',
+    tableStatus: 'Status',
+    tableDate: 'Date',
+    tableActions: 'Actions',
+    tableReviewedBy: 'Reviewed By',
+    // Actions
+    approveButton: 'Approve',
+    revertButton: 'Revert',
+    // Toasts
+    approveSuccess: 'Change approved successfully',
+    approveFailed: 'Failed to approve change',
+    revertSuccess: 'Change reverted successfully',
+    revertFailed: 'Failed to revert change',
+    // Empty
+    noChangesFound: 'No CardMarket URL changes found',
+    // Misc
+    noUrl: 'No URL',
+    pending: 'pending',
   },
 
   // Common

@@ -868,3 +868,91 @@ export async function getRefDataSubtypes() {
   const response = await api.get<AdminSubtype[]>('/admin/refdata/subtypes');
   return response.data;
 }
+
+// ============================================
+// CARDMARKET URL MODERATION
+// ============================================
+
+export type CardMarketUrlChangeStatus = 'PENDING' | 'APPROVED' | 'REVERTED';
+
+export interface AdminCardMarketUrlChange {
+  id: string;
+  cardId: string;
+  userId: string;
+  oldUrl: string | null;
+  newUrl: string | null;
+  oldProductId: number | null;
+  newProductId: number | null;
+  status: CardMarketUrlChangeStatus;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  user: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+    avatar: string | null;
+  };
+  card: {
+    id: string;
+    setCode: string;
+    number: number;
+    translations: Array<{
+      fullName: string;
+      thumbnailUrl: string | null;
+      imageUrl: string;
+    }>;
+  };
+  reviewedBy: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+  } | null;
+}
+
+export interface CardMarketUrlChangeStats {
+  total: number;
+  pending: number;
+  approvedToday: number;
+  revertedToday: number;
+}
+
+export async function getCardMarketUrlChangeStats() {
+  const response = await api.get<CardMarketUrlChangeStats>('/admin/cardmarket-url-changes/stats');
+  return response.data;
+}
+
+export async function getCardMarketUrlChanges(params?: {
+  status?: CardMarketUrlChangeStatus;
+  search?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const response = await api.get<{
+    changes: AdminCardMarketUrlChange[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }>('/admin/cardmarket-url-changes', { params });
+  return response.data;
+}
+
+export async function approveCardMarketUrlChange(id: string) {
+  const response = await api.put<{ message: string; change: AdminCardMarketUrlChange }>(
+    `/admin/cardmarket-url-changes/${id}/approve`
+  );
+  return response.data;
+}
+
+export async function revertCardMarketUrlChange(id: string) {
+  const response = await api.put<{ message: string; change: AdminCardMarketUrlChange }>(
+    `/admin/cardmarket-url-changes/${id}/revert`
+  );
+  return response.data;
+}
+
+export async function toggleCardMarketBan(userId: string, banned: boolean) {
+  const response = await api.patch(`/admin/users/${userId}/cardmarket-ban`, { banned });
+  return response.data;
+}

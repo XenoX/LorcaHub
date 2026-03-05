@@ -7,6 +7,7 @@ import { ColorIcons } from '../../components/cards/ColorIcon';
 import {
   getGlobalStats,
   getReportStats,
+  getCardMarketUrlChangeStats,
   getUsers,
   getDecks,
   getTeams,
@@ -30,6 +31,7 @@ import {
   getLanguageDistribution,
   type GlobalStats,
   type ReportStats,
+  type CardMarketUrlChangeStats,
   type AdminUser,
   type AdminDeck,
   type AdminTeam,
@@ -57,7 +59,7 @@ import {
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star, Radio, TrendingUp, BookOpen, Swords } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star, Radio, TrendingUp, BookOpen, Swords, Link2 } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -92,6 +94,7 @@ export function AdminDashboard() {
   const isAdmin = user?.role === 'ADMIN';
   const [stats, setStats] = useState<GlobalStats | null>(null);
   const [reportStats, setReportStats] = useState<ReportStats | null>(null);
+  const [cardMarketUrlStats, setCardMarketUrlStats] = useState<CardMarketUrlChangeStats | null>(null);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
   const [refDataCacheStats, setRefDataCacheStats] = useState<RefDataCacheStats | null>(null);
   const [popularCardsCacheStats, setPopularCardsCacheStats] = useState<PopularCardsCacheStats | null>(null);
@@ -128,9 +131,10 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, statisticsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData, updatesClientsData, monthlyGrowthData, languageDistributionData] = await Promise.all([
+      const [statsData, reportsData, cardMarketUrlStatsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, statisticsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData, updatesClientsData, monthlyGrowthData, languageDistributionData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
+        getCardMarketUrlChangeStats().catch(() => null),
         cardService.getTotalCardCount(),
         getCacheStats().catch(() => null),
         getRefDataCacheStats().catch(() => null),
@@ -150,6 +154,7 @@ export function AdminDashboard() {
 
       setStats(statsData);
       setReportStats(reportsData);
+      setCardMarketUrlStats(cardMarketUrlStatsData);
       setTotalCards(cardsCount);
       setCacheStats(cacheData);
       setRefDataCacheStats(refDataCacheData);
@@ -425,17 +430,28 @@ export function AdminDashboard() {
       <main className="flex-grow container mx-auto py-8">
         {/* Stats Grid - Merged navigation + recent activity */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-8 gap-4 mb-8">
-          <Link
-            to="/admin/users"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-blue-500/50 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-400 text-sm">{t.admin.dashboard.users}</p>
-              <User size={20} className="text-blue-400" />
-            </div>
-            <p className="text-2xl font-bold text-white">{stats.overview.totalUsers.toLocaleString()}</p>
-            <p className="text-xs text-blue-400 mt-1">+{stats.recentActivity.newUsersLast7Days} (7j)</p>
-          </Link>
+          <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+            <Link
+              to="/admin/users"
+              className="block p-4 hover:bg-gray-750 transition-all border-b border-gray-700"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.users}</p>
+                <User size={16} className="text-blue-400" />
+              </div>
+              <p className="text-xl font-bold text-white">{stats.overview.totalUsers.toLocaleString()} <span className="text-xs font-normal text-blue-400">+{stats.recentActivity.newUsersLast7Days} (7j)</span></p>
+            </Link>
+            <Link
+              to="/admin/teams"
+              className="block p-4 hover:bg-gray-750 transition-all"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.teams}</p>
+                <Users size={16} className="text-green-400" />
+              </div>
+              <p className="text-xl font-bold text-white">{stats.overview.totalTeams.toLocaleString()} <span className="text-xs font-normal text-green-400">+{stats.recentActivity.newTeamsLast7Days} (7j)</span></p>
+            </Link>
+          </div>
 
           <Link
             to="/admin/decks"
@@ -447,18 +463,6 @@ export function AdminDashboard() {
             </div>
             <p className="text-2xl font-bold text-white">{stats.overview.totalDecks.toLocaleString()}</p>
             <p className="text-xs text-purple-400 mt-1">+{stats.recentActivity.newDecksLast7Days} (7j)</p>
-          </Link>
-
-          <Link
-            to="/admin/teams"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-green-500/50 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-400 text-sm">{t.admin.dashboard.teams}</p>
-              <Users size={20} className="text-green-400" />
-            </div>
-            <p className="text-2xl font-bold text-white">{stats.overview.totalTeams.toLocaleString()}</p>
-            <p className="text-xs text-green-400 mt-1">+{stats.recentActivity.newTeamsLast7Days} (7j)</p>
           </Link>
 
           <Link
@@ -485,41 +489,51 @@ export function AdminDashboard() {
             <p className="text-xs text-orange-400 mt-1">+{stats.recentActivity.newDuelsLast7Days ?? 0} (7j)</p>
           </Link>
 
-          <Link
-            to="/admin/reports"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-red-500/50 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-400 text-sm">{t.admin.dashboard.reports}</p>
-              <AlertTriangle size={20} className="text-red-400" />
-            </div>
-            <p className="text-2xl font-bold text-white">{reportStats ? (reportStats.pending + reportStats.underReview) : 0}</p>
-            <p className="text-xs text-red-400 mt-1">en attente</p>
-          </Link>
+          <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+            <Link
+              to="/admin/reports"
+              className="block p-4 hover:bg-gray-750 transition-all border-b border-gray-700"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.reports}</p>
+                <AlertTriangle size={16} className="text-red-400" />
+              </div>
+              <p className="text-xl font-bold text-white">{reportStats ? (reportStats.pending + reportStats.underReview) : 0} <span className="text-xs font-normal text-red-400">en attente</span></p>
+            </Link>
+            <Link
+              to="/admin/cardmarket-urls"
+              className="block p-4 hover:bg-gray-750 transition-all"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.cardMarketUrls}</p>
+                <Link2 size={16} className="text-teal-400" />
+              </div>
+              <p className="text-xl font-bold text-white">{cardMarketUrlStats ? cardMarketUrlStats.pending : 0} <span className="text-xs font-normal text-teal-400">{t.admin.cardMarketUrls.pending}</span></p>
+            </Link>
+          </div>
 
-          <Link
-            to="/admin/cards"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-amber-500/50 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-400 text-sm">{t.admin.dashboard.cards}</p>
-              <CreditCard size={20} className="text-amber-400" />
-            </div>
-            <p className="text-2xl font-bold text-white">{totalCards.toLocaleString()}</p>
-            <p className="text-xs text-amber-400 mt-1">{stats.overview.usersWithCollection.toLocaleString()} collectionneurs</p>
-          </Link>
-
-          <Link
-            to="/admin/data"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-cyan-500/50 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-400 text-sm">{t.admin.dashboard.data || 'Données'}</p>
-              <BookOpen size={20} className="text-cyan-400" />
-            </div>
-            <p className="text-2xl font-bold text-white">{refDataCacheStats?.setCount ?? '-'}</p>
-            <p className="text-xs text-cyan-400 mt-1">{refDataCacheStats?.abilityCount ?? '-'} abilities, {refDataCacheStats?.subtypeCount ?? '-'} classif.</p>
-          </Link>
+          <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+            <Link
+              to="/admin/cards"
+              className="block p-4 hover:bg-gray-750 transition-all border-b border-gray-700"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.cards}</p>
+                <CreditCard size={16} className="text-amber-400" />
+              </div>
+              <p className="text-xl font-bold text-white">{totalCards.toLocaleString()} <span className="text-xs font-normal text-amber-400">{stats.overview.usersWithCollection.toLocaleString()} collectionneurs</span></p>
+            </Link>
+            <Link
+              to="/admin/data"
+              className="block p-4 hover:bg-gray-750 transition-all"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.data || 'Données'}</p>
+                <BookOpen size={16} className="text-cyan-400" />
+              </div>
+              <p className="text-xl font-bold text-white">{refDataCacheStats?.setCount ?? '-'} <span className="text-xs font-normal text-cyan-400">{refDataCacheStats?.abilityCount ?? '-'} abilities, {refDataCacheStats?.subtypeCount ?? '-'} classif.</span></p>
+            </Link>
+          </div>
         </div>
 
         {/* Charts Section */}

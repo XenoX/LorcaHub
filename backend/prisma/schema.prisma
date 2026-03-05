@@ -91,6 +91,7 @@ model Card {
   tournamentDeckCards TournamentDeckCard[] @relation("TournamentDeckCards")
   collections  UserCardCollection[]
   cardMarketPrices CardMarketPrice[]
+  cardMarketUrlChanges CardMarketUrlChange[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -258,6 +259,11 @@ model User {
   // Creator system
   creatorProfile  CreatorProfile?
   creatorFollows  CreatorFollow[]
+
+  // CardMarket URL moderation
+  cardMarketBanned     Boolean @default(false)
+  cardMarketUrlChanges CardMarketUrlChange[] @relation("CardMarketUrlChanges")
+  cardMarketUrlReviews CardMarketUrlChange[] @relation("CardMarketUrlReviews")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1532,4 +1538,37 @@ model CreatorFollow {
   @@unique([userId, creatorId])
   @@index([userId])
   @@index([creatorId])
+}
+
+// ============================================
+// CARDMARKET URL MODERATION
+// ============================================
+
+enum CardMarketUrlChangeStatus {
+  PENDING
+  APPROVED
+  REVERTED
+}
+
+model CardMarketUrlChange {
+  id              String                    @id @default(cuid())
+  cardId          String
+  userId          String
+  oldUrl          String?
+  newUrl          String?
+  oldProductId    Int?
+  newProductId    Int?
+  status          CardMarketUrlChangeStatus @default(PENDING)
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime                  @default(now())
+
+  card            Card                      @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user            User                      @relation("CardMarketUrlChanges", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy      User?                     @relation("CardMarketUrlReviews", fields: [reviewedById], references: [id])
+
+  @@index([cardId])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
 }
