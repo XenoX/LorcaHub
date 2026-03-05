@@ -48,6 +48,7 @@ export interface CachedCard {
   infinityAllowed: boolean;
   infinityBannedSince: string | null;
   artists: string[];
+  isCustom: boolean;
   createdAt: string;
   updatedAt: string;
   translations: Record<string, CachedCardTranslation>;
@@ -281,6 +282,7 @@ export class CardCacheService {
       infinityAllowed: card.infinityAllowed,
       infinityBannedSince: card.infinityBannedSince?.toISOString() || null,
       artists: card.artists,
+      isCustom: card.isCustom,
       createdAt: card.createdAt.toISOString(),
       updatedAt: card.updatedAt.toISOString(),
       translations,
@@ -528,6 +530,22 @@ export class CardCacheService {
    */
   static async refreshCardInCache(cardId: string): Promise<CachedCard | null> {
     return this.fetchCardFromDbAndCache(cardId);
+  }
+
+  /**
+   * Remove a card from the cache
+   */
+  static async removeCardFromCache(cardId: string, setCode: string, globalId: number): Promise<void> {
+    try {
+      const pipeline = redisClient.multi();
+      pipeline.del(`${KEYS.CARD_BY_ID}${cardId}`);
+      pipeline.del(`${KEYS.CARD_BY_GLOBAL_ID}${globalId}`);
+      pipeline.sRem(KEYS.ALL_CARD_IDS, cardId);
+      pipeline.sRem(`${KEYS.CARDS_BY_SET}${setCode}`, cardId);
+      await pipeline.exec();
+    } catch (error) {
+      console.error('[CardCache] Error removing card from cache:', error);
+    }
   }
 
   /**

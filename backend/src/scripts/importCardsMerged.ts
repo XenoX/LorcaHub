@@ -309,6 +309,12 @@ async function importMergedCardsFromCategory(
         let upsertedCard;
         let wasModified = false;
         if (existingCard) {
+          // Skip custom cards (created manually by admin/moderator)
+          if (existingCard.isCustom) {
+            console.log(`⏭️  Skipping custom card ${existingCard.id} (${mergedCard.setCode}/${mergedCard.number})`);
+            importedCount++;
+            continue;
+          }
           // Check if any field changed
           const hasChanges =
             existingCard.globalId !== mergedCard.globalId ||

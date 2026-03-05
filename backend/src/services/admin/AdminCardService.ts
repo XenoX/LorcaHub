@@ -1,4 +1,7 @@
+import { prisma } from '../../config/database';
 import { CardCacheService, CachedCard } from '../cards/CardCacheService';
+import { B2StorageService } from '../storage/B2StorageService';
+import { CardType, CardRarity } from '@prisma/client';
 
 export interface CardListFilters {
   query?: string;
@@ -22,10 +25,48 @@ export interface AdminCard {
   rarity: string;
   type: string;
   cost: number;
+  isCustom: boolean;
 }
 
 export interface AdminCardDetail extends CachedCard {
   // CachedCard already has all fields including translations
+}
+
+export interface CreateCardTranslation {
+  name: string;
+  version?: string | null;
+  text: string;
+  flavorText?: string | null;
+  story?: string | null;
+  subtypes?: string[];
+  keywordAbilities?: string[];
+  abilities?: string[];
+}
+
+function computeFullName(name: string, version?: string | null): string {
+  return version ? `${name} - ${version}` : name;
+}
+
+export interface CreateCardData {
+  setCode: string;
+  number: number;
+  variant?: string | null;
+  type: CardType;
+  cost: number;
+  inkwell: boolean;
+  colors: string[];
+  rarity: CardRarity;
+  strength?: number | null;
+  willpower?: number | null;
+  lore?: number | null;
+  moveCost?: number | null;
+  coreAllowed?: boolean;
+  hasNonFoil?: boolean;
+  hasFoil?: boolean;
+  cardMarketUrl?: string | null;
+  cardMarketProductId?: number | null;
+  artists: string[];
+  translations: Record<string, CreateCardTranslation>;
 }
 
 export class AdminCardService {
@@ -96,6 +137,7 @@ export class AdminCardService {
         rarity: card.rarity,
         type: card.type,
         cost: card.cost,
+        isCustom: card.isCustom,
       };
     });
 
@@ -119,5 +161,251 @@ export class AdminCardService {
       throw new Error('Card not found');
     }
     return card;
+  }
+
+  /**
+   * Create a custom card with translations
+   */
+  static async createCard(data: CreateCardData) {
+    // Generate negative globalId for custom cards
+    const minGlobalId = await prisma.card.aggregate({
+      _min: { globalId: true },
+    });
+    const newGlobalId = Math.min((minGlobalId._min.globalId ?? 0) - 1, -1);
+
+    // Create the card
+    const card = await prisma.card.create({
+      data: {
+        globalId: newGlobalId,
+        setCode: data.setCode,
+        number: data.number,
+        variant: data.variant || null,
+        type: data.type,
+        cost: data.cost,
+        inkwell: data.inkwell,
+        colors: data.colors,
+        rarity: data.rarity,
+        strength: data.strength ?? null,
+        willpower: data.willpower ?? null,
+        lore: data.lore ?? null,
+        moveCost: data.moveCost ?? null,
+        artists: data.artists,
+        coreAllowed: data.coreAllowed ?? true,
+        hasNonFoil: data.hasNonFoil ?? true,
+        hasFoil: data.hasFoil ?? false,
+        cardMarketUrl: data.cardMarketUrl ?? null,
+        cardMarketProductId: data.cardMarketProductId ?? null,
+        imageUrl: '', // Will be set by image upload
+        isCustom: true,
+      },
+      include: {
+        translations: true,
+        set: { select: { number: true, type: true } },
+      },
+    });
+
+    // Create translations
+    for (const [language, translation] of Object.entries(data.translations)) {
+      await prisma.cardTranslation.create({
+        data: {
+          cardId: card.id,
+          language,
+          name: translation.name,
+          version: translation.version || null,
+          fullName: computeFullName(translation.name, translation.version),
+          text: translation.text,
+          flavorText: translation.flavorText || null,
+          imageUrl: '', // Will be set by image upload
+          story: translation.story || null,
+          subtypes: translation.subtypes || [],
+          keywordAbilities: translation.keywordAbilities || [],
+          abilities: translation.abilities || [],
+        },
+      });
+    }
+
+    // Refresh cache
+    await CardCacheService.refreshCardInCache(card.id);
+
+    return card;
+  }
+
+  /**
+   * Update a custom card
+   */
+  static async updateCard(cardId: string, data: CreateCardData) {
+    // Verify card exists and is custom
+    const existing = await prisma.card.findUnique({ where: { id: cardId } });
+    if (!existing) throw new Error('Card not found');
+    if (!existing.isCustom) throw new Error('Cannot edit imported cards');
+
+    // Update card fields
+    const card = await prisma.card.update({
+      where: { id: cardId },
+      data: {
+        setCode: data.setCode,
+        number: data.number,
+        variant: data.variant || null,
+        type: data.type,
+        cost: data.cost,
+        inkwell: data.inkwell,
+        colors: data.colors,
+        rarity: data.rarity,
+        strength: data.strength ?? null,
+        willpower: data.willpower ?? null,
+        lore: data.lore ?? null,
+        moveCost: data.moveCost ?? null,
+        coreAllowed: data.coreAllowed ?? true,
+        hasNonFoil: data.hasNonFoil ?? true,
+        hasFoil: data.hasFoil ?? false,
+        cardMarketUrl: data.cardMarketUrl ?? null,
+        cardMarketProductId: data.cardMarketProductId ?? null,
+        artists: data.artists,
+      },
+      include: {
+        translations: true,
+        set: { select: { number: true, type: true } },
+      },
+    });
+
+    // Upsert translations
+    for (const [language, translation] of Object.entries(data.translations)) {
+      await prisma.cardTranslation.upsert({
+        where: {
+          cardId_language: { cardId, language },
+        },
+        update: {
+          name: translation.name,
+          version: translation.version || null,
+          fullName: computeFullName(translation.name, translation.version),
+          text: translation.text,
+          flavorText: translation.flavorText || null,
+          story: translation.story || null,
+          subtypes: translation.subtypes || [],
+          keywordAbilities: translation.keywordAbilities || [],
+          abilities: translation.abilities || [],
+        },
+        create: {
+          cardId,
+          language,
+          name: translation.name,
+          version: translation.version || null,
+          fullName: computeFullName(translation.name, translation.version),
+          text: translation.text,
+          flavorText: translation.flavorText || null,
+          imageUrl: '',
+          story: translation.story || null,
+          subtypes: translation.subtypes || [],
+          keywordAbilities: translation.keywordAbilities || [],
+          abilities: translation.abilities || [],
+        },
+      });
+    }
+
+    // Delete translations not in the update data
+    const existingTranslations = await prisma.cardTranslation.findMany({
+      where: { cardId },
+      select: { language: true },
+    });
+    const translationLanguages = Object.keys(data.translations);
+    const languagesToDelete = existingTranslations
+      .map(t => t.language)
+      .filter(lang => !translationLanguages.includes(lang));
+    if (languagesToDelete.length > 0) {
+      await prisma.cardTranslation.deleteMany({
+        where: { cardId, language: { in: languagesToDelete } },
+      });
+    }
+
+    // Refresh cache
+    await CardCacheService.refreshCardInCache(card.id);
+
+    return card;
+  }
+
+  /**
+   * Upload an image for a custom card
+   */
+  static async uploadCardImage(cardId: string, language: string, buffer: Buffer) {
+    const card = await prisma.card.findUnique({
+      where: { id: cardId },
+      include: { translations: true },
+    });
+    if (!card) throw new Error('Card not found');
+    if (!card.isCustom) throw new Error('Cannot upload images for imported cards');
+
+    const b2Storage = new B2StorageService();
+    const imageUrl = await b2Storage.uploadFromBuffer(
+      buffer,
+      language,
+      card.setCode,
+      card.number,
+      card.variant
+    );
+
+    // Update translation imageUrl
+    await prisma.cardTranslation.updateMany({
+      where: { cardId, language },
+      data: { imageUrl },
+    });
+
+    // If English, also update main Card imageUrl
+    if (language === 'en') {
+      await prisma.card.update({
+        where: { id: cardId },
+        data: { imageUrl },
+      });
+    }
+
+    // Refresh cache
+    await CardCacheService.refreshCardInCache(cardId);
+
+    return imageUrl;
+  }
+
+  /**
+   * Delete a custom card
+   */
+  static async deleteCard(cardId: string) {
+    const card = await prisma.card.findUnique({ where: { id: cardId } });
+    if (!card) throw new Error('Card not found');
+    if (!card.isCustom) throw new Error('Cannot delete imported cards');
+
+    // Delete card (translations cascade via Prisma)
+    await prisma.card.delete({ where: { id: cardId } });
+
+    // Remove from cache
+    await CardCacheService.removeCardFromCache(cardId, card.setCode, card.globalId);
+
+    return { success: true };
+  }
+
+  /**
+   * Get all unique artist names from card cache (sorted)
+   */
+  static async getUniqueArtists(): Promise<string[]> {
+    const cards = await CardCacheService.getAllCards();
+    const artistSet = new Set<string>();
+    for (const card of cards) {
+      for (const artist of card.artists) {
+        if (artist) artistSet.add(artist);
+      }
+    }
+    return [...artistSet].sort((a, b) => a.localeCompare(b));
+  }
+
+  /**
+   * Get all unique story/license names from card cache for a language (sorted)
+   */
+  static async getUniqueStories(language: string = 'en'): Promise<string[]> {
+    const cards = await CardCacheService.getAllCards();
+    const storySet = new Set<string>();
+    for (const card of cards) {
+      const translation = card.translations[language] || card.translations['en'];
+      if (translation?.story) {
+        storySet.add(translation.story);
+      }
+    }
+    return [...storySet].sort((a, b) => a.localeCompare(b));
   }
 }

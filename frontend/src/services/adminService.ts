@@ -734,6 +734,7 @@ export interface AdminCard {
   rarity: string;
   type: string;
   cost: number;
+  isCustom: boolean;
 }
 
 export interface AdminCardTranslation {
@@ -781,9 +782,43 @@ export interface AdminCardDetail {
   infinityAllowed: boolean;
   infinityBannedSince: string | null;
   artists: string[];
+  isCustom: boolean;
   createdAt: string;
   updatedAt: string;
   translations: Record<string, AdminCardTranslation>;
+}
+
+export interface CreateCardTranslation {
+  name: string;
+  version?: string | null;
+  text: string;
+  flavorText?: string | null;
+  story?: string | null;
+  subtypes?: string[];
+  keywordAbilities?: string[];
+  abilities?: string[];
+}
+
+export interface CreateCardData {
+  setCode: string;
+  number: number;
+  variant?: string | null;
+  type: string;
+  cost: number;
+  inkwell: boolean;
+  colors: string[];
+  rarity: string;
+  strength?: number | null;
+  willpower?: number | null;
+  lore?: number | null;
+  moveCost?: number | null;
+  coreAllowed?: boolean;
+  hasNonFoil?: boolean;
+  hasFoil?: boolean;
+  cardMarketUrl?: string | null;
+  cardMarketProductId?: number | null;
+  artists: string[];
+  translations: Record<string, CreateCardTranslation>;
 }
 
 export async function getAdminCards(params?: {
@@ -809,6 +844,31 @@ export async function getAdminCards(params?: {
 
 export async function getAdminCardById(cardId: string) {
   const response = await api.get<AdminCardDetail>(`/admin/cards/${cardId}`);
+  return response.data;
+}
+
+export async function createAdminCard(data: CreateCardData) {
+  const response = await api.post('/admin/cards', data);
+  return response.data;
+}
+
+export async function updateAdminCard(cardId: string, data: CreateCardData) {
+  const response = await api.put(`/admin/cards/${cardId}`, data);
+  return response.data;
+}
+
+export async function uploadAdminCardImage(cardId: string, language: string, file: File) {
+  const formData = new FormData();
+  formData.append('image', file);
+  formData.append('language', language);
+  const response = await api.post(`/admin/cards/${cardId}/image`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+}
+
+export async function deleteAdminCard(cardId: string) {
+  const response = await api.delete(`/admin/cards/${cardId}`);
   return response.data;
 }
 
@@ -852,6 +912,16 @@ export interface AdminSubtype {
   id: string;
   keyEn: string;
   translations: Record<string, string>;
+}
+
+export async function getRefDataArtists() {
+  const response = await api.get<string[]>('/admin/refdata/artists');
+  return response.data;
+}
+
+export async function getRefDataStories(language: string = 'en') {
+  const response = await api.get<string[]>('/admin/refdata/stories', { params: { language } });
+  return response.data;
 }
 
 export async function getRefDataSets() {

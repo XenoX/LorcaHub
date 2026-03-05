@@ -108,12 +108,20 @@ export function AdminCardsPage() {
               <h1 className="text-3xl font-bold text-white mb-2">{t.admin.cards.title}</h1>
               <p className="text-gray-400">{t.admin.cards.subtitle}</p>
             </div>
-            <Link
-              to="/admin"
-              className="px-4 py-2 bg-gray-800 hover:bg-gray-750 rounded-lg text-white border border-gray-700 transition-colors"
-            >
-              {t.admin.cards.backToDashboard}
-            </Link>
+            <div className="flex gap-3">
+              <Link
+                to="/admin/cards/new"
+                className="px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg text-white transition-colors"
+              >
+                + {t.admin.cards.createCard}
+              </Link>
+              <Link
+                to="/admin"
+                className="px-4 py-2 bg-gray-800 hover:bg-gray-750 rounded-lg text-white border border-gray-700 transition-colors"
+              >
+                {t.admin.cards.backToDashboard}
+              </Link>
+            </div>
           </div>
 
           {/* Filters */}
@@ -297,7 +305,14 @@ export function AdminCardsPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div>
-                          <p className="text-sm font-medium text-white">{card.name}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-white">{card.name}</p>
+                            {card.isCustom && (
+                              <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                                {t.admin.cards.customBadge}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs text-gray-400 mt-1">
                             #{card.number}
                           </p>
