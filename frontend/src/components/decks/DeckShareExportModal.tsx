@@ -327,20 +327,48 @@ export function DeckShareExportModal({
   const handleDownloadImage = () => {
     try {
       if (previewBlob) {
-        const url = URL.createObjectURL(previewBlob);
-        const link = document.createElement('a');
-        link.href = url;
-
         const viewModeNames: Record<ExportViewMode, string> = {
           stack: 'empilee',
           badge: 'badge',
           list: 'liste',
         };
+        const filename = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[exportViewMode]}_deck.jpg`;
 
-        link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[exportViewMode]}_deck.png`;
-        link.click();
-        URL.revokeObjectURL(url);
-        showMessage(t.decks.exportImageSuccess);
+        // Convert PNG preview blob to JPEG for smaller file size
+        const img = new Image();
+        const previewUrl = URL.createObjectURL(previewBlob);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = '#1F2937';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+          }
+          URL.revokeObjectURL(previewUrl);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          const byteString = atob(dataUrl.split(',')[1]);
+          const arrayBuffer = new ArrayBuffer(byteString.length);
+          const uint8Array = new Uint8Array(arrayBuffer);
+          for (let i = 0; i < byteString.length; i++) {
+            uint8Array[i] = byteString.charCodeAt(i);
+          }
+          const jpegBlob = new Blob([uint8Array], { type: 'image/jpeg' });
+          const url = URL.createObjectURL(jpegBlob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          link.click();
+          URL.revokeObjectURL(url);
+          showMessage(t.decks.exportImageSuccess);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(previewUrl);
+          showMessage(t.decks.exportError, 'error');
+        };
+        img.src = previewUrl;
       }
     } catch (error) {
       console.error('Error downloading image:', error);
