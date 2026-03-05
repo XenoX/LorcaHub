@@ -5,6 +5,7 @@ export class RateLimitService {
   static readonly LIMITS = {
     deck: 210,
     tournament: 10,
+    cardmarket_url: 20,
   } as const;
 
   /**
@@ -13,7 +14,7 @@ export class RateLimitService {
    */
   static async checkDailyLimit(
     userId: string,
-    resourceType: 'deck' | 'tournament'
+    resourceType: 'deck' | 'tournament' | 'cardmarket_url'
   ): Promise<{ allowed: boolean; current: number; limit: number }> {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -34,6 +35,14 @@ export class RateLimitService {
         count = await prisma.tournament.count({
           where: {
             creatorId: userId,
+            createdAt: { gte: today },
+          },
+        });
+        break;
+      case 'cardmarket_url':
+        count = await prisma.cardMarketUrlChange.count({
+          where: {
+            userId,
             createdAt: { gte: today },
           },
         });

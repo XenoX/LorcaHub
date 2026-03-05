@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { getUserById } from '../../services/adminService';
+import { getUserById, toggleCardMarketBan } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
 import { sortColors } from '../../components/cards/ColorIcon';
 
 interface UserDetail {
@@ -16,6 +18,7 @@ interface UserDetail {
   role: 'USER' | 'MODERATOR' | 'ADMIN';
   preferredLanguage: string;
   isPublicCollection: boolean;
+  cardMarketBanned: boolean;
   createdAt: string;
   displayName: string;
   stats: {
@@ -50,10 +53,13 @@ interface UserDetail {
 
 export function AdminUserDetailPage() {
   const { t } = useLanguage();
+  const { user: currentUser } = useAuth();
+  const { showToast } = useToast();
   const { id } = useParams<{ id: string }>();
   const [user, setUser] = useState<UserDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [banProcessing, setBanProcessing] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -73,6 +79,24 @@ export function AdminUserDetailPage() {
       setError(err.response?.data?.error || 'Failed to load user details');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleCardMarketBan = async () => {
+    if (!user || !id) return;
+    try {
+      setBanProcessing(true);
+      const newBanned = !user.cardMarketBanned;
+      await toggleCardMarketBan(id, newBanned);
+      setUser({ ...user, cardMarketBanned: newBanned });
+      showToast(
+        newBanned ? t.admin.users.cardMarketBanEnabled : t.admin.users.cardMarketBanDisabled,
+        'success'
+      );
+    } catch (err: any) {
+      showToast(err.response?.data?.error || t.admin.users.cardMarketBanFailed, 'error');
+    } finally {
+      setBanProcessing(false);
     }
   };
 
@@ -207,7 +231,29 @@ export function AdminUserDetailPage() {
                 >
                   {user.role}
                 </span>
+                {user.cardMarketBanned && (
+                  <span className="px-3 py-1 text-sm font-medium rounded-full border bg-red-500/20 text-red-400 border-red-500/50">
+                    {t.admin.users.cardMarketBanned}
+                  </span>
+                )}
               </div>
+
+              {/* CardMarket Ban Toggle - only visible for ADMIN viewing a USER */}
+              {currentUser?.role === 'ADMIN' && user.role === 'USER' && (
+                <div className="mt-2">
+                  <button
+                    onClick={handleToggleCardMarketBan}
+                    disabled={banProcessing}
+                    className={`px-3 py-1 text-xs font-medium rounded transition disabled:opacity-50 ${
+                      user.cardMarketBanned
+                        ? 'bg-green-600 hover:bg-green-700 text-white'
+                        : 'bg-red-600 hover:bg-red-700 text-white'
+                    }`}
+                  >
+                    {user.cardMarketBanned ? t.admin.users.unbanCardMarket : t.admin.users.banCardMarket}
+                  </button>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                 {user.username && (

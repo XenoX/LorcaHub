@@ -7,6 +7,7 @@ import { AdminCardService } from '../services/admin/AdminCardService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminDuelService } from '../services/admin/AdminDuelService';
 import { AdminReportService } from '../services/admin/AdminReportService';
+import { AdminCardMarketUrlService } from '../services/admin/AdminCardMarketUrlService';
 import { CardCacheService } from '../services/cards/CardCacheService';
 import { CardPriceCacheService } from '../services/cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from '../services/cards/ReferenceDataCacheService';
@@ -1185,6 +1186,101 @@ router.put('/reports/:id/under-review', async (req: AuthRequest, res) => {
     });
   } catch (error: any) {
     console.error('Error marking report under review:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// ============================================
+// CARDMARKET URL MODERATION
+// ============================================
+
+/**
+ * GET /api/admin/cardmarket-url-changes/stats
+ * Get CardMarket URL change statistics
+ */
+router.get('/cardmarket-url-changes/stats', async (req: AuthRequest, res) => {
+  try {
+    const stats = await AdminCardMarketUrlService.getUrlChangeStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching CardMarket URL change stats:', error);
+    res.status(500).json({ error: 'Failed to fetch stats' });
+  }
+});
+
+/**
+ * GET /api/admin/cardmarket-url-changes
+ * Get paginated list of CardMarket URL changes
+ */
+router.get('/cardmarket-url-changes', async (req: AuthRequest, res) => {
+  try {
+    const { status, search, page, limit } = req.query;
+
+    const result = await AdminCardMarketUrlService.getUrlChanges({
+      status: status as any,
+      search: search as string,
+      page: page ? parseInt(page as string) : undefined,
+      limit: limit ? parseInt(limit as string) : undefined,
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error fetching CardMarket URL changes:', error);
+    res.status(500).json({ error: 'Failed to fetch changes' });
+  }
+});
+
+/**
+ * PUT /api/admin/cardmarket-url-changes/:id/approve
+ * Approve a pending CardMarket URL change
+ */
+router.put('/cardmarket-url-changes/:id/approve', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    const change = await AdminCardMarketUrlService.approveChange(id, userId);
+    res.json({ message: 'Change approved', change });
+  } catch (error: any) {
+    console.error('Error approving CardMarket URL change:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * PUT /api/admin/cardmarket-url-changes/:id/revert
+ * Revert a pending CardMarket URL change
+ */
+router.put('/cardmarket-url-changes/:id/revert', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    const change = await AdminCardMarketUrlService.revertChange(id, userId);
+    res.json({ message: 'Change reverted', change });
+  } catch (error: any) {
+    console.error('Error reverting CardMarket URL change:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/admin/users/:id/cardmarket-ban
+ * Toggle CardMarket ban for a user (admin only)
+ */
+router.patch('/users/:id/cardmarket-ban', requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const { banned } = req.body;
+
+    if (typeof banned !== 'boolean') {
+      return res.status(400).json({ error: 'banned must be a boolean' });
+    }
+
+    const user = await AdminCardMarketUrlService.toggleCardMarketBan(id, banned);
+    res.json({ message: `CardMarket ban ${banned ? 'enabled' : 'disabled'}`, user });
+  } catch (error: any) {
+    console.error('Error toggling CardMarket ban:', error);
     res.status(400).json({ error: error.message });
   }
 });
