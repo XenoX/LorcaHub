@@ -3,7 +3,7 @@ export const filters = {
   reset: 'Zurücksetzen',
   search: {
     label: 'Suche',
-    placeholder: 'Karten, Fähigkeiten, Klassifikationen, Lizenzen suchen...',
+    placeholder: 'Karten, Fähigkeiten, Farben, Seltenheiten, Typen, Kapitel, Klassifikationen, Lizenzen suchen...',
     loading: 'Wird geladen...',
     noResults: 'Keine Ergebnisse gefunden',
     phraseHint: 'Verwenden Sie "Anführungszeichen" für eine exakte Phrase',
