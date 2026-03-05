@@ -23,7 +23,9 @@ import { getSocketInstance } from '../config/socketInstance';
 import { env } from '../config/env';
 import { normalizeCardMarketUrl } from '../utils/cardDataNormalizers';
 import { resolveProductId, fetchPricesForProduct } from '../services/cardmarket/CardMarketJSONService';
-import { Prisma } from '@prisma/client';
+import { Prisma, CardType, CardRarity } from '@prisma/client';
+import { z } from 'zod';
+import { upload } from '../config/multer';
 
 const isDev = env.NODE_ENV === 'development';
 
@@ -699,6 +701,139 @@ router.patch('/cards/:id/cardmarket', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error updating CardMarket data:', error);
     res.status(500).json({ error: 'Failed to update CardMarket data' });
+  }
+});
+
+// ============================================
+// CUSTOM CARDS CRUD
+// ============================================
+
+const cardTranslationSchema = z.object({
+  name: z.string().min(1),
+  version: z.string().nullable().optional(),
+  text: z.string(),
+  flavorText: z.string().nullable().optional(),
+  story: z.string().nullable().optional(),
+  subtypes: z.array(z.string()).optional(),
+  keywordAbilities: z.array(z.string()).optional(),
+  abilities: z.array(z.string()).optional(),
+});
+
+const createCardSchema = z.object({
+  setCode: z.string().min(1),
+  number: z.number().int().min(1),
+  variant: z.string().nullable().optional(),
+  type: z.nativeEnum(CardType),
+  cost: z.number().int().min(0),
+  inkwell: z.boolean(),
+  colors: z.array(z.string()).min(1),
+  rarity: z.nativeEnum(CardRarity),
+  strength: z.number().int().nullable().optional(),
+  willpower: z.number().int().nullable().optional(),
+  lore: z.number().int().nullable().optional(),
+  moveCost: z.number().int().nullable().optional(),
+  coreAllowed: z.boolean().optional(),
+  hasNonFoil: z.boolean().optional(),
+  hasFoil: z.boolean().optional(),
+  cardMarketUrl: z.string().nullable().optional(),
+  cardMarketProductId: z.number().int().nullable().optional(),
+  artists: z.array(z.string()),
+  translations: z.record(z.string(), cardTranslationSchema).refine(
+    (t) => 'en' in t,
+    { message: 'English translation is required' }
+  ),
+});
+
+/**
+ * POST /api/admin/cards
+ * Create a new custom card (moderator+)
+ */
+router.post('/cards', async (req: AuthRequest, res) => {
+  try {
+    const parsed = createCardSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+    }
+
+    const card = await AdminCardService.createCard(parsed.data);
+    res.status(201).json(card);
+  } catch (error: any) {
+    console.error('Error creating card:', error);
+    res.status(500).json({ error: error.message || 'Failed to create card' });
+  }
+});
+
+/**
+ * PUT /api/admin/cards/:id
+ * Update a custom card (moderator+)
+ */
+router.put('/cards/:id', async (req: AuthRequest, res) => {
+  try {
+    const parsed = createCardSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+    }
+
+    const card = await AdminCardService.updateCard(req.params.id, parsed.data);
+    res.json(card);
+  } catch (error: any) {
+    console.error('Error updating card:', error);
+    if (error.message === 'Cannot edit imported cards') {
+      return res.status(403).json({ error: error.message });
+    }
+    if (error.message === 'Card not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    res.status(500).json({ error: error.message || 'Failed to update card' });
+  }
+});
+
+/**
+ * POST /api/admin/cards/:id/image
+ * Upload an image for a custom card (moderator+)
+ */
+router.post('/cards/:id/image', upload.single('image'), async (req: AuthRequest, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image file provided' });
+    }
+
+    const { language } = req.body;
+    if (!language) {
+      return res.status(400).json({ error: 'Language is required' });
+    }
+
+    const imageUrl = await AdminCardService.uploadCardImage(req.params.id, language, req.file.buffer);
+    res.json({ imageUrl });
+  } catch (error: any) {
+    console.error('Error uploading card image:', error);
+    if (error.message === 'Cannot upload images for imported cards') {
+      return res.status(403).json({ error: error.message });
+    }
+    if (error.message === 'Card not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    res.status(500).json({ error: error.message || 'Failed to upload image' });
+  }
+});
+
+/**
+ * DELETE /api/admin/cards/:id
+ * Delete a custom card (admin only)
+ */
+router.delete('/cards/:id', requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    await AdminCardService.deleteCard(req.params.id);
+    res.json({ message: 'Card deleted successfully' });
+  } catch (error: any) {
+    console.error('Error deleting card:', error);
+    if (error.message === 'Cannot delete imported cards') {
+      return res.status(403).json({ error: error.message });
+    }
+    if (error.message === 'Card not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    res.status(500).json({ error: error.message || 'Failed to delete card' });
   }
 });
 
@@ -1562,6 +1697,35 @@ router.get('/refdata/subtypes', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error fetching subtypes reference data:', error);
     res.status(500).json({ error: 'Failed to fetch subtypes reference data' });
+  }
+});
+
+/**
+ * GET /api/admin/refdata/artists
+ * Get all unique artist names for autocomplete
+ */
+router.get('/refdata/artists', async (req: AuthRequest, res) => {
+  try {
+    const artists = await AdminCardService.getUniqueArtists();
+    res.json(artists);
+  } catch (error) {
+    console.error('Error fetching artists:', error);
+    res.status(500).json({ error: 'Failed to fetch artists' });
+  }
+});
+
+/**
+ * GET /api/admin/refdata/stories
+ * Get all unique story/license names for autocomplete
+ */
+router.get('/refdata/stories', async (req: AuthRequest, res) => {
+  try {
+    const language = (req.query.language as string) || 'en';
+    const stories = await AdminCardService.getUniqueStories(language);
+    res.json(stories);
+  } catch (error) {
+    console.error('Error fetching stories:', error);
+    res.status(500).json({ error: 'Failed to fetch stories' });
   }
 });
 

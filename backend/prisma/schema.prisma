@@ -83,6 +83,7 @@ model Card {
 
   // Données supplémentaires
   artists   String[]
+  isCustom  Boolean  @default(false) // true = carte créée manuellement par admin/modérateur
 
   // Relations
   set          Set @relation(fields: [setCode], references: [setCode], onDelete: Cascade)
