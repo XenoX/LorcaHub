@@ -115,7 +115,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
       <div {...locationHoverProps}>
       <LongPressPreview previewContent={previewContent}>
       <div
-        className={`w-full aspect-[2/3] relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
+        className={`w-full aspect-[488/681] relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
         onClick={handleClick}
       >
         {/* Placeholder with fade-out animation */}
@@ -131,7 +131,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
           ref={handleImgRef}
           src={translation.imageUrl}
           alt={translation.fullName}
-          className={`w-full object-contain rounded-xl transition-opacity duration-500 ${
+          className={`w-full object-cover rounded-xl transition-opacity duration-500 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
           loading="lazy"
@@ -213,8 +213,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
     <div {...locationHoverProps}>
     <LongPressPreview previewContent={previewContent}>
     <div
-      className={`w-full aspect-[2/3] relative cursor-pointer rounded-xl hover:ring-4 transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl group ${selected ? 'ring-4 ring-green-500' : ''}`}
-      style={{ '--tw-ring-color': ringColor } as React.CSSProperties}
+      className={`w-full aspect-[488/681] relative cursor-pointer rounded-xl transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl group ${selected ? 'ring-4 ring-green-500' : ''}`}
       onClick={handleClick}
     >
       {/* Placeholder with fade-out animation */}
@@ -225,12 +224,23 @@ export function CardItem({ card, onClick }: CardItemProps) {
       >
         <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
       </div>
+      {/* Color border overlay */}
+      <div
+        className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+        style={{
+          background: ringColor,
+          WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+          WebkitMaskComposite: 'xor',
+          maskComposite: 'exclude',
+          padding: '4px',
+        }}
+      />
       {/* Image with fade-in animation */}
       <img
         ref={handleImgRef}
         src={translation.imageUrl}
         alt={translation.fullName}
-        className={`w-full object-contain rounded-xl transition-opacity duration-500 ${
+        className={`w-full object-cover rounded-xl transition-opacity duration-500 ${
           imageLoaded ? 'opacity-100' : 'opacity-0'
         }`}
         loading="lazy"
