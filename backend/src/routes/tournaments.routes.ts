@@ -257,7 +257,8 @@ router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) =>
 
     res.json(sanitizeNestedUsers(result));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -268,7 +269,8 @@ router.get('/my', authenticate, async (req: AuthRequest, res: Response) => {
     const tournaments = await TournamentService.getMyTournaments(userId);
     res.json(sanitizeNestedUsers(tournaments));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -288,7 +290,8 @@ router.get('/:id/status', async (req: AuthRequest, res: Response) => {
 
     res.json({ status: tournament.status });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -301,7 +304,8 @@ router.get('/:id/broadcast', async (req: AuthRequest, res: Response) => {
 
     res.json({ broadcastMessage });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -346,7 +350,8 @@ router.put('/:id/broadcast', authenticate, async (req: AuthRequest, res: Respons
 
     res.json({ success: true });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -468,7 +473,8 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
 
     res.json(sanitizeNestedUsers(tournament));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -495,7 +501,8 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -644,7 +651,7 @@ router.delete('/:id/banner', authenticate, async (req: AuthRequest, res: Respons
     res.json(updatedTournament);
   } catch (error: any) {
     console.error('Error deleting tournament banner:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -684,7 +691,8 @@ router.get('/:id/non-checked-in-players', authenticate, async (req: AuthRequest,
     const players = await TournamentService.getNonCheckedInPlayers(id);
     res.json(players);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1013,7 +1021,8 @@ router.get('/:id/rounds', async (req: AuthRequest, res: Response) => {
     const rounds = await TournamentService.getRounds(id);
     res.json(sanitizeNestedUsers(rounds));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1025,7 +1034,8 @@ router.get('/:id/rounds/:roundId', async (req: AuthRequest, res: Response) => {
     const round = await TournamentService.getRoundWithMatches(roundId);
     res.json(round);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1176,7 +1186,8 @@ router.get('/:id/matches', optionalAuthenticate, async (req: AuthRequest, res: R
     const matches = await TournamentService.getMatches(id, roundId as string | undefined, userId);
     res.json(sanitizeNestedUsers(matches));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1551,7 +1562,8 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
 
     res.json(sanitizeNestedUsers(stripInternalNotes(standings)));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1605,7 +1617,8 @@ router.get('/:id/team-standings', optionalAuthenticate, async (req: AuthRequest,
 
     res.json(teamStandings);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1646,7 +1659,8 @@ router.post('/:id/standings/recalculate', authenticate, async (req: AuthRequest,
 
     res.json({ success: true });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1684,7 +1698,8 @@ router.get('/:id/history', async (req: AuthRequest, res: Response) => {
     const history = await TournamentHistoryService.getHistory(id);
     res.json(sanitizeNestedUsers(history));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1757,7 +1772,8 @@ router.get('/:id/staff', authenticate, async (req: AuthRequest, res: Response) =
 
     res.json(sanitizeNestedUsers(staff));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1845,7 +1861,8 @@ router.post('/:id/staff', authenticate, async (req: AuthRequest, res: Response) 
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1918,7 +1935,8 @@ router.patch('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res: 
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -1973,7 +1991,8 @@ router.delete('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res:
 
     res.json({ success: true });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

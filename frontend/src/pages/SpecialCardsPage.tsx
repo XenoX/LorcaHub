@@ -98,7 +98,7 @@ const filtersToSearchParams = (
   if (cardFilters.willpower) params.set('willpower', `${cardFilters.willpower.operator}:${cardFilters.willpower.value}`);
   if (cardFilters.lore) params.set('lore', `${cardFilters.lore.operator}:${cardFilters.lore.value}`);
   if (collectionSpecific.collectionMode !== 'master') params.set('collectionMode', collectionSpecific.collectionMode);
-  if (collectionSpecific.playsetQuantity !== 4) params.set('playsetQuantity', String(collectionSpecific.playsetQuantity));
+  if (collectionSpecific.collectionMode === 'play' && collectionSpecific.playsetQuantity !== 4) params.set('playsetQuantity', String(collectionSpecific.playsetQuantity));
   if (collectionSpecific.showMode !== 'all') params.set('showMode', collectionSpecific.showMode);
   if (cardFilters.sortBy && cardFilters.sortBy !== 'set') params.set('sortBy', cardFilters.sortBy);
   if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.ASC) params.set('sortOrder', cardFilters.sortOrder);

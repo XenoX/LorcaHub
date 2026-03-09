@@ -18,7 +18,7 @@ router.get('/refdata', async (_req: Request, res: Response) => {
     res.json({ abilities, subtypes });
   } catch (error: any) {
     console.error('Error fetching refdata:', error);
-    res.status(500).json({ error: error.message || 'Failed to fetch refdata' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -48,7 +48,7 @@ router.get('/summary', async (req: Request, res: Response) => {
     res.json(result);
   } catch (error: any) {
     console.error('Error fetching statistics summary:', error);
-    res.status(500).json({ error: error.message || 'Failed to fetch statistics' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

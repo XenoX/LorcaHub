@@ -60,7 +60,8 @@ router.get('/', async (req: Request, res: Response) => {
     const sets = await SetService.getAllSets(language as string);
     res.json(sets);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -78,7 +79,8 @@ router.get('/:setCode', async (req: Request, res: Response) => {
 
     res.json(set);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

@@ -28,7 +28,7 @@ router.get('/my/active', async (req: AuthRequest, res) => {
     res.json(rooms);
   } catch (error: any) {
     console.error('Error getting active rooms:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -44,7 +44,7 @@ router.get('/my/history', async (req: AuthRequest, res) => {
     res.json(rooms);
   } catch (error: any) {
     console.error('Error getting room history:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -81,7 +81,7 @@ router.post('/', async (req: AuthRequest, res) => {
     res.status(201).json(room);
   } catch (error: any) {
     console.error('Error creating duel room:', error);
-    res.status(500).json({ error: error.message || 'INTERNAL_ERROR' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -101,7 +101,7 @@ router.get('/by-code/:code', async (req: AuthRequest, res) => {
     res.json(room);
   } catch (error: any) {
     console.error('Error getting room by code:', error);
-    res.status(500).json({ error: error.message || 'INTERNAL_ERROR' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -121,7 +121,7 @@ router.get('/:roomId', async (req: AuthRequest, res) => {
     res.json(room);
   } catch (error: any) {
     console.error('Error getting room:', error);
-    res.status(500).json({ error: error.message || 'INTERNAL_ERROR' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -298,7 +298,7 @@ router.get('/:roomId/spectators', async (req: AuthRequest, res) => {
     res.json(spectators);
   } catch (error: any) {
     console.error('Error getting spectators:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

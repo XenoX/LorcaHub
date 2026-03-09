@@ -631,7 +631,7 @@ router.post('/import/confirm', authenticate, async (req: AuthRequest, res: Respo
     res.json(result);
   } catch (error: any) {
     console.error('Error confirming import:', error);
-    res.status(500).json({ error: error.message || 'Failed to confirm import' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
