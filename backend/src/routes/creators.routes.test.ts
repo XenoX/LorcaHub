@@ -219,7 +219,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -266,7 +266,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -481,7 +481,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Unexpected error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -573,7 +573,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Unexpected error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -615,7 +615,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Unexpected error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -718,7 +718,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Unexpected error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -838,7 +838,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -904,7 +904,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -975,7 +975,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -1020,7 +1020,7 @@ describe('Creators Routes', () => {
       await handler(mockRequest, mockResponse);
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 });
