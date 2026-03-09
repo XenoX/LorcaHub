@@ -28,7 +28,7 @@ router.get('/', async (req: Request, res: Response) => {
     res.json(result);
   } catch (error: any) {
     console.error('Error fetching popular cards:', error);
-    res.status(500).json({ error: error.message || 'Failed to fetch popular cards' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -61,7 +61,7 @@ router.get('/with-collection', authenticate, async (req: AuthRequest, res: Respo
     res.json(result);
   } catch (error: any) {
     console.error('Error fetching popular cards with collection:', error);
-    res.status(500).json({ error: error.message || 'Failed to fetch popular cards' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

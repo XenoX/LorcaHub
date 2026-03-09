@@ -759,7 +759,7 @@ router.post('/cards', async (req: AuthRequest, res) => {
     res.status(201).json(card);
   } catch (error: any) {
     console.error('Error creating card:', error);
-    res.status(500).json({ error: error.message || 'Failed to create card' });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -784,7 +784,8 @@ router.put('/cards/:id', async (req: AuthRequest, res) => {
     if (error.message === 'Card not found') {
       return res.status(404).json({ error: error.message });
     }
-    res.status(500).json({ error: error.message || 'Failed to update card' });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -813,7 +814,8 @@ router.post('/cards/:id/image', upload.single('image'), async (req: AuthRequest,
     if (error.message === 'Card not found') {
       return res.status(404).json({ error: error.message });
     }
-    res.status(500).json({ error: error.message || 'Failed to upload image' });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -833,7 +835,8 @@ router.delete('/cards/:id', requireAdmin, async (req: AuthRequest, res) => {
     if (error.message === 'Card not found') {
       return res.status(404).json({ error: error.message });
     }
-    res.status(500).json({ error: error.message || 'Failed to delete card' });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
