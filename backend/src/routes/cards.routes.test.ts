@@ -565,7 +565,7 @@ describe('Cards Routes', () => {
       );
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -641,7 +641,7 @@ describe('Cards Routes', () => {
       );
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -727,7 +727,7 @@ describe('Cards Routes', () => {
       );
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -812,7 +812,7 @@ describe('Cards Routes', () => {
       );
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
 
     it('should return reprints ordered by setCode', async () => {
@@ -979,7 +979,7 @@ describe('Cards Routes', () => {
       );
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 });

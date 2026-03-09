@@ -212,7 +212,7 @@ describe('Rankings Routes', () => {
       );
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 
@@ -329,7 +329,7 @@ describe('Rankings Routes', () => {
       );
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
   });
 });

@@ -250,7 +250,7 @@ describe('Decks Routes', () => {
         const handler = route.route.stack[route.route.stack.length - 1]?.handle;
         await handler(mockRequest as Request, mockResponse as Response);
         expect(statusMock).toHaveBeenCalledWith(500);
-        expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+        expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
       }
     });
   });

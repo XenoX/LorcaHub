@@ -250,7 +250,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal server error' });
     });
 
     it('should be a public route (no authentication required)', async () => {
