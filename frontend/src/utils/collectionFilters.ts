@@ -11,7 +11,7 @@ export function applyCollectionFilters(
   return collection.filter((item) => {
     // Filter by query (search in card name)
     if (filters.query && filters.query.trim() !== '') {
-      const searchQuery = filters.query.toLowerCase().trim();
+      const searchQuery = filters.query.replace(/^["']|["']$/g, '').toLowerCase().trim();
       const cardName = item.card.translations
         .map((t) => t.fullName?.toLowerCase() || '')
         .join(' ');

@@ -13,7 +13,7 @@ export function filterPopularCards<T extends PopularCard>(
   return cards.filter(card => {
     // Query search (on fullName only, since PopularCard doesn't have translations)
     if (filters.query) {
-      const q = filters.query.toLowerCase();
+      const q = filters.query.replace(/^["']|["']$/g, '').toLowerCase();
       if (!card.fullName.toLowerCase().includes(q)) return false;
     }
 
