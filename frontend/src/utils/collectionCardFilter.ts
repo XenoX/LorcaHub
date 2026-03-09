@@ -28,7 +28,7 @@ function getTranslation<T extends FilterableCardItem>(item: T, language: string)
 function matchesQuery<T extends FilterableCardItem>(item: T, query: string, searchMode: 'name' | 'full' | undefined, language: string): boolean {
   const translation = getTranslation(item, language);
   if (!translation) return false;
-  const q = query.toLowerCase();
+  const q = query.replace(/^["']|["']$/g, '').toLowerCase();
 
   // Name search: match name or fullName
   if (!searchMode || searchMode === 'name') {
