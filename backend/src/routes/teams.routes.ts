@@ -110,7 +110,8 @@ router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) =>
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -130,7 +131,8 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
 
     res.json(team);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -153,7 +155,8 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -177,7 +180,8 @@ router.patch('/:id', authenticate, async (req: AuthRequest, res: Response) => {
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -197,7 +201,8 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
     if (error.message === 'UNAUTHORIZED') {
       return res.status(403).json({ error: 'UNAUTHORIZED_TEAM_DELETE' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -238,7 +243,8 @@ router.post('/:id/apply', authenticate, async (req: AuthRequest, res: Response) 
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -258,7 +264,8 @@ router.get('/:id/applications', authenticate, async (req: AuthRequest, res: Resp
     if (error.message === 'UNAUTHORIZED') {
       return res.status(403).json({ error: 'UNAUTHORIZED_VIEW_APPLICATIONS' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -284,7 +291,8 @@ router.post('/:id/applications/:applicationId/accept', authenticate, async (req:
     if (error.message === 'APPLICATION_NOT_PENDING') {
       return res.status(400).json({ error: 'APPLICATION_NOT_PENDING' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -310,7 +318,8 @@ router.post('/:id/applications/:applicationId/reject', authenticate, async (req:
     if (error.message === 'APPLICATION_NOT_PENDING') {
       return res.status(400).json({ error: 'APPLICATION_NOT_PENDING' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -336,7 +345,8 @@ router.delete('/:id/members/:memberId', authenticate, async (req: AuthRequest, r
     if (error.message === 'CANNOT_REMOVE_CREATOR') {
       return res.status(400).json({ error: 'CANNOT_REMOVE_CREATOR' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -375,7 +385,8 @@ router.patch('/:id/members/:memberId/role', authenticate, async (req: AuthReques
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -398,7 +409,8 @@ router.post('/:id/leave', authenticate, async (req: AuthRequest, res: Response) 
     if (error.message === 'LEAVE_COOLDOWN') {
       return res.status(400).json({ error: 'LEAVE_COOLDOWN' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -428,7 +440,8 @@ router.post('/:id/transfer-ownership', authenticate, async (req: AuthRequest, re
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -452,7 +465,8 @@ router.get('/:id/invites', authenticate, async (req: AuthRequest, res: Response)
     if (error.message === 'UNAUTHORIZED') {
       return res.status(403).json({ error: 'UNAUTHORIZED_VIEW_INVITE' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -483,7 +497,8 @@ router.post('/:id/invites', authenticate, async (req: AuthRequest, res: Response
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -511,7 +526,8 @@ router.put('/:id/invites', authenticate, async (req: AuthRequest, res: Response)
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -531,7 +547,8 @@ router.get('/invites/:code', optionalAuthenticate, async (req: AuthRequest, res:
     if (error.message === 'INVITE_EXPIRED') {
       return res.status(400).json({ error: 'INVITE_EXPIRED' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -554,7 +571,8 @@ router.post('/invites/:code/join', authenticate, async (req: AuthRequest, res: R
     if (error.message === 'ALREADY_MEMBER') {
       return res.status(400).json({ error: 'ALREADY_MEMBER' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -567,7 +585,8 @@ router.get('/user/me', authenticate, async (req: AuthRequest, res: Response) => 
 
     res.json(teams);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -588,7 +607,8 @@ router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
 
     res.json(sanitized);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -680,7 +700,8 @@ router.post('/:id/decks/:deckId/unshare', authenticate, async (req: AuthRequest,
     if (error.message === 'DECK_OWNER_NOT_IN_TEAM') {
       return res.status(400).json({ error: 'DECK_OWNER_NOT_IN_TEAM' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -700,7 +721,8 @@ router.get('/:id/questions', async (req: AuthRequest, res: Response) => {
     if (error.message === 'TEAM_NOT_FOUND') {
       return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -724,7 +746,8 @@ router.post('/:id/questions', authenticate, async (req: AuthRequest, res: Respon
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -751,7 +774,8 @@ router.patch('/:id/questions/:questionId', authenticate, async (req: AuthRequest
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -774,7 +798,8 @@ router.delete('/:id/questions/:questionId', authenticate, async (req: AuthReques
     if (error.message === 'UNAUTHORIZED') {
       return res.status(403).json({ error: 'UNAUTHORIZED' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -801,7 +826,8 @@ router.put('/:id/questions/reorder', authenticate, async (req: AuthRequest, res:
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

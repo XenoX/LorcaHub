@@ -71,7 +71,8 @@ router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) =>
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -84,7 +85,8 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
     }
     res.json(creator);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -110,7 +112,8 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -136,7 +139,8 @@ router.put('/me', authenticate, async (req: AuthRequest, res: Response) => {
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -149,7 +153,8 @@ router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
     if (error.message === 'CREATOR_PROFILE_NOT_FOUND') {
       return res.status(404).json({ error: 'CREATOR_PROFILE_NOT_FOUND' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -179,7 +184,8 @@ router.delete('/me/logo', authenticate, async (req: AuthRequest, res: Response) 
     if (error.message === 'CREATOR_PROFILE_NOT_FOUND') {
       return res.status(404).json({ error: 'CREATOR_PROFILE_NOT_FOUND' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -218,7 +224,8 @@ router.get('/following/decks', authenticate, async (req: AuthRequest, res: Respo
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -232,7 +239,8 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
     if (error.message === 'CREATOR_NOT_FOUND') {
       return res.status(404).json({ error: 'CREATOR_NOT_FOUND' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -252,7 +260,8 @@ router.post('/:id/follow', authenticate, async (req: AuthRequest, res: Response)
     if (error.message === 'ALREADY_FOLLOWING') {
       return res.status(400).json({ error: 'ALREADY_FOLLOWING' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -266,7 +275,8 @@ router.delete('/:id/follow', authenticate, async (req: AuthRequest, res: Respons
     if (error.message === 'NOT_FOLLOWING') {
       return res.status(400).json({ error: 'NOT_FOLLOWING' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

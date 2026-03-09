@@ -36,7 +36,8 @@ cardsBatchRouter.post('/search/batch', async (req: Request, res: Response) => {
 
     res.json({ results });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -61,7 +62,8 @@ cardsBatchRouter.post('/search/batch-by-id', async (req: Request, res: Response)
 
     res.json({ results });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -151,7 +153,8 @@ router.get('/search', optionalAuthenticate, async (req: AuthRequest, res: Respon
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -179,7 +182,8 @@ router.get('/banned', async (req: Request, res: Response) => {
     const bannedCards = await CardService.getBannedCards(language as string);
     res.json(bannedCards);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -189,7 +193,8 @@ router.get('/count', async (_req: Request, res: Response) => {
     const count = await CardService.getTotalCardCount();
     res.json({ count });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -200,7 +205,8 @@ router.get('/', async (req: Request, res: Response) => {
     const cards = await CardService.getAllCards(language as string);
     res.json(cards);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -218,7 +224,8 @@ router.get('/:id', async (req: Request, res: Response) => {
 
     res.json(card);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -232,7 +239,8 @@ router.get('/:id/reprints', async (req: Request, res: Response) => {
 
     res.json(reprints);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -245,7 +253,8 @@ router.get('/:id/popularity', async (req: Request, res: Response) => {
 
     res.json(popularity);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -259,7 +268,8 @@ router.get('/:id/alter-targets', async (req: Request, res: Response) => {
 
     res.json(alterTargets);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -285,7 +295,8 @@ router.post('/batch', async (req: Request, res: Response) => {
 
     res.json(cards);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

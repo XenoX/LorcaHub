@@ -81,7 +81,8 @@ router.get('/public', optionalAuthenticate, async (req: AuthRequest, res: Respon
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -124,7 +125,8 @@ router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) 
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -135,7 +137,8 @@ router.get('/by-card/:cardId', authenticate, async (req: AuthRequest, res: Respo
     const decks = await DeckService.getUserDecksByCard(req.userId!, cardId);
     res.json({ decks });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -153,7 +156,8 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
 
     res.json(deck);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -195,7 +199,8 @@ router.get('/user/:userId/public', async (req: Request, res: Response) => {
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -215,7 +220,8 @@ router.get('/user/:userId/likes', async (req: Request, res: Response) => {
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -299,7 +305,8 @@ router.get('/tournament/:tournamentDeckId', async (req: Request, res: Response) 
 
     res.json(tournamentDeck);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -488,7 +495,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
     res.json(result);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -788,7 +796,8 @@ router.get('/:id/validate', async (req: AuthRequest, res: Response) => {
 
     res.json({ isValid, errors });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -814,7 +823,8 @@ router.get('/:id/likes/count', async (req: Request, res: Response) => {
 
     res.json({ count });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -838,7 +848,8 @@ router.get('/:id/collection-stats', async (req: AuthRequest, res: Response) => {
     if (error.message === 'Deck not found') {
       return res.status(404).json({ error: 'Deck not found' });
     }
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

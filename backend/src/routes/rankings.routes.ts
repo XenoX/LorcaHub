@@ -28,7 +28,8 @@ router.get('/', async (req: Request, res: Response) => {
 
     res.json(rankings);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -60,7 +61,8 @@ router.get('/:userId', async (req: Request, res: Response) => {
 
     res.json(ranking);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
