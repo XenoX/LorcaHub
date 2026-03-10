@@ -1632,19 +1632,33 @@ export class CollectionService {
       return a.number - b.number;
     });
 
-    // Get user's collection for these cards
+    // Get user's collection and prices for these cards
     const cardIds = cards.map(card => card.id);
-    const userCollection = await prisma.userCardCollection.findMany({
-      where: {
-        userId,
-        cardId: { in: cardIds },
-      },
-    });
+    const [userCollection, cardMarketPrices] = await Promise.all([
+      prisma.userCardCollection.findMany({
+        where: {
+          userId,
+          cardId: { in: cardIds },
+        },
+      }),
+      prisma.cardMarketPrice.findMany({
+        where: {
+          cardId: { in: cardIds },
+        },
+      }),
+    ]);
 
-    // Create a map for quick lookup
+    // Create maps for quick lookup
     const collectionMap = new Map(
       userCollection.map(item => [item.cardId, item])
     );
+    const pricesMap = new Map<string, typeof cardMarketPrices>();
+    for (const price of cardMarketPrices) {
+      if (!pricesMap.has(price.cardId)) {
+        pricesMap.set(price.cardId, []);
+      }
+      pricesMap.get(price.cardId)!.push(price);
+    }
 
     // Build reprint ownership map if considerReprints is enabled
     // Maps fullName (lowercase) -> total owned via OTHER chapters (not this one)
@@ -1731,7 +1745,10 @@ export class CollectionService {
         }
 
         return {
-          card,
+          card: {
+            ...card,
+            cardMarketPrices: pricesMap.get(card.id) || [],
+          },
           quantity: collectionItem?.quantity || 0,
           foilQuantity: collectionItem?.foilQuantity || 0,
           wishQuantity: collectionItem?.wishQuantity || 0,
@@ -1811,18 +1828,32 @@ export class CollectionService {
       }
     }
 
-    // Get user's collection for these cards
-    const userCollection = await prisma.userCardCollection.findMany({
-      where: {
-        userId,
-        cardId: { in: cardIds },
-      },
-    });
+    // Get user's collection and prices for these cards
+    const [userCollection, cardMarketPrices] = await Promise.all([
+      prisma.userCardCollection.findMany({
+        where: {
+          userId,
+          cardId: { in: cardIds },
+        },
+      }),
+      prisma.cardMarketPrice.findMany({
+        where: {
+          cardId: { in: cardIds },
+        },
+      }),
+    ]);
 
-    // Create a map for quick lookup
+    // Create maps for quick lookup
     const collectionMap = new Map(
       userCollection.map(item => [item.cardId, item])
     );
+    const pricesMap = new Map<string, typeof cardMarketPrices>();
+    for (const price of cardMarketPrices) {
+      if (!pricesMap.has(price.cardId)) {
+        pricesMap.set(price.cardId, []);
+      }
+      pricesMap.get(price.cardId)!.push(price);
+    }
 
     // Merge user collection data with cached sections
     const sectionsWithCollection = cachedSections.map(section => ({
@@ -1830,7 +1861,10 @@ export class CollectionService {
       cards: section.cards.map(cardData => {
         const collectionItem = collectionMap.get(cardData.card.id);
         return {
-          card: cardData.card,
+          card: {
+            ...cardData.card,
+            cardMarketPrices: pricesMap.get(cardData.card.id) || [],
+          },
           quantity: collectionItem?.quantity || 0,
           foilQuantity: collectionItem?.foilQuantity || 0,
           wishQuantity: collectionItem?.wishQuantity || 0,

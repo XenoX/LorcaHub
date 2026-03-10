@@ -69,12 +69,12 @@ export const gameModes = {
   mousequetairesPageSubtitle: 'Un formato singleton no oficial creado por la comunidad Altercana.',
   mousequetairesCreditPrefix: 'Formato creado por ',
   mousequetairesCreditName: 'Altercana',
-  mousequetairesCreditUrl: 'https://altercana.com',
+  mousequetairesCreditUrl: 'https://altercana.fr',
 
   buildingRulesTitle: 'Reglas de construcción',
   buildingRulesSingleton: 'Singleton: una sola copia de cada carta (excepto tierras básicas)',
   buildingRulesDeckSize: '100 cartas en el mazo',
-  buildingRulesMousequetaires: '3 mousequetaires (solo personajes)',
+  buildingRulesMousequetaires: '3 mousequetaires en reserva (solo personajes)',
   buildingRulesInkColors: 'Máximo 3 colores de tinta, correspondientes a los colores de vuestros mousequetaires',
 
   mousequetairesZoneTitle: 'Zona Mousequetaires (ZM)',
@@ -87,7 +87,13 @@ export const gameModes = {
   victoryLore: '25 puntos de lore para ganar (en vez de 20)',
 
   banListTitle: 'Lista de bans',
-  banListMerlin: 'Merlin - Conejo está prohibido como mousequetaire',
+  banListMousequetaireBanTitle: 'Prohibido como mousequetaire',
+  banListCardBanTitle: 'Prohibido como mousequetaire y como carta',
+  banListTipo: 'Tipo - Hijo en crecimiento',
+  banListMerlin: 'Merlin - Conejo',
+  banListHeihei: 'HeiHei - Aperitivo del barco',
+  banListCalhoun: 'Calhoun - Sargento de Marines',
+  banListGreatStoneDragon: 'Gran Dragón de Piedra',
   banListNote: 'Consulta el sitio de Altercana para la lista de bans completa y actualizada.',
 
   visitAltercana: 'Visitar Altercana',
@@ -165,5 +171,8 @@ export const gameModes = {
   validatorRuleNoStory: 'Cartas sin licencia: {cards}',
   validatorRuleCoreLegality: 'Todas las cartas legales en CORE',
   validatorRuleInfinityLegality: 'Todas las cartas legales en INFINITY',
-  validatorMousequetairesNote: 'Nota: la zona mousequetaires (elección de los 3 personajes y lista de bans) no se puede validar automáticamente.',
+  validatorRuleMousequetairesReserve: '3 personajes en reserva (mousequetaires)',
+  validatorRuleMousequetairesColors: 'Colores de los mousequetaires coinciden con el mazo',
+  validatorRuleBannedCards: 'Sin cartas prohibidas',
+  validatorMousequetairesReserveNote: 'Los mousequetaires deben colocarse en la reserva (sideboard) de vuestro mazo para ser validados.',
 };

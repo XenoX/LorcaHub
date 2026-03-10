@@ -1,5 +1,6 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useResizablePanel } from '@/hooks/useResizablePanel';
 
 interface SlidePanelProps {
   isOpen: boolean;
@@ -24,28 +25,14 @@ const MAX_WIDTH = 1200;
 export function SlidePanel({ isOpen, onClose, children, title, width = 'lg', resizable = false, storageKey }: SlidePanelProps) {
   const { t } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
-  const isResizing = useRef(false);
 
-  // Initialize width from localStorage or default
-  const [panelWidth, setPanelWidth] = useState<number>(() => {
-    if (storageKey) {
-      const saved = localStorage.getItem(`slidePanel_${storageKey}_width`);
-      if (saved) {
-        const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed) && parsed >= MIN_WIDTH && parsed <= MAX_WIDTH) {
-          return parsed;
-        }
-      }
-    }
-    return defaultWidths[width];
+  const { width: panelWidth, handleResizeStart } = useResizablePanel({
+    defaultWidth: defaultWidths[width],
+    minWidth: MIN_WIDTH,
+    maxWidth: MAX_WIDTH,
+    storageKey: storageKey ? `slidePanel_${storageKey}` : 'slidePanel_default',
+    side: 'right',
   });
-
-  // Save width to localStorage when it changes
-  useEffect(() => {
-    if (storageKey && panelWidth !== defaultWidths[width]) {
-      localStorage.setItem(`slidePanel_${storageKey}_width`, panelWidth.toString());
-    }
-  }, [panelWidth, storageKey, width]);
 
   // Prevent body scroll when panel is open
   useEffect(() => {
@@ -69,42 +56,6 @@ export function SlidePanel({ isOpen, onClose, children, title, width = 'lg', res
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
-
-  // Handle mouse move during resize
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!isResizing.current) return;
-
-    const newWidth = window.innerWidth - e.clientX;
-    const clampedWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, newWidth));
-    setPanelWidth(clampedWidth);
-  }, []);
-
-  // Handle mouse up to stop resizing
-  const handleMouseUp = useCallback(() => {
-    isResizing.current = false;
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-  }, []);
-
-  // Add/remove global mouse listeners for resize
-  useEffect(() => {
-    if (resizable) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-      return () => {
-        window.removeEventListener('mousemove', handleMouseMove);
-        window.removeEventListener('mouseup', handleMouseUp);
-      };
-    }
-  }, [resizable, handleMouseMove, handleMouseUp]);
-
-  // Start resizing
-  const handleResizeStart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    isResizing.current = true;
-    document.body.style.cursor = 'ew-resize';
-    document.body.style.userSelect = 'none';
-  };
 
   if (!isOpen) return null;
 

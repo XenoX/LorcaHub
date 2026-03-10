@@ -52,6 +52,7 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
+import { useResizablePanel } from '../hooks/useResizablePanel';
 import { LORCANA_COLORS, SortOrder, CardRarity } from '../types/card.types';
 import type { Card, CardFilters, CardSortBy } from '../types/card.types';
 import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
@@ -60,7 +61,7 @@ import { AddCardsPanel } from '../components/decks/AddCardsPanel';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
-import { Pencil, Calendar, Swords, ArrowDownAZ } from 'lucide-react';
+import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose } from 'lucide-react';
 
 // Color map for ink colors (hex values)
 const INK_COLOR_MAP: Record<string, string> = {
@@ -1102,9 +1103,26 @@ export function DeckBuilderPage() {
 
   // Show inline add panel on xl+ screens for owners, but never on mobile/tablet devices
   const isXl = !useIsMobile(1280);
-  const is2xl = !useIsMobile(1536);
-  const is3xl = !useIsMobile(2560);
   const showInlineAddPanel = isXl && !!isOwner && !isMobileDevice;
+
+  // Resizable inline panel
+  const defaultInlineWidth = window.innerWidth >= 2560 ? 760 : window.innerWidth >= 1536 ? 600 : 500;
+  const {
+    width: inlinePanelWidth,
+    isCollapsed: isInlinePanelCollapsed,
+    setCollapsed: setInlinePanelCollapsed,
+    handleResizeStart: handleInlineResizeStart,
+    isResizing: isInlineResizing,
+  } = useResizablePanel({
+    defaultWidth: defaultInlineWidth,
+    minWidth: 380,
+    maxWidth: 900,
+    storageKey: 'deckBuilder_inlinePanel',
+    collapseThreshold: 320,
+    side: 'right',
+  });
+
+  const isInlinePanelExpanded = showInlineAddPanel && !isInlinePanelCollapsed;
 
   // Can view sessions tab (from backend: owner or team member)
   const canViewSessions = deck?.canViewSessions || false;
@@ -1498,7 +1516,7 @@ export function DeckBuilderPage() {
       <Header />
 
       <div className="flex flex-1 min-h-0">
-      <div className={`${showInlineAddPanel ? 'flex-1 min-w-0' : 'w-full'}`}>
+      <div className={`${isInlinePanelExpanded ? 'flex-1 min-w-0' : 'w-full'}`}>
       <div className="container mx-auto py-8">
         {/* Deck header */}
         <div className="mb-6">
@@ -1994,9 +2012,9 @@ export function DeckBuilderPage() {
 
         {/* View tab - Show cards with images and statistics */}
         {activeTab === 'view' && (
-          <div className={`grid grid-cols-1 ${showInlineAddPanel ? 'xl:grid-cols-1 2xl:grid-cols-4' : 'xl:grid-cols-4 2xl:grid-cols-5'} gap-6`}>
+          <div className={`grid grid-cols-1 ${isInlinePanelExpanded ? 'xl:grid-cols-1 2xl:grid-cols-4' : 'xl:grid-cols-4 2xl:grid-cols-5'} gap-6`}>
             {/* Left: Card images */}
-            <div className={showInlineAddPanel ? '2xl:col-span-3' : 'xl:col-span-3 2xl:col-span-4'}>
+            <div className={`@container ${isInlinePanelExpanded ? '2xl:col-span-3' : 'xl:col-span-3 2xl:col-span-4'}`}>
               <div className="md:bg-gray-800 md:rounded-lg md:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
@@ -2619,7 +2637,7 @@ export function DeckBuilderPage() {
                                 </div>
                               ) : (
                                 /* Grid view (stack or badge) */
-                                <div className={showInlineAddPanel ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-4 2xl:grid-cols-5 min-[2560px]:grid-cols-6 gap-4' : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 min-[2560px]:grid-cols-8 gap-4'}>
+                                <div className="grid grid-cols-2 @[480px]:grid-cols-3 @[650px]:grid-cols-4 @[990px]:grid-cols-5 @[1160px]:grid-cols-6 @[1330px]:grid-cols-7 gap-4">
                                   {cards.map((deckCard) => {
                                     const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                     const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -3139,7 +3157,7 @@ export function DeckBuilderPage() {
                             </div>
                           ) : sideboardCards.length > 0 ? (
                             /* Grid view (stack or badge) */
-                            <div className={showInlineAddPanel ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-4 2xl:grid-cols-5 min-[2560px]:grid-cols-6 gap-4' : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 min-[2560px]:grid-cols-8 gap-4'}>
+                            <div className="grid grid-cols-2 @[480px]:grid-cols-3 @[650px]:grid-cols-4 @[990px]:grid-cols-5 @[1160px]:grid-cols-6 @[1330px]:grid-cols-7 gap-4">
                               {sideboardCards.map((deckCard) => {
                                 const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                 const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -3403,7 +3421,7 @@ export function DeckBuilderPage() {
             </div>
 
             {/* Right: Advanced statistics (25%) */}
-            <div className={`${showInlineAddPanel ? '2xl:col-span-1' : 'xl:col-span-1'} space-y-4`}>
+            <div className={`${isInlinePanelExpanded ? '2xl:col-span-1' : 'xl:col-span-1'} space-y-4`}>
               {/* YouTube Video - show if URL exists */}
               {deck.youtubeUrl && getYoutubeEmbedUrl(deck.youtubeUrl) && (
                 <div className="md:bg-gray-800 md:rounded-lg md:p-6">
@@ -3443,7 +3461,7 @@ export function DeckBuilderPage() {
                 </div>
 
                 {/* Basic stats */}
-                <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 ${showInlineAddPanel ? 'xl:grid-cols-1' : 'xl:grid-cols-1 2xl:grid-cols-2'} gap-2 text-sm`}>
+                <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 ${isInlinePanelExpanded ? 'xl:grid-cols-1' : 'xl:grid-cols-1 2xl:grid-cols-2'} gap-2 text-sm`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4006,39 +4024,83 @@ export function DeckBuilderPage() {
 
       {/* Inline AddCardsPanel (xl+ owner only, desktop) */}
       {showInlineAddPanel && deck && activeTab === 'view' && (
-        <div className={`${is3xl ? 'w-[760px]' : is2xl ? 'w-[600px]' : 'w-[500px]'} flex-shrink-0 sticky top-0 h-screen overflow-hidden`}>
-          <div className="h-full bg-gray-800 border-l border-gray-700 flex flex-col overflow-hidden">
-            <div className="flex items-center px-4 py-3 border-b border-amber-500/20">
-              <h2 className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
-                {t.decks?.addCards || 'Add cards'}
-              </h2>
+        isInlinePanelCollapsed ? (
+          /* Collapsed state: thin bar with expand button */
+          <button
+            onClick={() => setInlinePanelCollapsed(false)}
+            className="w-10 flex-shrink-0 sticky top-0 h-screen bg-gray-800 border-l border-gray-700 flex flex-col items-center justify-center cursor-pointer text-gray-400 hover:text-white hover:bg-gray-700/50 transition-colors"
+            title={t.decks?.addCards || 'Add cards'}
+          >
+            <PanelLeftOpen className="w-5 h-5" />
+            <span className="mt-4 text-sm font-semibold [writing-mode:vertical-lr] select-none">
+              {t.decks?.addCards || 'Add cards'}
+            </span>
+          </button>
+        ) : (
+          /* Expanded state: resizable panel */
+          <div
+            style={{ width: `${inlinePanelWidth}px` }}
+            className={`flex-shrink-0 sticky top-0 h-screen overflow-hidden relative ${isInlineResizing ? 'select-none' : ''}`}
+          >
+            {/* Resize handle on left edge */}
+            <div
+              className="absolute left-0 top-0 bottom-0 w-3 -ml-1.5 cursor-ew-resize flex items-center justify-center group z-10"
+              onMouseDown={handleInlineResizeStart}
+            >
+              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-1 bg-purple-500/0 group-hover:bg-purple-500/50 transition-colors" />
+              <div className="relative z-10 flex flex-col gap-1 p-1 rounded bg-gray-700/80 group-hover:bg-purple-600 transition-colors">
+                <svg className="w-3 h-5 text-gray-400 group-hover:text-white transition-colors" viewBox="0 0 12 20" fill="currentColor">
+                  <circle cx="3" cy="4" r="1.5" />
+                  <circle cx="9" cy="4" r="1.5" />
+                  <circle cx="3" cy="10" r="1.5" />
+                  <circle cx="9" cy="10" r="1.5" />
+                  <circle cx="3" cy="16" r="1.5" />
+                  <circle cx="9" cy="16" r="1.5" />
+                </svg>
+              </div>
             </div>
-            <div className="flex-1 overflow-y-auto">
-              <AddCardsPanel
-                filters={filters}
-                onFiltersChange={handleFiltersChange}
-                onDisplayLimitChange={handleDisplayLimitChange}
-                onSortByChange={handleSortByChange}
-                onSortOrderChange={handleSortOrderChange}
-                cards={allCards}
-                isLoading={cardsLoading}
-                hasMore={hasMore}
-                isLoadingMore={isLoadingMore}
-                sentinelRef={sentinelRef}
-                deckCards={deck.deckCards}
-                optimisticQuantities={optimisticQuantities}
-                onAddCard={handleAddCard}
-                onViewCard={setSelectedCard}
-                actionHistoryCount={actionHistory.length}
-                onUndo={handleUndo}
-                nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
-                autoFocus={false}
-                collectionMap={collectionMap}
-                defaultFilters={defaultFilters}
-              />
+
+            <div className="h-full bg-gray-800 border-l border-gray-700 flex flex-col overflow-hidden">
+              {/* Header with collapse button */}
+              <div className="flex items-center justify-between px-4 py-3 border-b border-amber-500/20">
+                <h2 className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
+                  {t.decks?.addCards || 'Add cards'}
+                </h2>
+                <button
+                  onClick={() => setInlinePanelCollapsed(true)}
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700/50 transition-colors"
+                  title={t.common?.close || 'Close'}
+                >
+                  <PanelRightClose className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                <AddCardsPanel
+                  filters={filters}
+                  onFiltersChange={handleFiltersChange}
+                  onDisplayLimitChange={handleDisplayLimitChange}
+                  onSortByChange={handleSortByChange}
+                  onSortOrderChange={handleSortOrderChange}
+                  cards={allCards}
+                  isLoading={cardsLoading}
+                  hasMore={hasMore}
+                  isLoadingMore={isLoadingMore}
+                  sentinelRef={sentinelRef}
+                  deckCards={deck.deckCards}
+                  optimisticQuantities={optimisticQuantities}
+                  onAddCard={handleAddCard}
+                  onViewCard={setSelectedCard}
+                  actionHistoryCount={actionHistory.length}
+                  onUndo={handleUndo}
+                  nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
+                  autoFocus={false}
+                  collectionMap={collectionMap}
+                  defaultFilters={defaultFilters}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )
       )}
       </div>
     </div>

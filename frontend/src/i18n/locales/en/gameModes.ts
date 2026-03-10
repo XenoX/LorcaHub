@@ -69,12 +69,12 @@ export const gameModes = {
   mousequetairesPageSubtitle: 'An unofficial singleton format created by the Altercana community.',
   mousequetairesCreditPrefix: 'Format created by ',
   mousequetairesCreditName: 'Altercana',
-  mousequetairesCreditUrl: 'https://altercana.com',
+  mousequetairesCreditUrl: 'https://altercana.fr',
 
   buildingRulesTitle: 'Building Rules',
   buildingRulesSingleton: 'Singleton: only one copy of each card (except basic lands)',
   buildingRulesDeckSize: '100 cards in the deck',
-  buildingRulesMousequetaires: '3 mousequetaires (characters only)',
+  buildingRulesMousequetaires: '3 mousequetaires in reserve (characters only)',
   buildingRulesInkColors: 'Maximum 3 ink colors, matching your mousequetaires\' colors',
 
   mousequetairesZoneTitle: 'Mousequetaires Zone (MZ)',
@@ -87,7 +87,13 @@ export const gameModes = {
   victoryLore: '25 lore points to win (instead of 20)',
 
   banListTitle: 'Ban List',
-  banListMerlin: 'Merlin - Rabbit is banned as a mousequetaire',
+  banListMousequetaireBanTitle: 'Banned as mousequetaire',
+  banListCardBanTitle: 'Banned as mousequetaire and card',
+  banListTipo: 'Tipo - Growing Son',
+  banListMerlin: 'Merlin - Rabbit',
+  banListHeihei: 'HeiHei - Boat Snack',
+  banListCalhoun: 'Calhoun - Marine Sergeant',
+  banListGreatStoneDragon: 'Great Stone Dragon',
   banListNote: 'Check the Altercana website for the complete and up-to-date ban list.',
 
   visitAltercana: 'Visit Altercana',
@@ -165,5 +171,8 @@ export const gameModes = {
   validatorRuleNoStory: 'Cards without franchise: {cards}',
   validatorRuleCoreLegality: 'All cards legal in CORE',
   validatorRuleInfinityLegality: 'All cards legal in INFINITY',
-  validatorMousequetairesNote: 'Note: the mousequetaires zone (choice of 3 characters and ban list) cannot be validated automatically.',
+  validatorRuleMousequetairesReserve: '3 characters in reserve (mousequetaires)',
+  validatorRuleMousequetairesColors: 'Mousequetaires colors match the deck',
+  validatorRuleBannedCards: 'No banned cards',
+  validatorMousequetairesReserveNote: 'Mousequetaires must be placed in your deck\'s reserve (sideboard) to be validated.',
 };

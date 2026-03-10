@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CardWithCollectionInfo } from '@/types/collection.types';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { RarityIcon } from '@/components/cards/RarityIcon';
 import { Link2 } from 'lucide-react';
 import type { Card } from '@/types/card.types';
@@ -37,6 +38,7 @@ const COLOR_HEX: Record<string, string> = {
 export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showReprintIndicator = false }: ChapterCardItemProps) {
   const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity, ownedViaReprint } = cardInfo;
   const { cardLanguage, t } = useLanguage();
+  const { formatPrice } = useCurrency();
   const queryClient = useQueryClient();
 
   const [quantity, setQuantity] = useState(initialQuantity);
@@ -178,6 +180,15 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
 
   const nameStyle = getNameStyle();
 
+  // Calculate card total price (owned normal + owned foil)
+  const cardTotalPrice = useMemo(() => {
+    const prices = card.cardMarketPrices?.find(p => p.language === cardLanguage) || card.cardMarketPrices?.[0];
+    if (!prices) return 0;
+    const normalPrice = Number(prices.trend ?? prices.low ?? 0);
+    const foilPrice = Number(prices.trendFoil ?? prices.lowFoil ?? 0);
+    return (quantity * normalPrice) + (foilQuantity * foilPrice);
+  }, [card.cardMarketPrices, cardLanguage, quantity, foilQuantity]);
+
   return (
     <>
       <div className="bg-gray-800 hover:bg-gray-750 transition border border-gray-700">
@@ -213,6 +224,13 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
               )}
             </div>
           </div>
+
+        {/* Price */}
+        {cardTotalPrice > 0 && (
+          <div className="flex-shrink-0">
+            <span className="text-[10px] text-amber-400 font-medium">{formatPrice(cardTotalPrice)}</span>
+          </div>
+        )}
 
         {/* Owned via reprint indicator */}
         {showReprintIndicator && (ownedViaReprint ?? 0) > 0 && (
