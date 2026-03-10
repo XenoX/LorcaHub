@@ -346,15 +346,18 @@ export function SpecialCardsPage() {
   };
 
   // Calculate total price of owned special cards (foil only)
-  const totalPrice = useMemo(() => {
-    if (!allCards) return 0;
-    return allCards.reduce((sum, cardInfo) => {
+  const calcOwnedFoilPrice = (cards: typeof allCards) => {
+    if (!cards) return 0;
+    return cards.reduce((sum, cardInfo) => {
       if (cardInfo.foilQuantity <= 0) return sum;
       const price = getCardFoilPrice(cardInfo.card);
       if (price === null) return sum;
       return sum + (price * cardInfo.foilQuantity);
     }, 0);
-  }, [allCards, cardLanguage]);
+  };
+
+  const totalPrice = useMemo(() => calcOwnedFoilPrice(allCards), [allCards, cardLanguage]);
+  const filteredPrice = useMemo(() => calcOwnedFoilPrice(filteredCards), [filteredCards, cardLanguage]);
 
   // Convert to collection filters for export
   const exportFilters: CollectionFilters = {
@@ -455,6 +458,9 @@ export function SpecialCardsPage() {
                   {totalPrice > 0 && (
                     <div className="flex items-center justify-end gap-1.5 mt-1">
                       <p className="text-amber-400 text-sm font-medium">
+                        {formatPrice(filteredPrice, { decimals: false }) !== formatPrice(totalPrice, { decimals: false }) && (
+                          <><span>{formatPrice(filteredPrice, { decimals: false })}</span><span className="text-gray-500"> / </span></>
+                        )}
                         {formatPrice(totalPrice, { decimals: false })}
                       </p>
                       <div className="relative group">
