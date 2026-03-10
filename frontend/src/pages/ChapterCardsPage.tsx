@@ -392,9 +392,9 @@ export function ChapterCardsPage() {
   const chapterPercentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
 
   // Calculate total price of owned cards (normal + foil)
-  const totalPrice = useMemo(() => {
-    if (!allCards) return 0;
-    return allCards.reduce((sum, cardInfo) => {
+  const calcOwnedPrice = (cards: typeof allCards) => {
+    if (!cards) return 0;
+    return cards.reduce((sum, cardInfo) => {
       if (cardInfo.quantity <= 0 && cardInfo.foilQuantity <= 0) return sum;
       const prices = cardInfo.card.cardMarketPrices?.find(p => p.language === cardLanguage) || cardInfo.card.cardMarketPrices?.[0];
       if (!prices) return sum;
@@ -402,7 +402,10 @@ export function ChapterCardsPage() {
       const foilPrice = Number(prices.trendFoil ?? prices.lowFoil ?? 0);
       return sum + (cardInfo.quantity * normalPrice) + (cardInfo.foilQuantity * foilPrice);
     }, 0);
-  }, [allCards, cardLanguage]);
+  };
+
+  const totalPrice = useMemo(() => calcOwnedPrice(allCards), [allCards, cardLanguage]);
+  const filteredPrice = useMemo(() => calcOwnedPrice(filteredCards), [filteredCards, cardLanguage]);
 
   // Convert to collection filters for export
   const exportFilters: CollectionFilters = {
@@ -504,6 +507,9 @@ export function ChapterCardsPage() {
                   {totalPrice > 0 && (
                     <div className="flex items-center justify-end gap-1.5 mt-1">
                       <p className="text-amber-400 text-sm font-medium">
+                        {formatPrice(filteredPrice, { decimals: false }) !== formatPrice(totalPrice, { decimals: false }) && (
+                          <><span>{formatPrice(filteredPrice, { decimals: false })}</span><span className="text-gray-500"> / </span></>
+                        )}
                         {formatPrice(totalPrice, { decimals: false })}
                       </p>
                       <div className="relative group">

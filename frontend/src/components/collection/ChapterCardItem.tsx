@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CardWithCollectionInfo } from '@/types/collection.types';
 import { collectionService } from '@/services/collectionService';
@@ -189,6 +189,26 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
     return (quantity * normalPrice) + (foilQuantity * foilPrice);
   }, [card.cardMarketPrices, cardLanguage, quantity, foilQuantity]);
 
+  // Unit prices for display when card is not owned
+  const { unitPrice, unitFoilPrice } = useMemo(() => {
+    const prices = card.cardMarketPrices?.find(p => p.language === cardLanguage) || card.cardMarketPrices?.[0];
+    if (!prices) return { unitPrice: 0, unitFoilPrice: 0 };
+    return {
+      unitPrice: card.hasNonFoil ? Number(prices.trend ?? prices.low ?? 0) : 0,
+      unitFoilPrice: card.hasFoil ? Number(prices.trendFoil ?? prices.lowFoil ?? 0) : 0,
+    };
+  }, [card.cardMarketPrices, cardLanguage, card.hasNonFoil, card.hasFoil]);
+
+  // For foil-only cards, the default displayed price is the foil price
+  const defaultPrice = unitPrice > 0 ? unitPrice : unitFoilPrice;
+  const canToggleFoil = unitPrice > 0 && unitFoilPrice > 0;
+
+  const [showFoilPrice, setShowFoilPrice] = useState(false);
+
+  const handlePriceInteraction = useCallback(() => {
+    if (canToggleFoil) setShowFoilPrice(prev => !prev);
+  }, [canToggleFoil]);
+
   return (
     <>
       <div className="bg-gray-800 hover:bg-gray-750 transition border border-gray-700">
@@ -226,11 +246,26 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
           </div>
 
         {/* Price */}
-        {cardTotalPrice > 0 && (
+        {cardTotalPrice > 0 ? (
           <div className="flex-shrink-0">
             <span className="text-[10px] text-amber-400 font-medium">{formatPrice(cardTotalPrice)}</span>
           </div>
-        )}
+        ) : defaultPrice > 0 ? (
+          <div
+            className={`flex-shrink-0 ${canToggleFoil ? 'cursor-pointer' : ''}`}
+            onClick={(e) => { e.stopPropagation(); handlePriceInteraction(); }}
+            onMouseEnter={() => canToggleFoil && setShowFoilPrice(true)}
+            onMouseLeave={() => setShowFoilPrice(false)}
+          >
+            <span className={`text-[10px] font-medium ${
+              (showFoilPrice && canToggleFoil) || (!card.hasNonFoil && card.hasFoil)
+                ? 'text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400'
+                : 'text-gray-500'
+            }`}>
+              {formatPrice(showFoilPrice && canToggleFoil ? unitFoilPrice : defaultPrice)}
+            </span>
+          </div>
+        ) : null}
 
         {/* Owned via reprint indicator */}
         {showReprintIndicator && (ownedViaReprint ?? 0) > 0 && (
