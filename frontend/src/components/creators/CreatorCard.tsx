@@ -29,6 +29,7 @@ export function CreatorCard({ creator }: CreatorCardProps) {
 
   const displayImage = logoUrl || avatarUrl;
   const colors = useImageColors(displayImage);
+  const useGradientWrapper = !!displayImage;
 
   const handleClick = () => {
     navigate(getCreatorUrl(creator.id, creator.creatorName));
@@ -39,8 +40,8 @@ export function CreatorCard({ creator }: CreatorCardProps) {
   const cardInner = (
     <div
       onClick={handleClick}
-      className={`relative overflow-hidden transition-all cursor-pointer transform hover:scale-[1.02] hover:shadow-xl hover:shadow-purple-500/20 flex flex-col ${
-        colors ? 'rounded-[10px]' : 'rounded-xl border border-gray-700 hover:border-purple-500'
+      className={`relative overflow-hidden transition-all cursor-pointer flex flex-col ${
+        useGradientWrapper ? 'rounded-[10px]' : 'rounded-xl border border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20'
       }`}
     >
       {/* Background */}
@@ -159,12 +160,18 @@ export function CreatorCard({ creator }: CreatorCardProps) {
     </div>
   );
 
-  if (colors) {
+  if (useGradientWrapper) {
     return (
       <div
-        className="rounded-xl p-[2px] transition-all hover:shadow-xl"
-        style={{
-          background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`,
+        className="rounded-xl p-[2px] transition-all duration-300"
+        style={{ background: '#374151' }}
+        onMouseEnter={(e) => {
+          if (colors) {
+            e.currentTarget.style.background = `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`;
+          }
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = '#374151';
         }}
       >
         {cardInner}
