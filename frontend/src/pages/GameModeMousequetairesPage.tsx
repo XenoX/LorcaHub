@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -15,17 +17,65 @@ import {
   Hash,
   Layers,
   Palette,
+  Loader2,
 } from 'lucide-react';
 import { GameModeDeckValidator } from '../components/gameModes/GameModeDeckValidator';
-import { mousequetairesConfig } from '../utils/gameModeValidation';
+import { mousequetairesConfig, MOUSEQUETAIRES_BANNED_AS_MOUSEQUETAIRE, MOUSEQUETAIRES_BANNED_AS_CARD } from '../utils/gameModeValidation';
+import { cardService } from '../services/cardService';
+import type { Card } from '../types/card.types';
 
 interface RuleItem {
   icon: LucideIcon;
   text: string;
 }
 
+function BanCardImage({ card, language }: { card: Card; language: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const translation = card.translations.find(t => t.language === language) || card.translations[0];
+  const imageUrl = translation?.imageUrl || card.imageUrl;
+  const cardName = translation?.fullName || card.translations[0]?.fullName || '';
+
+  return (
+    <div className="relative aspect-[488/681] rounded-lg overflow-hidden bg-gray-700/50">
+      {!loaded && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+        </div>
+      )}
+      <img
+        src={imageUrl}
+        alt={cardName}
+        className={`w-full h-full object-cover transition-opacity ${loaded ? 'opacity-100' : 'opacity-0'}`}
+        loading="lazy"
+        onLoad={() => setLoaded(true)}
+      />
+    </div>
+  );
+}
+
 export function GameModeMousequetairesPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+
+  const allBannedFrenchNames = [...new Set([...MOUSEQUETAIRES_BANNED_AS_MOUSEQUETAIRE, ...MOUSEQUETAIRES_BANNED_AS_CARD])];
+  const cardLanguage = language === 'es' ? 'en' : language;
+
+  const { data: bannedCardsData } = useQuery({
+    queryKey: ['mousequetaires-banned-cards', cardLanguage],
+    queryFn: () => cardService.searchCardsByFullName(
+      allBannedFrenchNames.map(name => ({ fullName: name, quantity: 1 })),
+      cardLanguage
+    ),
+    staleTime: Infinity,
+  });
+
+  const bannedCardsMap = new Map<string, Card>();
+  if (bannedCardsData) {
+    for (const result of bannedCardsData.results) {
+      if (result.found && result.card) {
+        bannedCardsMap.set(result.fullName.toLowerCase(), result.card);
+      }
+    }
+  }
 
   const buildingRules: RuleItem[] = [
     { icon: Hash, text: t.gameModes.buildingRulesSingleton },
@@ -156,9 +206,46 @@ export function GameModeMousequetairesPage() {
               <Ban className="w-6 h-6 text-red-400" />
               <h2 className="text-xl font-bold text-white">{t.gameModes.banListTitle}</h2>
             </div>
-            <div className="space-y-3">
-              <div className="bg-red-900/20 rounded-lg border border-red-500/20 p-4">
-                <p className="text-red-200 text-sm">{t.gameModes.banListMerlin}</p>
+            <div className="space-y-4">
+              {/* Banned as mousequetaire */}
+              <div>
+                <h3 className="text-sm font-semibold text-red-300 mb-2">{t.gameModes.banListMousequetaireBanTitle}</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {MOUSEQUETAIRES_BANNED_AS_MOUSEQUETAIRE.filter(name => !MOUSEQUETAIRES_BANNED_AS_CARD.includes(name)).map((frenchName) => {
+                    const card = bannedCardsMap.get(frenchName.toLowerCase());
+                    return (
+                      <div key={frenchName} className="flex flex-col gap-1.5">
+                        {card ? (
+                          <BanCardImage card={card} language={language} />
+                        ) : (
+                          <div className="aspect-[488/681] rounded-lg bg-red-900/20 border border-red-500/20 flex items-center justify-center">
+                            <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              {/* Banned as mousequetaire and card */}
+              <div>
+                <h3 className="text-sm font-semibold text-red-300 mb-2">{t.gameModes.banListCardBanTitle}</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {MOUSEQUETAIRES_BANNED_AS_CARD.map((frenchName) => {
+                    const card = bannedCardsMap.get(frenchName.toLowerCase());
+                    return (
+                      <div key={frenchName} className="flex flex-col gap-1.5">
+                        {card ? (
+                          <BanCardImage card={card} language={language} />
+                        ) : (
+                          <div className="aspect-[488/681] rounded-lg bg-red-900/30 border border-red-500/30 flex items-center justify-center">
+                            <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
               <p className="text-gray-400 text-sm">{t.gameModes.banListNote}</p>
             </div>
@@ -181,7 +268,7 @@ export function GameModeMousequetairesPage() {
           <GameModeDeckValidator
             config={mousequetairesConfig}
             colorTheme="amber"
-            infoNote={t.gameModes.validatorMousequetairesNote}
+            infoNote={t.gameModes.validatorMousequetairesReserveNote}
           />
         </main>
 

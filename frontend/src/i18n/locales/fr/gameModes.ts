@@ -74,7 +74,7 @@ export const gameModes = {
   buildingRulesTitle: 'Règles de construction',
   buildingRulesSingleton: 'Singleton : un seul exemplaire de chaque carte (hors terrains de base)',
   buildingRulesDeckSize: '100 cartes dans le deck',
-  buildingRulesMousequetaires: '3 mousequetaires (personnages uniquement)',
+  buildingRulesMousequetaires: '3 mousequetaires en réserve (personnages uniquement)',
   buildingRulesInkColors: 'Maximum 3 couleurs d\'encre, correspondant aux couleurs de vos mousequetaires',
 
   mousequetairesZoneTitle: 'Zone des Mousequetaires (ZM)',
@@ -87,7 +87,13 @@ export const gameModes = {
   victoryLore: '25 points de lore pour gagner (au lieu de 20)',
 
   banListTitle: 'Ban list',
-  banListMerlin: 'Merlin - Lapin est interdit comme mousequetaire',
+  banListMousequetaireBanTitle: 'Interdits comme mousequetaire',
+  banListCardBanTitle: 'Interdit comme mousequetaire et comme carte',
+  banListTipo: 'Tipo - Fils en croissance',
+  banListMerlin: 'Merlin - En lapin',
+  banListHeihei: 'HeiHei - Conscience élargie',
+  banListCalhoun: 'Calhoun - Marine Sergeant',
+  banListGreatStoneDragon: 'Grand Dragon de Pierre',
   banListNote: 'Consultez le site Altercana pour la ban list complète et à jour.',
 
   visitAltercana: 'Visiter Altercana',
@@ -165,5 +171,8 @@ export const gameModes = {
   validatorRuleNoStory: 'Cartes sans licence : {cards}',
   validatorRuleCoreLegality: 'Toutes les cartes légales en CORE',
   validatorRuleInfinityLegality: 'Toutes les cartes légales en INFINITY',
-  validatorMousequetairesNote: 'Note : la zone mousequetaires (choix des 3 personnages et ban list) ne peut pas être validée automatiquement.',
+  validatorRuleMousequetairesReserve: '3 personnages en réserve (mousequetaires)',
+  validatorRuleMousequetairesColors: 'Couleurs des mousequetaires correspondent au deck',
+  validatorRuleBannedCards: 'Aucune carte bannie',
+  validatorMousequetairesReserveNote: 'Les mousequetaires doivent être placés dans la réserve (sideboard) de votre deck pour être validés.',
 };
