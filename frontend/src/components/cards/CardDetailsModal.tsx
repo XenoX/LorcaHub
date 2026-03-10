@@ -666,9 +666,9 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
           </div>
         )}
 
-        <div className="grid md:grid-cols-2 gap-4 md:gap-6">
+        <div className="grid md:grid-cols-5 gap-4 md:gap-6">
           {/* Image */}
-          <div className="space-y-4">
+          <div className="md:col-span-2 space-y-4">
             {/* Desktop: 3D hover effect */}
             <div
               ref={cardRef}
@@ -954,66 +954,46 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
           </div>
 
           {/* Détails */}
-          <div className="space-y-4 text-white">
-            <div>
-              <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.type}</h3>
-              <p>{t.cardType[displayCard.type]}</p>
-            </div>
-
-            {/* Cost, Colors, and Rarity on the same line */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-              <div>
-                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cost}</h3>
-                <InkCost cost={displayCard.cost} size="lg" inkwell={displayCard.inkwell} />
-              </div>
-
-              {displayCard.colors.length > 0 ? (
-                <div>
-                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.colors}</h3>
-                  <ColorIcons colors={displayCard.colors} size="md" />
-                </div>
-              ) : (
-                <div></div>
+          <div className="md:col-span-3 space-y-4 text-white">
+            {/* Type, Cost, Colors, Rarity, Stats — all inline */}
+            <div className="flex flex-wrap items-center gap-3">
+              <span className={`px-3 py-1 rounded-full text-sm font-medium border ${
+                {
+                  CHARACTER: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+                  ACTION: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+                  ITEM: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+                  LOCATION: 'bg-green-500/20 text-green-400 border-green-500/30',
+                }[displayCard.type] || 'bg-gray-500/20 text-gray-400 border-gray-500/30'
+              }`}>
+                {t.cardType[displayCard.type]}
+              </span>
+              <InkCost cost={displayCard.cost} size="md" inkwell={displayCard.inkwell} />
+              {displayCard.colors.length > 0 && (
+                <ColorIcons colors={displayCard.colors} size="md" />
               )}
-
-              <div>
-                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.rarity}</h3>
-                <RarityIcon rarity={displayCard.rarity} size="md" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <RarityIcon rarity={displayCard.rarity} size="md" />
               {displayCard.strength !== null && (
-                <div>
-                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.strength}</h3>
-                  <div className="relative w-10 h-10">
-                    <img src={strengthIcon} alt={t.cardDetails.strength} className="w-full h-full" />
-                    <span className="absolute inset-0 flex items-center justify-center text-black font-bold text-lg">
-                      {displayCard.strength}
-                    </span>
-                  </div>
+                <div className="relative w-8 h-8 flex-shrink-0">
+                  <img src={strengthIcon} alt={t.cardDetails.strength} className="w-full h-full" />
+                  <span className="absolute inset-0 flex items-center justify-center text-black font-bold text-sm">
+                    {displayCard.strength}
+                  </span>
                 </div>
               )}
               {displayCard.willpower !== null && (
-                <div>
-                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.willpower}</h3>
-                  <div className="relative w-10 h-10">
-                    <img src={willpowerIcon} alt={t.cardDetails.willpower} className="w-full h-full" />
-                    <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]">
-                      {displayCard.willpower}
-                    </span>
-                  </div>
+                <div className="relative w-8 h-8 flex-shrink-0">
+                  <img src={willpowerIcon} alt={t.cardDetails.willpower} className="w-full h-full" />
+                  <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-sm drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]">
+                    {displayCard.willpower}
+                  </span>
                 </div>
               )}
               {displayCard.lore !== null && (
-                <div>
-                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.lore}</h3>
-                  <div className="relative w-8 h-12">
-                    <img src={loreIcon} alt={t.cardDetails.lore} className="w-full h-full object-contain opacity-40" />
-                    <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-lg pt-2 drop-shadow-[0_0_3px_rgba(0,0,0,0.8)]">
-                      {displayCard.lore}
-                    </span>
-                  </div>
+                <div className="relative w-7 h-10 flex-shrink-0">
+                  <img src={loreIcon} alt={t.cardDetails.lore} className="w-full h-full object-contain opacity-40" />
+                  <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-sm pt-1 drop-shadow-[0_0_3px_rgba(0,0,0,0.8)]">
+                    {displayCard.lore}
+                  </span>
                 </div>
               )}
             </div>

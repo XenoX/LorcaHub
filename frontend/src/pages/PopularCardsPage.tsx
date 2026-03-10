@@ -10,13 +10,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { PopularCardItem } from '../components/popularCards/PopularCardItem';
 import { CardFiltersComponent } from '../components/cards/CardFilters';
 import { CardFiltersContent } from '../components/cards/CardFiltersContent';
+import { CardDetailsModal } from '../components/cards/CardDetailsModal';
 import { BottomSheet } from '../components/collection/BottomSheet';
 import { countActiveCardFilters } from '../components/cards/MobileCardsBar';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { filterPopularCards } from '../utils/popularCardFilter';
 import { TrendingUp, Info, Filter, RotateCcw, Search } from 'lucide-react';
-import type { PopularCardFormat, CardRarity, CardFilters } from '../types/card.types';
+import type { PopularCardFormat, CardRarity, CardFilters, Card } from '../types/card.types';
 import { SortOrder } from '../types/card.types';
 
 // Helper functions to sync filters with URL
@@ -74,6 +75,7 @@ export function PopularCardsPage() {
   });
   const [missingOnly, setMissingOnly] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [selectedCard, setSelectedCard] = useState<Card | null>(null);
 
   // Sync filters from URL (on mount and when URL changes externally)
   useEffect(() => {
@@ -303,6 +305,7 @@ export function PopularCardsPage() {
                 key={card.cardId}
                 card={card}
                 showCollection={!!user}
+                onClick={(cardId) => setSelectedCard({ id: cardId } as Card)}
               />
             ))}
           </div>
@@ -324,6 +327,12 @@ export function PopularCardsPage() {
       </main>
 
       <Footer />
+
+      {/* Card Details Modal */}
+      <CardDetailsModal
+        card={selectedCard}
+        onClose={() => setSelectedCard(null)}
+      />
 
       {/* Mobile bottom bar and filter sheet */}
       {isMobile && (
