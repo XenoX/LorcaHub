@@ -15,6 +15,7 @@ import { ShowModeFilter } from '@/components/collection/filters/ShowModeFilter';
 import { ReprintModeFilter } from '@/components/collection/filters/ReprintModeFilter';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useListFilters } from '@/hooks/useListFilters';
 import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
@@ -166,6 +167,7 @@ export function ChapterCardsPage() {
   const { setCode } = useParams<{ setCode: string }>();
   const navigate = useNavigate();
   const { t, cardLanguage } = useLanguage();
+  const { formatPrice } = useCurrency();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters: cardFilters, setFilters: setCardFilters, displayOptions } = useListFilters({ hiddenSortOptions: ['popularity'], defaultSortOrder: SortOrder.ASC });
@@ -389,6 +391,19 @@ export function ChapterCardsPage() {
   const totalCards = allCards?.length || 0;
   const chapterPercentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
 
+  // Calculate total price of owned cards (normal + foil)
+  const totalPrice = useMemo(() => {
+    if (!allCards) return 0;
+    return allCards.reduce((sum, cardInfo) => {
+      if (cardInfo.quantity <= 0 && cardInfo.foilQuantity <= 0) return sum;
+      const prices = cardInfo.card.cardMarketPrices?.find(p => p.language === cardLanguage) || cardInfo.card.cardMarketPrices?.[0];
+      if (!prices) return sum;
+      const normalPrice = Number(prices.trend ?? prices.low ?? 0);
+      const foilPrice = Number(prices.trendFoil ?? prices.lowFoil ?? 0);
+      return sum + (cardInfo.quantity * normalPrice) + (cardInfo.foilQuantity * foilPrice);
+    }, 0);
+  }, [allCards, cardLanguage]);
+
   // Convert to collection filters for export
   const exportFilters: CollectionFilters = {
     foilMode: collectionFiltersState.foilMode,
@@ -486,6 +501,23 @@ export function ChapterCardsPage() {
                       </p>
                     ) : null;
                   })()}
+                  {totalPrice > 0 && (
+                    <div className="flex items-center justify-end gap-1.5 mt-1">
+                      <p className="text-amber-400 text-sm font-medium">
+                        {formatPrice(totalPrice, { decimals: false })}
+                      </p>
+                      <div className="relative group">
+                        <svg className="w-4 h-4 text-gray-500 cursor-help" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div className="absolute bottom-full right-0 mb-2 hidden group-hover:block z-50">
+                          <div className="bg-gray-800 text-white text-xs rounded-lg py-2 px-3 whitespace-nowrap shadow-lg border border-gray-700">
+                            {t.collection?.totalPriceTooltip || 'Prix basé sur CardMarket (trend price)'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -614,7 +646,7 @@ export function ChapterCardsPage() {
         {/* Cards Grid */}
         {filteredCards.length > 0 && (
           viewMode === 'list' ? (
-            <div className="columns-1 md:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 min-[2560px]:columns-6">
+            <div className="columns-1 md:columns-2 xl:columns-3 2xl:columns-4 min-[2560px]:columns-5">
               {filteredCards.map((cardInfo) => (
                 <div key={cardInfo.card.id} className="break-inside-avoid">
                   <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={collectionFiltersState.considerReprints} />
@@ -622,9 +654,9 @@ export function ChapterCardsPage() {
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
+            <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 2xl:columns-8 min-[2560px]:columns-9 gap-4">
               {filteredCards.map((cardInfo) => (
-                <div key={cardInfo.card.id}>
+                <div key={cardInfo.card.id} className="break-inside-avoid mb-4">
                   <ChapterCardImageItem cardInfo={cardInfo} onCardClick={handleCardClick} />
                 </div>
               ))}
