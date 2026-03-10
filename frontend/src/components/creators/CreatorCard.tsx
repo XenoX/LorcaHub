@@ -4,6 +4,7 @@ import { CreatorProfile } from '../../types/creator.types';
 import { FollowButton } from './FollowButton';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCreatorUrl } from '../../utils/slugUtils';
+import { useImageColors } from '../../hooks/useImageColors';
 
 interface CreatorCardProps {
   creator: CreatorProfile;
@@ -27,6 +28,7 @@ export function CreatorCard({ creator }: CreatorCardProps) {
   const avatarUrl = creator.user.avatar;
 
   const displayImage = logoUrl || avatarUrl;
+  const colors = useImageColors(displayImage);
 
   const handleClick = () => {
     navigate(getCreatorUrl(creator.id, creator.creatorName));
@@ -34,10 +36,12 @@ export function CreatorCard({ creator }: CreatorCardProps) {
 
   const followerCount = creator._count?.followers || 0;
 
-  return (
+  const cardInner = (
     <div
       onClick={handleClick}
-      className="relative rounded-xl overflow-hidden border border-gray-700 hover:border-purple-500 transition-all cursor-pointer transform hover:scale-[1.02] hover:shadow-xl hover:shadow-purple-500/20 flex flex-col"
+      className={`relative overflow-hidden transition-all cursor-pointer transform hover:scale-[1.02] hover:shadow-xl hover:shadow-purple-500/20 flex flex-col ${
+        colors ? 'rounded-[10px]' : 'rounded-xl border border-gray-700 hover:border-purple-500'
+      }`}
     >
       {/* Background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -154,4 +158,19 @@ export function CreatorCard({ creator }: CreatorCardProps) {
       </div>
     </div>
   );
+
+  if (colors) {
+    return (
+      <div
+        className="rounded-xl p-[2px] transition-all hover:shadow-xl"
+        style={{
+          background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`,
+        }}
+      >
+        {cardInner}
+      </div>
+    );
+  }
+
+  return cardInner;
 }
