@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CardWithCollectionInfo } from '@/types/collection.types';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import type { Card } from '@/types/card.types';
 
 interface ChapterCardImageItemProps {
@@ -24,6 +25,7 @@ const COLOR_HEX: Record<string, string> = {
 export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }: ChapterCardImageItemProps) {
   const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity } = cardInfo;
   const { cardLanguage } = useLanguage();
+  const { formatPrice } = useCurrency();
   const queryClient = useQueryClient();
 
   const [quantity, setQuantity] = useState(initialQuantity);
@@ -137,6 +139,15 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
   // Check if card is owned
   const isOwned = quantity > 0 || foilQuantity > 0;
 
+  // Calculate card total price (owned normal + owned foil)
+  const cardTotalPrice = useMemo(() => {
+    const prices = card.cardMarketPrices?.find(p => p.language === cardLanguage) || card.cardMarketPrices?.[0];
+    if (!prices) return 0;
+    const normalPrice = Number(prices.trend ?? prices.low ?? 0);
+    const foilPrice = Number(prices.trendFoil ?? prices.lowFoil ?? 0);
+    return (quantity * normalPrice) + (foilQuantity * foilPrice);
+  }, [card.cardMarketPrices, cardLanguage, quantity, foilQuantity]);
+
   return (
     <div
       className={`bg-gray-800 rounded-xl overflow-hidden transition-all hover:scale-[1.02] cursor-pointer ${
@@ -166,6 +177,9 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
         <div className="text-xs font-semibold text-white truncate">{cardName}</div>
         {cardVersion && cardVersion.trim() !== '' && (
           <div className="text-[10px] text-gray-400 truncate">{cardVersion}</div>
+        )}
+        {cardTotalPrice > 0 && (
+          <div className="text-[10px] text-amber-400 font-medium">{formatPrice(cardTotalPrice)}</div>
         )}
       </div>
 
