@@ -38,13 +38,13 @@ export function TeamCard({ team, isUserTeam, onClick }: TeamCardProps) {
     return null;
   };
 
-  // Gradient border style when colors are available
-  const hasGradientBorder = colors && !isUserTeam;
+  // Use gradient wrapper when there's a logo and it's not a user team
+  const useGradientWrapper = !!logoUrl && !isUserTeam;
 
   const cardInner = (
     <div
-      className={`relative overflow-hidden flex flex-col h-full transition-all cursor-pointer transform hover:scale-[1.02] ${
-        hasGradientBorder
+      className={`relative overflow-hidden flex flex-col h-full transition-all cursor-pointer ${
+        useGradientWrapper
           ? 'rounded-[10px]'
           : `rounded-xl border ${
               isUserTeam
@@ -189,12 +189,18 @@ export function TeamCard({ team, isUserTeam, onClick }: TeamCardProps) {
     </div>
   );
 
-  if (hasGradientBorder) {
+  if (useGradientWrapper) {
     return (
       <div
-        className="rounded-xl p-[2px] transition-all hover:shadow-xl"
-        style={{
-          background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`,
+        className="rounded-xl p-[2px] transition-all duration-300"
+        style={{ background: '#374151' }}
+        onMouseEnter={(e) => {
+          if (colors) {
+            e.currentTarget.style.background = `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`;
+          }
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = '#374151';
         }}
       >
         {cardInner}
