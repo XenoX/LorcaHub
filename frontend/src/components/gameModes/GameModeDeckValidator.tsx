@@ -105,6 +105,12 @@ function getRuleLabel(ruleId: string, t: any, config: GameModeConfig): string {
       if (config.modeId === 'core') return t.gameModes.validatorRuleCoreLegality;
       return t.gameModes.validatorRuleInfinityLegality;
     }
+    case 'mousequetairesReserve':
+      return t.gameModes.validatorRuleMousequetairesReserve;
+    case 'mousequetairesColors':
+      return t.gameModes.validatorRuleMousequetairesColors;
+    case 'bannedCards':
+      return t.gameModes.validatorRuleBannedCards;
     default:
       return ruleId;
   }
@@ -138,6 +144,12 @@ function getRuleDetails(rule: ValidationRuleResult, t: any): string[] {
       return items;
     }
     case 'formatLegality':
+      return items;
+    case 'mousequetairesReserve':
+      return rule.detail.split(' | ');
+    case 'mousequetairesColors':
+      return items;
+    case 'bannedCards':
       return items;
     default:
       return [rule.detail];

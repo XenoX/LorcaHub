@@ -147,6 +147,11 @@ export function checkSingleStory(): ValidationRuleFn {
 
 // --- Helpers ---
 
+function getCardFrenchFullName(translations: Array<{ language: string; fullName?: string }>): string | undefined {
+  const frTranslation = translations.find(t => t.language?.toLowerCase() === 'fr');
+  return frTranslation?.fullName;
+}
+
 function getCardDisplayName(translations: Array<{ language: string; name?: string; fullName?: string }>, language: string): string {
   const langTranslation = translations.find(t => t.language?.toLowerCase() === language.toLowerCase());
   if (langTranslation?.fullName) return langTranslation.fullName;
@@ -192,6 +197,106 @@ export function checkFormatLegality(format: 'core' | 'infinity'): ValidationRule
   };
 }
 
+export function checkMousequetairesReserve(bannedAsMousequetaireFullNames: string[]): ValidationRuleFn {
+  return (deck, language) => {
+    const sideboardCards = deck.deckCards.filter(dc => dc.isSideboard);
+    const totalQuantity = sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0);
+    const details: string[] = [];
+
+    if (totalQuantity !== 3 || sideboardCards.length !== 3 || sideboardCards.some(dc => dc.quantity !== 1)) {
+      details.push(`${totalQuantity}/3`);
+    }
+
+    const nonCharacters = sideboardCards.filter(dc => dc.card.type !== 'CHARACTER');
+    if (nonCharacters.length > 0) {
+      const names = nonCharacters.map(dc => getCardDisplayName(dc.card.translations, language));
+      details.push(names.join(', '));
+    }
+
+    const bannedLower = bannedAsMousequetaireFullNames.map(n => n.toLowerCase());
+    const bannedInReserve = sideboardCards.filter(dc => {
+      const frName = getCardFrenchFullName(dc.card.translations);
+      return frName && bannedLower.includes(frName.toLowerCase());
+    });
+    if (bannedInReserve.length > 0) {
+      const names = bannedInReserve.map(dc => getCardDisplayName(dc.card.translations, language));
+      details.push(names.join(', '));
+    }
+
+    return {
+      ruleId: 'mousequetairesReserve',
+      passed: details.length === 0,
+      detail: details.length > 0 ? details.join(' | ') : undefined,
+    };
+  };
+}
+
+export function checkMousequetairesColors(): ValidationRuleFn {
+  return (deck, language) => {
+    const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+    const sideboardCards = deck.deckCards.filter(dc => dc.isSideboard);
+
+    const deckColors = new Set<string>();
+    for (const deckCard of mainDeckCards) {
+      if (deckCard.card.colors) {
+        deckCard.card.colors.forEach(color => deckColors.add(color));
+      }
+    }
+
+    const violations: string[] = [];
+    for (const deckCard of sideboardCards) {
+      if (deckCard.card.colors) {
+        const invalidColors = deckCard.card.colors.filter(color => !deckColors.has(color));
+        if (invalidColors.length > 0) {
+          const displayName = getCardDisplayName(deckCard.card.translations, language);
+          violations.push(displayName);
+        }
+      }
+    }
+
+    return {
+      ruleId: 'mousequetairesColors',
+      passed: violations.length === 0,
+      detail: violations.length > 0 ? violations.join(', ') : undefined,
+    };
+  };
+}
+
+export function checkBannedCards(bannedFullNames: string[]): ValidationRuleFn {
+  return (deck, language) => {
+    const bannedLower = bannedFullNames.map(n => n.toLowerCase());
+    const violations: string[] = [];
+
+    for (const deckCard of deck.deckCards) {
+      const frName = getCardFrenchFullName(deckCard.card.translations);
+      if (frName && bannedLower.includes(frName.toLowerCase())) {
+        const displayName = getCardDisplayName(deckCard.card.translations, language);
+        violations.push(displayName);
+      }
+    }
+
+    return {
+      ruleId: 'bannedCards',
+      passed: violations.length === 0,
+      detail: violations.length > 0 ? violations.join(', ') : undefined,
+    };
+  };
+}
+
+// --- Ban list constants ---
+
+export const MOUSEQUETAIRES_BANNED_AS_MOUSEQUETAIRE = [
+  'Tipo - Fils en croissance',
+  'Merlin - En lapin',
+  'HeiHei - Conscience élargie',
+  'Calhoun - Marine Sergeant',
+  'Grand Dragon de Pierre',
+];
+
+export const MOUSEQUETAIRES_BANNED_AS_CARD = [
+  'Grand Dragon de Pierre',
+];
+
 // --- Predefined configs ---
 
 export const coreConfig: GameModeConfig = {
@@ -221,7 +326,14 @@ export const oneDeckOneFilmConfig: GameModeConfig = {
 
 export const mousequetairesConfig: GameModeConfig = {
   modeId: 'mousequetaires',
-  rules: [checkSingleton(), checkMinCards(100), checkMaxColors(3)],
+  rules: [
+    checkSingleton(),
+    checkMinCards(100),
+    checkMaxColors(3),
+    checkMousequetairesReserve(MOUSEQUETAIRES_BANNED_AS_MOUSEQUETAIRE),
+    checkMousequetairesColors(),
+    checkBannedCards(MOUSEQUETAIRES_BANNED_AS_CARD),
+  ],
 };
 
 // --- Main validation function ---

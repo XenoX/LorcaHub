@@ -74,7 +74,7 @@ export const gameModes = {
   buildingRulesTitle: 'Bauregeln',
   buildingRulesSingleton: 'Singleton: nur ein Exemplar jeder Karte (außer Basisländer)',
   buildingRulesDeckSize: '100 Karten im Deck',
-  buildingRulesMousequetaires: '3 Mousequetaires (nur Charaktere)',
+  buildingRulesMousequetaires: '3 Mousequetaires in der Reserve (nur Charaktere)',
   buildingRulesInkColors: 'Maximal 3 Tintenfarben, passend zu den Farben eurer Mousequetaires',
 
   mousequetairesZoneTitle: 'Mousequetaires-Zone (MZ)',
@@ -87,7 +87,13 @@ export const gameModes = {
   victoryLore: '25 Lore-Punkte zum Gewinnen (statt 20)',
 
   banListTitle: 'Bannliste',
-  banListMerlin: 'Merlin - Hase ist als Mousequetaire verboten',
+  banListMousequetaireBanTitle: 'Als Mousequetaire verboten',
+  banListCardBanTitle: 'Als Mousequetaire und als Karte verboten',
+  banListTipo: 'Tipo - Wachsender Sohn',
+  banListMerlin: 'Merlin - Hase',
+  banListHeihei: 'HeiHei - Boots-Snack',
+  banListCalhoun: 'Calhoun - Marine-Sergeant',
+  banListGreatStoneDragon: 'Großer Steindrache',
   banListNote: 'Besuche die Altercana-Website für die vollständige und aktuelle Bannliste.',
 
   visitAltercana: 'Altercana besuchen',
@@ -165,5 +171,8 @@ export const gameModes = {
   validatorRuleNoStory: 'Karten ohne Lizenz: {cards}',
   validatorRuleCoreLegality: 'Alle Karten in CORE legal',
   validatorRuleInfinityLegality: 'Alle Karten in INFINITY legal',
-  validatorMousequetairesNote: 'Hinweis: Die Mousequetaires-Zone (Auswahl der 3 Charaktere und Bannliste) kann nicht automatisch überprüft werden.',
+  validatorRuleMousequetairesReserve: '3 Charaktere in der Reserve (Mousequetaires)',
+  validatorRuleMousequetairesColors: 'Mousequetaires-Farben stimmen mit dem Deck überein',
+  validatorRuleBannedCards: 'Keine verbotenen Karten',
+  validatorMousequetairesReserveNote: 'Die Mousequetaires müssen in der Reserve (Sideboard) eures Decks platziert werden, um validiert zu werden.',
 };
