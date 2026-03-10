@@ -518,26 +518,6 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
     onChange(updatedFilters);
   };
 
-  // Compter le nombre de filtres avancés actifs (exclut la recherche textuelle)
-  const countAdvancedFilters = () => {
-    let count = 0;
-
-    if (filters.colors && filters.colors.length > 0) count++;
-    if (filters.bicolorOnly) count++;
-    if (filters.rarities && filters.rarities.length > 0) count++;
-    if (filters.costs && filters.costs.length > 0) count++;
-    if (filters.inkwell !== undefined) count++;
-    if (filters.types && filters.types.length > 0) count++;
-    if (filters.includeSongs) count++;
-    if (filters.format) count++;
-    if (filters.setCodes && filters.setCodes.length > 0) count++;
-    if (filters.strength) count++;
-    if (filters.willpower) count++;
-    if (filters.lore) count++;
-
-    return count;
-  };
-
   // Helper to check if arrays are equal (for comparing filter arrays)
   const arraysEqual = (a: unknown[] | undefined, b: unknown[] | undefined) => {
     if (!a && !b) return true;
@@ -567,6 +547,26 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, openFilters
     }
 
     return value !== defaultValue;
+  };
+
+  // Compter le nombre de filtres avancés actifs qui diffèrent des valeurs par défaut
+  const countAdvancedFilters = () => {
+    let count = 0;
+
+    if (isFilterDifferentFromDefault('colors', filters.colors)) count++;
+    if (filters.bicolorOnly) count++;
+    if (isFilterDifferentFromDefault('rarities', filters.rarities)) count++;
+    if (filters.costs && filters.costs.length > 0) count++;
+    if (filters.inkwell !== undefined) count++;
+    if (filters.types && filters.types.length > 0) count++;
+    if (filters.includeSongs) count++;
+    if (isFilterDifferentFromDefault('format', filters.format)) count++;
+    if (isFilterDifferentFromDefault('setCodes', filters.setCodes)) count++;
+    if (filters.strength) count++;
+    if (filters.willpower) count++;
+    if (filters.lore) count++;
+
+    return count;
   };
 
   // Compter tous les filtres actifs (y compris la recherche), excluding defaults
