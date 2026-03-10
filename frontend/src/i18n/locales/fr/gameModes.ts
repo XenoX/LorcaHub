@@ -69,7 +69,7 @@ export const gameModes = {
   mousequetairesPageSubtitle: 'Un format singleton non-officiel créé par la communauté Altercana.',
   mousequetairesCreditPrefix: 'Format créé par ',
   mousequetairesCreditName: 'Altercana',
-  mousequetairesCreditUrl: 'https://altercana.com',
+  mousequetairesCreditUrl: 'https://altercana.fr',
 
   buildingRulesTitle: 'Règles de construction',
   buildingRulesSingleton: 'Singleton : un seul exemplaire de chaque carte (hors terrains de base)',

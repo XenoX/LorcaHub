@@ -69,7 +69,7 @@ export const gameModes = {
   mousequetairesPageSubtitle: 'Un formato singleton non ufficiale creato dalla comunità Altercana.',
   mousequetairesCreditPrefix: 'Formato creato da ',
   mousequetairesCreditName: 'Altercana',
-  mousequetairesCreditUrl: 'https://altercana.com',
+  mousequetairesCreditUrl: 'https://altercana.fr',
 
   buildingRulesTitle: 'Regole di costruzione',
   buildingRulesSingleton: 'Singleton: una sola copia di ogni carta (escluse le terre base)',
