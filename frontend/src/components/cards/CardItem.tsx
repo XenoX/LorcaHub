@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Card } from '../../types/card.types';
 import { useProxy } from '../../contexts/ProxyContext';
@@ -15,6 +15,12 @@ export function CardItem({ card, onClick }: CardItemProps) {
   const { addCard, removeCard, isSelected } = useProxy();
   const [imageLoaded, setImageLoaded] = useState(false);
   const [hoveredPosition, setHoveredPosition] = useState<{ x: number; y: number } | null>(null);
+
+  // 3D tilt + foil effect state
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardTransform, setCardTransform] = useState({ rotateX: 0, rotateY: 0 });
+  const [pointerPos, setPointerPos] = useState({ x: 50, y: 50 });
+  const [isHovering, setIsHovering] = useState(false);
 
   const isLocation = card.type === 'LOCATION';
 
@@ -70,6 +76,37 @@ export function CardItem({ card, onClick }: CardItemProps) {
   const colors = card.colors && card.colors.length > 0 ? sortColors(card.colors) : ['Amber'];
   const isMultiColor = colors.length > 1;
 
+  // 3D tilt handlers
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    const rotateX = ((y - centerY) / centerY) * -8;
+    const rotateY = ((x - centerX) / centerX) * 8;
+
+    const pxPercent = Math.round((x / rect.width) * 100);
+    const pyPercent = Math.round((y / rect.height) * 100);
+
+    setCardTransform({ rotateX, rotateY });
+    setPointerPos({ x: pxPercent, y: pyPercent });
+  };
+
+  const handleMouseEnter = () => {
+    setIsHovering(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovering(false);
+    setCardTransform({ rotateX: 0, rotateY: 0 });
+    setPointerPos({ x: 50, y: 50 });
+  };
+
   // Preview content for long press
   const previewContent = (
     <img
@@ -109,14 +146,171 @@ export function CardItem({ card, onClick }: CardItemProps) {
     onPointerLeave: () => setHoveredPosition(null),
   } : {};
 
+  // Foil overlay layers (shared between single and multi-color)
+  const foilOverlay = (
+    <>
+      {/* Foil shine — holographic rainbow layer */}
+      <div
+        className="absolute inset-0 rounded-xl pointer-events-none"
+        style={{
+          backgroundImage: `repeating-linear-gradient(
+            ${pointerPos.x * 3 - 100}deg,
+            hsla(0, 100%, 60%, 0.5) 0%,
+            hsla(40, 100%, 60%, 0.5) 8%,
+            hsla(60, 100%, 60%, 0.5) 16%,
+            hsla(120, 100%, 60%, 0.5) 28%,
+            hsla(180, 100%, 60%, 0.5) 40%,
+            hsla(220, 100%, 60%, 0.5) 52%,
+            hsla(270, 100%, 60%, 0.5) 64%,
+            hsla(320, 100%, 60%, 0.5) 78%,
+            hsla(360, 100%, 60%, 0.5) 90%,
+            hsla(0, 100%, 60%, 0.5) 100%
+          )`,
+          backgroundSize: '200% 200%',
+          backgroundPosition: `${pointerPos.x}% ${pointerPos.y}%`,
+          mixBlendMode: 'color-dodge',
+          filter: 'brightness(0.65) contrast(2.1) saturate(0.55)',
+          opacity: isHovering ? 0.6 : 0,
+          transition: 'opacity 0.4s ease',
+        }}
+      />
+      {/* Foil glare — radial light that follows cursor */}
+      <div
+        className="absolute inset-0 rounded-xl pointer-events-none"
+        style={{
+          backgroundImage: `radial-gradient(
+            farthest-corner circle at ${pointerPos.x}% ${pointerPos.y}%,
+            rgba(255, 255, 255, 0.65) 10%,
+            rgba(255, 255, 255, 0.2) 30%,
+            rgba(0, 0, 0, 0.4) 70%
+          )`,
+          mixBlendMode: 'overlay',
+          opacity: isHovering ? 0.5 : 0,
+          transition: 'opacity 0.4s ease',
+        }}
+      />
+    </>
+  );
+
   if (isMultiColor) {
     const gradientColors = colors.map(getColorHex).join(', ');
     return (
       <div {...locationHoverProps}>
       <LongPressPreview previewContent={previewContent}>
       <div
-        className={`w-full aspect-[488/681] relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
+        ref={cardRef}
+        className={`w-full aspect-[488/681] relative cursor-pointer rounded-xl overflow-hidden group ${selected ? 'ring-4 ring-green-500' : ''}`}
         onClick={handleClick}
+        onMouseMove={handleMouseMove}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        style={{ perspective: '800px' }}
+      >
+        <div
+          className="w-full h-full transition-transform duration-200 ease-out"
+          style={{
+            transform: `rotateX(${cardTransform.rotateX}deg) rotateY(${cardTransform.rotateY}deg)`,
+            transformStyle: 'preserve-3d',
+          }}
+        >
+          {/* Placeholder with fade-out animation */}
+          <div
+            className={`absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl flex items-center justify-center z-10 transition-opacity duration-500 ${
+              imageLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100 animate-pulse'
+            }`}
+          >
+            <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
+          </div>
+          {/* Image with fade-in animation */}
+          <img
+            ref={handleImgRef}
+            src={translation.imageUrl}
+            alt={translation.fullName}
+            className={`w-full object-cover rounded-xl transition-opacity duration-500 ${
+              imageLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
+            loading="lazy"
+            onLoad={() => setImageLoaded(true)}
+          />
+          {/* Foil effect overlays */}
+          {foilOverlay}
+          {/* Gradient border overlay */}
+          <div
+            className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+            style={{
+              background: `linear-gradient(135deg, ${gradientColors})`,
+              WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+              WebkitMaskComposite: 'xor',
+              maskComposite: 'exclude',
+              padding: '4px',
+            }}
+          />
+          {/* Glow effect */}
+          <div
+            className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-20 transition-opacity duration-300 pointer-events-none blur-xl"
+            style={{
+              background: `linear-gradient(135deg, ${gradientColors})`,
+            }}
+          />
+          {/* Action buttons - top right */}
+          <div className="absolute top-2 right-2 flex gap-1">
+            {/* Open in new tab button */}
+            <button
+              onClick={handleOpenInNewTab}
+              className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 bg-gray-700 opacity-0 group-hover:opacity-100 hover:bg-gray-600 hover:scale-110 shadow-lg"
+              aria-label="Open in new tab"
+            >
+              <ExternalLink className="w-6 h-6 text-white" />
+            </button>
+            {/* Proxy add button */}
+            <button
+              onClick={handleAddToProxy}
+              className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 ${
+                selected
+                  ? 'bg-green-500 opacity-100 scale-100'
+                  : 'bg-purple-600 opacity-0 group-hover:opacity-100 hover:bg-purple-500 hover:scale-110'
+              } shadow-lg`}
+              aria-label={selected ? "Remove from proxy list" : "Add to proxy list"}
+            >
+              {selected ? (
+                <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              ) : (
+                <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+      </LongPressPreview>
+      {locationPreview}
+      </div>
+    );
+  }
+
+  // Single color
+  const ringColor = getColorHex(colors[0]);
+  return (
+    <div {...locationHoverProps}>
+    <LongPressPreview previewContent={previewContent}>
+    <div
+      ref={cardRef}
+      className={`w-full aspect-[488/681] relative cursor-pointer rounded-xl overflow-hidden group ${selected ? 'ring-4 ring-green-500' : ''}`}
+      onClick={handleClick}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      style={{ perspective: '800px' }}
+    >
+      <div
+        className="w-full h-full transition-transform duration-200 ease-out"
+        style={{
+          transform: `rotateX(${cardTransform.rotateX}deg) rotateY(${cardTransform.rotateY}deg)`,
+          transformStyle: 'preserve-3d',
+        }}
       >
         {/* Placeholder with fade-out animation */}
         <div
@@ -126,6 +320,17 @@ export function CardItem({ card, onClick }: CardItemProps) {
         >
           <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
         </div>
+        {/* Color border overlay */}
+        <div
+          className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+          style={{
+            background: ringColor,
+            WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+            WebkitMaskComposite: 'xor',
+            maskComposite: 'exclude',
+            padding: '4px',
+          }}
+        />
         {/* Image with fade-in animation */}
         <img
           ref={handleImgRef}
@@ -137,38 +342,8 @@ export function CardItem({ card, onClick }: CardItemProps) {
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
         />
-        {/* Spotlight shine effect on hover */}
-        <div
-          className="absolute inset-0 rounded-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-          style={{
-            background: `linear-gradient(
-              105deg,
-              transparent 35%,
-              rgba(255, 255, 255, 0.15) 42%,
-              rgba(255, 255, 255, 0.3) 50%,
-              rgba(255, 255, 255, 0.15) 58%,
-              transparent 65%
-            )`,
-          }}
-        />
-        {/* Gradient border overlay */}
-        <div
-          className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
-          style={{
-            background: `linear-gradient(135deg, ${gradientColors})`,
-            WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-            WebkitMaskComposite: 'xor',
-            maskComposite: 'exclude',
-            padding: '4px',
-          }}
-        />
-        {/* Glow effect */}
-        <div
-          className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-20 transition-opacity duration-300 pointer-events-none blur-xl"
-          style={{
-            background: `linear-gradient(135deg, ${gradientColors})`,
-          }}
-        />
+        {/* Foil effect overlays */}
+        {foilOverlay}
         {/* Action buttons - top right */}
         <div className="absolute top-2 right-2 flex gap-1">
           {/* Open in new tab button */}
@@ -200,96 +375,6 @@ export function CardItem({ card, onClick }: CardItemProps) {
             )}
           </button>
         </div>
-      </div>
-      </LongPressPreview>
-      {locationPreview}
-      </div>
-    );
-  }
-
-  // Single color
-  const ringColor = getColorHex(colors[0]);
-  return (
-    <div {...locationHoverProps}>
-    <LongPressPreview previewContent={previewContent}>
-    <div
-      className={`w-full aspect-[488/681] relative cursor-pointer rounded-xl transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl group ${selected ? 'ring-4 ring-green-500' : ''}`}
-      onClick={handleClick}
-    >
-      {/* Placeholder with fade-out animation */}
-      <div
-        className={`absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl flex items-center justify-center z-10 transition-opacity duration-500 ${
-          imageLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100 animate-pulse'
-        }`}
-      >
-        <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
-      </div>
-      {/* Color border overlay */}
-      <div
-        className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
-        style={{
-          background: ringColor,
-          WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-          WebkitMaskComposite: 'xor',
-          maskComposite: 'exclude',
-          padding: '4px',
-        }}
-      />
-      {/* Image with fade-in animation */}
-      <img
-        ref={handleImgRef}
-        src={translation.imageUrl}
-        alt={translation.fullName}
-        className={`w-full object-cover rounded-xl transition-opacity duration-500 ${
-          imageLoaded ? 'opacity-100' : 'opacity-0'
-        }`}
-        loading="lazy"
-        onLoad={() => setImageLoaded(true)}
-      />
-      {/* Spotlight shine effect on hover */}
-      <div
-        className="absolute inset-0 rounded-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        style={{
-          background: `linear-gradient(
-            105deg,
-            transparent 35%,
-            rgba(255, 255, 255, 0.15) 42%,
-            rgba(255, 255, 255, 0.3) 50%,
-            rgba(255, 255, 255, 0.15) 58%,
-            transparent 65%
-          )`,
-        }}
-      />
-      {/* Action buttons - top right */}
-      <div className="absolute top-2 right-2 flex gap-1">
-        {/* Open in new tab button */}
-        <button
-          onClick={handleOpenInNewTab}
-          className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 bg-gray-700 opacity-0 group-hover:opacity-100 hover:bg-gray-600 hover:scale-110 shadow-lg"
-          aria-label="Open in new tab"
-        >
-          <ExternalLink className="w-6 h-6 text-white" />
-        </button>
-        {/* Proxy add button */}
-        <button
-          onClick={handleAddToProxy}
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 ${
-            selected
-              ? 'bg-green-500 opacity-100 scale-100'
-              : 'bg-purple-600 opacity-0 group-hover:opacity-100 hover:bg-purple-500 hover:scale-110'
-          } shadow-lg`}
-          aria-label={selected ? "Remove from proxy list" : "Add to proxy list"}
-        >
-          {selected ? (
-            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          ) : (
-            <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-          )}
-        </button>
       </div>
     </div>
     </LongPressPreview>
