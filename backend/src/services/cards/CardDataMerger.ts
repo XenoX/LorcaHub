@@ -153,6 +153,13 @@ const LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
 // Fetch Functions
 // ============================================
 
+// Manual translation fixes for known Official API errors
+// Key: culture_invariant_id, Value: { lang: { field: correctedValue } }
+const TRANSLATION_FIXES: Record<number, Record<string, { name?: string; fullName?: string }>> = {
+  // Official API FR returns "Force hypnotique" instead of "Qui trouve, garde" for promo 4/P2
+  1183: { fr: { name: 'Qui trouve, garde', fullName: 'Qui trouve, garde' } },
+};
+
 export async function fetchLorcanaJson(language: string): Promise<LorcanaJsonResponse> {
   const url = LORCANA_JSON_URLS[language as keyof typeof LORCANA_JSON_URLS];
   if (!url) {
@@ -464,6 +471,17 @@ export async function mergeCardData(
         keywordAbilities,
         subtypes,
       };
+    }
+  }
+
+  // Apply manual translation fixes for known Official API errors
+  const fixes = TRANSLATION_FIXES[officialCard.culture_invariant_id];
+  if (fixes) {
+    for (const [lang, fix] of Object.entries(fixes)) {
+      if (translations[lang]) {
+        if (fix.name) translations[lang].name = fix.name;
+        if (fix.fullName) translations[lang].fullName = fix.fullName;
+      }
     }
   }
 
