@@ -28,8 +28,8 @@ cardsBatchRouter.post('/search/batch', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'cards array is required' });
     }
 
-    if (cards.length > 100) {
-      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
+    if (cards.length > 150) {
+      return res.status(400).json({ error: 'Maximum 150 cards per batch' });
     }
 
     const results = await CardService.searchCardsByFullName(cards, language);
@@ -54,8 +54,8 @@ cardsBatchRouter.post('/search/batch-by-id', async (req: Request, res: Response)
       return res.status(400).json({ error: 'cards array is required' });
     }
 
-    if (cards.length > 100) {
-      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
+    if (cards.length > 150) {
+      return res.status(400).json({ error: 'Maximum 150 cards per batch' });
     }
 
     const results = await CardService.searchCardsBySetCodeAndNumber(cards, language);
@@ -287,8 +287,8 @@ router.post('/batch', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'ids array is required' });
     }
 
-    if (ids.length > 100) {
-      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
+    if (ids.length > 150) {
+      return res.status(400).json({ error: 'Maximum 150 cards per batch' });
     }
 
     const cards = await CardService.getCardsByIds(ids, language);
