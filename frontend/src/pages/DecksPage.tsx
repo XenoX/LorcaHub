@@ -25,7 +25,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
 import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
-import { Globe, Crown, FolderOpen, UsersRound, Heart } from 'lucide-react';
+import { Globe, Crown, FolderOpen, UsersRound, Star } from 'lucide-react';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
 
@@ -187,7 +187,7 @@ function DecksPageContent() {
     showOnlyOfficial: activeTab === 'official' ? true : activeTab === 'community' ? false : undefined,
     cardSearch: deckFilters.cardSearch.length > 0 ? deckFilters.cardSearch : undefined,
     language,
-    limit: 18,
+    limit: 20,
   };
 
   // Fetch decks with pagination
@@ -249,7 +249,7 @@ function DecksPageContent() {
     archetypes: deckFilters.tags.length > 0 ? deckFilters.tags : undefined,
     cardSearch: deckFilters.cardSearch.length > 0 ? deckFilters.cardSearch : undefined,
     language,
-    limit: 18,
+    limit: 20,
   };
 
   // Fetch team decks with pagination (infinite scroll)
@@ -285,7 +285,7 @@ function DecksPageContent() {
     archetypes: deckFilters.tags.length > 0 ? deckFilters.tags : undefined,
     cardSearch: deckFilters.cardSearch.length > 0 ? JSON.stringify(deckFilters.cardSearch) : undefined,
     language,
-    limit: 18,
+    limit: 20,
   };
 
   const {
@@ -535,7 +535,7 @@ function DecksPageContent() {
                     : 'text-gray-300 hover:text-white'
                 }`}
               >
-                <Heart className="w-5 h-5" />
+                <Star className="w-5 h-5" />
                 <span className="hidden md:inline lg:hidden">{t.decks.followingDecksShort}</span>
                 <span className="hidden lg:inline">{t.decks.followingDecks}</span>
               </button>
@@ -562,7 +562,7 @@ function DecksPageContent() {
         {/* Deck list */}
         {(activeTab === 'following' ? isLoadingFollowingDecks : activeTab === 'teamDecks' ? isLoadingTeamDecks : isLoading) ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 min-[2560px]:grid-cols-5 gap-6">
-            {[...Array(18)].map((_, i) => (
+            {[...Array(20)].map((_, i) => (
               <div key={i} className="bg-gray-800 rounded-xl p-4 border-2 border-gray-700 animate-pulse h-[185px]">
                 {/* Colors + actions */}
                 <div className="flex justify-between items-center mb-4">
