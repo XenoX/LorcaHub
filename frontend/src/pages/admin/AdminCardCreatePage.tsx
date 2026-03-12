@@ -468,13 +468,25 @@ export function AdminCardCreatePage() {
                   </div>
 
                   {/* Auto-computed fullName preview */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1">{t.admin.cards.fieldFullName}</label>
-                    <p className="text-gray-300 px-3 py-2 bg-gray-750 rounded-lg border border-gray-600 text-sm">
-                      {translations[selectedLang]?.version
-                        ? `${translations[selectedLang]?.name || ''} - ${translations[selectedLang]?.version}`
-                        : translations[selectedLang]?.name || '-'}
-                    </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-400 mb-1">{t.admin.cards.fieldFullName}</label>
+                      <p className="text-gray-300 px-3 py-2 bg-gray-750 rounded-lg border border-gray-600 text-sm">
+                        {translations[selectedLang]?.version
+                          ? `${translations[selectedLang]?.name || ''} - ${translations[selectedLang]?.version}`
+                          : translations[selectedLang]?.name || '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-400 mb-1">Card Identifier</label>
+                      <p className="text-gray-300 px-3 py-2 bg-gray-750 rounded-lg border border-gray-600 text-sm font-mono">
+                        {number && setCode
+                          ? variant
+                            ? `${number}/${variant.toUpperCase()} ${selectedLang.toUpperCase()} ${setCode}`
+                            : `${number} ${selectedLang.toUpperCase()} ${setCode}`
+                          : '-'}
+                      </p>
+                    </div>
                   </div>
 
                   <div>

@@ -535,7 +535,7 @@ router.get('/decks/:id', async (req: AuthRequest, res) => {
  */
 router.get('/cards', async (req: AuthRequest, res) => {
   try {
-    const { query, setCode, colors, rarity, type, page, limit } = req.query;
+    const { query, setCode, colors, rarity, type, isCustom, page, limit } = req.query;
 
     const result = await AdminCardService.searchCards({
       query: query as string,
@@ -543,6 +543,7 @@ router.get('/cards', async (req: AuthRequest, res) => {
       colors: colors ? (colors as string).split(',') : undefined,
       rarity: rarity as string,
       type: type as string,
+      isCustom: isCustom === 'true' ? true : isCustom === 'false' ? false : undefined,
       page: page ? parseInt(page as string) : undefined,
       limit: limit ? parseInt(limit as string) : undefined,
     });

@@ -1935,8 +1935,9 @@ export class CollectionService {
     // Promo sections: P1, P2, P3, C1, D23, Q1, Q2, etc.
     const promoCards = variantCards.filter(card => {
       // CachedCard has translations as Record<string, CachedCardTranslation>
-      const frTranslation = card.translations['fr'];
-      if (!frTranslation?.cardIdentifier) return false;
+      // Fallback to any available translation if preferred language is missing
+      const translation = card.translations['fr'] || card.translations['en'] || Object.values(card.translations)[0];
+      if (!translation?.cardIdentifier) return false;
 
       // Check if cardIdentifier contains a promo section
       // Formats:
@@ -1946,8 +1947,8 @@ export class CollectionService {
       // - "1/31 FR Q1" -> Q1
       // - "1/D23 EN 1" -> D23
       const hasPromoSection =
-        /\/[PCD]\d+(\s|$)/.test(frTranslation.cardIdentifier) || // P1, P2, C1, D23, etc. (with / before)
-        /\s[QD]\d+$/.test(frTranslation.cardIdentifier);          // Q1, Q2, D23, etc. at the end
+        /\/[PCD]\d+(\s|$)/.test(translation.cardIdentifier) || // P1, P2, C1, D23, etc. (with / before)
+        /\s[QD]\d+$/.test(translation.cardIdentifier);          // Q1, Q2, D23, etc. at the end
 
       return hasPromoSection;
     });
@@ -1970,23 +1971,23 @@ export class CollectionService {
       // Extract section from cardIdentifier (e.g., "24A/P2 FR 7" -> "P2")
       let section = 'OTHER';
 
-      // Try to find a French translation to extract the section
+      // Try to find a translation to extract the section (prefer FR, fallback to EN or any)
       // CachedCard has translations as Record<string, CachedCardTranslation>
-      const frTranslation = card.translations['fr'];
-      if (frTranslation?.cardIdentifier) {
+      const translation = card.translations['fr'] || card.translations['en'] || Object.values(card.translations)[0];
+      if (translation?.cardIdentifier) {
         // cardIdentifier formats:
         // - "24A/P2 FR 7" -> section is P2 (after /)
         // - "1/31 FR Q1" -> section is Q1 (at the end)
         // - "1TFC EN 1/P1" -> section is P1 (after /)
 
         // First try to match section at the end (for Q1, Q2, etc.)
-        const endMatch = frTranslation.cardIdentifier.match(/\s([A-Z][A-Z0-9]*)$/);
+        const endMatch = translation.cardIdentifier.match(/\s([A-Z][A-Z0-9]*)$/);
         if (endMatch) {
           section = endMatch[1]; // Extract "Q1", "Q2", etc.
         } else {
           // Otherwise try to match section after / (for P1, P2, C1, D23, etc.)
           // Matches: /P1, /P2, /C1, /D23 (with optional space or end of string after)
-          const slashMatch = frTranslation.cardIdentifier.match(/\/([A-Z][A-Z0-9]*)(\s|$)/);
+          const slashMatch = translation.cardIdentifier.match(/\/([A-Z][A-Z0-9]*)(\s|$)/);
           if (slashMatch) {
             section = slashMatch[1]; // Extract "P1", "P2", "C1", "D23", etc.
           }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Heart } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { creatorService } from '../../services/creatorService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -71,7 +71,7 @@ export function FollowButton({ creatorId, isFollowing: initialIsFollowing, compa
         }`}
         title={optimisticFollowing ? t.creators.unfollow : t.creators.follow}
       >
-        <Heart className={`w-4 h-4 ${optimisticFollowing ? 'fill-current' : ''}`} />
+        <Star className={`w-4 h-4 ${optimisticFollowing ? 'fill-current' : ''}`} />
       </button>
     );
   }
@@ -86,7 +86,7 @@ export function FollowButton({ creatorId, isFollowing: initialIsFollowing, compa
           : 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white'
       }`}
     >
-      <Heart className={`w-4 h-4 ${optimisticFollowing ? 'fill-current' : ''}`} />
+      <Star className={`w-4 h-4 ${optimisticFollowing ? 'fill-current' : ''}`} />
       {optimisticFollowing ? t.creators.following : t.creators.follow}
     </button>
   );

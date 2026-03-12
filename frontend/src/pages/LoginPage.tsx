@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
-import { Layers, Trophy, Heart, Users, BarChart3 } from 'lucide-react';
+import { Layers, Trophy, ThumbsUp, Users, BarChart3 } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -52,7 +52,7 @@ export function LoginPage() {
     { icon: Layers, text: t.auth.features?.decks || 'Créez et sauvegardez vos decks' },
     { icon: BarChart3, text: t.auth.features?.collection || 'Suivez votre collection' },
     { icon: Trophy, text: t.auth.features?.tournaments || 'Participez aux tournois' },
-    { icon: Heart, text: t.auth.features?.like || 'Likez et partagez des decks' },
+    { icon: ThumbsUp, text: t.auth.features?.like || 'Likez et partagez des decks' },
     { icon: Users, text: t.auth.features?.team || 'Rejoignez une équipe' },
   ];
 

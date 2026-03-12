@@ -337,8 +337,8 @@ export function UserProfilePage() {
         {/* Liked Decks Section */}
         <div>
           <h2 className="text-3xl font-bold text-white mb-6 flex items-center gap-3">
-            <svg className="w-8 h-8 text-red-400" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            <svg className="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3" />
             </svg>
             {t.userProfile?.likedDecks || 'Liked Decks'}
             <span className="text-gray-400 text-xl">({likedDecks.length})</span>

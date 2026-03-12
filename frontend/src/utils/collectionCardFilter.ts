@@ -234,7 +234,14 @@ function sortItems<T extends FilterableCardItem>(items: T[], sortBy: string | un
       break;
     case 'set':
     default:
-      sorted.sort((a, b) => (a.card.globalId - b.card.globalId) * order);
+      sorted.sort((a, b) => {
+        // Cards with variant (SPECIAL, ENCHANTED promos, etc.) go to the end
+        const aIsVariant = (a.card.rarity === 'SPECIAL' || a.card.variant) ? 1 : 0;
+        const bIsVariant = (b.card.rarity === 'SPECIAL' || b.card.variant) ? 1 : 0;
+        if (aIsVariant !== bIsVariant) return (aIsVariant - bIsVariant) * order;
+        // Then sort by card number
+        return (a.card.number - b.card.number) * order;
+      });
       break;
   }
 
