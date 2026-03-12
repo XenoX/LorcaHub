@@ -33,6 +33,28 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
   const [imageLoaded, setImageLoaded] = useState(false);
   const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // 3D tilt + foil effect state
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [pointerPos, setPointerPos] = useState({ x: 50, y: 50 });
+  const [isHovering, setIsHovering] = useState(false);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setPointerPos({
+      x: Math.round((x / rect.width) * 100),
+      y: Math.round((y / rect.height) * 100),
+    });
+  }, []);
+
+  const handleMouseEnter = useCallback(() => setIsHovering(true), []);
+  const handleMouseLeave = useCallback(() => {
+    setIsHovering(false);
+    setPointerPos({ x: 50, y: 50 });
+  }, []);
+
   // Refs to track latest values for unmount flush
   const quantityRef = useRef(quantity);
   const foilQuantityRef = useRef(foilQuantity);
@@ -171,11 +193,14 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
 
   return (
     <div
-      className={`bg-gray-800 rounded-xl overflow-hidden transition-all hover:scale-[1.02] cursor-pointer ${
+      ref={cardRef}
+      className={`bg-gray-800 rounded-xl overflow-hidden cursor-pointer ${
         !isOwned ? 'opacity-70' : ''
       }`}
-      style={getBorderStyle()}
       onClick={() => onCardClick?.(card)}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       {/* Card Image */}
       <div className="relative aspect-[5/7]">
@@ -191,11 +216,62 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
         />
+        {/* Foil shine — holographic rainbow layer */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: `repeating-linear-gradient(
+              ${pointerPos.x * 3 - 100}deg,
+              hsla(0, 100%, 60%, 0.5) 0%,
+              hsla(40, 100%, 60%, 0.5) 8%,
+              hsla(60, 100%, 60%, 0.5) 16%,
+              hsla(120, 100%, 60%, 0.5) 28%,
+              hsla(180, 100%, 60%, 0.5) 40%,
+              hsla(220, 100%, 60%, 0.5) 52%,
+              hsla(270, 100%, 60%, 0.5) 64%,
+              hsla(320, 100%, 60%, 0.5) 78%,
+              hsla(360, 100%, 60%, 0.5) 90%,
+              hsla(0, 100%, 60%, 0.5) 100%
+            )`,
+            backgroundSize: '200% 200%',
+            backgroundPosition: `${pointerPos.x}% ${pointerPos.y}%`,
+            mixBlendMode: 'color-dodge',
+            filter: 'brightness(0.65) contrast(2.1) saturate(0.55)',
+            opacity: isHovering ? 0.6 : 0,
+            transition: 'opacity 0.4s ease',
+          }}
+        />
+        {/* Foil glare — radial light that follows cursor */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: `radial-gradient(
+              farthest-corner circle at ${pointerPos.x}% ${pointerPos.y}%,
+              rgba(255, 255, 255, 0.65) 10%,
+              rgba(255, 255, 255, 0.2) 30%,
+              rgba(0, 0, 0, 0.4) 70%
+            )`,
+            mixBlendMode: 'overlay',
+            opacity: isHovering ? 0.5 : 0,
+            transition: 'opacity 0.4s ease',
+          }}
+        />
       </div>
 
       {/* Card Name and Version */}
       <div className="px-2 pt-1.5 text-center">
-        <div className="text-xs font-semibold text-white truncate">{cardName}</div>
+        <div
+          className="text-xs font-semibold truncate"
+          style={
+            card.colors.length >= 2
+              ? {
+                  backgroundImage: `linear-gradient(135deg, ${card.colors.map(c => COLOR_HEX[c] || '#FFFFFF').join(', ')})`,
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }
+              : { color: card.colors.length === 1 ? COLOR_HEX[card.colors[0]] || '#FFFFFF' : '#FFFFFF' }
+          }
+        >{cardName}</div>
         {cardVersion && cardVersion.trim() !== '' && (
           <div className="text-[10px] text-gray-400 truncate">{cardVersion}</div>
         )}
