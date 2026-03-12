@@ -357,9 +357,15 @@ export function AdminCardDetailPage() {
           </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-400 mb-1">{t.admin.cards.fieldFullName}</label>
-          <p className="text-white">{translation.fullName || '-'}</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">{t.admin.cards.fieldFullName}</label>
+            <p className="text-white">{translation.fullName || '-'}</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">Card Identifier</label>
+            <p className="text-white font-mono">{translation.cardIdentifier || '-'}</p>
+          </div>
         </div>
 
         <div>
@@ -514,14 +520,26 @@ export function AdminCardDetailPage() {
           </div>
         </div>
 
-        {/* Auto-computed fullName preview */}
-        <div>
-          <label className="block text-sm font-medium text-gray-400 mb-1">{t.admin.cards.fieldFullName}</label>
-          <p className="text-gray-300 px-3 py-2 bg-gray-750 rounded-lg border border-gray-600 text-sm">
-            {trans.version
-              ? `${trans.name || ''} - ${trans.version}`
-              : trans.name || '-'}
-          </p>
+        {/* Auto-computed fullName and cardIdentifier preview */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">{t.admin.cards.fieldFullName}</label>
+            <p className="text-gray-300 px-3 py-2 bg-gray-750 rounded-lg border border-gray-600 text-sm">
+              {trans.version
+                ? `${trans.name || ''} - ${trans.version}`
+                : trans.name || '-'}
+            </p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-1">Card Identifier</label>
+            <p className="text-gray-300 px-3 py-2 bg-gray-750 rounded-lg border border-gray-600 text-sm font-mono">
+              {editNumber && editSetCode
+                ? editVariant
+                  ? `${editNumber}/${editVariant.toUpperCase()} ${selectedLanguage.toUpperCase()} ${editSetCode}`
+                  : `${editNumber} ${selectedLanguage.toUpperCase()} ${editSetCode}`
+                : '-'}
+            </p>
+          </div>
         </div>
 
         <div>

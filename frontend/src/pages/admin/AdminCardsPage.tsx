@@ -25,6 +25,7 @@ export function AdminCardsPage() {
   const [setCode, setSetCode] = useState('');
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [rarity, setRarity] = useState('');
+  const [customOnly, setCustomOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
   // Debounce query
@@ -43,7 +44,7 @@ export function AdminCardsPage() {
   // Load cards when filters change
   useEffect(() => {
     loadCards();
-  }, [debouncedQuery, setCode, selectedColors, rarity, currentPage]);
+  }, [debouncedQuery, setCode, selectedColors, rarity, customOnly, currentPage]);
 
   const loadSets = async () => {
     try {
@@ -70,6 +71,7 @@ export function AdminCardsPage() {
       if (setCode) params.setCode = setCode;
       if (selectedColors.length > 0) params.colors = selectedColors;
       if (rarity) params.rarity = rarity;
+      if (customOnly) params.isCustom = true;
 
       const data = await getAdminCards(params);
       setCards(data.cards);
@@ -125,7 +127,7 @@ export function AdminCardsPage() {
           </div>
 
           {/* Filters */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4">
             <div>
               <label className="block text-sm font-medium text-gray-400 mb-2">{t.admin.cards.search}</label>
               <input
@@ -204,6 +206,23 @@ export function AdminCardsPage() {
                   );
                 })}
               </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2">{t.admin.cards.customBadge || 'Custom'}</label>
+              <button
+                onClick={() => {
+                  setCustomOnly(prev => !prev);
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                  customOnly
+                    ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                    : 'bg-gray-800 text-gray-400 border border-gray-700 hover:border-gray-600'
+                }`}
+              >
+                {t.admin.cards.customBadge || 'Custom'}
+              </button>
             </div>
           </div>
         </div>

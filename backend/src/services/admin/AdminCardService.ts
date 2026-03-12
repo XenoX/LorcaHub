@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database';
 import { CardCacheService, CachedCard } from '../cards/CardCacheService';
+import { CollectionService } from '../collection/CollectionService';
 import { B2StorageService } from '../storage/B2StorageService';
 import { CardType, CardRarity } from '@prisma/client';
 
@@ -9,6 +10,7 @@ export interface CardListFilters {
   colors?: string[];
   rarity?: string;
   type?: string;
+  isCustom?: boolean;
   page?: number;
   limit?: number;
 }
@@ -47,6 +49,19 @@ function computeFullName(name: string, version?: string | null): string {
   return version ? `${name} - ${version}` : name;
 }
 
+/**
+ * Build cardIdentifier for custom cards
+ * Format with variant: "{number}/{VARIANT} {LANG} {setCode}" (e.g. "36/P2 EN 1")
+ * Format without variant: "{number} {LANG} {setCode}" (e.g. "1 FR 1")
+ */
+function buildCardIdentifier(number: number, setCode: string, language: string, variant?: string | null): string {
+  const lang = language.toUpperCase();
+  if (variant) {
+    return `${number}/${variant.toUpperCase()} ${lang} ${setCode}`;
+  }
+  return `${number} ${lang} ${setCode}`;
+}
+
 export interface CreateCardData {
   setCode: string;
   number: number;
@@ -74,7 +89,7 @@ export class AdminCardService {
    * Search cards with filters (uses English translations for display)
    */
   static async searchCards(filters: CardListFilters = {}) {
-    const { query, setCode, colors, rarity, type, page = 1, limit = 20 } = filters;
+    const { query, setCode, colors, rarity, type, isCustom, page = 1, limit = 20 } = filters;
 
     // Get all cards from cache
     let cards = await CardCacheService.getAllCards();
@@ -107,6 +122,9 @@ export class AdminCardService {
 
       // Type filter
       if (type && card.type !== type) return false;
+
+      // Custom filter
+      if (isCustom !== undefined && card.isCustom !== isCustom) return false;
 
       return true;
     });
@@ -217,6 +235,7 @@ export class AdminCardService {
           flavorText: translation.flavorText || null,
           imageUrl: '', // Will be set by image upload
           story: translation.story || null,
+          cardIdentifier: buildCardIdentifier(data.number, data.setCode, language, data.variant),
           subtypes: translation.subtypes || [],
           keywordAbilities: translation.keywordAbilities || [],
           abilities: translation.abilities || [],
@@ -226,6 +245,7 @@ export class AdminCardService {
 
     // Refresh cache
     await CardCacheService.refreshCardInCache(card.id);
+    await CollectionService.invalidateSpecialCardsCache();
 
     return card;
   }
@@ -281,6 +301,7 @@ export class AdminCardService {
           text: translation.text,
           flavorText: translation.flavorText || null,
           story: translation.story || null,
+          cardIdentifier: buildCardIdentifier(data.number, data.setCode, language, data.variant),
           subtypes: translation.subtypes || [],
           keywordAbilities: translation.keywordAbilities || [],
           abilities: translation.abilities || [],
@@ -295,6 +316,7 @@ export class AdminCardService {
           flavorText: translation.flavorText || null,
           imageUrl: '',
           story: translation.story || null,
+          cardIdentifier: buildCardIdentifier(data.number, data.setCode, language, data.variant),
           subtypes: translation.subtypes || [],
           keywordAbilities: translation.keywordAbilities || [],
           abilities: translation.abilities || [],
@@ -319,6 +341,7 @@ export class AdminCardService {
 
     // Refresh cache
     await CardCacheService.refreshCardInCache(card.id);
+    await CollectionService.invalidateSpecialCardsCache();
 
     return card;
   }
