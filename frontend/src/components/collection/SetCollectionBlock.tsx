@@ -65,13 +65,13 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
       {/* Background logo with blur effect */}
       {logoSrc && (
         <div
-          className="absolute inset-0 flex items-start justify-center overflow-hidden pointer-events-none pt-2"
+          className="absolute inset-0 flex items-start justify-center overflow-hidden pointer-events-none pt-1"
           aria-hidden="true"
         >
           <img
             src={logoSrc}
             alt=""
-            className="h-32 w-auto opacity-10"
+            className="h-24 w-auto opacity-10"
           />
         </div>
       )}
@@ -85,11 +85,16 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
       )}
 
       {/* Content */}
-      <div className="relative z-10 p-5 flex flex-col min-h-[180px]">
+      <div className="relative z-10 p-3 flex flex-col min-h-[140px]">
         {/* Header: Title + Percentage */}
-        <div className="flex items-start justify-between mb-3">
+        <div className="flex items-start justify-between mb-2">
           <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
+                {/^\d+$/.test(setCode) && (
+                  <span className="text-xs font-semibold text-gray-400 bg-gray-800/80 px-1.5 py-0.5 rounded [text-shadow:none]">
+                    {setCode}
+                  </span>
+                )}
                 <h3 className="text-base font-bold text-white truncate [text-shadow:_-1px_-1px_0_rgb(0_0_0_/_60%),_1px_-1px_0_rgb(0_0_0_/_60%),_-1px_1px_0_rgb(0_0_0_/_60%),_1px_1px_0_rgb(0_0_0_/_60%),_0_2px_8px_rgb(0_0_0_/_50%)]">
                   {setName}
                 </h3>
@@ -108,7 +113,7 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
               </p>
             )}
           </div>
-          <div className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 flex-shrink-0 [filter:_drop-shadow(0_2px_4px_rgb(0_0_0_/_50%))]">
+          <div className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 flex-shrink-0 [filter:_drop-shadow(0_2px_4px_rgb(0_0_0_/_50%))]">
             {completionPercentage}%
           </div>
         </div>
@@ -117,7 +122,7 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
         <div className="flex-grow"></div>
 
         {/* Progress bars */}
-        <div className="space-y-2 mt-8">
+        <div className="space-y-1.5 mt-4">
           {showStandardBar && (
             <CollectionProgressBar
               owned={standardOwned}
