@@ -1198,6 +1198,8 @@ export class CardService {
       original: c.fullName,
       normalized: c.fullName
         .replace(/\u00A0/g, ' ')  // Replace NBSP
+        .replace(/[''\u2018\u2019\u201A\u201B\u2032\u2035]/g, "'")  // Normalize apostrophes
+        .replace(/[""\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"')  // Normalize quotes
         .toLowerCase()
         .trim(),
       quantity: c.quantity,
@@ -1214,7 +1216,12 @@ export class CardService {
     for (const card of allCachedCards) {
       // Check all translations for matching fullName
       for (const trans of Object.values(card.translations)) {
-        const normalizedFullName = trans.fullName.replace(/\u00A0/g, ' ').toLowerCase().trim();
+        const normalizedFullName = trans.fullName
+          .replace(/\u00A0/g, ' ')
+          .replace(/[''\u2018\u2019\u201A\u201B\u2032\u2035]/g, "'")
+          .replace(/[""\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"')
+          .toLowerCase()
+          .trim();
         if (uniqueNames.has(normalizedFullName)) {
           if (!cardsByName.has(normalizedFullName)) {
             cardsByName.set(normalizedFullName, []);
