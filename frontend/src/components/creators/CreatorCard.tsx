@@ -41,7 +41,7 @@ export function CreatorCard({ creator }: CreatorCardProps) {
     <div
       onClick={handleClick}
       className={`relative overflow-hidden transition-all cursor-pointer flex flex-col ${
-        useGradientWrapper ? 'rounded-[10px]' : 'rounded-xl border border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20'
+        useGradientWrapper ? 'rounded-[10px] h-full' : 'rounded-xl border border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20'
       }`}
     >
       {/* Background */}
@@ -101,9 +101,6 @@ export function CreatorCard({ creator }: CreatorCardProps) {
             {creator.description}
           </p>
         )}
-
-        {/* Spacer */}
-        <div className="flex-1" />
 
         {/* Bottom: Languages + Links */}
         <div className="flex items-center justify-between gap-3 mt-auto">
