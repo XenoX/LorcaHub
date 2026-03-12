@@ -137,27 +137,6 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
   const showNonFoilCounter = card.hasNonFoil;
   const showFoilCounter = card.hasFoil;
 
-  // Build border style based on card colors
-  const getBorderStyle = (): React.CSSProperties => {
-    if (card.colors.length === 0) {
-      return { border: '3px solid #374151' }; // gray-700
-    }
-
-    if (card.colors.length === 1) {
-      const color = COLOR_HEX[card.colors[0]] || '#374151';
-      return { border: `3px solid ${color}` };
-    }
-
-    // Multiple colors: gradient border
-    const gradientColors = card.colors.map(c => COLOR_HEX[c] || '#374151').join(', ');
-    return {
-      border: '3px solid transparent',
-      backgroundImage: `linear-gradient(#1F2937, #1F2937), linear-gradient(135deg, ${gradientColors})`,
-      backgroundOrigin: 'border-box',
-      backgroundClip: 'padding-box, border-box',
-    };
-  };
-
   // Check if card is owned
   const isOwned = quantity > 0 || foilQuantity > 0;
 
