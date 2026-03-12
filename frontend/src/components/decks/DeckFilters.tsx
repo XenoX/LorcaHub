@@ -5,7 +5,7 @@ import { LORCANA_COLORS } from '@/types/card.types';
 import { ColorIcon } from '@/components/cards/ColorIcon';
 import { CollectionThreshold } from './CollectionThreshold';
 import { CardSearchAutocomplete, type SelectedFilter } from '@/components/cards/CardSearchAutocomplete';
-import { Filter, Heart, RotateCcw, ChevronDown, X, ArrowUpDown } from 'lucide-react';
+import { Filter, ThumbsUp, RotateCcw, ChevronDown, X, ArrowUpDown } from 'lucide-react';
 
 export interface DeckFiltersType {
   format?: DeckFormat;
@@ -148,13 +148,13 @@ export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showC
               className={`
                 flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all
                 ${filters.liked
-                  ? 'bg-gray-800 border border-red-500/50 text-red-400'
+                  ? 'bg-gray-800 border border-blue-500/50 text-blue-400'
                   : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
                 }
               `}
               title={t.decks?.showLiked || 'Mes favoris uniquement'}
             >
-              <Heart className={`w-4 h-4 ${filters.liked ? 'fill-current' : ''}`} />
+              <ThumbsUp className={`w-4 h-4 ${filters.liked ? 'fill-current' : ''}`} />
             </button>
           )}
 

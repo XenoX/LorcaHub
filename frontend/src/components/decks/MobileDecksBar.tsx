@@ -1,4 +1,4 @@
-import { Globe, Crown, FolderOpen, Filter, UsersRound, RotateCcw, Heart } from 'lucide-react';
+import { Globe, Crown, FolderOpen, Filter, UsersRound, RotateCcw, Star } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface MobileDecksBarProps {
@@ -43,7 +43,7 @@ export function MobileDecksBar({
     },
     {
       id: 'following' as const,
-      icon: Heart,
+      icon: Star,
       label: t.decks?.followingDecksShort || 'Suivis',
     },
   ];

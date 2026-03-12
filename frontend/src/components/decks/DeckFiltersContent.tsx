@@ -4,7 +4,7 @@ import { LORCANA_COLORS } from '@/types/card.types';
 import { ColorIcon } from '@/components/cards/ColorIcon';
 import { CollectionThreshold } from './CollectionThreshold';
 import { CardSearchAutocomplete, type SelectedFilter } from '@/components/cards/CardSearchAutocomplete';
-import { Heart, ArrowUpDown } from 'lucide-react';
+import { ThumbsUp, ArrowUpDown } from 'lucide-react';
 import type { DeckFiltersType } from './DeckFilters';
 
 type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc' | 'likes_desc';
@@ -199,11 +199,11 @@ export function DeckFiltersContent({
             onClick={toggleLiked}
             className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
               filters.liked
-                ? 'bg-red-600/20 border border-red-500/50 text-red-400'
+                ? 'bg-blue-600/20 border border-blue-500/50 text-blue-400'
                 : 'bg-gray-700/50 border border-transparent text-gray-400 hover:bg-gray-700 hover:text-white'
             }`}
           >
-            <Heart className={`w-5 h-5 ${filters.liked ? 'fill-current' : ''}`} />
+            <ThumbsUp className={`w-5 h-5 ${filters.liked ? 'fill-current' : ''}`} />
             {t.decks?.showLiked || 'Mes favoris uniquement'}
           </button>
         </div>

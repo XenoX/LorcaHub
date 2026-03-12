@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, ArrowLeftRight, Sparkles, Gamepad2 } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, Star, ArrowLeftRight, Sparkles, Gamepad2 } from 'lucide-react';
 import { FR, GB, DE, IT, ES } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -253,7 +253,7 @@ export function Header() {
                       onClick={closeDropdown}
                       className="flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                     >
-                      <Heart className="w-4 h-4" />
+                      <Star className="w-4 h-4" />
                       {t.nav.followingDecks}
                     </Link>
                   </div>

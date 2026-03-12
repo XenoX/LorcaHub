@@ -40,6 +40,7 @@ import { ShareSessionsModal } from '../components/deckPlay/ShareSessionsModal';
 import { DeckImageExporter } from '../components/decks/DeckImageExporter';
 import { DeckShareExportModal } from '../components/decks/DeckShareExportModal';
 import { MissingCardsModal } from '../components/decks/MissingCardsModal';
+import { DeckWishlistModal } from '../components/decks/DeckWishlistModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
 import { ReportButton } from '../components/reports/ReportButton';
@@ -291,6 +292,9 @@ export function DeckBuilderPage() {
 
   // State for missing cards modal
   const [isMissingCardsModalOpen, setIsMissingCardsModalOpen] = useState(false);
+
+  // State for wishlist modal
+  const [isWishlistModalOpen, setIsWishlistModalOpen] = useState(false);
 
   // State for export view mode (separate from viewMode, initialized from it)
   const [exportViewMode, setExportViewMode] = useState<'stack' | 'badge' | 'list'>('stack');
@@ -1692,7 +1696,7 @@ export function DeckBuilderPage() {
                   disabled={isOwner || toggleLikeMutation.isPending}
                   className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
                     hasLiked
-                      ? 'bg-red-600 hover:bg-red-700 text-white'
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white'
                       : isOwner
                       ? 'bg-gray-700 text-white cursor-default'
                       : 'bg-gray-700 hover:bg-gray-600 text-white'
@@ -1709,7 +1713,7 @@ export function DeckBuilderPage() {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       strokeWidth={2}
-                      d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                      d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"
                     />
                   </svg>
                   <span>{likesCount}</span>
@@ -1717,7 +1721,7 @@ export function DeckBuilderPage() {
               )}
 
               {/* Desktop buttons - hidden on mobile/tablet, shown on lg+ */}
-              <div className="hidden lg:flex items-center gap-3">
+              <div className="hidden lg:flex items-center gap-3 flex-wrap">
                 {/* Share & Export button */}
                 <button
                   onClick={() => setIsShareExportModalOpen(true)}
@@ -2024,11 +2028,17 @@ export function DeckBuilderPage() {
                       <button
                         onClick={() => setShowCollectionIndicators(!showCollectionIndicators)}
                         className={`flex items-center gap-2 px-3 py-1 rounded text-sm font-semibold transition hover:opacity-80 ${
-                          collectionStats.percentage === 100
-                            ? 'bg-green-900/50 text-green-400'
-                            : collectionStats.percentage >= 50
-                            ? 'bg-orange-900/50 text-orange-400'
-                            : 'bg-red-900/50 text-red-400'
+                          showCollectionIndicators
+                            ? collectionStats.percentage === 100
+                              ? 'bg-green-900/80 text-green-300 ring-2 ring-green-500/60'
+                              : collectionStats.percentage >= 50
+                              ? 'bg-orange-900/80 text-orange-300 ring-2 ring-orange-500/60'
+                              : 'bg-red-900/80 text-red-300 ring-2 ring-red-500/60'
+                            : collectionStats.percentage === 100
+                              ? 'bg-green-900/50 text-green-400'
+                              : collectionStats.percentage >= 50
+                              ? 'bg-orange-900/50 text-orange-400'
+                              : 'bg-red-900/50 text-red-400'
                         }`}
                         title={showCollectionIndicators ? t.decks.hideCollectionIndicators : t.decks.showCollectionIndicators}
                       >
@@ -2045,6 +2055,21 @@ export function DeckBuilderPage() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
                           </svg>
                         )}
+                      </button>
+                    )}
+                    {/* Wishlist button */}
+                    {collectionStats && user && (
+                      <button
+                        onClick={() => setIsWishlistModalOpen(true)}
+                        className="flex items-center gap-1.5 px-3 rounded text-sm font-semibold transition bg-pink-900/50 text-pink-400 hover:opacity-80 h-7"
+                        title={t.decks?.addToWishlist || 'Add to wishlist'}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 6v12m6-6H6" />
+                        </svg>
                       </button>
                     )}
                   </div>
@@ -2725,7 +2750,7 @@ export function DeckBuilderPage() {
                                                           height: '159%',
                                                           objectFit: 'cover',
                                                           objectPosition: 'top',
-                                                          filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
+                                                          filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.5)' : 'none',
                                                         }}
                                                         onLoad={() => handleImageLoad(imageUrl)}
                                                       />
@@ -2733,7 +2758,7 @@ export function DeckBuilderPage() {
                                                         <div
                                                           className="absolute inset-0 rounded-lg pointer-events-none"
                                                           style={{
-                                                            backgroundColor: 'rgba(239, 68, 68, 0.3)',
+                                                            backgroundColor: 'rgba(239, 68, 68, 0.45)',
                                                             mixBlendMode: 'normal'
                                                           }}
                                                         />
@@ -2749,7 +2774,7 @@ export function DeckBuilderPage() {
                                                         alt={`${cardName} ${index + 1}`}
                                                         className={`w-full rounded-lg shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                                         style={{
-                                                          filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
+                                                          filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.5)' : 'none',
                                                         }}
                                                         onLoad={() => handleImageLoad(imageUrl)}
                                                       />
@@ -2757,7 +2782,7 @@ export function DeckBuilderPage() {
                                                         <div
                                                           className="absolute inset-0 rounded-lg pointer-events-none"
                                                           style={{
-                                                            backgroundColor: 'rgba(239, 68, 68, 0.3)',
+                                                            backgroundColor: 'rgba(239, 68, 68, 0.45)',
                                                             mixBlendMode: 'normal'
                                                           }}
                                                         />
@@ -3925,6 +3950,17 @@ export function DeckBuilderPage() {
           mainDeckCards={mainDeckCards}
           collectionStats={collectionStats}
           totalMissingPrice={missingCardsPrice}
+        />
+      )}
+
+      {/* Wishlist modal */}
+      {collectionStats && user && (
+        <DeckWishlistModal
+          isOpen={isWishlistModalOpen}
+          onClose={() => setIsWishlistModalOpen(false)}
+          mainDeckCards={mainDeckCards}
+          collectionStats={collectionStats}
+          language={language}
         />
       )}
 
