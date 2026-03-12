@@ -35,8 +35,8 @@ export function CollectionProgressBar({
   const colors = colorClasses[color];
 
   return (
-    <div className="space-y-1">
-      <div className="flex justify-between items-center text-sm">
+    <div className="space-y-0.5">
+      <div className="flex justify-between items-center text-xs">
         <span className="text-gray-300 font-medium">{label}</span>
         <span
           className={`font-semibold ${
@@ -46,7 +46,7 @@ export function CollectionProgressBar({
           {owned}/{total} ({Math.round(percentage)}%)
         </span>
       </div>
-      <div className="relative w-full h-3 bg-gray-700 rounded-full overflow-hidden">
+      <div className="relative w-full h-1.5 bg-gray-700 rounded-full overflow-hidden">
         <div
           className={`h-full ${
             isComplete ? 'bg-green-600' : colors.bg
@@ -56,7 +56,7 @@ export function CollectionProgressBar({
         {isComplete && (
           <div className="absolute inset-0 flex items-center justify-center">
             <svg
-              className="w-4 h-4 text-white"
+              className="w-3 h-3 text-white"
               fill="currentColor"
               viewBox="0 0 20 20"
             >
