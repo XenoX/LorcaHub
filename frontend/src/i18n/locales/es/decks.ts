@@ -437,4 +437,18 @@ export const decks = {
     createdDesc: 'Creaci\u00f3n (m\u00e1s reciente)',
     createdAsc: 'Creaci\u00f3n (m\u00e1s antigua)',
   },
+  addToWishlist: 'Añadir a la wishlist',
+  wishlistModal: {
+    title: 'Añadir a la wishlist',
+    onlyMissing: 'Añadir solo las cartas que faltan',
+    allCards: 'Añadir todas las cartas del deck',
+    cardName: 'Carta',
+    quantity: 'En el deck',
+    owned: 'Poseído',
+    toAdd: 'A añadir',
+    summary: '{count} cartas ({total} copias)',
+    confirm: 'Añadir a la wishlist',
+    success: 'Cartas añadidas a la wishlist',
+    noCards: 'No hay cartas que añadir',
+  },
 };
