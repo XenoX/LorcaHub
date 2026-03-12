@@ -827,6 +827,7 @@ export async function getAdminCards(params?: {
   colors?: string[];
   rarity?: string;
   type?: string;
+  isCustom?: boolean;
   page?: number;
   limit?: number;
 }) {
