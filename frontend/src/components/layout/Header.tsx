@@ -72,7 +72,7 @@ export function Header() {
   const isCreatorsActive = isActivePath('/creators');
 
   return (
-    <header className="relative bg-gray-900 border-b-2 border-amber-500/30 shadow-lg shadow-amber-500/5">
+    <header className="relative bg-gray-900 border-b-2 border-amber-500/30 shadow-lg shadow-amber-500/5" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       {/* Ligne dorée brillante en bas avec spotlight */}
       <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent"></div>
       <div className="absolute bottom-0 left-0 right-0 h-[2px] overflow-hidden">
