@@ -351,119 +351,119 @@ export function CardSearchAutocomplete({
     switch (type) {
       case 'name':
         return {
-          bg: 'bg-blue-600/20',
+          bg: 'bg-blue-600/60',
           border: 'border-blue-500/30',
           text: 'text-blue-300',
           hoverText: 'hover:text-blue-200',
         };
       case 'ability':
         return {
-          bg: 'bg-purple-600/20',
+          bg: 'bg-purple-600/60',
           border: 'border-purple-500/30',
           text: 'text-purple-300',
           hoverText: 'hover:text-purple-200',
         };
       case 'subtype':
         return {
-          bg: 'bg-green-600/20',
+          bg: 'bg-green-600/60',
           border: 'border-green-500/30',
           text: 'text-green-300',
           hoverText: 'hover:text-green-200',
         };
       case 'license':
         return {
-          bg: 'bg-cyan-600/20',
+          bg: 'bg-cyan-600/60',
           border: 'border-cyan-500/30',
           text: 'text-cyan-300',
           hoverText: 'hover:text-cyan-200',
         };
       case 'text':
         return {
-          bg: 'bg-amber-600/20',
+          bg: 'bg-amber-600/60',
           border: 'border-amber-500/30',
           text: 'text-amber-300',
           hoverText: 'hover:text-amber-200',
         };
       case 'color':
         return {
-          bg: 'bg-orange-600/20',
+          bg: 'bg-orange-600/60',
           border: 'border-orange-500/30',
           text: 'text-orange-300',
           hoverText: 'hover:text-orange-200',
         };
       case 'bicolor':
         return {
-          bg: 'bg-rose-600/20',
+          bg: 'bg-rose-600/60',
           border: 'border-rose-500/30',
           text: 'text-rose-300',
           hoverText: 'hover:text-rose-200',
         };
       case 'rarity':
         return {
-          bg: 'bg-fuchsia-600/20',
+          bg: 'bg-fuchsia-600/60',
           border: 'border-fuchsia-500/30',
           text: 'text-fuchsia-300',
           hoverText: 'hover:text-fuchsia-200',
         };
       case 'cost':
         return {
-          bg: 'bg-indigo-600/20',
+          bg: 'bg-indigo-600/60',
           border: 'border-indigo-500/30',
           text: 'text-indigo-300',
           hoverText: 'hover:text-indigo-200',
         };
       case 'inkwell':
         return {
-          bg: 'bg-teal-600/20',
+          bg: 'bg-teal-600/60',
           border: 'border-teal-500/30',
           text: 'text-teal-300',
           hoverText: 'hover:text-teal-200',
         };
       case 'cardType':
         return {
-          bg: 'bg-yellow-600/20',
+          bg: 'bg-yellow-600/60',
           border: 'border-yellow-500/30',
           text: 'text-yellow-300',
           hoverText: 'hover:text-yellow-200',
         };
       case 'format':
         return {
-          bg: 'bg-violet-600/20',
+          bg: 'bg-violet-600/60',
           border: 'border-violet-500/30',
           text: 'text-violet-300',
           hoverText: 'hover:text-violet-200',
         };
       case 'chapter':
         return {
-          bg: 'bg-sky-600/20',
+          bg: 'bg-sky-600/60',
           border: 'border-sky-500/30',
           text: 'text-sky-300',
           hoverText: 'hover:text-sky-200',
         };
       case 'strength':
         return {
-          bg: 'bg-red-600/20',
+          bg: 'bg-red-600/60',
           border: 'border-red-500/30',
           text: 'text-red-300',
           hoverText: 'hover:text-red-200',
         };
       case 'willpower':
         return {
-          bg: 'bg-lime-600/20',
+          bg: 'bg-lime-600/60',
           border: 'border-lime-500/30',
           text: 'text-lime-300',
           hoverText: 'hover:text-lime-200',
         };
       case 'lore':
         return {
-          bg: 'bg-emerald-600/20',
+          bg: 'bg-emerald-600/60',
           border: 'border-emerald-500/30',
           text: 'text-emerald-300',
           hoverText: 'hover:text-emerald-200',
         };
       default:
         return {
-          bg: 'bg-gray-600/20',
+          bg: 'bg-gray-600/60',
           border: 'border-gray-500/30',
           text: 'text-gray-300',
           hoverText: 'hover:text-gray-200',
@@ -526,35 +526,44 @@ export function CardSearchAutocomplete({
     license => !selectedFilters.some(f => f.type === 'license' && f.value === license)
   ) || [];
 
+  const renderChip = (filter: SelectedFilter, index: number) => {
+    const styles = getChipStyles(filter.type);
+    return (
+      <button
+        type="button"
+        key={`${filter.type}-${filter.value}-${index}`}
+        onClick={() => removeFilter(index)}
+        className={`inline-flex items-center px-2 text-sm h-[30px] ${styles.bg} border ${styles.border} rounded-md cursor-pointer hover:opacity-80 transition-opacity`}
+      >
+        {filter.type === 'rarity' ? (
+          <RarityIcon rarity={filter.value} size="sm" className="!w-5 !h-5" />
+        ) : filter.type === 'color' ? (
+          <ColorIcon color={filter.value} size="sm" className="!w-5 !h-5" />
+        ) : filter.type === 'inkwell' ? (
+          <img src={filter.value === 'true' ? inkwellIcon : inkCostIcon} alt={filter.displayLabel} title={filter.displayLabel} className="w-5 h-5" />
+        ) : filter.type === 'cost' ? (
+          <InkCost cost={Number(filter.value)} size="sm" className="!w-6 !h-6" />
+        ) : (
+          <span className={styles.text}>{filter.displayLabel}</span>
+        )}
+        <X size={14} className={`ml-1.5 ${styles.text}`} />
+      </button>
+    );
+  };
+
   return (
     <div className="relative">
+      {/* Floating chips above bottom bar (mobile mode) */}
+      {openUpward && selectedFilters.length > 0 && (
+        <div className="fixed bottom-14 left-0 right-0 z-40 flex flex-wrap gap-1 px-3 py-2" style={{ paddingBottom: undefined }}>
+          {selectedFilters.map((filter, index) => renderChip(filter, index))}
+        </div>
+      )}
+
       {/* Input container with chips */}
       <div className="flex flex-wrap items-center gap-1 px-2 h-[42px] overflow-y-hidden bg-gray-800 border border-gray-700 rounded-lg focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500">
-        {/* Selected filters as chips */}
-        {selectedFilters.map((filter, index) => {
-          const styles = getChipStyles(filter.type);
-          return (
-            <button
-              type="button"
-              key={`${filter.type}-${filter.value}-${index}`}
-              onClick={() => removeFilter(index)}
-              className={`inline-flex items-center px-2 text-sm h-[30px] ${styles.bg} border ${styles.border} rounded-md cursor-pointer hover:opacity-80 transition-opacity`}
-            >
-              {filter.type === 'rarity' ? (
-                <RarityIcon rarity={filter.value} size="sm" className="!w-5 !h-5" />
-              ) : filter.type === 'color' ? (
-                <ColorIcon color={filter.value} size="sm" className="!w-5 !h-5" />
-              ) : filter.type === 'inkwell' ? (
-                <img src={filter.value === 'true' ? inkwellIcon : inkCostIcon} alt={filter.displayLabel} title={filter.displayLabel} className="w-5 h-5" />
-              ) : filter.type === 'cost' ? (
-                <InkCost cost={Number(filter.value)} size="sm" className="!w-6 !h-6" />
-              ) : (
-                <span className={styles.text}>{filter.displayLabel}</span>
-              )}
-              <X size={14} className={`ml-1.5 ${styles.text}`} />
-            </button>
-          );
-        })}
+        {/* Selected filters as chips (inline for desktop) */}
+        {!openUpward && selectedFilters.map((filter, index) => renderChip(filter, index))}
 
         {/* Input field */}
         <input
