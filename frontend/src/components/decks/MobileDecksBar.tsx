@@ -49,7 +49,7 @@ export function MobileDecksBar({
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-2 py-2">
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-2 py-2" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0.5rem))' }}>
       <div className="flex gap-1">
         {/* Tab buttons */}
         {tabs.map((tab) => {

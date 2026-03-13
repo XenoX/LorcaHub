@@ -389,7 +389,7 @@ export function TeamsPage() {
 
       {/* Mobile Filter Bar */}
       {isMobile && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-3 py-3">
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-3 py-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))' }}>
           <div className="flex gap-2">
             {/* Search input */}
             <div className="flex-1 relative">
