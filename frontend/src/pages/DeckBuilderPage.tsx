@@ -2027,18 +2027,14 @@ export function DeckBuilderPage() {
                     {collectionStats && user && (
                       <button
                         onClick={() => setShowCollectionIndicators(!showCollectionIndicators)}
-                        className={`flex items-center gap-2 px-3 py-1 rounded text-sm font-semibold transition hover:opacity-80 ${
+                        className={`flex items-center gap-2 px-3 py-1 rounded text-sm font-semibold transition-all duration-200 ${
                           showCollectionIndicators
                             ? collectionStats.percentage === 100
-                              ? 'bg-green-900/80 text-green-300 ring-2 ring-green-500/60'
+                              ? 'bg-green-600/30 text-green-300 ring-2 ring-green-400/70 shadow-[0_0_8px_rgba(74,222,128,0.2)]'
                               : collectionStats.percentage >= 50
-                              ? 'bg-orange-900/80 text-orange-300 ring-2 ring-orange-500/60'
-                              : 'bg-red-900/80 text-red-300 ring-2 ring-red-500/60'
-                            : collectionStats.percentage === 100
-                              ? 'bg-green-900/50 text-green-400'
-                              : collectionStats.percentage >= 50
-                              ? 'bg-orange-900/50 text-orange-400'
-                              : 'bg-red-900/50 text-red-400'
+                              ? 'bg-orange-600/30 text-orange-300 ring-2 ring-orange-400/70 shadow-[0_0_8px_rgba(251,146,60,0.2)]'
+                              : 'bg-red-600/30 text-red-300 ring-2 ring-red-400/70 shadow-[0_0_8px_rgba(248,113,113,0.2)]'
+                            : 'bg-gray-800/60 text-gray-400 ring-1 ring-gray-600/40 hover:bg-gray-700/60 hover:text-gray-300'
                         }`}
                         title={showCollectionIndicators ? t.decks.hideCollectionIndicators : t.decks.showCollectionIndicators}
                       >
