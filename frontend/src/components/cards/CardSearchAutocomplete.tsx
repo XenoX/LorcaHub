@@ -555,7 +555,7 @@ export function CardSearchAutocomplete({
     <div className="relative">
       {/* Floating chips above bottom bar (mobile mode) */}
       {openUpward && selectedFilters.length > 0 && (
-        <div className="fixed bottom-14 left-0 right-0 z-40 flex flex-wrap gap-1 px-3 py-2" style={{ paddingBottom: undefined }}>
+        <div className="fixed left-0 right-0 z-40 flex flex-wrap gap-1 px-3 py-2" style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom, 0px))' }}>
           {selectedFilters.map((filter, index) => renderChip(filter, index))}
         </div>
       )}
