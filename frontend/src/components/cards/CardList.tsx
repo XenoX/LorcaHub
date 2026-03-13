@@ -586,7 +586,7 @@ export function CardList() {
   };
 
   return (
-    <div className={`w-full py-8 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen ${isMobileDevice ? 'pb-24' : ''}`}>
+    <div className={`w-full py-8 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen ${isMobileDevice ? 'pt-3 pb-24' : ''}`}>
       <div className="container mx-auto space-y-6">
         {/* Header */}
         <div className="hidden md:block text-center mb-2">
@@ -640,11 +640,6 @@ export function CardList() {
                   t.cardList.noResults
                 )}
               </p>
-              {language !== 'en' && (
-                <p className="text-xs text-gray-400 italic">
-                  ℹ️ {t.cardList.fallbackNotice}
-                </p>
-              )}
             </div>
           </div>
 
