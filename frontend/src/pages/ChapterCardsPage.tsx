@@ -329,7 +329,14 @@ export function ChapterCardsPage() {
       // Calculate owned quantity based on foilMode and card type
       let ownedQuantity = 0;
       if (isSpecial) {
-        ownedQuantity = foilQuantity;
+        // Use hasNonFoil/hasFoil flags to determine which quantities to count
+        if (card.hasNonFoil && !card.hasFoil) {
+          ownedQuantity = quantity;
+        } else if (!card.hasNonFoil && card.hasFoil) {
+          ownedQuantity = foilQuantity;
+        } else {
+          ownedQuantity = quantity + foilQuantity;
+        }
       } else {
         if (foilMode === 'all') {
           ownedQuantity = quantity + foilQuantity;
