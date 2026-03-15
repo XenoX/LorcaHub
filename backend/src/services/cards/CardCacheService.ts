@@ -86,13 +86,23 @@ export class CardCacheService {
     const startTime = Date.now();
 
     try {
-      // Check if cache already exists in Redis
+      // Check if cache already exists in Redis and is still fresh
       const existingCount = await redisClient.sCard(KEYS.ALL_CARD_IDS);
 
       if (existingCount > 0) {
-        console.log(`[CardCache] Cache already exists with ${existingCount} cards, skipping warmup`);
-        this.isWarmedUp = true;
-        return;
+        // Check if cache is still fresh (reload if older than 6 days to avoid TTL expiration at 7 days)
+        const meta = await redisClient.hGetAll(KEYS.META);
+        const lastReload = meta.lastReload ? new Date(meta.lastReload).getTime() : 0;
+        const sixDaysMs = 6 * 24 * 60 * 60 * 1000;
+        const isStale = Date.now() - lastReload > sixDaysMs;
+
+        if (!isStale) {
+          console.log(`[CardCache] Cache already exists with ${existingCount} cards, skipping warmup`);
+          this.isWarmedUp = true;
+          return;
+        }
+
+        console.log(`[CardCache] Cache exists but is stale (last reload: ${meta.lastReload}), reloading...`);
       }
 
       console.log('[CardCache] Cache empty, loading from database...');
