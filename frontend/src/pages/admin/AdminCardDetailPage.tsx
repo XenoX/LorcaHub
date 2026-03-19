@@ -233,6 +233,7 @@ export function AdminCardDetailPage() {
           text: trans.text || '',
           flavorText: trans.flavorText || null,
           story: trans.story || null,
+          cardIdentifier: trans.cardIdentifier || null,
           subtypes: trans.subtypes || [],
           keywordAbilities: trans.keywordAbilities || [],
           abilities: trans.abilities || [],
