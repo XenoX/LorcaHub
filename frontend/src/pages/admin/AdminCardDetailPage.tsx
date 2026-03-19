@@ -233,7 +233,11 @@ export function AdminCardDetailPage() {
           text: trans.text || '',
           flavorText: trans.flavorText || null,
           story: trans.story || null,
-          cardIdentifier: trans.cardIdentifier || null,
+          cardIdentifier: trans.cardIdentifier || (editNumber && editSetCode
+            ? editVariant
+              ? `${editNumber}/${editVariant.toUpperCase()} ${lang.toUpperCase()} ${editSetCode}`
+              : `${editNumber} ${lang.toUpperCase()} ${editSetCode}`
+            : null),
           subtypes: trans.subtypes || [],
           keywordAbilities: trans.keywordAbilities || [],
           abilities: trans.abilities || [],
