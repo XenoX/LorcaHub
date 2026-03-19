@@ -195,6 +195,7 @@ export function AdminCardDetailPage() {
         text: t.text,
         flavorText: t.flavorText,
         story: t.story,
+        cardIdentifier: t.cardIdentifier,
         subtypes: [...t.subtypes],
         keywordAbilities: [...t.keywordAbilities],
         abilities: [...t.abilities],
@@ -532,13 +533,27 @@ export function AdminCardDetailPage() {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1">Card Identifier</label>
-            <p className="text-gray-300 px-3 py-2 bg-gray-750 rounded-lg border border-gray-600 text-sm font-mono">
-              {editNumber && editSetCode
-                ? editVariant
-                  ? `${editNumber}/${editVariant.toUpperCase()} ${selectedLanguage.toUpperCase()} ${editSetCode}`
-                  : `${editNumber} ${selectedLanguage.toUpperCase()} ${editSetCode}`
-                : '-'}
-            </p>
+            {card?.isCustom ? (
+              <input
+                type="text"
+                value={trans.cardIdentifier || ''}
+                onChange={(e) => updateEditTranslation(selectedLanguage, 'cardIdentifier', e.target.value)}
+                placeholder={editNumber && editSetCode
+                  ? editVariant
+                    ? `${editNumber}/${editVariant.toUpperCase()} ${selectedLanguage.toUpperCase()} ${editSetCode}`
+                    : `${editNumber} ${selectedLanguage.toUpperCase()} ${editSetCode}`
+                  : ''}
+                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white font-mono focus:outline-none focus:border-purple-500"
+              />
+            ) : (
+              <p className="text-gray-300 px-3 py-2 bg-gray-750 rounded-lg border border-gray-600 text-sm font-mono">
+                {editNumber && editSetCode
+                  ? editVariant
+                    ? `${editNumber}/${editVariant.toUpperCase()} ${selectedLanguage.toUpperCase()} ${editSetCode}`
+                    : `${editNumber} ${selectedLanguage.toUpperCase()} ${editSetCode}`
+                  : '-'}
+              </p>
+            )}
           </div>
         </div>
 

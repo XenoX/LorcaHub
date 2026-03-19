@@ -794,6 +794,7 @@ export interface CreateCardTranslation {
   text: string;
   flavorText?: string | null;
   story?: string | null;
+  cardIdentifier?: string | null;
   subtypes?: string[];
   keywordAbilities?: string[];
   abilities?: string[];
