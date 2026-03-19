@@ -40,6 +40,7 @@ export interface CreateCardTranslation {
   text: string;
   flavorText?: string | null;
   story?: string | null;
+  cardIdentifier?: string | null;
   subtypes?: string[];
   keywordAbilities?: string[];
   abilities?: string[];
@@ -235,7 +236,7 @@ export class AdminCardService {
           flavorText: translation.flavorText || null,
           imageUrl: '', // Will be set by image upload
           story: translation.story || null,
-          cardIdentifier: buildCardIdentifier(data.number, data.setCode, language, data.variant),
+          cardIdentifier: translation.cardIdentifier || buildCardIdentifier(data.number, data.setCode, language, data.variant),
           subtypes: translation.subtypes || [],
           keywordAbilities: translation.keywordAbilities || [],
           abilities: translation.abilities || [],
@@ -301,7 +302,7 @@ export class AdminCardService {
           text: translation.text,
           flavorText: translation.flavorText || null,
           story: translation.story || null,
-          cardIdentifier: buildCardIdentifier(data.number, data.setCode, language, data.variant),
+          cardIdentifier: translation.cardIdentifier || buildCardIdentifier(data.number, data.setCode, language, data.variant),
           subtypes: translation.subtypes || [],
           keywordAbilities: translation.keywordAbilities || [],
           abilities: translation.abilities || [],
@@ -316,7 +317,7 @@ export class AdminCardService {
           flavorText: translation.flavorText || null,
           imageUrl: '',
           story: translation.story || null,
-          cardIdentifier: buildCardIdentifier(data.number, data.setCode, language, data.variant),
+          cardIdentifier: translation.cardIdentifier || buildCardIdentifier(data.number, data.setCode, language, data.variant),
           subtypes: translation.subtypes || [],
           keywordAbilities: translation.keywordAbilities || [],
           abilities: translation.abilities || [],
