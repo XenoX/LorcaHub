@@ -715,6 +715,7 @@ const cardTranslationSchema = z.object({
   text: z.string(),
   flavorText: z.string().nullable().optional(),
   story: z.string().nullable().optional(),
+  cardIdentifier: z.string().nullable().optional(),
   subtypes: z.array(z.string()).optional(),
   keywordAbilities: z.array(z.string()).optional(),
   abilities: z.array(z.string()).optional(),
