@@ -1948,6 +1948,7 @@ export class CollectionService {
       // - "1/D23 EN 1" -> D23
       const hasPromoSection =
         /\/[PCD]\d+(\s|$)/.test(translation.cardIdentifier) || // P1, P2, C1, D23, etc. (with / before)
+        /\/DIS(\s|$)/.test(translation.cardIdentifier) ||       // DIS (Disney special)
         /\s[QD]\d+$/.test(translation.cardIdentifier);          // Q1, Q2, D23, etc. at the end
 
       return hasPromoSection;
