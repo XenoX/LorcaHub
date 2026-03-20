@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import axios from 'axios';
+import { api } from '../services/api';
 
 // Types
 export type UserRole = 'USER' | 'MODERATOR' | 'ADMIN';
@@ -221,7 +222,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Delete account (GDPR - Right to erasure)
   const deleteAccount = async () => {
     try {
-      await axios.delete(`${API_URL}/api/users/me`);
+      await api.delete('/users/me');
       // Logout after successful deletion
       logout();
     } catch (error) {
