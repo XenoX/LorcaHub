@@ -8,8 +8,18 @@ vi.mock('axios');
 const mockedAxios = axios as typeof axios & {
   get: ReturnType<typeof vi.fn>;
   patch: ReturnType<typeof vi.fn>;
+  delete: ReturnType<typeof vi.fn>;
   defaults: typeof axios.defaults;
 };
+
+// Mock api instance
+const mockApiDelete = vi.fn();
+vi.mock('../services/api', () => ({
+  api: {
+    delete: (...args: unknown[]) => mockApiDelete(...args),
+    interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
+  },
+}));
 
 // Mock localStorage
 const localStorageMock = (() => {
