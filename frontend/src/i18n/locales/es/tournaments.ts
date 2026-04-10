@@ -1410,6 +1410,7 @@ export const tournaments = {
     noDeckFoundHelp: 'Debes crear un mazo {format} para participar en este torneo.',
     formatCore: 'CORE',
     formatCoreOrInfinity: 'CORE o INFINITY',
+    formatUnrestricted: 'UNRESTRICTED',
 
     // Dropdown
     selectDeck: 'Seleccionar un mazo',
@@ -1420,6 +1421,7 @@ export const tournaments = {
     invalidDeckWarning: 'Este mazo no es válido para el torneo',
     coreOnlyHelp: 'Solo se pueden seleccionar mazos válidos en formato CORE',
     coreAndInfinityHelp: 'Se pueden seleccionar mazos válidos en CORE e INFINITY',
+    unrestrictedHelp: 'Todos los mazos pueden ser seleccionados, sin restricciones',
     deckModifiableUntilStart: 'Puedes modificar tu mazo hasta que comience el torneo.',
     noDeck: 'Sin mazo',
 

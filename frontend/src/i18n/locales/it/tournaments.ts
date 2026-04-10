@@ -1410,6 +1410,7 @@ export const tournaments = {
       noDeckFoundHelp: 'Devi creare un deck in formato {format} per partecipare a questo torneo.',
       formatCore: 'CORE',
       formatCoreOrInfinity: 'CORE o INFINITY',
+      formatUnrestricted: 'UNRESTRICTED',
 
       // Dropdown
       selectDeck: 'Seleziona un deck',
@@ -1420,6 +1421,7 @@ export const tournaments = {
       invalidDeckWarning: 'Questo deck non è valido per il torneo',
       coreOnlyHelp: 'Solo i deck validi in formato CORE possono essere selezionati',
       coreAndInfinityHelp: 'I deck CORE e INFINITY validi possono essere selezionati',
+      unrestrictedHelp: 'Tutti i deck possono essere selezionati, nessuna restrizione',
       deckModifiableUntilStart: 'Puoi modificare il tuo deck fino all\'inizio del torneo.',
       noDeck: 'Nessun deck',
 

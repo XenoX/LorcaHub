@@ -477,6 +477,17 @@ export function TournamentCreatePage() {
                         >
                           INFINITY
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, format: TournamentFormat.UNRESTRICTED })}
+                          className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+                            formData.format === TournamentFormat.UNRESTRICTED
+                              ? 'bg-purple-600 text-white shadow-lg'
+                              : 'text-gray-300 hover:text-white'
+                          }`}
+                        >
+                          UNRESTRICTED
+                        </button>
                       </div>
                     </div>
 

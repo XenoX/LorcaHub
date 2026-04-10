@@ -694,7 +694,7 @@ export function TournamentDetailPage() {
     (language === 'fr' ? 'Physique' : language === 'de' ? 'Physisch' : language === 'it' ? 'Fisico' : 'Physical') :
     (language === 'fr' ? 'En ligne' : language === 'de' ? 'Online' : language === 'it' ? 'Online' : 'Remote');
 
-  const formatText = tournament.format === TournamentFormat.CORE ? 'CORE' : 'INFINITY';
+  const formatText = tournament.format === TournamentFormat.CORE ? 'CORE' : tournament.format === TournamentFormat.UNRESTRICTED ? 'UNRESTRICTED' : 'INFINITY';
 
   const locationText = tournament.playType === TournamentPlayType.PHYSICAL && tournament.location
     ? ` | ${tournament.location}`
@@ -2137,6 +2137,8 @@ export function TournamentDetailPage() {
                       <div className="flex items-center gap-2 mb-1">
                         {tournament.format === TournamentFormat.INFINITY ? (
                           <Infinity size={16} className="text-purple-400" />
+                        ) : tournament.format === TournamentFormat.UNRESTRICTED ? (
+                          <Infinity size={16} className="text-orange-400" />
                         ) : (
                           <Copyright size={16} className="text-blue-400" />
                         )}

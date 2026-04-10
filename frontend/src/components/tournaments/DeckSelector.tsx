@@ -29,8 +29,12 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
   // Filter decks based on tournament format
   // CORE tournaments: only CORE decks
   // INFINITY tournaments: CORE and INFINITY decks
+  // UNRESTRICTED tournaments: all decks
   const allDecks = decksData?.decks || [];
   const decks = allDecks.filter((deck) => {
+    if (tournamentFormat === TournamentFormat.UNRESTRICTED) {
+      return true;
+    }
     if (tournamentFormat === TournamentFormat.CORE) {
       return deck.format === DeckFormat.CORE;
     } else {
@@ -41,6 +45,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
 
   // Helper to get validity based on tournament format
   const isDeckValid = (deck: { isValidCore: boolean; isValidInfinity: boolean }) => {
+    if (tournamentFormat === TournamentFormat.UNRESTRICTED) return true;
     return tournamentFormat === TournamentFormat.CORE ? deck.isValidCore : deck.isValidInfinity;
   };
 
@@ -91,6 +96,8 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
   if (decks.length === 0) {
     const formatText = tournamentFormat === TournamentFormat.CORE
       ? t.tournaments.deckSelector.formatCore
+      : tournamentFormat === TournamentFormat.UNRESTRICTED
+      ? (t.tournaments.deckSelector as any).formatUnrestricted || 'UNRESTRICTED'
       : t.tournaments.deckSelector.formatCoreOrInfinity;
 
     return (
@@ -191,6 +198,8 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
       <p className="text-xs text-gray-400 mt-2">
         {tournamentFormat === TournamentFormat.CORE
           ? t.tournaments.deckSelector.coreOnlyHelp
+          : tournamentFormat === TournamentFormat.UNRESTRICTED
+          ? (t.tournaments.deckSelector as any).unrestrictedHelp || 'All decks can be selected, no restrictions'
           : t.tournaments.deckSelector.coreAndInfinityHelp}
       </p>
       {showModifiableHint && (
@@ -231,6 +240,7 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
 
   // Helper to get validity based on tournament format
   const isDeckValid = (deck: { isValidCore: boolean; isValidInfinity: boolean }) => {
+    if (tournamentFormat === TournamentFormat.UNRESTRICTED) return true;
     return tournamentFormat === TournamentFormat.CORE ? deck.isValidCore : deck.isValidInfinity;
   };
 
@@ -396,6 +406,8 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
       <p className="text-xs text-gray-400 mt-2">
         {tournamentFormat === TournamentFormat.CORE
           ? t.tournaments.deckSelector.coreOnlyHelp
+          : tournamentFormat === TournamentFormat.UNRESTRICTED
+          ? (t.tournaments.deckSelector as any).unrestrictedHelp || 'All decks can be selected, no restrictions'
           : t.tournaments.deckSelector.coreAndInfinityHelp}
       </p>
       {showModifiableHint && (
