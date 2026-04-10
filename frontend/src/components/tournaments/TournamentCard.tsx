@@ -230,7 +230,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
             </div>
             <div className="flex items-center gap-1.5">
               <Gamepad2 className="w-4 h-4 text-purple-400" />
-              {tournament.format === TournamentFormat.CORE ? 'Core' : 'Infinity'}
+              {tournament.format === TournamentFormat.CORE ? 'Core' : tournament.format === TournamentFormat.UNRESTRICTED ? 'Unrestricted' : 'Infinity'}
             </div>
             <div className="flex items-center gap-1.5">
               <Users className="w-4 h-4 text-purple-400" />

@@ -97,15 +97,20 @@ export class CardCacheService {
         const isStale = Date.now() - lastReload > sixDaysMs;
 
         if (!isStale) {
-          console.log(`[CardCache] Cache already exists with ${existingCount} cards, skipping warmup`);
-          this.isWarmedUp = true;
-          return;
+          // Verify cache integrity: sample random card keys to ensure data actually exists
+          const integrityOk = await this.verifyCacheIntegrity(existingCount);
+          if (integrityOk) {
+            console.log(`[CardCache] Cache already exists with ${existingCount} cards, skipping warmup`);
+            this.isWarmedUp = true;
+            return;
+          }
+          console.log('[CardCache] Cache integrity check failed, reloading...');
+        } else {
+          console.log(`[CardCache] Cache exists but is stale (last reload: ${meta.lastReload}), reloading...`);
         }
-
-        console.log(`[CardCache] Cache exists but is stale (last reload: ${meta.lastReload}), reloading...`);
       }
 
-      console.log('[CardCache] Cache empty, loading from database...');
+      console.log('[CardCache] Cache empty or invalid, loading from database...');
       await this.loadAllCardsToCache();
       this.isWarmedUp = true;
 
@@ -148,6 +153,37 @@ export class CardCacheService {
   }
 
   /**
+   * Verify cache integrity by sampling random card keys
+   * Returns false if too many sampled cards are missing from Redis
+   */
+  private static async verifyCacheIntegrity(indexedCount: number): Promise<boolean> {
+    try {
+      const SAMPLE_SIZE = Math.min(10, indexedCount);
+      const sampleIds = await redisClient.sRandMemberCount(KEYS.ALL_CARD_IDS, SAMPLE_SIZE);
+
+      if (!sampleIds || sampleIds.length === 0) {
+        return false;
+      }
+
+      const keys = sampleIds.map(id => `${KEYS.CARD_BY_ID}${id}`);
+      const results = await redisClient.mGet(keys);
+
+      const foundCount = results.filter(r => r !== null).length;
+      const hitRate = foundCount / sampleIds.length;
+
+      if (hitRate < 1) {
+        console.warn(`[CardCache] Integrity check: ${foundCount}/${sampleIds.length} sampled cards found (${(hitRate * 100).toFixed(0)}% hit rate)`);
+      }
+
+      // If more than 20% of sampled cards are missing, cache is corrupt
+      return hitRate >= 0.8;
+    } catch (error) {
+      console.error('[CardCache] Cache integrity check failed:', error);
+      return false;
+    }
+  }
+
+  /**
    * Load all cards from database to Redis cache
    * Uses batched processing to reduce CPU load
    */
@@ -173,11 +209,13 @@ export class CardCacheService {
 
     const cardIds: string[] = [];
     const cardsBySet: Record<string, string[]> = {};
+    let failedBatches = 0;
 
     // Process cards in batches
     for (let i = 0; i < cards.length; i += BATCH_SIZE) {
       const batch = cards.slice(i, i + BATCH_SIZE);
       const pipeline = redisClient.multi();
+      const batchCardIds: string[] = [];
 
       for (const card of batch) {
         const cachedCard = this.transformCardForCache(card);
@@ -189,8 +227,7 @@ export class CardCacheService {
         // Store globalId -> cardId mapping
         pipeline.setEx(`${KEYS.CARD_BY_GLOBAL_ID}${card.globalId}`, CACHE_TTL, card.id);
 
-        // Collect card IDs
-        cardIds.push(card.id);
+        batchCardIds.push(card.id);
 
         // Group by setCode
         if (!cardsBySet[card.setCode]) {
@@ -199,8 +236,31 @@ export class CardCacheService {
         cardsBySet[card.setCode].push(card.id);
       }
 
-      // Execute this batch
-      await pipeline.exec();
+      // Execute this batch with error handling
+      try {
+        const results = await pipeline.exec();
+        // Check for errors in pipeline results
+        const hasErrors = results.some((result: unknown) => result instanceof Error);
+        if (hasErrors) {
+          const errorCount = results.filter((r: unknown) => r instanceof Error).length;
+          console.error(`[CardCache] Batch ${Math.floor(i / BATCH_SIZE) + 1}: ${errorCount} commands failed`);
+          failedBatches++;
+        } else {
+          // Only count successfully written cards
+          cardIds.push(...batchCardIds);
+        }
+      } catch (error) {
+        failedBatches++;
+        console.error(`[CardCache] Batch ${Math.floor(i / BATCH_SIZE) + 1} failed entirely:`, error);
+        // Remove setCode entries for this failed batch
+        for (const card of batch) {
+          const setCards = cardsBySet[card.setCode];
+          if (setCards) {
+            const idx = setCards.indexOf(card.id);
+            if (idx !== -1) setCards.splice(idx, 1);
+          }
+        }
+      }
 
       // Small delay to reduce CPU pressure and let other requests through
       if (i + BATCH_SIZE < cards.length) {
@@ -208,33 +268,52 @@ export class CardCacheService {
       }
     }
 
+    if (failedBatches > 0) {
+      console.error(`[CardCache] ${failedBatches} batch(es) failed. ${cardIds.length}/${cards.length} cards cached successfully.`);
+    }
+
+    if (cardIds.length === 0) {
+      throw new Error('All batches failed, no cards were cached');
+    }
+
     // Store metadata and indexes in a final pipeline
     const metaPipeline = redisClient.multi();
 
     // Store all card IDs set
-    if (cardIds.length > 0) {
-      metaPipeline.del(KEYS.ALL_CARD_IDS);
-      metaPipeline.sAdd(KEYS.ALL_CARD_IDS, cardIds);
-      metaPipeline.expire(KEYS.ALL_CARD_IDS, CACHE_TTL);
-    }
+    metaPipeline.del(KEYS.ALL_CARD_IDS);
+    metaPipeline.sAdd(KEYS.ALL_CARD_IDS, cardIds);
+    metaPipeline.expire(KEYS.ALL_CARD_IDS, CACHE_TTL);
 
     // Store cards by set
     for (const [setCode, ids] of Object.entries(cardsBySet)) {
+      if (ids.length === 0) continue;
       const setKey = `${KEYS.CARDS_BY_SET}${setCode}`;
       metaPipeline.del(setKey);
       metaPipeline.sAdd(setKey, ids);
       metaPipeline.expire(setKey, CACHE_TTL);
     }
 
-    // Store metadata
+    // Store metadata with actual cached count
     metaPipeline.hSet(KEYS.META, {
-      cardCount: cards.length.toString(),
+      cardCount: cardIds.length.toString(),
       lastReload: new Date().toISOString(),
     });
     metaPipeline.expire(KEYS.META, CACHE_TTL);
 
     // Execute metadata commands
-    await metaPipeline.exec();
+    try {
+      await metaPipeline.exec();
+    } catch (error) {
+      throw new Error(`Failed to write cache metadata: ${error}`);
+    }
+
+    // Final verification: ensure the index matches what we wrote
+    const actualCount = await redisClient.sCard(KEYS.ALL_CARD_IDS);
+    if (actualCount !== cardIds.length) {
+      console.warn(`[CardCache] Index mismatch: expected ${cardIds.length}, got ${actualCount} in cards:all`);
+    }
+
+    console.log(`[CardCache] Successfully cached ${cardIds.length}/${cards.length} cards`);
   }
 
   /**

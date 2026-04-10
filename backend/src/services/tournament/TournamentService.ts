@@ -18,7 +18,7 @@ interface CreateTournamentData {
   description?: string;
   maxPlayers: number;
   entryFee?: number;
-  format: 'CORE' | 'INFINITY';
+  format: 'CORE' | 'INFINITY' | 'UNRESTRICTED';
   proxiesAllowed?: boolean;
   allowedProxySets?: string[];
   streamUrl?: string;
@@ -55,7 +55,7 @@ interface UpdateTournamentData {
   description?: string | null;
   maxPlayers?: number;
   entryFee?: number;
-  format?: 'CORE' | 'INFINITY';
+  format?: 'CORE' | 'INFINITY' | 'UNRESTRICTED';
   proxiesAllowed?: boolean;
   allowedProxySets?: string[];
   streamUrl?: string | null;
@@ -85,7 +85,7 @@ interface UpdateTournamentData {
 
 interface TournamentFilters {
   query?: string;
-  format?: 'CORE' | 'INFINITY';
+  format?: 'CORE' | 'INFINITY' | 'UNRESTRICTED';
   playType?: 'REMOTE' | 'PHYSICAL';
   status?: string;
   location?: string;
@@ -1002,18 +1002,21 @@ export class TournamentService {
         // Verify deck format is compatible with tournament format
         // CORE tournaments: only CORE decks
         // INFINITY tournaments: both CORE and INFINITY decks
-        if (tournament.format === TournamentFormat.CORE && deck.format !== TournamentFormat.CORE) {
-          throw new Error('DECK_FORMAT_MISMATCH');
-        }
-        if (tournament.format === TournamentFormat.INFINITY &&
-            deck.format !== TournamentFormat.CORE &&
-            deck.format !== TournamentFormat.INFINITY) {
-          throw new Error('DECK_FORMAT_MISMATCH');
-        }
+        // UNRESTRICTED tournaments: any deck, no validation
+        if (tournament.format !== TournamentFormat.UNRESTRICTED) {
+          if (tournament.format === TournamentFormat.CORE && deck.format !== TournamentFormat.CORE) {
+            throw new Error('DECK_FORMAT_MISMATCH');
+          }
+          if (tournament.format === TournamentFormat.INFINITY &&
+              deck.format !== TournamentFormat.CORE &&
+              deck.format !== TournamentFormat.INFINITY) {
+            throw new Error('DECK_FORMAT_MISMATCH');
+          }
 
-        // Re-validate deck contents (don't trust isValid flag alone)
-        if (!DeckValidator.validateDeck(deck)) {
-          throw new Error('INVALID_DECK');
+          // Re-validate deck contents (don't trust isValid flag alone)
+          if (!DeckValidator.validateDeck(deck)) {
+            throw new Error('INVALID_DECK');
+          }
         }
 
         // Store original deck reference for information
@@ -2362,18 +2365,21 @@ export class TournamentService {
       }
 
       // Verify deck format is compatible with tournament format
-      if (tournament.format === TournamentFormat.CORE && deck.format !== TournamentFormat.CORE) {
-        throw new Error('DECK_FORMAT_MISMATCH');
-      }
-      if (tournament.format === TournamentFormat.INFINITY &&
-          deck.format !== TournamentFormat.CORE &&
-          deck.format !== TournamentFormat.INFINITY) {
-        throw new Error('DECK_FORMAT_MISMATCH');
-      }
+      // UNRESTRICTED tournaments: any deck, no validation
+      if (tournament.format !== TournamentFormat.UNRESTRICTED) {
+        if (tournament.format === TournamentFormat.CORE && deck.format !== TournamentFormat.CORE) {
+          throw new Error('DECK_FORMAT_MISMATCH');
+        }
+        if (tournament.format === TournamentFormat.INFINITY &&
+            deck.format !== TournamentFormat.CORE &&
+            deck.format !== TournamentFormat.INFINITY) {
+          throw new Error('DECK_FORMAT_MISMATCH');
+        }
 
-      // Verify deck is valid
-      if (!deck.isValid) {
-        throw new Error('INVALID_DECK');
+        // Verify deck is valid
+        if (!deck.isValid) {
+          throw new Error('INVALID_DECK');
+        }
       }
 
       // Create a snapshot of the deck for the tournament (exclude sideboard cards)
@@ -2699,14 +2705,16 @@ export class TournamentService {
       throw new Error('DECK_NOT_FOUND');
     }
 
-    // Validate deck format
-    if (tournament.format === TournamentFormat.CORE && newDeck.format !== 'CORE') {
-      throw new Error('INVALID_DECK_FORMAT');
-    }
+    // Validate deck format (skip for UNRESTRICTED tournaments)
+    if (tournament.format !== TournamentFormat.UNRESTRICTED) {
+      if (tournament.format === TournamentFormat.CORE && newDeck.format !== 'CORE') {
+        throw new Error('INVALID_DECK_FORMAT');
+      }
 
-    // Re-validate deck contents (don't trust isValid flag alone)
-    if (!DeckValidator.validateDeck(newDeck)) {
-      throw new Error('INVALID_DECK');
+      // Re-validate deck contents (don't trust isValid flag alone)
+      if (!DeckValidator.validateDeck(newDeck)) {
+        throw new Error('INVALID_DECK');
+      }
     }
 
     // Delete the old tournament deck if it exists
