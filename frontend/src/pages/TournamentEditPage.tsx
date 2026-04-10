@@ -521,6 +521,18 @@ export function TournamentEditPage() {
                         >
                           INFINITY
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, format: TournamentFormat.UNRESTRICTED })}
+                          disabled={tournament.status !== TournamentStatus.DRAFT && !isAdmin}
+                          className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
+                            formData.format === TournamentFormat.UNRESTRICTED
+                              ? 'bg-purple-600 text-white shadow-lg'
+                              : 'text-gray-300 hover:text-white'
+                          }`}
+                        >
+                          UNRESTRICTED
+                        </button>
                       </div>
                       {tournament.status !== TournamentStatus.DRAFT && !isAdmin && (
                         <p className="text-xs text-amber-400 mt-1">

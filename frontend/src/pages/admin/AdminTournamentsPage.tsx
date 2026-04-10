@@ -100,7 +100,7 @@ export function AdminTournamentsPage() {
   };
 
   const getFormatBadge = (format: TournamentFormat) => {
-    const color = format === 'CORE' ? 'text-amber-400' : 'text-cyan-400';
+    const color = format === 'CORE' ? 'text-amber-400' : format === 'UNRESTRICTED' ? 'text-orange-400' : 'text-cyan-400';
     return <span className={`text-xs font-medium ${color}`}>{format}</span>;
   };
 

@@ -83,6 +83,17 @@ export function TournamentFiltersContent({
           >
             Core
           </button>
+          <button
+            type="button"
+            onClick={() => onFormatChange(TournamentFormat.UNRESTRICTED)}
+            className={`flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              formatFilter === TournamentFormat.UNRESTRICTED
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700 hover:text-white'
+            }`}
+          >
+            Unrestricted
+          </button>
         </div>
       </div>
 

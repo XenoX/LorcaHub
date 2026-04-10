@@ -711,6 +711,7 @@ enum TournamentPlayType {
 enum TournamentFormat {
   CORE
   INFINITY
+  UNRESTRICTED
 }
 
 enum ParticipantRole {

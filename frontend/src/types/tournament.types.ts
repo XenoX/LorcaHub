@@ -14,6 +14,7 @@ export enum TournamentPlayType {
 export enum TournamentFormat {
   CORE = 'CORE',
   INFINITY = 'INFINITY',
+  UNRESTRICTED = 'UNRESTRICTED',
 }
 
 export enum MatchFormat {
