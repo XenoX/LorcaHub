@@ -125,16 +125,15 @@ export class CardCacheService {
   /**
    * Reload the cache (clear and reload all cards)
    * Should be called after nightly import
+   * The clear happens inside loadAllCardsToCache after the DB fetch succeeds,
+   * so the previous cache survives a DB failure instead of being wiped to empty.
    */
   static async reloadCache(): Promise<{ success: boolean; stats: CacheStats }> {
     console.log('[CardCache] Starting cache reload...');
     const startTime = Date.now();
 
     try {
-      // Clear existing cache keys
-      await this.clearCache();
-
-      // Reload all cards
+      // Reload all cards (clears existing keys only after a successful DB fetch)
       await this.loadAllCardsToCache();
       this.isWarmedUp = true;
 
@@ -186,9 +185,12 @@ export class CardCacheService {
   /**
    * Load all cards from database to Redis cache
    * Uses batched processing to reduce CPU load
+   * Clears the existing cache only AFTER the DB fetch succeeds, so a DB failure
+   * (e.g. PG connection pool exhaustion) does not leave Redis empty.
    */
   private static async loadAllCardsToCache(): Promise<void> {
-    // Fetch all cards with translations and set info
+    // Fetch all cards with translations and set info FIRST.
+    // This is the most likely failure point — if it throws, we keep the old cache.
     const cards = await prisma.card.findMany({
       include: {
         translations: true,
@@ -200,6 +202,13 @@ export class CardCacheService {
         },
       },
     });
+
+    if (cards.length === 0) {
+      throw new Error('No cards found in database, aborting cache reload to preserve existing cache');
+    }
+
+    // DB fetch succeeded — safe to clear the existing cache before writing the new one
+    await this.clearCache();
 
     console.log(`[CardCache] Loading ${cards.length} cards to cache...`);
 

@@ -37,6 +37,17 @@ const COLORS = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
 const CARD_TYPES = ['CHARACTER', 'ACTION', 'ITEM', 'LOCATION'] as const;
 const RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY', 'ENCHANTED', 'SPECIAL'] as const;
 
+// Mirror of buildCardIdentifier in backend/src/services/admin/AdminCardService.ts.
+// Used to detect whether the stored identifier was auto-derived (so we can resync
+// it when number/variant/setCode change) or admin-customized (leave alone).
+function buildCardIdentifier(number: number, setCode: string, language: string, variant?: string | null): string {
+  const lang = language.toUpperCase();
+  if (variant) {
+    return `${number}/${variant.toUpperCase()} ${lang} ${setCode}`;
+  }
+  return `${number} ${lang} ${setCode}`;
+}
+
 export function AdminCardDetailPage() {
   const { t, language: uiLang } = useLanguage();
   const { user } = useAuth();
@@ -78,6 +89,10 @@ export function AdminCardDetailPage() {
   const [editMoveCost, setEditMoveCost] = useState('');
   const [editArtists, setEditArtists] = useState<string[]>([]);
   const [editTranslations, setEditTranslations] = useState<Record<string, CreateCardTranslation & { imageFile?: File | null }>>({});
+  // Per-language flag: true when the cardIdentifier was auto-derived from
+  // number/variant/setCode (so it should follow edits to those fields).
+  // Flipped to false as soon as the admin types in the input manually.
+  const [autoCardIdentifier, setAutoCardIdentifier] = useState<Record<string, boolean>>({});
 
   // Refdata for autocomplete
   const [allAbilities, setAllAbilities] = useState<AdminAbility[]>([]);
@@ -104,6 +119,26 @@ export function AdminCardDetailPage() {
       loadRefData();
     }
   }, [isEditing, uiLang]);
+
+  // Resync auto-derived cardIdentifiers when number/variant/setCode change in edit mode.
+  // A translation flagged as auto in autoCardIdentifier follows the new values;
+  // one the admin has typed manually (flagged false) is left as-is.
+  useEffect(() => {
+    if (!isEditing || !card?.isCustom) return;
+    setEditTranslations(prev => {
+      let changed = false;
+      const next: typeof prev = { ...prev };
+      for (const lang of Object.keys(prev)) {
+        if (!autoCardIdentifier[lang]) continue;
+        const newIdentifier = buildCardIdentifier(editNumber, editSetCode, lang, editVariant || null);
+        if (prev[lang].cardIdentifier !== newIdentifier) {
+          next[lang] = { ...prev[lang], cardIdentifier: newIdentifier };
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [editNumber, editVariant, editSetCode, isEditing, card?.isCustom, autoCardIdentifier]);
 
   const loadSets = async () => {
     try {
@@ -188,6 +223,7 @@ export function AdminCardDetailPage() {
     setEditArtists([...card.artists]);
 
     const trans: Record<string, CreateCardTranslation & { imageFile?: File | null }> = {};
+    const autoMap: Record<string, boolean> = {};
     for (const [lang, t] of Object.entries(card.translations)) {
       trans[lang] = {
         name: t.name,
@@ -201,11 +237,17 @@ export function AdminCardDetailPage() {
         abilities: [...t.abilities],
         imageFile: null,
       };
+      // Mark as auto-derived when the saved identifier matches what
+      // buildCardIdentifier would produce from the saved number/variant/setCode.
+      const derived = buildCardIdentifier(card.number, card.setCode, lang, card.variant);
+      autoMap[lang] = t.cardIdentifier === derived;
     }
     if (!trans.en) {
       trans.en = { name: '', version: '', text: '', flavorText: '', story: '', subtypes: [], keywordAbilities: [], abilities: [], imageFile: null };
+      autoMap.en = true;
     }
     setEditTranslations(trans);
+    setAutoCardIdentifier(autoMap);
     setIsEditing(true);
     setEditError(null);
     setEditSuccess(null);
@@ -542,7 +584,11 @@ export function AdminCardDetailPage() {
               <input
                 type="text"
                 value={trans.cardIdentifier || ''}
-                onChange={(e) => updateEditTranslation(selectedLanguage, 'cardIdentifier', e.target.value)}
+                onChange={(e) => {
+                  updateEditTranslation(selectedLanguage, 'cardIdentifier', e.target.value);
+                  // Admin typed manually: stop auto-resyncing this language's identifier.
+                  setAutoCardIdentifier(prev => ({ ...prev, [selectedLanguage]: false }));
+                }}
                 placeholder={editNumber && editSetCode
                   ? editVariant
                     ? `${editNumber}/${editVariant.toUpperCase()} ${selectedLanguage.toUpperCase()} ${editSetCode}`

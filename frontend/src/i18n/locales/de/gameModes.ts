@@ -55,7 +55,7 @@ export const gameModes = {
   draftDescription: 'Spieler öffnen nacheinander Booster-Packs, wählen eine Karte und geben den Rest an den nächsten Spieler weiter.',
   draftRulesBoosters: '4 Booster-Packs pro Spieler (je 12 Karten)',
   draftRulesPick: '1 Karte wählen, dann das Pack an den nächsten Spieler weitergeben',
-  draftRulesDeckSize: 'Mindestens 40 Karten (aus den 48 gedrafteten)',
+  draftRulesDeckSize: 'Mindestens 35 Karten (aus den 48 gedrafteten)',
   draftRulesColors: 'Alle Tintenfarben sind erlaubt',
   draftRulesLore: '20 Lore-Punkte zum Gewinnen',
 

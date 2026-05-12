@@ -55,7 +55,7 @@ export const gameModes = {
   draftDescription: 'I giocatori aprono le bustine a turno, scelgono una carta e passano il resto al giocatore successivo.',
   draftRulesBoosters: '4 bustine per giocatore (12 carte ciascuna)',
   draftRulesPick: 'Scegliere 1 carta e passare la bustina al giocatore successivo',
-  draftRulesDeckSize: 'Minimo 40 carte (tra le 48 draftate)',
+  draftRulesDeckSize: 'Minimo 35 carte (tra le 48 draftate)',
   draftRulesColors: 'Tutti i colori di inchiostro sono permessi',
   draftRulesLore: '20 punti lore per vincere',
 
