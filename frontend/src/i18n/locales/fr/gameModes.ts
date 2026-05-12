@@ -55,7 +55,7 @@ export const gameModes = {
   draftDescription: 'Les joueurs ouvrent des boosters tour à tour, choisissent une carte puis passent le reste au joueur suivant.',
   draftRulesBoosters: '4 boosters par joueur (12 cartes chacun)',
   draftRulesPick: 'Choisir 1 carte puis passer le booster au joueur suivant',
-  draftRulesDeckSize: '40 cartes minimum (parmi les 48 draftées)',
+  draftRulesDeckSize: '35 cartes minimum (parmi les 48 draftées)',
   draftRulesColors: 'Toutes les couleurs d\'encre sont autorisées',
   draftRulesLore: '20 points de lore pour gagner',
 

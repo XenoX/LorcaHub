@@ -55,7 +55,7 @@ export const gameModes = {
   draftDescription: 'Players open booster packs one at a time, pick a card and pass the rest to the next player.',
   draftRulesBoosters: '4 booster packs per player (12 cards each)',
   draftRulesPick: 'Pick 1 card then pass the pack to the next player',
-  draftRulesDeckSize: '40 cards minimum (from the 48 drafted)',
+  draftRulesDeckSize: '35 cards minimum (from the 48 drafted)',
   draftRulesColors: 'All ink colors are allowed',
   draftRulesLore: '20 lore points to win',
 
