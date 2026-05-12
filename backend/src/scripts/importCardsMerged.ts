@@ -663,6 +663,13 @@ export async function importMergedData() {
 
     // Reload Redis card cache only if cards were created or modified
     if (totalModified > 0) {
+      // Release this script's Prisma connections before the cache reload.
+      // The downstream cache services use the singleton Prisma client from
+      // config/database, which needs free PG slots to run findMany().
+      // Without this, the 4 PM2 instances + this script's own pool can hit
+      // PG max_connections and cause loadAllCardsToCache() to fail.
+      await prisma.$disconnect();
+
       console.log('\n🔄 Reloading Redis card cache...');
       await connectRedis();
       const cacheResult = await CardCacheService.reloadCache();
