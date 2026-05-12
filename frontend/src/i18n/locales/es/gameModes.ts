@@ -55,7 +55,7 @@ export const gameModes = {
   draftDescription: 'Los jugadores abren sobres por turnos, eligen una carta y pasan el resto al siguiente jugador.',
   draftRulesBoosters: '4 sobres por jugador (12 cartas cada uno)',
   draftRulesPick: 'Elegir 1 carta y pasar el sobre al siguiente jugador',
-  draftRulesDeckSize: 'Mínimo 40 cartas (de las 48 drafteadas)',
+  draftRulesDeckSize: 'Mínimo 35 cartas (de las 48 drafteadas)',
   draftRulesColors: 'Todos los colores de tinta están permitidos',
   draftRulesLore: '20 puntos de lore para ganar',
 
