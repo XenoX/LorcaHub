@@ -90,10 +90,7 @@ export class ReportService {
         if (!deck) {
           throw new Error('Deck not found');
         }
-        // Vérifier que le deck est public
-        if (!deck.isPublic) {
-          throw new Error('Cannot report a private deck');
-        }
+        // isPublic only gates discovery; any deck reachable by link can be reported.
         break;
 
       case 'TEAM':

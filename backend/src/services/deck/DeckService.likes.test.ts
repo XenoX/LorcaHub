@@ -54,9 +54,9 @@ describe('DeckService - Likes Functionality', () => {
           format: 'CORE',
           deckCards: [],
           _count: {
-            likes: 0, // Private deck, no likes
+            likes: 0,
           },
-          likes: [], // User cannot like private decks
+          likes: [],
         },
       ];
 
@@ -191,23 +191,25 @@ describe('DeckService - Likes Functionality', () => {
       expect(mockPrisma.deckLike.delete).not.toHaveBeenCalled();
     });
 
-    it('should throw error if deck is private', async () => {
-      // Mock: deck exists but is private
+    it('should allow liking an unlisted (private) deck reached via direct link', async () => {
+      // isPublic only gates discovery; anyone who reaches the deck can like it
       mockPrisma.deck.findUnique.mockResolvedValue({
         id: deckId,
         userId: 'other-user',
-        name: 'Private Deck',
+        name: 'Unlisted Deck',
         isPublic: false,
         format: 'INFINITY',
       });
 
-      await expect(DeckService.toggleLike(deckId, userId)).rejects.toThrow(
-        'Cannot like a private deck'
-      );
+      mockPrisma.deckLike.findUnique.mockResolvedValue(null);
+      mockPrisma.deckLike.create.mockResolvedValue({ id: 'like-1', deckId, userId });
 
-      expect(mockPrisma.deckLike.findUnique).not.toHaveBeenCalled();
-      expect(mockPrisma.deckLike.create).not.toHaveBeenCalled();
-      expect(mockPrisma.deckLike.delete).not.toHaveBeenCalled();
+      const result = await DeckService.toggleLike(deckId, userId);
+
+      expect(mockPrisma.deckLike.create).toHaveBeenCalledWith({
+        data: { deckId, userId },
+      });
+      expect(result).toEqual({ liked: true });
     });
 
     it('should allow liking own public deck', async () => {
