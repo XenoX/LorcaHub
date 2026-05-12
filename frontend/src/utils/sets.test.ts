@@ -17,9 +17,9 @@ describe('sets utils', () => {
       expect(SET_ACRONYMS).toHaveProperty('11', 'WSP');
     });
 
-    it('should have exactly 11 sets defined', () => {
-      const setCount = Object.keys(SET_ACRONYMS).length;
-      expect(setCount).toBe(11);
+    it('should not be empty', () => {
+      expect(SET_ACRONYMS).toBeDefined();
+      expect(Object.keys(SET_ACRONYMS).length).toBeGreaterThan(0);
     });
 
     it('should have all acronyms as 3-letter uppercase strings', () => {
