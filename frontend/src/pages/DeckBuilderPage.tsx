@@ -1674,8 +1674,8 @@ export function DeckBuilderPage() {
                   </div>
                 )}
 
-                {/* Report button - shown for public decks when not owner */}
-                {deck.isPublic && !isOwner && (
+                {/* Report button - shown to any viewer who isn't the owner */}
+                {!isOwner && (
                   <div className="mt-2">
                     <ReportButton
                       resourceType="DECK"
@@ -1689,36 +1689,34 @@ export function DeckBuilderPage() {
 
             {/* Actions and Like buttons */}
             <div className="flex items-center justify-end gap-3 mt-4 flex-wrap">
-              {/* Like button - shown for public decks */}
-              {deck.isPublic && (
-                <button
-                  onClick={isOwner ? undefined : handleToggleLike}
-                  disabled={isOwner || toggleLikeMutation.isPending}
-                  className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
-                    hasLiked
-                      ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                      : isOwner
-                      ? 'bg-gray-700 text-white cursor-default'
-                      : 'bg-gray-700 hover:bg-gray-600 text-white'
-                  } disabled:opacity-50 disabled:cursor-not-allowed`}
-                  title={isOwner ? t.decks.likes : (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck)}
+              {/* Like button - always shown; clicking is disabled for the owner */}
+              <button
+                onClick={isOwner ? undefined : handleToggleLike}
+                disabled={isOwner || toggleLikeMutation.isPending}
+                className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
+                  hasLiked
+                    ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                    : isOwner
+                    ? 'bg-gray-700 text-white cursor-default'
+                    : 'bg-gray-700 hover:bg-gray-600 text-white'
+                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                title={isOwner ? t.decks.likes : (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck)}
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill={hasLiked ? 'currentColor' : 'none'}
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
                 >
-                  <svg
-                    className="w-5 h-5"
-                    fill={hasLiked ? 'currentColor' : 'none'}
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"
-                    />
-                  </svg>
-                  <span>{likesCount}</span>
-                </button>
-              )}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"
+                  />
+                </svg>
+                <span>{likesCount}</span>
+              </button>
 
               {/* Desktop buttons - hidden on mobile/tablet, shown on lg+ */}
               <div className="hidden lg:flex items-center gap-3 flex-wrap">

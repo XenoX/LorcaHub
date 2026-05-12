@@ -1,5 +1,5 @@
 import { prisma } from '../../config/database';
-import { Prisma, UserRole } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { DeckValidator } from './DeckValidator';
 import { DeckCollectionService } from './DeckCollectionService';
 import { CardPriceCacheService, CachedCardMarketPrice } from '../cards/CardPriceCacheService';
@@ -225,56 +225,12 @@ export class DeckService {
       },
     });
 
-    // Track if user is a team member with access
+    // Unlisted model: any deck found by direct ID is viewable.
+    // isPublic only gates community/profile listings, not direct-link access.
+    // We still detect team membership to enrich the response (session/match counts).
     let isTeamMember = false;
 
-    // Check access permissions
-    if (!deck.isPublic) {
-      // Private deck: no anonymous access
-      if (!userId) {
-        return null;
-      }
-
-      if (deck.userId !== userId) {
-        // Check if user is ADMIN or MODERATOR
-        const user = await prisma.user.findUnique({
-          where: { id: userId },
-          select: { role: true },
-        });
-
-        const isAdminOrModerator = user && (user.role === UserRole.ADMIN || user.role === UserRole.MODERATOR);
-
-        // If not admin/moderator, check if deck is shared with team and users are in the same team
-        if (!isAdminOrModerator) {
-          if (deck.sharedWithTeam) {
-            // Check if both users are in the same team
-            const sharedTeam = await prisma.teamMember.findFirst({
-              where: {
-                userId,
-                team: {
-                  members: {
-                    some: {
-                      userId: deck.userId,
-                    },
-                  },
-                },
-              },
-            });
-
-            // If not in the same team, deny access
-            if (!sharedTeam) {
-              return null;
-            }
-            // User is a team member with access
-            isTeamMember = true;
-          } else {
-            // Deck is private and not shared with team
-            return null;
-          }
-        }
-      }
-    } else if (userId && deck.userId !== userId && deck.sharedWithTeam) {
-      // For public decks shared with team, check if user is a team member
+    if (userId && deck.userId !== userId && deck.sharedWithTeam) {
       const sharedTeam = await prisma.teamMember.findFirst({
         where: {
           userId,
@@ -1910,17 +1866,14 @@ export class DeckService {
   }
 
   static async toggleLike(deckId: string, userId: string) {
-    // Check if the deck exists and is public
+    // Any existing deck can be liked (public or unlisted) — visibility only
+    // gates discovery, not interactions.
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
     });
 
     if (!deck) {
       throw new Error('Deck not found');
-    }
-
-    if (!deck.isPublic) {
-      throw new Error('Cannot like a private deck');
     }
 
     // Check if user already liked this deck

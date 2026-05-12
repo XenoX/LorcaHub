@@ -266,33 +266,31 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
           {/* Actions: Like + Delete */}
           <div className="flex items-center gap-2">
             {/* Likes */}
-            {deck.isPublic && (
-              <button
-                onClick={handleLikeClick}
-                disabled={likeMutation.isPending}
-                className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-sm transition-all ${
-                  hasLiked
-                    ? 'text-blue-500 bg-blue-500/10'
-                    : 'text-gray-400 hover:text-blue-400 hover:bg-blue-500/10'
-                } ${likeMutation.isPending ? 'opacity-50' : ''}`}
-                title={user ? (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck) : t.decks.loginButton}
+            <button
+              onClick={handleLikeClick}
+              disabled={likeMutation.isPending}
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-sm transition-all ${
+                hasLiked
+                  ? 'text-blue-500 bg-blue-500/10'
+                  : 'text-gray-400 hover:text-blue-400 hover:bg-blue-500/10'
+              } ${likeMutation.isPending ? 'opacity-50' : ''}`}
+              title={user ? (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck) : t.decks.loginButton}
+            >
+              <svg
+                className="w-4 h-4"
+                fill={hasLiked ? 'currentColor' : 'none'}
+                stroke="currentColor"
+                viewBox="0 0 24 24"
               >
-                <svg
-                  className="w-4 h-4"
-                  fill={hasLiked ? 'currentColor' : 'none'}
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"
-                  />
-                </svg>
-                <span className="font-medium">{likesCount}</span>
-              </button>
-            )}
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"
+                />
+              </svg>
+              <span className="font-medium">{likesCount}</span>
+            </button>
 
             {/* Team share toggle - only visible if user has a team and owns the deck */}
             {userTeamId && user && ('userId' in deck ? deck.userId === user.id : deck.user?.id === user.id) && (

@@ -141,37 +141,6 @@ describe('Decks Routes - Likes Functionality', () => {
       expect(jsonMock).toHaveBeenCalledWith({ error: 'Deck not found' });
     });
 
-    it('should return 400 if trying to like private deck', async () => {
-      const deckId = 'private-deck';
-      const userId = 'user-456';
-
-      mockRequest.params = { id: deckId };
-      mockRequest.userId = userId;
-
-      const error = new Error('Cannot like a private deck');
-      mockToggleLike.mockRejectedValue(error);
-
-      const { default: router } = await import('./decks.routes');
-      const likeRoute = router.stack.find(
-        (layer: any) =>
-          layer.route?.path === '/:id/like' && layer.route?.methods?.post
-      );
-      const likeStack = likeRoute?.route?.stack;
-      const routeHandler = likeStack?.[likeStack.length - 1]?.handle;
-
-      if (!routeHandler) throw new Error('Route handler not found');
-      await routeHandler(
-        mockRequest as AuthRequest,
-        mockResponse as Response,
-        vi.fn()
-      );
-
-      expect(statusMock).toHaveBeenCalledWith(400);
-      expect(jsonMock).toHaveBeenCalledWith({
-        error: 'Cannot like a private deck',
-      });
-    });
-
     it('should require authentication', async () => {
       // This test verifies that the route is behind authentication middleware
       // In the actual route file, the authenticate middleware is applied before this route
