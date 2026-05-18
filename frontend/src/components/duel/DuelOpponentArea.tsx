@@ -1145,10 +1145,10 @@ export function DuelOpponentArea({
                     }}
                   >
                     <img
-                      src="/card-back.png"
-                      alt="Opponent Ink"
+                      src={card.card?.imageUrl ?? '/card-back.png'}
+                      alt={card.card?.fullName ?? 'Opponent Ink'}
                       className="w-full h-full object-cover rounded"
-                      style={{ filter: 'brightness(0.35) sepia(1) hue-rotate(180deg) saturate(3)' }}
+                      style={card.card?.imageUrl ? undefined : { filter: 'brightness(0.35) sepia(1) hue-rotate(180deg) saturate(3)' }}
                     />
                   </div>
                 ))}
@@ -1168,10 +1168,10 @@ export function DuelOpponentArea({
                       }}
                     >
                       <img
-                        src="/card-back.png"
-                        alt="Opponent Tapped Ink"
+                        src={card.card?.imageUrl ?? '/card-back.png'}
+                        alt={card.card?.fullName ?? 'Opponent Tapped Ink'}
                         className="w-full h-full object-cover rounded"
-                        style={{ filter: 'brightness(0.35) sepia(1) hue-rotate(180deg) saturate(3)' }}
+                        style={card.card?.imageUrl ? undefined : { filter: 'brightness(0.35) sepia(1) hue-rotate(180deg) saturate(3)' }}
                       />
                     </div>
                   );

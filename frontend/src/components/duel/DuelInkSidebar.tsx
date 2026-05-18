@@ -427,8 +427,8 @@ export function DuelInkSidebar({
                 >
                   <div className="w-[100px] aspect-[2.5/3.5] rounded-lg overflow-hidden">
                     <img
-                      src="/card-back.png"
-                      alt="Ink card"
+                      src={card.isRevealed && card.card?.imageUrl ? card.card.imageUrl : '/card-back.png'}
+                      alt={card.isRevealed ? (card.card?.fullName ?? 'Revealed ink') : 'Ink card'}
                       className="w-full h-full object-cover"
                     />
                   </div>

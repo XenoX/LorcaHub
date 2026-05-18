@@ -3418,6 +3418,10 @@ export class DuelGameService {
     gameState.player1State.hand.forEach((c: CardInGame) => (c.isRevealed = false));
     gameState.player2State.hand.forEach((c: CardInGame) => (c.isRevealed = false));
 
+    // Same rule for cards inked face-up: they stay revealed only until the inking player's turn ends.
+    gameState.player1State.inkZone.forEach((c: CardInGame) => (c.isRevealed = false));
+    gameState.player2State.inkZone.forEach((c: CardInGame) => (c.isRevealed = false));
+
     await prisma.duelGameState.update({
       where: { roomId },
       data: {
