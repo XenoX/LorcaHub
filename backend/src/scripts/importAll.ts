@@ -80,9 +80,9 @@ async function importAll() {
   log('═══════════════════════════════════════════════════════════════');
   log('');
   log('📋 This script will import:');
-  log('   1. Abilities and Subtypes (EN, FR, DE, IT)');
-  log('   2. Sets and their translations (EN, FR, DE, IT)');
-  log('   3. Cards and their translations (EN, FR, DE, IT)');
+  log('   1. Sets and their translations (EN, FR, DE, IT)');
+  log('   2. Cards and their translations (EN, FR, DE, IT)');
+  log('   3. Abilities and Subtypes (derived from imported card translations)');
   log('   4. Official decks from lorcanajson.org');
   log('   5. CardMarket prices (EN, FR, DE, IT)');
   log('');
@@ -93,26 +93,10 @@ async function importAll() {
 
   const results: Array<{ name: string; success: boolean; duration: number }> = [];
 
-  // Step 1: Import abilities and subtypes
+  // Step 1: Import sets and cards (must run BEFORE abilities/subtypes which derives translations from CardTranslation)
   log('');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  log('🔧 STEP 1/5: Importing Abilities & Subtypes');
-  log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  log('');
-  log('This step will:');
-  log('  • Fetch search_filters from Ravensburger API');
-  log('  • Extract abilities and subtypes');
-  log('  • Upsert abilities with translations (EN, FR, DE, IT)');
-  log('  • Upsert subtypes with translations (EN, FR, DE, IT)');
-  log('');
-
-  const abilitiesSubtypesResult = await executeScript('Abilities & Subtypes Import', 'import:abilities-subtypes');
-  results.push({ name: 'Abilities & Subtypes Import', ...abilitiesSubtypesResult });
-
-  // Step 2: Import sets and cards
-  log('');
-  log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  log('📚 STEP 2/5: Importing Sets & Cards');
+  log('📚 STEP 1/5: Importing Sets & Cards');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   log('');
   log('This step will:');
@@ -125,6 +109,22 @@ async function importAll() {
 
   const cardsResult = await executeScript('Cards & Sets Import', 'import:cards');
   results.push({ name: 'Cards & Sets Import', ...cardsResult });
+
+  // Step 2: Import abilities and subtypes (derives translations from CardTranslation rows)
+  log('');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  log('🔧 STEP 2/5: Importing Abilities & Subtypes');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  log('');
+  log('This step will:');
+  log('  • Read CardTranslation.subtypes and .keywordAbilities from DB (per language)');
+  log('  • Use intra-card matching to derive correct translations');
+  log('  • Upsert subtypes with translations (EN, FR, DE, IT)');
+  log('  • Upsert abilities with translations (EN, FR, DE, IT)');
+  log('');
+
+  const abilitiesSubtypesResult = await executeScript('Abilities & Subtypes Import', 'import:abilities-subtypes');
+  results.push({ name: 'Abilities & Subtypes Import', ...abilitiesSubtypesResult });
 
   // Step 3: Import official decks
   log('');
