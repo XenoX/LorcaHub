@@ -18,70 +18,7 @@ const prisma = new PrismaClient({
 });
 
 const LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
-const CATALOG_URL = 'https://api.lorcana.ravensburger.com/v3/catalog';
-
-interface SearchFilterTerm {
-  term_in_search_filter: string;
-}
-
-interface SearchFilters {
-  character_abilities?: SearchFilterTerm[];
-  action_abilities?: SearchFilterTerm[];
-  item_abilities?: SearchFilterTerm[];
-  location_abilities?: SearchFilterTerm[];
-  character_subtypes?: SearchFilterTerm[];
-  action_subtypes?: SearchFilterTerm[];
-  item_subtypes?: SearchFilterTerm[];
-  location_subtypes?: SearchFilterTerm[];
-}
-
-interface Catalog {
-  search_filters: SearchFilters;
-}
-
-/**
- * Fetch catalog from Ravensburger API
- */
-async function fetchCatalog(language: string): Promise<Catalog> {
-  console.log(`📥 Fetching ${language.toUpperCase()} catalog...`);
-  const response = await fetch(`${CATALOG_URL}/${language}`);
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch catalog for ${language}: ${response.statusText}`);
-  }
-
-  return response.json() as Promise<Catalog>;
-}
-
-/**
- * Extract all abilities from search_filters
- */
-function extractAbilities(searchFilters: SearchFilters): string[] {
-  const abilities = [
-    ...(searchFilters.character_abilities || []),
-    ...(searchFilters.action_abilities || []),
-    ...(searchFilters.item_abilities || []),
-    ...(searchFilters.location_abilities || []),
-  ].map(term => term.term_in_search_filter);
-
-  // Deduplicate
-  return [...new Set(abilities)].filter(a => a && a.trim() !== '');
-}
-
-/**
- * Extract all subtypes from search_filters
- */
-function extractSubtypes(searchFilters: SearchFilters): string[] {
-  const subtypes = [
-    ...(searchFilters.character_subtypes || []),
-    ...(searchFilters.action_subtypes || []),
-    ...(searchFilters.item_subtypes || []),
-    ...(searchFilters.location_subtypes || []),
-  ].map(term => term.term_in_search_filter);
-
-  // Deduplicate
-  return [...new Set(subtypes)].filter(s => s && s.trim() !== '');
-}
+type Language = typeof LANGUAGES[number];
 
 /**
  * Create slug from English name
@@ -94,140 +31,97 @@ function createSlug(name: string): string {
 }
 
 /**
- * Import abilities
+ * Load a per-language map of cardId -> string[] for the requested CardTranslation field
+ * (either "subtypes" or "keywordAbilities"). Only includes cards that have at least one entry.
  */
-async function importAbilities(catalogs: Record<string, Catalog>) {
-  console.log('\n📦 Importing abilities...');
-
-  const enAbilities = extractAbilities(catalogs.en.search_filters);
-  console.log(`Found ${enAbilities.length} unique abilities in English catalog`);
-
-  let importedCount = 0;
-  let skippedCount = 0;
-
-  for (const enAbility of enAbilities) {
-    try {
-      const keyEn = createSlug(enAbility);
-
-      // Check if already exists
-      const existing = await prisma.ability.findUnique({
-        where: { keyEn },
-      });
-
-      if (existing) {
-        skippedCount++;
-        continue;
+async function loadCardArrayByLang(
+  field: 'subtypes' | 'keywordAbilities'
+): Promise<Record<Language, Map<string, string[]>>> {
+  const result = {} as Record<Language, Map<string, string[]>>;
+  for (const lang of LANGUAGES) {
+    const rows = await prisma.cardTranslation.findMany({
+      where: { language: lang },
+      select: { cardId: true, [field]: true } as { cardId: true; subtypes?: true; keywordAbilities?: true },
+    });
+    const map = new Map<string, string[]>();
+    for (const row of rows) {
+      const values = (row as { subtypes?: string[]; keywordAbilities?: string[] })[field];
+      if (Array.isArray(values) && values.length > 0) {
+        map.set(row.cardId, values);
       }
-
-      // Find translations in all languages
-      const translations: Record<string, string> = {
-        en: enAbility,
-      };
-
-      // For each language, find the ability in the same position
-      for (const lang of LANGUAGES) {
-        if (lang === 'en') continue;
-
-        const langAbilities = extractAbilities(catalogs[lang].search_filters);
-        const index = enAbilities.indexOf(enAbility);
-
-        if (index >= 0 && index < langAbilities.length) {
-          translations[lang] = langAbilities[index];
-        } else {
-          // Fallback to English if translation not found
-          translations[lang] = enAbility;
-          console.warn(`⚠️  No ${lang.toUpperCase()} translation found for ability "${enAbility}", using English`);
-        }
-      }
-
-      // Create ability with translations
-      await prisma.ability.create({
-        data: {
-          keyEn,
-          translations: {
-            create: Object.entries(translations).map(([language, name]) => ({
-              language,
-              name,
-            })),
-          },
-        },
-      });
-
-      importedCount++;
-
-      if (importedCount % 10 === 0) {
-        console.log(`⏳ Imported ${importedCount} abilities...`);
-      }
-    } catch (error) {
-      console.error(`❌ Error importing ability "${enAbility}":`, error);
     }
+    result[lang] = map;
   }
-
-  console.log(`✅ Imported ${importedCount} abilities (skipped ${skippedCount} existing)`);
+  return result;
 }
 
 /**
- * Import subtypes
+ * Import subtypes by deriving translations from CardTranslation.subtypes.
+ *
+ * Strategy: subtype arrays for a single card are kept in the same order across languages
+ * by the cards import (it preserves the order the official API returns per-card). So for
+ * each EN subtype we find any card that carries it, note its index in that card's EN array,
+ * and read the same index in the FR/DE/IT arrays of the same card. This avoids the broken
+ * "positional matching across the global search_filters list" approach that used to be here.
  */
-async function importSubtypes(catalogs: Record<string, Catalog>) {
-  console.log('\n📦 Importing subtypes...');
+async function importSubtypes() {
+  console.log('\n📦 Importing subtypes from CardTranslation...');
 
-  const enSubtypes = extractSubtypes(catalogs.en.search_filters);
-  console.log(`Found ${enSubtypes.length} unique subtypes in English catalog`);
+  const cardSubtypes = await loadCardArrayByLang('subtypes');
+
+  // Unique EN subtypes that actually appear on cards
+  const enSubtypeSet = new Set<string>();
+  for (const subtypes of cardSubtypes.en.values()) {
+    for (const s of subtypes) enSubtypeSet.add(s);
+  }
+  console.log(`Found ${enSubtypeSet.size} unique subtypes in EN CardTranslation`);
 
   let importedCount = 0;
   let skippedCount = 0;
+  const nonEnLangs = LANGUAGES.filter(l => l !== 'en');
 
-  for (const enSubtype of enSubtypes) {
+  for (const enSubtype of enSubtypeSet) {
     try {
       const keyEn = createSlug(enSubtype);
 
-      // Check if already exists
-      const existing = await prisma.subtype.findUnique({
-        where: { keyEn },
-      });
-
+      const existing = await prisma.subtype.findUnique({ where: { keyEn } });
       if (existing) {
         skippedCount++;
         continue;
       }
 
-      // Find translations in all languages
-      const translations: Record<string, string> = {
-        en: enSubtype,
-      };
+      const translations: Record<string, string> = { en: enSubtype };
+      const missingLangs = new Set<Language>(nonEnLangs);
 
-      // For each language, find the subtype in the same position
-      for (const lang of LANGUAGES) {
-        if (lang === 'en') continue;
+      for (const [cardId, enArr] of cardSubtypes.en) {
+        if (missingLangs.size === 0) break;
+        const position = enArr.indexOf(enSubtype);
+        if (position < 0) continue;
 
-        const langSubtypes = extractSubtypes(catalogs[lang].search_filters);
-        const index = enSubtypes.indexOf(enSubtype);
-
-        if (index >= 0 && index < langSubtypes.length) {
-          translations[lang] = langSubtypes[index];
-        } else {
-          // Fallback to English if translation not found
-          translations[lang] = enSubtype;
-          console.warn(`⚠️  No ${lang.toUpperCase()} translation found for subtype "${enSubtype}", using English`);
+        for (const lang of [...missingLangs]) {
+          const langArr = cardSubtypes[lang].get(cardId);
+          if (langArr && position < langArr.length) {
+            translations[lang] = langArr[position];
+            missingLangs.delete(lang);
+          }
         }
       }
 
-      // Create subtype with translations
+      for (const lang of missingLangs) {
+        translations[lang] = enSubtype;
+        console.warn(`⚠️  No ${lang.toUpperCase()} translation found for subtype "${enSubtype}", using English`);
+      }
+
       await prisma.subtype.create({
         data: {
           keyEn,
           translations: {
-            create: Object.entries(translations).map(([language, name]) => ({
-              language,
-              name,
-            })),
+            create: Object.entries(translations).map(([language, name]) => ({ language, name })),
           },
         },
       });
 
       importedCount++;
-
       if (importedCount % 10 === 0) {
         console.log(`⏳ Imported ${importedCount} subtypes...`);
       }
@@ -240,26 +134,135 @@ async function importSubtypes(catalogs: Record<string, Catalog>) {
 }
 
 /**
+ * Import keyword abilities by deriving translations from CardTranslation.keywordAbilities.
+ *
+ * The order of keywords within a card's keywordAbilities array is NOT reliable across
+ * languages (the parser sorts by length descending and word names differ in length per
+ * language), so we cannot use intra-card positional matching like we do for subtypes.
+ *
+ * Strategy:
+ *  - Process EN abilities by descending card frequency (common abilities first).
+ *  - For each EN ability, look for a card where EN has only this ability AND the lang
+ *    has only one keyword — that's an unambiguous 1-to-1 mapping.
+ *  - If no such card exists (rare abilities that always appear paired), pick the most
+ *    frequent lang keyword that co-occurs with this EN ability, excluding lang keywords
+ *    that have already been assigned as translations of previously-processed EN abilities.
+ *    Sorting by frequency first ensures common pairs are locked in early, so by the time
+ *    we get to a rare paired ability like "Puppy Shift" we can subtract its partner
+ *    ("Bodyguard" → "Rempart") and only the correct translation remains.
+ */
+async function importAbilities() {
+  console.log('\n📦 Importing abilities from CardTranslation...');
+
+  const cardAbilities = await loadCardArrayByLang('keywordAbilities');
+
+  // Count frequency of each EN keyword across cards
+  const enFreq = new Map<string, number>();
+  for (const kws of cardAbilities.en.values()) {
+    for (const k of kws) enFreq.set(k, (enFreq.get(k) ?? 0) + 1);
+  }
+  const enAbilitiesSorted = [...enFreq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([k]) => k);
+  console.log(`Found ${enAbilitiesSorted.length} unique abilities in EN CardTranslation`);
+
+  // Track translations already assigned per language so later (paired) abilities
+  // don't reuse them. e.g. once Bodyguard → Rempart is known, Puppy Shift won't pick Rempart.
+  const assignedByLang: Record<Language, Set<string>> = {
+    en: new Set(),
+    fr: new Set(),
+    de: new Set(),
+    it: new Set(),
+  };
+
+  let importedCount = 0;
+  let skippedCount = 0;
+  const nonEnLangs = LANGUAGES.filter(l => l !== 'en');
+
+  for (const enAbility of enAbilitiesSorted) {
+    try {
+      const keyEn = createSlug(enAbility);
+
+      const existing = await prisma.ability.findUnique({ where: { keyEn } });
+      if (existing) {
+        skippedCount++;
+        continue;
+      }
+
+      const translations: Record<string, string> = { en: enAbility };
+
+      for (const lang of nonEnLangs) {
+        let translation: string | undefined;
+
+        // First try unambiguous 1-to-1: card with only this EN ability and only one lang keyword.
+        for (const [cardId, enKws] of cardAbilities.en) {
+          if (enKws.length === 1 && enKws[0] === enAbility) {
+            const langKws = cardAbilities[lang].get(cardId);
+            if (langKws && langKws.length === 1) {
+              translation = langKws[0];
+              break;
+            }
+          }
+        }
+
+        // Fallback: top co-occurrence among unassigned lang keywords.
+        if (!translation) {
+          const counts = new Map<string, number>();
+          for (const [cardId, enKws] of cardAbilities.en) {
+            if (!enKws.includes(enAbility)) continue;
+            const langKws = cardAbilities[lang].get(cardId);
+            if (!langKws) continue;
+            for (const lk of langKws) {
+              if (assignedByLang[lang].has(lk)) continue;
+              counts.set(lk, (counts.get(lk) ?? 0) + 1);
+            }
+          }
+          if (counts.size > 0) {
+            translation = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+          }
+        }
+
+        if (translation) {
+          translations[lang] = translation;
+          assignedByLang[lang].add(translation);
+        } else {
+          translations[lang] = enAbility;
+          console.warn(`⚠️  No ${lang.toUpperCase()} translation found for ability "${enAbility}", using English`);
+        }
+      }
+
+      await prisma.ability.create({
+        data: {
+          keyEn,
+          translations: {
+            create: Object.entries(translations).map(([language, name]) => ({ language, name })),
+          },
+        },
+      });
+
+      importedCount++;
+      if (importedCount % 10 === 0) {
+        console.log(`⏳ Imported ${importedCount} abilities...`);
+      }
+    } catch (error) {
+      console.error(`❌ Error importing ability "${enAbility}":`, error);
+    }
+  }
+
+  console.log(`✅ Imported ${importedCount} abilities (skipped ${skippedCount} existing)`);
+}
+
+/**
  * Main import function
  */
 async function main() {
   try {
-    console.log('🚀 Starting abilities and subtypes import...\n');
+    console.log('🚀 Starting abilities and subtypes import (DB-derived)...\n');
 
-    // Fetch all catalogs
-    const catalogs: Record<string, Catalog> = {};
-
-    for (const lang of LANGUAGES) {
-      catalogs[lang] = await fetchCatalog(lang);
-    }
-
-    console.log('✅ All catalogs fetched\n');
-
-    // Import abilities
-    await importAbilities(catalogs);
-
-    // Import subtypes
-    await importSubtypes(catalogs);
+    // Subtypes first (smaller dataset, easier to debug). Order between the two doesn't
+    // really matter — both read from CardTranslation independently.
+    await importSubtypes();
+    await importAbilities();
 
     console.log('\n🎉 Import completed successfully!');
   } catch (error) {
@@ -270,5 +273,4 @@ async function main() {
   }
 }
 
-// Run the import
 main();
