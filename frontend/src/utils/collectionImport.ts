@@ -106,37 +106,95 @@ export function parseCSVLine(line: string): string[] {
   return result;
 }
 
+export const LEGACY_CSV_HEADERS = ['Normal', 'Foil', 'Name', 'Set', 'Card Number', 'Color', 'Rarity'];
+export const DREAMBORN_CSV_HEADERS = ['Set Number', 'Card Number', 'Variant', 'Count', 'Name', 'Color', 'Rarity'];
+
+export type CSVFormat = 'legacy' | 'dreamborn';
+
 /**
- * Parse CSV to import data format (without API calls)
- * Format: Normal,Foil,Name,Set,Card Number,Color,Rarity
- * Returns data ready to send to backend API
- * Note: name is included for fallback search when setCode+number doesn't match
+ * Detect CSV format from header line.
+ * Comparison is case-insensitive and ignores leading/trailing whitespace and BOM.
  */
-export function parseCSVToImportData(csvContent: string): Array<{
+export function detectCSVFormat(headerLine: string): CSVFormat | null {
+  // Strip UTF-8 BOM if present
+  const cleaned = headerLine.replace(/^﻿/, '');
+  const headers = parseCSVLine(cleaned).map((h) => h.trim().toLowerCase());
+
+  const matches = (expected: string[]): boolean =>
+    expected.length === headers.length &&
+    expected.every((col, i) => col.toLowerCase() === headers[i]);
+
+  if (matches(LEGACY_CSV_HEADERS)) return 'legacy';
+  if (matches(DREAMBORN_CSV_HEADERS)) return 'dreamborn';
+  return null;
+}
+
+interface ParsedCardNumber {
+  number: number;
+  variant: string | null;
+}
+
+/**
+ * Extract card number and embedded variant from "Card Number" field.
+ * Supports formats: "4", "4a", "4.0a", "2/P3", "2/D23"
+ * Returns NaN as number if parsing fails.
+ */
+function parseCardNumberField(cardNumberStr: string): ParsedCardNumber {
+  const multiCharMatch = cardNumberStr.match(/^(\d+)\/([A-Z]\w+)$/i);
+  if (multiCharMatch) {
+    return {
+      number: parseInt(multiCharMatch[1], 10),
+      variant: multiCharMatch[2].toLowerCase(),
+    };
+  }
+
+  const regularMatch = cardNumberStr.match(/^(\d+)(?:\.0)?([a-z])?$/i);
+  const number = regularMatch ? parseInt(regularMatch[1], 10) : parseInt(cardNumberStr, 10);
+  const variant = regularMatch && regularMatch[2] ? regularMatch[2].toLowerCase() : null;
+  return { number, variant };
+}
+
+export interface ParsedImportItem {
   name: string;
   setCode: string;
   number: number | undefined;
   variant: string | null;
   quantity: number;
   foilQuantity: number;
-}> {
+}
+
+/**
+ * Parse CSV to import data format (without API calls).
+ * Auto-detects between legacy LorcaHub format and current Dreamborn format.
+ * Returns data ready to send to backend API.
+ *
+ * Legacy format:    Normal,Foil,Name,Set,Card Number,Color,Rarity (1 row per card)
+ * Dreamborn format: Set Number,Card Number,Variant,Count,Name,Color,Rarity (1 row per (card, foil-variant))
+ *
+ * For Dreamborn, rows for the same (setCode, number, embedded-variant, name) are
+ * merged: a "normal" row contributes to quantity, a "foil" row to foilQuantity.
+ */
+export function parseCSVToImportData(csvContent: string): ParsedImportItem[] {
   const lines = csvContent.split('\n').filter((line) => line.trim());
 
   if (lines.length === 0) {
     throw new Error('CSV is empty');
   }
 
-  // Skip header (first line)
+  const format = detectCSVFormat(lines[0]);
+  if (format === null) {
+    throw new Error(
+      `Invalid CSV headers. Expected either "${LEGACY_CSV_HEADERS.join(', ')}" or "${DREAMBORN_CSV_HEADERS.join(', ')}"`
+    );
+  }
+
   const dataLines = lines.slice(1);
 
-  const items: Array<{
-    name: string;
-    setCode: string;
-    number: number | undefined;
-    variant: string | null;
-    quantity: number;
-    foilQuantity: number;
-  }> = [];
+  return format === 'legacy' ? parseLegacyCSV(dataLines) : parseDreambornCSV(dataLines);
+}
+
+function parseLegacyCSV(dataLines: string[]): ParsedImportItem[] {
+  const items: ParsedImportItem[] = [];
 
   for (let i = 0; i < dataLines.length; i++) {
     const line = dataLines[i];
@@ -146,49 +204,87 @@ export function parseCSVToImportData(csvContent: string): Array<{
       throw new Error(`Invalid CSV format at line ${i + 2}: not enough columns`);
     }
 
-    const [normalStr, foilStr, name, setCode, cardNumberStr, , ] = fields;
-    // name field is now included for fallback search
+    const [normalStr, foilStr, name, setCode, cardNumberStr] = fields;
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
-
-    // Extract number and variant from cardNumberStr
-    // Supports formats: "4", "4a", "4.0a", "2/P3", "2/D23" (any multi-char variant with slash)
-    let cardNumber: number;
-    let cardVariant: string | null = null;
-
-    // Check for multi-character variant format: "2/P3", "2/D23" etc (case insensitive)
-    const multiCharMatch = cardNumberStr.match(/^(\d+)\/([A-Z]\w+)$/i);
-    if (multiCharMatch) {
-      cardNumber = parseInt(multiCharMatch[1], 10);
-      cardVariant = multiCharMatch[2].toLowerCase(); // "2/P3" → variant="p3", "2/D23" → variant="d23"
-    } else {
-      // Regular format: "4", "4a", "4.0a" (single letter variant)
-      const regularMatch = cardNumberStr.match(/^(\d+)(?:\.0)?([a-z])?$/i);
-      cardNumber = regularMatch ? parseInt(regularMatch[1], 10) : parseInt(cardNumberStr, 10);
-      cardVariant = regularMatch && regularMatch[2] ? regularMatch[2].toLowerCase() : null;
-    }
 
     if (isNaN(quantity) || isNaN(foilQuantity)) {
       throw new Error(`Invalid quantity values at line ${i + 2}`);
     }
 
-    // Skip if both quantities are 0
     if (quantity === 0 && foilQuantity === 0) {
       continue;
     }
 
+    const { number, variant } = parseCardNumberField(cardNumberStr);
+
     items.push({
       name,
       setCode,
-      number: isNaN(cardNumber) ? undefined : cardNumber,
-      variant: cardVariant,
+      number: isNaN(number) ? undefined : number,
+      variant,
       quantity,
       foilQuantity,
     });
   }
 
   return items;
+}
+
+function parseDreambornCSV(dataLines: string[]): ParsedImportItem[] {
+  // Aggregate rows for the same card (normal + foil) into a single entry.
+  const aggregated = new Map<string, ParsedImportItem>();
+
+  for (let i = 0; i < dataLines.length; i++) {
+    const line = dataLines[i];
+    const fields = parseCSVLine(line);
+
+    if (fields.length < 7) {
+      throw new Error(`Invalid CSV format at line ${i + 2}: not enough columns`);
+    }
+
+    const [setCode, cardNumberStr, variantColumnRaw, countStr, name] = fields;
+
+    const count = parseInt(countStr, 10);
+    if (isNaN(count)) {
+      throw new Error(`Invalid quantity values at line ${i + 2}`);
+    }
+
+    if (count === 0) {
+      continue;
+    }
+
+    const { number, variant: embeddedVariant } = parseCardNumberField(cardNumberStr);
+    const variantColumn = (variantColumnRaw || '').trim().toLowerCase();
+    const isFoil = variantColumn === 'foil';
+
+    const numberKey = isNaN(number) ? 'unknown' : number.toString();
+    const nameKey = name.trim().toLowerCase();
+    const key = `${setCode}|${numberKey}|${embeddedVariant ?? ''}|${nameKey}`;
+
+    const existing = aggregated.get(key);
+    if (existing) {
+      if (isFoil) {
+        existing.foilQuantity += count;
+      } else {
+        existing.quantity += count;
+      }
+    } else {
+      aggregated.set(key, {
+        name,
+        setCode,
+        number: isNaN(number) ? undefined : number,
+        variant: embeddedVariant,
+        quantity: isFoil ? 0 : count,
+        foilQuantity: isFoil ? count : 0,
+      });
+    }
+  }
+
+  return Array.from(aggregated.values()).filter(
+    (item) => item.quantity + item.foilQuantity > 0
+  );
 }
 
 /**

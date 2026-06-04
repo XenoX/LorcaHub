@@ -166,7 +166,7 @@ export const collection = {
   // CSV validation
   csvValidation: {
     emptyFile: 'Le fichier CSV est vide.',
-    invalidHeaders: 'En-têtes CSV invalides. Attendu : Normal, Foil, Name, Set, Card Number, Color, Rarity',
+    invalidHeaders: 'En-têtes CSV invalides. Formats acceptés : « Normal, Foil, Name, Set, Card Number, Color, Rarity » (ancien format LorcaHub) ou « Set Number, Card Number, Variant, Count, Name, Color, Rarity » (format Dreamborn actuel).',
     tooManyLines: 'Le fichier contient trop de lignes. Vérifiez que vous importez bien une collection Lorcana.',
     readError: 'Erreur lors de la lecture du fichier.',
   },
