@@ -7,9 +7,11 @@ import {
   parseCollectionFromJSON,
   parseCSVToImportData,
   parseCSVLine,
+  detectCSVFormat,
+  LEGACY_CSV_HEADERS,
+  DREAMBORN_CSV_HEADERS,
 } from '@/utils/collectionImport';
 
-const CSV_EXPECTED_HEADERS = ['Normal', 'Foil', 'Name', 'Set', 'Card Number', 'Color', 'Rarity'];
 const CSV_LINE_MARGIN = 200;
 
 interface ImportCollectionModalProps {
@@ -71,30 +73,25 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
       return t.collection?.csvValidation?.emptyFile || 'Le fichier CSV est vide.';
     }
 
-    // Validate headers
-    const headerLine = lines[0];
-    const headers = parseCSVLine(headerLine);
+    const format = detectCSVFormat(lines[0]);
 
-    const hasValidHeaders = CSV_EXPECTED_HEADERS.every((expected, index) => {
-      const actual = headers[index]?.trim().toLowerCase();
-      return actual === expected.toLowerCase();
-    });
-
-    if (!hasValidHeaders) {
+    if (format === null) {
       return (
         t.collection?.csvValidation?.invalidHeaders ||
-        `En-têtes CSV invalides. Attendu : ${CSV_EXPECTED_HEADERS.join(', ')}`
+        `En-têtes CSV invalides. Formats acceptés : "${LEGACY_CSV_HEADERS.join(', ')}" ou "${DREAMBORN_CSV_HEADERS.join(', ')}"`
       );
     }
 
-    // Validate line count against total cards in database
-    const dataLineCount = lines.length - 1; // Subtract header line
-    const maxAllowedLines = (totalCardCount || 0) + CSV_LINE_MARGIN;
+    // Validate line count against total cards in database.
+    // Dreamborn format can have up to 2 lines per card (one normal + one foil).
+    const dataLineCount = lines.length - 1;
+    const linesPerCard = format === 'dreamborn' ? 2 : 1;
+    const maxAllowedLines = (totalCardCount || 0) * linesPerCard + CSV_LINE_MARGIN;
 
     if (totalCardCount !== null && dataLineCount > maxAllowedLines) {
       return (
         t.collection?.csvValidation?.tooManyLines ||
-        `Le fichier contient trop de lignes (${dataLineCount}). Maximum autorisé : ${maxAllowedLines} (${totalCardCount} cartes + ${CSV_LINE_MARGIN} marge).`
+        `Le fichier contient trop de lignes (${dataLineCount}). Maximum autorisé : ${maxAllowedLines}.`
       );
     }
 
@@ -233,25 +230,36 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
         return `${setCode}-${number}`;
       }
 
-      // Parse CSV to find the card name
+      // Parse CSV to find the card name. Column layout depends on the format.
       const lines = originalContent.split('\n').filter((line) => line.trim());
+      if (lines.length === 0) {
+        return `${setCode}-${number}`;
+      }
+
+      const csvFormat = detectCSVFormat(lines[0]);
+      if (csvFormat === null) {
+        return `${setCode}-${number}`;
+      }
+
       for (let i = 1; i < lines.length; i++) {
-        const line = lines[i];
-        // Use the parseCSVLine utility for proper CSV parsing
-        const fields = parseCSVLine(line);
+        const fields = parseCSVLine(lines[i]);
 
-        if (fields.length >= 5) {
-          const [, , name, csvSetCode, csvNumber] = fields;
+        if (fields.length < 5) continue;
 
-          // Normalize the setCode from CSV for comparison
-          let normalizedCsvSetCode = csvSetCode.toString();
-          if (/^\d+$/.test(normalizedCsvSetCode)) {
-            normalizedCsvSetCode = parseInt(normalizedCsvSetCode, 10).toString();
-          }
+        // Legacy:    [Normal, Foil, Name, Set, Card Number, Color, Rarity]
+        // Dreamborn: [Set Number, Card Number, Variant, Count, Name, Color, Rarity]
+        const name = csvFormat === 'legacy' ? fields[2] : fields[4];
+        const csvSetCode = csvFormat === 'legacy' ? fields[3] : fields[0];
+        const csvNumber = csvFormat === 'legacy' ? fields[4] : fields[1];
 
-          if (normalizedCsvSetCode === setCode && csvNumber === number) {
-            return name || `${setCode}-${number}`;
-          }
+        // Normalize the setCode from CSV for comparison
+        let normalizedCsvSetCode = csvSetCode.toString();
+        if (/^\d+$/.test(normalizedCsvSetCode)) {
+          normalizedCsvSetCode = parseInt(normalizedCsvSetCode, 10).toString();
+        }
+
+        if (normalizedCsvSetCode === setCode && csvNumber === number) {
+          return name || `${setCode}-${number}`;
         }
       }
 

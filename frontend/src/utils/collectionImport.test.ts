@@ -4,6 +4,7 @@ import {
   parseCSVToImportData,
   parseCSVLine,
   convertImportDataToCollection,
+  detectCSVFormat,
   type CollectionImportData,
 } from './collectionImport';
 
@@ -492,6 +493,235 @@ abc,1,Card Name,001,1,Amber,RARE`;
         { cardId: 'invalid-1', quantity: 4, foilQuantity: 1 },
         { cardId: 'invalid-2', quantity: 2, foilQuantity: 0 },
       ]);
+    });
+  });
+
+  describe('detectCSVFormat', () => {
+    it('should detect the legacy LorcaHub header', () => {
+      expect(detectCSVFormat('Normal,Foil,Name,Set,Card Number,Color,Rarity')).toBe('legacy');
+    });
+
+    it('should detect the Dreamborn header', () => {
+      expect(detectCSVFormat('Set Number,Card Number,Variant,Count,Name,Color,Rarity')).toBe(
+        'dreamborn'
+      );
+    });
+
+    it('should be case-insensitive and tolerate whitespace', () => {
+      expect(detectCSVFormat('  set number , card number , variant , count , name , color , rarity ')).toBe(
+        'dreamborn'
+      );
+      expect(detectCSVFormat('NORMAL,FOIL,NAME,SET,CARD NUMBER,COLOR,RARITY')).toBe('legacy');
+    });
+
+    it('should strip UTF-8 BOM at the start of the header', () => {
+      const withBom = '﻿Set Number,Card Number,Variant,Count,Name,Color,Rarity';
+      expect(detectCSVFormat(withBom)).toBe('dreamborn');
+    });
+
+    it('should return null for unknown headers', () => {
+      expect(detectCSVFormat('foo,bar,baz')).toBeNull();
+      expect(detectCSVFormat('Set,Number,Foil,Name')).toBeNull();
+    });
+
+    it('should reject headers with extra columns', () => {
+      expect(
+        detectCSVFormat('Normal,Foil,Name,Set,Card Number,Color,Rarity,Extra')
+      ).toBeNull();
+    });
+  });
+
+  describe('parseCSVToImportData - Dreamborn format', () => {
+    it('should parse a single normal-only card', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+001,12,normal,3,"Mickey Mouse - Véritable ami",Ambre,Inhabituelle`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toEqual([
+        {
+          name: 'Mickey Mouse - Véritable ami',
+          setCode: '001',
+          number: 12,
+          variant: null,
+          quantity: 3,
+          foilQuantity: 0,
+        },
+      ]);
+    });
+
+    it('should parse a single foil-only card', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+009,25,foil,4,"On est une Famille",Ambre,Rare`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toEqual([
+        {
+          name: 'On est une Famille',
+          setCode: '009',
+          number: 25,
+          variant: null,
+          quantity: 0,
+          foilQuantity: 4,
+        },
+      ]);
+    });
+
+    it('should merge normal and foil rows for the same card', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+001,91,normal,8,"PETER PAN - Toujours dans les airs",Émeraude,Commune
+001,91,foil,1,"PETER PAN - Toujours dans les airs",Émeraude,Commune`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toEqual([
+        {
+          name: 'PETER PAN - Toujours dans les airs',
+          setCode: '001',
+          number: 91,
+          variant: null,
+          quantity: 8,
+          foilQuantity: 1,
+        },
+      ]);
+    });
+
+    it('should handle promo variant in Card Number with foil Variant column', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+009,9/P3,foil,1,"Sisu - Visiteuse audacieuse",Rubis,Promo`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toEqual([
+        {
+          name: 'Sisu - Visiteuse audacieuse',
+          setCode: '009',
+          number: 9,
+          variant: 'p3',
+          quantity: 0,
+          foilQuantity: 1,
+        },
+      ]);
+    });
+
+    it('should handle letter variant in Card Number (4a)', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+003,4a,foil,1,"Chiot Dalmatien - Frétille de joie",Ambre,Commune
+003,4a,normal,2,"Chiot Dalmatien - Frétille de joie",Ambre,Commune`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toEqual([
+        {
+          name: 'Chiot Dalmatien - Frétille de joie',
+          setCode: '003',
+          number: 4,
+          variant: 'a',
+          quantity: 2,
+          foilQuantity: 1,
+        },
+      ]);
+    });
+
+    it('should skip rows with Count = 0', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+001,12,normal,0,Skip Me,Ambre,Commune
+001,13,normal,2,Include Me,Ambre,Commune`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toEqual([
+        {
+          name: 'Include Me',
+          setCode: '001',
+          number: 13,
+          variant: null,
+          quantity: 2,
+          foilQuantity: 0,
+        },
+      ]);
+    });
+
+    it('should sum multiple rows with the same variant for the same card', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+001,12,normal,2,Mickey Mouse,Ambre,Commune
+001,12,normal,3,Mickey Mouse,Ambre,Commune`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        setCode: '001',
+        number: 12,
+        quantity: 5,
+        foilQuantity: 0,
+      });
+    });
+
+    it('should treat unknown Variant column values as non-foil', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+001,12,enchanted,2,Mystery Card,Ambre,Rare`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toEqual([
+        {
+          name: 'Mystery Card',
+          setCode: '001',
+          number: 12,
+          variant: null,
+          quantity: 2,
+          foilQuantity: 0,
+        },
+      ]);
+    });
+
+    it('should not merge two distinct cards that share set+number+variant but differ in name', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+001,12,normal,2,Card One,Ambre,Commune
+001,12,normal,3,Card Two,Ambre,Commune`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toHaveLength(2);
+    });
+
+    it('should parse multiple distinct cards', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+009,25,foil,4,"On est une Famille",Ambre,Rare
+005,80,foil,1,"Banzaï - Prédateur vorace",Émeraude,Rare
+001,189,normal,1,"SIMBA - Roi de retour",Acier,Rare`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toHaveLength(3);
+      expect(result[0].name).toBe('On est une Famille');
+      expect(result[1].name).toBe('Banzaï - Prédateur vorace');
+      expect(result[2].name).toBe('SIMBA - Roi de retour');
+    });
+
+    it('should throw on invalid Count values', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+001,12,normal,abc,Mickey,Ambre,Commune`;
+
+      expect(() => parseCSVToImportData(csvContent)).toThrow('Invalid quantity values at line 2');
+    });
+
+    it('should throw on rows with too few columns', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+001,12,normal,3`;
+
+      expect(() => parseCSVToImportData(csvContent)).toThrow(
+        'Invalid CSV format at line 2: not enough columns'
+      );
+    });
+
+    it('should throw a clear error for unknown headers', () => {
+      const csvContent = `foo,bar,baz,qux,quux,corge,grault
+1,2,3,4,5,6,7`;
+
+      expect(() => parseCSVToImportData(csvContent)).toThrow(/Invalid CSV headers/);
     });
   });
 });
