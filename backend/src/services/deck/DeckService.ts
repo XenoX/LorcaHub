@@ -1510,7 +1510,9 @@ export class DeckService {
         const whereClauses: Prisma.Sql[] = [Prisma.sql`"isPublic" = true`, Prisma.sql`"isOfficial" = false`];
 
         if (format) {
-          whereClauses.push(Prisma.sql`"format" = ${format}`);
+          // Cast the bound text param to the DeckFormat enum, otherwise Postgres
+          // raises "operator does not exist: DeckFormat = text" (error 42883).
+          whereClauses.push(Prisma.sql`"format" = ${format}::"DeckFormat"`);
           whereClauses.push(Prisma.sql`"isValid" = true`);
         }
 
