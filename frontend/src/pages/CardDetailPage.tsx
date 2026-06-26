@@ -1032,6 +1032,13 @@ export function CardDetailPage() {
                 <InkCost cost={card.cost} inkwell={card.inkwell} size="md" />
                 <ColorIcons colors={card.colors} size="md" />
                 <RarityIcon rarity={card.rarity} size="md" />
+                <span className={`px-3 py-1 rounded-full text-sm font-medium border ${
+                  card.coreAllowed
+                    ? 'bg-green-500/20 text-green-400 border-green-500/30'
+                    : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+                }`}>
+                  {card.coreAllowed ? t.cardDetails.coreFormat : t.cardDetails.infinityOnly}
+                </span>
               </div>
             </div>
 
