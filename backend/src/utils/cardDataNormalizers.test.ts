@@ -18,6 +18,8 @@ import {
   extractCardNumber,
   extractCardNumberAndVariant,
   extractKeywordAbilitiesFromRulesText,
+  extractAbilitiesFromRulesText,
+  normalizeOfficialRulesText,
 } from './cardDataNormalizers';
 
 describe('cardDataNormalizers', () => {
@@ -501,6 +503,61 @@ describe('cardDataNormalizers', () => {
       const frText = "OUTSIDER Jouer ce personnage vous coûte 1 de moins si c'est votre premier tour et que vous n'êtes pas le premier joueur. Mélomane 3 (Ce personnage est considéré comme ayant un coût de 3 pour chanter des chansons.)";
       const frKeywords = ['Agilité', 'Mélomane', 'Rempart', 'Résistance'];
       expect(extractKeywordAbilitiesFromRulesText(frText, frKeywords)).toEqual(['Mélomane']);
+    });
+  });
+
+  describe('normalizeOfficialRulesText', () => {
+    it('returns empty string for null/undefined/empty', () => {
+      expect(normalizeOfficialRulesText(null)).toBe('');
+      expect(normalizeOfficialRulesText(undefined)).toBe('');
+      expect(normalizeOfficialRulesText('')).toBe('');
+    });
+
+    it('converts symbol tokens to Unicode glyphs', () => {
+      expect(normalizeOfficialRulesText('{E}, {I} {S} {L} {W}')).toBe('⟳, ⬡ ¤ ◊ ⛉');
+    });
+
+    it('converts % to newlines', () => {
+      expect(normalizeOfficialRulesText('Ligne 1%Ligne 2')).toBe('Ligne 1\nLigne 2');
+    });
+
+    it('strips angle brackets around keywords, keeping the keyword text', () => {
+      expect(normalizeOfficialRulesText('<Mélomane> 3')).toBe('Mélomane 3');
+      expect(normalizeOfficialRulesText("<À l'unisson>")).toBe("À l'unisson");
+    });
+
+    it('uppercases backslash-delimited ability names (accent-safe)', () => {
+      expect(normalizeOfficialRulesText('\\Tiens bon !\\ Lorsque...')).toBe('TIENS BON ! Lorsque...');
+      expect(normalizeOfficialRulesText('\\Fidèle au groupe\\ Ce...')).toBe('FIDÈLE AU GROUPE Ce...');
+    });
+
+    it('normalizes a full set-13 multi-ability text', () => {
+      const raw =
+        '\\Plus grande fan\\ Jouer ce personnage vous coûte 1 {I} de moins si vous avez un personnage nommé Meilin Lee en jeu.%\\Suivre la musique\\ Jouer ce personnage vous coûte 1 {I} de moins si vous avez joué une chanson ce tour-ci.';
+      expect(normalizeOfficialRulesText(raw)).toBe(
+        'PLUS GRANDE FAN Jouer ce personnage vous coûte 1 ⬡ de moins si vous avez un personnage nommé Meilin Lee en jeu.\nSUIVRE LA MUSIQUE Jouer ce personnage vous coûte 1 ⬡ de moins si vous avez joué une chanson ce tour-ci.'
+      );
+    });
+
+    it('feeds extractAbilitiesFromRulesText so set-13 abilities are no longer empty', () => {
+      const raw =
+        '\\Tiens bon !\\ Lorsque vous jouez ce personnage, choisissez l\'une de ces options.%• Option A.%• Option B.';
+      const normalized = normalizeOfficialRulesText(raw);
+      const abilities = extractAbilitiesFromRulesText(normalized, []);
+      expect(abilities.length).toBeGreaterThan(0);
+      // Ability name is uppercased and bullets stay within the same ability.
+      expect(abilities[0]).toContain('TIENS BON !');
+      expect(abilities[0]).toContain('• Option A.');
+      expect(abilities[0]).toContain('• Option B.');
+    });
+
+    it('splits a normalized multi-ability text into several abilities', () => {
+      const raw =
+        '\\Plus grande fan\\ Jouer ce personnage coûte 1 {I} de moins.%\\Suivre la musique\\ Jouer ce personnage coûte 1 {I} de moins.';
+      const abilities = extractAbilitiesFromRulesText(normalizeOfficialRulesText(raw), []);
+      expect(abilities.length).toBe(2);
+      expect(abilities[0]).toContain('PLUS GRANDE FAN');
+      expect(abilities[1]).toContain('SUIVRE LA MUSIQUE');
     });
   });
 });

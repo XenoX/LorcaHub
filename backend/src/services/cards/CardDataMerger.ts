@@ -21,6 +21,7 @@ import {
   normalizeCardMarketUrl,
   extractAbilitiesFromRulesText,
   extractKeywordAbilitiesFromRulesText,
+  normalizeOfficialRulesText,
 } from '../../utils/cardDataNormalizers';
 import { selectBestImage } from './ImageSelector';
 
@@ -427,8 +428,12 @@ export async function mergeCardData(
       const name = officialLangCard.name || lorcanaLangCard?.name || '';
       const version = officialLangCard.subtitle || lorcanaLangCard?.version || null;
       const fullName = constructFullName(officialLangCard.name, officialLangCard.subtitle) || lorcanaLangCard?.fullName || '';
+      // When LorcanaJSON has no data yet (e.g. a freshly released set), the Official API
+      // rules_text dialect (\name\, %, <keyword>, {I} tokens) must be normalized to the
+      // canonical LorcanaJSON format the extractors and frontend expect.
+      const normalizedOfficialText = normalizeOfficialRulesText(officialLangCard.rules_text);
       // Prefer LorcanaJSON for text/flavorText (has Unicode symbols like ⟳, ⬡)
-      const text = lorcanaLangCard?.fullText || officialLangCard.rules_text || '';
+      const text = lorcanaLangCard?.fullText || normalizedOfficialText || '';
       const flavorText = lorcanaLangCard?.flavorText || officialLangCard.flavor_text || null;
       const story = lorcanaLangCard?.story || extractStory(officialLangCard.searchable_keywords || []);
 
@@ -445,14 +450,14 @@ export async function mergeCardData(
         variant: variant || null,
       });
 
-      // Abilities: LorcanaJSON > parsed from Official rules_text
+      // Abilities: LorcanaJSON > parsed from normalized Official rules_text
       const abilities = lorcanaLangCard
         ? extractAbilityTexts(lorcanaLangCard.abilities)
-        : extractAbilitiesFromRulesText(officialLangCard.rules_text, keywordAbilitiesByLang[lang] || []);
+        : extractAbilitiesFromRulesText(normalizedOfficialText, keywordAbilitiesByLang[lang] || []);
 
-      // Keyword abilities: LorcanaJSON > parsed from Official rules_text
+      // Keyword abilities: LorcanaJSON > parsed from normalized Official rules_text
       const keywordAbilities = lorcanaLangCard?.keywordAbilities
-        || extractKeywordAbilitiesFromRulesText(officialLangCard.rules_text, keywordAbilitiesByLang[lang] || []);
+        || extractKeywordAbilitiesFromRulesText(normalizedOfficialText, keywordAbilitiesByLang[lang] || []);
 
       // Subtypes from Official API (translated per language)
       const subtypes = normalizeSubtypes(officialLangCard.subtypes);

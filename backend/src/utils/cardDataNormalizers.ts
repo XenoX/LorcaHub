@@ -1,6 +1,59 @@
 import { CardType, CardRarity } from '@prisma/client';
 
 /**
+ * Maps the Official API's inline symbol tokens to the Unicode glyphs used by
+ * LorcanaJSON (the canonical format the rest of the app and the frontend expect).
+ */
+const OFFICIAL_SYMBOL_TOKENS: Record<string, string> = {
+  '{E}': '⟳', // Exert
+  '{I}': '⬡', // Ink
+  '{L}': '◊', // Lore
+  '{S}': '¤', // Strength
+  '{W}': '⛉', // Willpower
+};
+
+/**
+ * Normalizes the Official Ravensburger API `rules_text` dialect into the canonical
+ * LorcanaJSON format that the ability extractors and the frontend renderer expect.
+ *
+ * The Official API is used as a fallback when LorcanaJSON has no data yet for a card
+ * (e.g. a freshly released set). Its dialect differs from LorcanaJSON:
+ * - `{E} {I} {L} {S} {W}` symbol tokens  → Unicode glyphs `⟳ ⬡ ◊ ¤ ⛉`
+ * - `%` line separators                  → `\n`
+ * - `<Keyword>` angle-bracket keywords   → bare keyword (kept as-is, highlighted later)
+ * - `\Ability name\` backslash-delimited → UPPERCASE name (accent-preserving)
+ *
+ * After normalization the text is structurally identical to older sets, so
+ * extractAbilitiesFromRulesText / extractKeywordAbilitiesFromRulesText and the
+ * frontend renderer work without changes.
+ */
+export function normalizeOfficialRulesText(rulesText?: string | null): string {
+  if (!rulesText || typeof rulesText !== 'string') {
+    return '';
+  }
+
+  let normalized = rulesText;
+
+  // 1. Symbol tokens → Unicode glyphs
+  for (const [token, glyph] of Object.entries(OFFICIAL_SYMBOL_TOKENS)) {
+    normalized = normalized.split(token).join(glyph);
+  }
+
+  // 2. Line separator
+  normalized = normalized.replace(/%/g, '\n');
+
+  // 3. Strip angle brackets around keywords, keep the keyword text
+  normalized = normalized.replace(/<([^<>]+)>/g, '$1');
+
+  // 4. Uppercase backslash-delimited ability names (accent-safe)
+  normalized = normalized.replace(/\\([^\\]+)\\/g, (_match, name: string) =>
+    name.toLocaleUpperCase()
+  );
+
+  return normalized;
+}
+
+/**
  * Derives coreAllowed flag from official API's set_rotation_state
  */
 export function deriveCoreAllowed(rotationState?: string | null): boolean {
