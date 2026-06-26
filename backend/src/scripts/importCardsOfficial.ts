@@ -22,6 +22,10 @@ import {
 } from '../utils/cardDataNormalizers';
 import { selectBestImage } from '../services/cards/ImageSelector';
 import { deriveHasNonFoil, deriveHasFoil } from '../services/cards/CardDataMerger';
+import {
+  computeCoreLegalSetCodes,
+  deriveCoreAllowedGuarded,
+} from '../utils/coreRotation';
 
 // Load environment variables
 const envFile = process.env.NODE_ENV === 'production'
@@ -215,7 +219,8 @@ async function importSets() {
 async function importCardsFromCategory(
   category: string,
   cards: OfficialCard[],
-  allLanguagesData: Record<string, OfficialCatalogResponse>
+  allLanguagesData: Record<string, OfficialCatalogResponse>,
+  coreLegalSetCodes: Set<string>
 ) {
   console.log(`\n📦 Importing ${cards.length} ${category}...`);
 
@@ -291,6 +296,16 @@ async function importCardsFromCategory(
           continue;
         }
 
+        // Defer premature CORE rotation: keep the card CORE-legal until its set's
+        // rotation actually takes effect (date-based window). This script carries no
+        // individual ban data, so coreBannedSince is null here.
+        const setCoreAllowed = deriveCoreAllowedGuarded({
+          sourceCoreAllowed: coreAllowed,
+          setCode,
+          coreBannedSince: null,
+          coreLegalSetCodes,
+        });
+
         // Check if card exists (by setCode, number, variant)
         const existingCard = await prisma.card.findFirst({
           where: {
@@ -321,7 +336,7 @@ async function importCardsFromCategory(
               hasNonFoil,
               hasFoil,
               cardMarketUrl: null, // Not provided by official API
-              coreAllowed,
+              coreAllowed: setCoreAllowed,
               infinityAllowed,
               artists,
             },
@@ -348,7 +363,7 @@ async function importCardsFromCategory(
               hasNonFoil,
               hasFoil,
               cardMarketUrl: null,
-              coreAllowed,
+              coreAllowed: setCoreAllowed,
               infinityAllowed,
               artists,
             },
@@ -440,13 +455,21 @@ async function importCards() {
   // Use English as base
   const enCatalog = allLanguagesData['en'];
 
+  // Build the date-based CORE-legal window from existing Set rows (this script does not
+  // import release dates itself; they come from the merged/LorcanaJSON import).
+  const dbSets = await prisma.set.findMany({
+    select: { setCode: true, type: true, releaseDate: true },
+  });
+  const coreLegalSetCodes = computeCoreLegalSetCodes(dbSets, new Date());
+  console.log(`🛡️  CORE-legal sets (by release date): ${[...coreLegalSetCodes].join(', ')}`);
+
   // Import cards by category
   const categories = ['characters', 'actions', 'items', 'locations'] as const;
 
   for (const category of categories) {
     const cards = enCatalog.cards[category] || [];
     if (cards.length > 0) {
-      await importCardsFromCategory(category, cards, allLanguagesData);
+      await importCardsFromCategory(category, cards, allLanguagesData, coreLegalSetCodes);
     }
   }
 
