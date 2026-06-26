@@ -996,6 +996,13 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                   </span>
                 </div>
               )}
+              <span className={`px-3 py-1 rounded-full text-sm font-medium border ${
+                displayCard.coreAllowed
+                  ? 'bg-green-500/20 text-green-400 border-green-500/30'
+                  : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+              }`}>
+                {displayCard.coreAllowed ? t.cardDetails.coreFormat : t.cardDetails.infinityOnly}
+              </span>
             </div>
 
             {((activeTranslation?.abilities && activeTranslation.abilities.length > 0) || primaryTranslation?.text) && (
