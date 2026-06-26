@@ -23,6 +23,7 @@ const SET_LOGO_MAP: Record<string, { code: string; logoNumber: number } | null> 
   '10': { code: 'WW', logoNumber: 10 },
   '11': { code: 'W', logoNumber: 11 },
   '12': { code: 'WIL', logoNumber: 12 },
+  '13': { code: 'ATV', logoNumber: 13 },
   'gateway1': { code: 'GW', logoNumber: 7 },
   'quest1': null, // Pas de logo pour les quêtes
   'quest2': null, // Pas de logo pour les quêtes
@@ -37,9 +38,13 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   // Construire le chemin du logo en se basant sur setCode
   const logoInfo = SET_LOGO_MAP[setCode];
   let logoSrc: string | null = null;
+  let enLogoSrc: string | null = null;
 
   if (logoInfo) {
-    logoSrc = `/logo/sets/${String(logoInfo.logoNumber).padStart(2, '0')}_${logoInfo.code}_${cardLanguage}.png`;
+    const paddedNumber = String(logoInfo.logoNumber).padStart(2, '0');
+    logoSrc = `/logo/sets/${paddedNumber}_${logoInfo.code}_${cardLanguage}.png`;
+    // Some locales may not have a localized logo yet (e.g. DE for a freshly added set).
+    enLogoSrc = `/logo/sets/${paddedNumber}_${logoInfo.code}_en.png`;
   }
 
   // Calculate completion percentage
@@ -73,6 +78,15 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
             src={logoSrc}
             alt=""
             className="h-24 w-auto opacity-10"
+            onError={(e) => {
+              const img = e.currentTarget;
+              // Fall back to the EN logo when the localized one is missing, then hide.
+              if (enLogoSrc && !img.src.endsWith(enLogoSrc)) {
+                img.src = enLogoSrc;
+              } else {
+                img.style.display = 'none';
+              }
+            }}
           />
         </div>
       )}

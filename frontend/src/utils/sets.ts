@@ -15,6 +15,7 @@ export const SET_NAMES: Record<string, string> = {
   '10': 'Whispers In The Well',
   '11': 'Winterspell',
   '12': 'Wilds Unknown',
+  '13': 'Attack of the Vine!',
   'Q1': 'Illumineer\'s Quest: Deep Trouble',
   'Q2': 'Illumineer\'s Quest: Palace Heist',
   'D23': 'D23 Expo 2024 Collector\'s Set',
@@ -65,6 +66,7 @@ export const SET_ACRONYMS: Record<string, string> = {
   '10': 'WHI', // Whispers In The Well
   '11': 'WSP', // ??? (Set 11)
   '12': 'WIL', // Wilds Unknown
+  '13': 'ATV', // Attack of the Vine!
 };
 
 /**
