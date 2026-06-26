@@ -23,7 +23,8 @@
     "clean:invites": "tsx src/scripts/cleanExpiredInvites.ts",
     "restore:prod-db": "tsx src/scripts/restoreFromProduction.ts",
     "migrate:images-to-b2": "tsx src/scripts/migrateImagesToB2.ts",
-    "check:core-rotation": "tsx src/scripts/checkCoreRotation.ts"
+    "check:core-rotation": "tsx src/scripts/checkCoreRotation.ts",
+    "recompute:core-legality": "tsx src/scripts/recomputeCoreLegality.ts"
   },
   "keywords": [
     "lorcana",
