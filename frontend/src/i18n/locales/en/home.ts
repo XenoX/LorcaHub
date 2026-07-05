@@ -61,6 +61,10 @@ export const home = {
     tournaments: 'Tournaments Hosted',
     teams: 'Teams',
   },
+  support: {
+    message: 'No ads, no subscription. LorcaHub stays free thanks to you 💛',
+    cta: 'Buy me a coffee',
+  },
   sections: {
     deckBuilder: {
       title: 'Build your decks',

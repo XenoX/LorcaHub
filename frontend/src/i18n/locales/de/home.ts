@@ -61,6 +61,10 @@ export const home = {
     tournaments: 'Gehostete Turniere',
     teams: 'Teams',
   },
+  support: {
+    message: 'Keine Werbung, kein Abo. LorcaHub bleibt dank euch kostenlos 💛',
+    cta: 'Spendier mir einen Kaffee',
+  },
   sections: {
     deckBuilder: {
       title: 'Bauen Sie Ihre Decks',
