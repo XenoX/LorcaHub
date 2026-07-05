@@ -61,6 +61,10 @@ export const home = {
     tournaments: 'Torneos organizados',
     teams: 'Equipos',
   },
+  support: {
+    message: 'Sin anuncios, sin suscripción. LorcaHub sigue siendo gratis gracias a ti 💛',
+    cta: 'Invítame a un café',
+  },
   sections: {
     deckBuilder: {
       title: 'Construye tus mazos',
