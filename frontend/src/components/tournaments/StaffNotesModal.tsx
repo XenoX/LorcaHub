@@ -41,7 +41,7 @@ export function StaffNotesModal({ participantName, currentNotes, onSave, onClose
             </div>
             <div>
               <h2 className="text-xl font-bold text-white">
-                {t.tournaments.admin.staffNotesTitle || 'Staff Notes'} — {participantName}
+                {t.tournaments.admin.staffNotesTitle || 'Staff Notes'} · {participantName}
               </h2>
               <p className="text-sm text-gray-400 mt-1">
                 {t.tournaments.admin.staffNotesDescription || 'This note is visible to all tournament staff'}
