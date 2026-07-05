@@ -593,10 +593,10 @@ export function DuelNotificationBar({
         {notifications.length === 0 ? (
         <span className={`${isTall ? 'text-sm' : 'text-xs'} transition-colors duration-500 ${activePlayerColor} opacity-80 self-center`}>
           {isSpectator
-            ? `— ${t.duel.notificationBar?.turnOf?.replace('{{player}}', activePlayerName) || `Tour de ${activePlayerName}`} —`
+            ? t.duel.notificationBar?.turnOf?.replace('{{player}}', activePlayerName) || `Tour de ${activePlayerName}`
             : isMyTurn
-              ? `— ${t.duel.turnOverlay.yourTurn} —`
-              : `— ${t.duel.turnOverlay.opponentTurn} —`
+              ? t.duel.turnOverlay.yourTurn
+              : t.duel.turnOverlay.opponentTurn
           }
         </span>
       ) : (
