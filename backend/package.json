@@ -50,6 +50,7 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
+    "node-cron": "^4.6.0",
     "prisma": "^5.9.1",
     "puppeteer": "^24.26.1",
     "redis": "^4.6.12",
