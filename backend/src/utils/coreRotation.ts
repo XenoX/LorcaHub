@@ -1,21 +1,40 @@
 /**
- * Date-gated CORE rotation guard.
+ * Date-authoritative CORE rotation.
  *
  * Lorcana's CORE format keeps the most recent expansion blocks legal and rotates the
  * oldest ones out when a new block starts. The card data sources (Ravensburger official
- * API, LorcanaJSON) sometimes flag a block as rotated BEFORE the triggering set actually
- * releases, which would prematurely invalidate CORE decks and block tournament sign-ups.
+ * API, LorcanaJSON) flag a block's legality out of sync with the real rotation date —
+ * sometimes early (before the triggering set releases), sometimes late (they keep a
+ * rotated set flagged legal). Trusting that flag makes the site wrong until the source
+ * catches up.
  *
- * Instead of trusting the source flag blindly, we derive the CORE-legal window from the
- * sets' release dates and only defer the rotation until it actually takes effect. The
- * guard is unidirectional: it only RE-ENABLES legality the source removed too early — it
- * never removes legality the source still grants, and it always honors individual bans.
+ * Instead, for EXPANSION sets we derive CORE legality purely from the sets' release dates:
+ *
+ *   - expansions are ordered by numeric setCode and grouped into blocks of {@link BLOCK_SIZE};
+ *   - a block counts as "started" once its first set's rotation date (prereleaseDate, falling
+ *     back to releaseDate) <= now — the rotation kicks in at prerelease, when the new set
+ *     becomes tournament-legal, NOT at general release (same trigger as the tournament banner);
+ *   - the {@link CORE_BLOCKS} most-recent started blocks stay legal.
+ *
+ * This is bidirectional and self-maintaining: it keeps a set legal until its rotation date
+ * actually passes (deferring premature source flags) AND rotates it out on time (without
+ * waiting for the source to flip). Non-expansion sets (promos, quests, ...) are not part of
+ * the block model, so they keep following the source flag. Individual bans always win.
  */
 
 export interface SetForRotation {
   setCode: string;
   type: string; // "expansion", "promo", "expansion-quest", ...
   releaseDate: Date | null;
+  prereleaseDate: Date | null;
+}
+
+/**
+ * The date a set triggers rotation: its prerelease (when it becomes tournament-legal), or its
+ * general release if no prerelease is known.
+ */
+function rotationDate(set: SetForRotation): Date | null {
+  return set.prereleaseDate ?? set.releaseDate;
 }
 
 /** Number of expansion sets per rotation block. */
@@ -36,8 +55,8 @@ function setCodeOrder(setCode: string): number {
  * Returns the set codes that are CORE-legal as of `now`, derived purely from release dates.
  *
  * Expansion sets are ordered by numeric setCode and grouped into blocks of {@link BLOCK_SIZE}.
- * A block is considered "released" once its first set has a releaseDate <= now. CORE keeps
- * the {@link CORE_BLOCKS} most-recent released blocks.
+ * A block is considered "started" once its first set's rotation date (prerelease, falling back
+ * to release) is <= now. CORE keeps the {@link CORE_BLOCKS} most-recent started blocks.
  */
 export function computeCoreLegalSetCodes(sets: SetForRotation[], now: Date): Set<string> {
   const expansions = sets
@@ -50,38 +69,66 @@ export function computeCoreLegalSetCodes(sets: SetForRotation[], now: Date): Set
     blocks.push(expansions.slice(i, i + BLOCK_SIZE));
   }
 
-  // A block is released once its first set has been released.
-  const releasedBlocks = blocks.filter((block) => {
+  // A block starts (making the previous block rotate out) once its first set hits its
+  // rotation date — the prerelease, when the set becomes tournament-legal.
+  const startedBlocks = blocks.filter((block) => {
     const first = block[0];
-    return first?.releaseDate != null && first.releaseDate.getTime() <= now.getTime();
+    const date = first ? rotationDate(first) : null;
+    return date != null && date.getTime() <= now.getTime();
   });
 
-  const legalSets = releasedBlocks.slice(-CORE_BLOCKS).flat();
+  const legalSets = startedBlocks.slice(-CORE_BLOCKS).flat();
   return new Set(legalSets.map((s) => s.setCode));
 }
 
 /**
- * Computes the effective `coreAllowed` flag for a card/set, deferring premature rotations.
- *
- * - source already legal → stays legal (no change);
- * - source rotated but the set is still in the date-based CORE window → re-enabled (the fix);
- * - individually banned (`coreBannedSince`) → stays out of CORE;
- * - non-expansion set (never in `coreLegalSetCodes`) → unchanged from source;
- * - already-rotated block (outside the window) → stays rotated.
+ * All expansion setCodes. Used to tell a "rotated-out expansion" (force non-CORE) apart
+ * from a "non-expansion set" (keep following the source flag).
  */
-export function deriveCoreAllowedGuarded(params: {
+export function getExpansionSetCodes(sets: SetForRotation[]): Set<string> {
+  return new Set(sets.filter((s) => s.type === 'expansion').map((s) => s.setCode));
+}
+
+/**
+ * Everything {@link deriveCoreAllowedByDate} needs to decide legality, derived once per run
+ * from the full set list.
+ */
+export interface CoreLegalityContext {
+  /** Expansion setCodes currently inside the date-based CORE window. */
+  coreLegalSetCodes: Set<string>;
+  /** All expansion setCodes (distinguishes rotated expansions from promos/quests). */
+  expansionSetCodes: Set<string>;
+}
+
+/** Builds the {@link CoreLegalityContext} from the sets known to the DB/import. */
+export function buildCoreLegalityContext(sets: SetForRotation[], now: Date): CoreLegalityContext {
+  return {
+    coreLegalSetCodes: computeCoreLegalSetCodes(sets, now),
+    expansionSetCodes: getExpansionSetCodes(sets),
+  };
+}
+
+/**
+ * Computes the effective `coreAllowed` flag for a card/set, authoritatively by release date.
+ *
+ * - individually banned (`coreBannedSince`) → out of CORE (highest priority);
+ * - expansion set → legal iff it is inside the date-based CORE window (both enables and
+ *   rotates out, ignoring the source flag's timing);
+ * - non-expansion set (promo, quest, ...) → follows the source flag.
+ */
+export function deriveCoreAllowedByDate(params: {
   sourceCoreAllowed: boolean;
   setCode: string;
   coreBannedSince: Date | null;
-  coreLegalSetCodes: Set<string>;
+  context: CoreLegalityContext;
 }): boolean {
-  const { sourceCoreAllowed, setCode, coreBannedSince, coreLegalSetCodes } = params;
+  const { sourceCoreAllowed, setCode, coreBannedSince, context } = params;
 
-  if (sourceCoreAllowed) {
-    return true;
-  }
   if (coreBannedSince != null) {
     return false;
   }
-  return coreLegalSetCodes.has(setCode);
+  if (context.expansionSetCodes.has(setCode)) {
+    return context.coreLegalSetCodes.has(setCode);
+  }
+  return sourceCoreAllowed;
 }

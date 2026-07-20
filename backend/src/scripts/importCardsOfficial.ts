@@ -23,8 +23,9 @@ import {
 import { selectBestImage } from '../services/cards/ImageSelector';
 import { deriveHasNonFoil, deriveHasFoil } from '../services/cards/CardDataMerger';
 import {
-  computeCoreLegalSetCodes,
-  deriveCoreAllowedGuarded,
+  buildCoreLegalityContext,
+  deriveCoreAllowedByDate,
+  type CoreLegalityContext,
 } from '../utils/coreRotation';
 
 // Load environment variables
@@ -220,7 +221,7 @@ async function importCardsFromCategory(
   category: string,
   cards: OfficialCard[],
   allLanguagesData: Record<string, OfficialCatalogResponse>,
-  coreLegalSetCodes: Set<string>
+  coreContext: CoreLegalityContext
 ) {
   console.log(`\n📦 Importing ${cards.length} ${category}...`);
 
@@ -296,14 +297,14 @@ async function importCardsFromCategory(
           continue;
         }
 
-        // Defer premature CORE rotation: keep the card CORE-legal until its set's
-        // rotation actually takes effect (date-based window). This script carries no
-        // individual ban data, so coreBannedSince is null here.
-        const setCoreAllowed = deriveCoreAllowedGuarded({
+        // CORE legality is date-authoritative for expansions (both enables and rotates out,
+        // deferring premature source flags); promos/quests follow the source flag. This
+        // script carries no individual ban data, so coreBannedSince is null here.
+        const setCoreAllowed = deriveCoreAllowedByDate({
           sourceCoreAllowed: coreAllowed,
           setCode,
           coreBannedSince: null,
-          coreLegalSetCodes,
+          context: coreContext,
         });
 
         // Check if card exists (by setCode, number, variant)
@@ -458,10 +459,12 @@ async function importCards() {
   // Build the date-based CORE-legal window from existing Set rows (this script does not
   // import release dates itself; they come from the merged/LorcanaJSON import).
   const dbSets = await prisma.set.findMany({
-    select: { setCode: true, type: true, releaseDate: true },
+    select: { setCode: true, type: true, releaseDate: true, prereleaseDate: true },
   });
-  const coreLegalSetCodes = computeCoreLegalSetCodes(dbSets, new Date());
-  console.log(`🛡️  CORE-legal sets (by release date): ${[...coreLegalSetCodes].join(', ')}`);
+  const coreContext = buildCoreLegalityContext(dbSets, new Date());
+  console.log(
+    `🛡️  CORE-legal sets (by release date): ${[...coreContext.coreLegalSetCodes].join(', ')}`
+  );
 
   // Import cards by category
   const categories = ['characters', 'actions', 'items', 'locations'] as const;
@@ -469,7 +472,7 @@ async function importCards() {
   for (const category of categories) {
     const cards = enCatalog.cards[category] || [];
     if (cards.length > 0) {
-      await importCardsFromCategory(category, cards, allLanguagesData, coreLegalSetCodes);
+      await importCardsFromCategory(category, cards, allLanguagesData, coreContext);
     }
   }
 
