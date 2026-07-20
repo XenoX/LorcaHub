@@ -18,6 +18,7 @@ import { csrfProtection, strictCsrfProtection } from './middleware/csrf';
 import { apiLimiter, authLimiter } from './middleware/rateLimiter';
 import { performanceLogger, startMemoryMonitoring, logMemoryUsage } from './middleware/performanceLogger';
 import { UploadService } from './services/upload/UploadService';
+import { startCoreRotationScheduler } from './config/coreRotationScheduler';
 import { CardCacheService } from './services/cards/CardCacheService';
 import { CardPriceCacheService } from './services/cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from './services/cards/ReferenceDataCacheService';
@@ -189,6 +190,9 @@ async function startServer() {
 
     // Start memory monitoring (logs every minute if memory is high)
     startMemoryMonitoring(60000);
+
+    // Schedule the daily CORE rotation recompute (+ a self-healing pass on startup)
+    startCoreRotationScheduler();
 
     // Start HTTP server
     httpServer.listen(env.PORT, () => {

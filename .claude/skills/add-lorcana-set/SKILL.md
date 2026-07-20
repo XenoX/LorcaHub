@@ -50,10 +50,17 @@ Cards/sets themselves come from the import; CORE legality rotates automatically 
 - `wil: 'WIL'` in `i18n/.../decks.ts` is the *Willpower* stat abbreviation, NOT a set — leave it.
 
 ## Rotation note
-When the new set starts a new block, the oldest CORE block rotates out. This is handled by
-date in `backend/src/utils/coreRotation.ts` (the guard defers premature source flags until the
-release date). After the set releases in prod, run `npm run recompute:core-legality` to
-materialize the rotation and re-validate decks. See `backend/src/scripts/recomputeCoreLegality.ts`.
+When the new set starts a new block, the oldest CORE block rotates out. This is **fully
+automatic** and needs no manual step: CORE legality for expansions is date-authoritative
+(`backend/src/utils/coreRotation.ts` → `deriveCoreAllowedByDate`, blocks of 4, keep the 2
+most-recent released blocks), and an in-app daily scheduler
+(`backend/src/config/coreRotationScheduler.ts`, 04:00 + a pass on every backend startup)
+runs `recomputeCoreLegality` (`backend/src/services/core/CoreRotationService.ts`) to
+materialize `Set.coreAllowed`/`Card.coreAllowed`, re-validate decks and reload caches. The
+whole frontend (game-modes/official, /collection, deck + tournament validation) cascades from
+those booleans — nothing to hand-edit. Reprints keep their own legal `setCode` (9+), so a
+rotated-out card reprinted later stays legal. To force it immediately without waiting for
+04:00 or a restart: `npm run recompute:core-legality` (add `-- --dry-run --verbose` to preview).
 
 ## Verify
 - `cd frontend && npx tsc --noEmit` and `cd backend && npx tsc --noEmit`.

@@ -12,8 +12,9 @@ import {
 } from '../services/cards/CardDataMerger';
 import { normalizeSetCode, mapOfficialToLorcanaSetCode, normalizeCardName } from '../utils/cardDataNormalizers';
 import {
-  computeCoreLegalSetCodes,
-  deriveCoreAllowedGuarded,
+  buildCoreLegalityContext,
+  deriveCoreAllowedByDate,
+  type CoreLegalityContext,
   type SetForRotation,
 } from '../utils/coreRotation';
 import { CardCacheService } from '../services/cards/CardCacheService';
@@ -105,11 +106,11 @@ function extractKeywordAbilitiesByLang(allLanguagesOfficial: Record<string, any>
  * Set type comes from the Official API, release dates from LorcanaJSON (same mapping as
  * mergeSetData). Used to defer premature CORE rotations during import.
  */
-function buildCoreLegalSetCodes(
+function buildCoreLegalityContextFromSources(
   allLanguagesOfficial: any,
   allLanguagesLorcana: any,
   now: Date
-): Set<string> {
+): CoreLegalityContext {
   const enOfficialSets = allLanguagesOfficial['en'].card_sets;
   const enLorcanaSets = allLanguagesLorcana['en'].sets;
 
@@ -120,16 +121,17 @@ function buildCoreLegalSetCodes(
       setCode,
       type: officialSet.type.toLowerCase(),
       releaseDate: lorcanaSet?.releaseDate ? new Date(lorcanaSet.releaseDate) : null,
+      prereleaseDate: lorcanaSet?.prereleaseDate ? new Date(lorcanaSet.prereleaseDate) : null,
     };
   });
 
-  return computeCoreLegalSetCodes(sets, now);
+  return buildCoreLegalityContext(sets, now);
 }
 
 async function importMergedSets(
   allLanguagesOfficial: any,
   allLanguagesLorcana: any,
-  coreLegalSetCodes: Set<string>
+  coreContext: CoreLegalityContext
 ) {
   console.log('📚 Importing sets with merged data...');
 
@@ -157,11 +159,11 @@ async function importMergedSets(
 
       // Defer premature CORE rotation: keep the set CORE-legal until its rotation
       // actually takes effect (date-based window), regardless of the source flag.
-      const setCoreAllowed = deriveCoreAllowedGuarded({
+      const setCoreAllowed = deriveCoreAllowedByDate({
         sourceCoreAllowed: mergedSet.coreAllowed,
         setCode: mergedSet.setCode,
         coreBannedSince: null,
-        coreLegalSetCodes,
+        context: coreContext,
       });
 
       // Upsert set
@@ -234,7 +236,7 @@ async function importMergedCardsFromCategory(
   lorcanaCards: any[],
   allLanguagesOfficial: any,
   allLanguagesLorcana: any,
-  coreLegalSetCodes: Set<string>,
+  coreContext: CoreLegalityContext,
   keywordAbilitiesByLang: Record<string, string[]> = {},
   options: ImportOptions = { setFilter: null, uploadToB2: true }
 ): Promise<{ importedCount: number; modifiedCount: number }> {
@@ -323,14 +325,14 @@ async function importMergedCardsFromCategory(
         // Override setCode with the current set in the loop
         mergedCard.setCode = setCode;
 
-        // Defer premature CORE rotation: keep the card CORE-legal until its set's
-        // rotation actually takes effect (date-based window). Individual bans
-        // (coreBannedSince) are still honored.
-        mergedCard.coreAllowed = deriveCoreAllowedGuarded({
+        // CORE legality is date-authoritative for expansions (the release-date window both
+        // enables and rotates out, deferring premature source flags); promos/quests follow
+        // the source flag, and individual bans (coreBannedSince) always win.
+        mergedCard.coreAllowed = deriveCoreAllowedByDate({
           sourceCoreAllowed: mergedCard.coreAllowed,
           setCode,
           coreBannedSince: mergedCard.coreBannedSince,
-          coreLegalSetCodes,
+          context: coreContext,
         });
 
         // Skip Quest SPECIAL cards that already exist in a regular (non-Quest) set
@@ -666,17 +668,19 @@ export async function importMergedData() {
     }
     console.log('');
 
-    // Compute the date-based CORE-legal window once, to defer premature rotations.
-    const coreLegalSetCodes = buildCoreLegalSetCodes(
+    // Compute the date-authoritative CORE-legal window + expansion set once.
+    const coreContext = buildCoreLegalityContextFromSources(
       allLanguagesOfficial,
       allLanguagesLorcana,
       new Date()
     );
-    console.log(`🛡️  CORE-legal sets (by release date): ${[...coreLegalSetCodes].join(', ')}\n`);
+    console.log(
+      `🛡️  CORE-legal sets (by release date): ${[...coreContext.coreLegalSetCodes].join(', ')}\n`
+    );
 
     // Import sets with merged data (skip if filtering by specific set)
     if (!options.setFilter) {
-      await importMergedSets(allLanguagesOfficial, allLanguagesLorcana, coreLegalSetCodes);
+      await importMergedSets(allLanguagesOfficial, allLanguagesLorcana, coreContext);
     } else {
       console.log('⏭️  Skipping set import (filtering by specific set)');
     }
@@ -698,7 +702,7 @@ export async function importMergedData() {
           enLorcanaCards,
           allLanguagesOfficial,
           allLanguagesLorcana,
-          coreLegalSetCodes,
+          coreContext,
           keywordAbilitiesByLang,
           options
         );
