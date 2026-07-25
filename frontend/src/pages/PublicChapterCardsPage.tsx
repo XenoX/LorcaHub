@@ -125,8 +125,8 @@ export function PublicChapterCardsPage() {
       const isSpecial = isSpecialCard(card);
 
       if (foilMode === 'non-foil') {
-        // In non-foil mode, exclude special cards (they are always foil)
-        if (isSpecial) {
+        // In non-foil mode, exclude special cards that have no non-foil printing
+        if (isSpecial && !card.hasNonFoil) {
           return false;
         }
       }

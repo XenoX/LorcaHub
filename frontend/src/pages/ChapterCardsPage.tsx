@@ -309,12 +309,12 @@ export function ChapterCardsPage() {
     return filterAndSortCollectionCards(allCards, cardFilters, cardLanguage);
   }, [allCards, cardFilters, cardLanguage]);
 
-  // Step 2: Apply foilMode filter (removes special cards in non-foil mode)
+  // Step 2: Apply foilMode filter (removes special cards with no non-foil printing, in non-foil mode)
   const availableCards = useMemo(() => {
     return cardFilteredCards.filter((cardInfo) => {
       const foilMode = collectionFiltersState.foilMode;
       const isSpecial = isSpecialCard(cardInfo.card);
-      if (foilMode === 'non-foil' && isSpecial) return false;
+      if (foilMode === 'non-foil' && isSpecial && !cardInfo.card.hasNonFoil) return false;
       return true;
     });
   }, [cardFilteredCards, collectionFiltersState.foilMode]);
