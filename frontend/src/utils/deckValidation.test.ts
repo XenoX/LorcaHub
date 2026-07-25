@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculateDeckFormatValidity } from './deckValidation';
-import { createMockCard, createMockDeckCard, createMockDeck } from '@/test-utils/mocks';
+import { createMockCard, createMockDeckCard, createMockDeck, createMockCardTranslation } from '@/test-utils/mocks';
+import { HUNNY_ENABLER_CARD_ID } from './cardUtils';
 
 function makeDeckCards(
   count: number,
@@ -278,6 +279,106 @@ describe('calculateDeckFormatValidity', () => {
 
       const deck = createMockDeck({
         deckCards: [...amberCards, ...steelCards, ...rubyCards],
+      });
+
+      const result = calculateDeckFormatValidity(deck);
+      expect(result.coreValid).toBe(false);
+      expect(result.infinityValid).toBe(false);
+    });
+
+    // Christopher Robin - "GATHER THE PARTY": other Hunny characters don't count toward
+    // the color limit when he's in the deck.
+    function hunnyCards(color: string, count: number, prefix: string) {
+      return makeDeckCards(count, {
+        colors: [color],
+        translations: [createMockCardTranslation({ language: 'en', subtypes: ['Hunny'], name: `${color} Hunny` })],
+      }).map((dc, i) => ({
+        ...dc,
+        id: `dc-${prefix}-${i}`,
+        cardId: `card-${prefix}-${i}`,
+        card: { ...dc.card, id: `card-${prefix}-${i}` },
+      }));
+    }
+
+    it('should allow more than 2 colors when the Hunny enabler is present', () => {
+      const enablerCard = createMockDeckCard({
+        id: 'dc-enabler',
+        cardId: HUNNY_ENABLER_CARD_ID,
+        quantity: 4,
+        card: createMockCard({
+          id: HUNNY_ENABLER_CARD_ID,
+          colors: ['Amethyst', 'Sapphire'],
+          translations: [createMockCardTranslation({ language: 'en', subtypes: ['Dreamborn', 'Hero', 'Hunny'], name: 'Christopher Robin' })],
+        }),
+      });
+
+      const deck = createMockDeck({
+        deckCards: [
+          enablerCard,
+          ...hunnyCards('Ruby', 4, 'ruby'),
+          ...hunnyCards('Steel', 4, 'steel'),
+          ...hunnyCards('Emerald', 3, 'emerald'),
+          ...hunnyCards('Amber', 3, 'amber'),
+          // Total = 1 + 4 + 4 + 3 + 3 = 15 deck cards * 4 = 60, 5 distinct colors
+        ],
+      });
+
+      const result = calculateDeckFormatValidity(deck);
+      expect(result.coreValid).toBe(true);
+      expect(result.infinityValid).toBe(true);
+    });
+
+    it('should NOT exempt Hunny cards from the color limit when the enabler is absent', () => {
+      const notEnablerCard = createMockDeckCard({
+        id: 'dc-not-enabler',
+        cardId: 'not-the-enabler',
+        quantity: 4,
+        card: createMockCard({
+          id: 'not-the-enabler',
+          colors: ['Amethyst', 'Sapphire'],
+          translations: [createMockCardTranslation({ language: 'en', subtypes: ['Dreamborn', 'Hero', 'Hunny'], name: 'Some Other Hunny Legend' })],
+        }),
+      });
+
+      const deck = createMockDeck({
+        deckCards: [
+          notEnablerCard,
+          ...hunnyCards('Ruby', 4, 'ruby'),
+          ...hunnyCards('Steel', 4, 'steel'),
+          ...hunnyCards('Emerald', 3, 'emerald'),
+          ...hunnyCards('Amber', 3, 'amber'),
+        ],
+      });
+
+      const result = calculateDeckFormatValidity(deck);
+      expect(result.coreValid).toBe(false);
+      expect(result.infinityValid).toBe(false);
+    });
+
+    it('should NOT exempt a non-Hunny card of a third color even with the enabler present', () => {
+      const enablerCard = createMockDeckCard({
+        id: 'dc-enabler',
+        cardId: HUNNY_ENABLER_CARD_ID,
+        quantity: 4,
+        card: createMockCard({
+          id: HUNNY_ENABLER_CARD_ID,
+          colors: ['Amethyst', 'Sapphire'],
+          translations: [createMockCardTranslation({ language: 'en', subtypes: ['Dreamborn', 'Hero', 'Hunny'], name: 'Christopher Robin' })],
+        }),
+      });
+
+      const nonHunnyEmerald = makeDeckCards(14, {
+        colors: ['Emerald'],
+        translations: [createMockCardTranslation({ language: 'en', subtypes: ['Storyborn', 'Hero'], name: 'Non-Hunny Emerald Card' })],
+      }).map((dc, i) => ({
+        ...dc,
+        id: `dc-emerald-${i}`,
+        cardId: `card-emerald-${i}`,
+        card: { ...dc.card, id: `card-emerald-${i}` },
+      }));
+
+      const deck = createMockDeck({
+        deckCards: [enablerCard, ...nonHunnyEmerald],
       });
 
       const result = calculateDeckFormatValidity(deck);

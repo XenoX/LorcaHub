@@ -3,6 +3,7 @@ import { redisClient } from '../../config/redis';
 import { CardCacheService } from '../cards/CardCacheService';
 import { CardPriceCacheService } from '../cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from '../cards/ReferenceDataCacheService';
+import { extractPromoSection } from '../../utils/promoSection';
 
 const prisma = new PrismaClient();
 
@@ -1939,19 +1940,7 @@ export class CollectionService {
       const translation = card.translations['fr'] || card.translations['en'] || Object.values(card.translations)[0];
       if (!translation?.cardIdentifier) return false;
 
-      // Check if cardIdentifier contains a promo section
-      // Formats:
-      // - "24A/P2 FR 7" -> P2
-      // - "1/P1 EN 1" -> P1
-      // - "1TFC EN 1/P1" -> P1 (early format)
-      // - "1/31 FR Q1" -> Q1
-      // - "1/D23 EN 1" -> D23
-      const hasPromoSection =
-        /\/[PCD]\d+(\s|$)/.test(translation.cardIdentifier) || // P1, P2, C1, D23, etc. (with / before)
-        /\/DIS(\s|$)/.test(translation.cardIdentifier) ||       // DIS (Disney special)
-        /\s[QD]\d+$/.test(translation.cardIdentifier);          // Q1, Q2, D23, etc. at the end
-
-      return hasPromoSection;
+      return extractPromoSection(translation.cardIdentifier) !== null;
     });
 
     const cards = promoCards.sort((a, b) => {
@@ -1969,31 +1958,10 @@ export class CollectionService {
     const cardsBySection = new Map<string, any[]>();
 
     for (const card of cards) {
-      // Extract section from cardIdentifier (e.g., "24A/P2 FR 7" -> "P2")
-      let section = 'OTHER';
-
       // Try to find a translation to extract the section (prefer FR, fallback to EN or any)
       // CachedCard has translations as Record<string, CachedCardTranslation>
       const translation = card.translations['fr'] || card.translations['en'] || Object.values(card.translations)[0];
-      if (translation?.cardIdentifier) {
-        // cardIdentifier formats:
-        // - "24A/P2 FR 7" -> section is P2 (after /)
-        // - "1/31 FR Q1" -> section is Q1 (at the end)
-        // - "1TFC EN 1/P1" -> section is P1 (after /)
-
-        // First try to match section at the end (for Q1, Q2, etc.)
-        const endMatch = translation.cardIdentifier.match(/\s([A-Z][A-Z0-9]*)$/);
-        if (endMatch) {
-          section = endMatch[1]; // Extract "Q1", "Q2", etc.
-        } else {
-          // Otherwise try to match section after / (for P1, P2, C1, D23, etc.)
-          // Matches: /P1, /P2, /C1, /D23 (with optional space or end of string after)
-          const slashMatch = translation.cardIdentifier.match(/\/([A-Z][A-Z0-9]*)(\s|$)/);
-          if (slashMatch) {
-            section = slashMatch[1]; // Extract "P1", "P2", "C1", "D23", etc.
-          }
-        }
-      }
+      let section = (translation?.cardIdentifier && extractPromoSection(translation.cardIdentifier)) || 'OTHER';
 
       // Fallback to variant if no section found in cardIdentifier
       if (section === 'OTHER' && card.variant) {

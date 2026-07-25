@@ -314,6 +314,94 @@ describe('DeckValidator', () => {
 
       expect(DeckValidator.validateDeck(deck)).toBe(true);
     });
+
+    it('should allow more than 2 colors when the Hunny enabler is in the deck', () => {
+      const HUNNY_ENABLER_CARD_ID = 'cmqsql0kt0088hvzk8uy5atp8';
+      const hunny = (name: string) => [{ name, language: 'en', subtypes: ['Dreamborn', 'Hero', 'Hunny'] }];
+
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          { quantity: 4, cardId: HUNNY_ENABLER_CARD_ID, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst', 'Sapphire'], translations: hunny('Christopher Robin') } },
+          { quantity: 4, cardId: 'hunny-ruby-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-ruby-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-ruby-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 3') } },
+          { quantity: 4, cardId: 'hunny-steel-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-steel-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-steel-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 3') } },
+          { quantity: 4, cardId: 'hunny-emerald-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Emerald'], translations: hunny('Emerald Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-emerald-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Emerald'], translations: hunny('Emerald Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-amber-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: hunny('Amber Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-amber-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: hunny('Amber Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-amethyst-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst'], translations: hunny('Amethyst Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-sapphire-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-sapphire-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-sapphire-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 3') } },
+          // Total = 60 cards, 6 distinct colors, all legal because Christopher Robin exempts the other Hunny cards
+        ]
+      };
+
+      expect(DeckValidator.validateDeck(deck)).toBe(true);
+    });
+
+    it('should NOT exempt Hunny cards from the color limit when the enabler is absent', () => {
+      const hunny = (name: string) => [{ name, language: 'en', subtypes: ['Dreamborn', 'Hero', 'Hunny'] }];
+
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          // Same deck as above, but the first card is NOT the Hunny enabler (different cardId)
+          { quantity: 4, cardId: 'not-the-enabler', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst', 'Sapphire'], translations: hunny('Some Other Hunny Legend') } },
+          { quantity: 4, cardId: 'hunny-ruby-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-ruby-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-ruby-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 3') } },
+          { quantity: 4, cardId: 'hunny-steel-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-steel-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-steel-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 3') } },
+          { quantity: 4, cardId: 'hunny-emerald-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Emerald'], translations: hunny('Emerald Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-emerald-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Emerald'], translations: hunny('Emerald Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-amber-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: hunny('Amber Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-amber-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: hunny('Amber Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-amethyst-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst'], translations: hunny('Amethyst Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-sapphire-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-sapphire-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-sapphire-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 3') } },
+        ]
+      };
+
+      expect(DeckValidator.validateDeck(deck)).toBe(false);
+    });
+
+    it('should NOT exempt a non-Hunny card of a third color even with the enabler present', () => {
+      const HUNNY_ENABLER_CARD_ID = 'cmqsql0kt0088hvzk8uy5atp8';
+      const hunny = (name: string) => [{ name, language: 'en', subtypes: ['Dreamborn', 'Hero', 'Hunny'] }];
+      const notHunny = (name: string) => [{ name, language: 'en', subtypes: ['Storyborn', 'Hero'] }];
+
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          { quantity: 4, cardId: HUNNY_ENABLER_CARD_ID, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst', 'Sapphire'], translations: hunny('Christopher Robin') } },
+          { quantity: 4, cardId: 'hunny-ruby-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 1') } },
+          // Non-Hunny card in a 3rd color (Emerald) — must still count toward the color limit
+          { quantity: 4, cardId: 'not-hunny-emerald', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Emerald'], translations: notHunny('Non-Hunny Emerald Card') } },
+          { quantity: 4, cardId: 'amethyst-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst'], translations: notHunny('Amethyst Card 2') } },
+          { quantity: 4, cardId: 'amethyst-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst'], translations: notHunny('Amethyst Card 3') } },
+          { quantity: 4, cardId: 'amethyst-4', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst'], translations: notHunny('Amethyst Card 4') } },
+          { quantity: 4, cardId: 'sapphire-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 2') } },
+          { quantity: 4, cardId: 'sapphire-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 3') } },
+          { quantity: 4, cardId: 'sapphire-4', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 4') } },
+          { quantity: 4, cardId: 'sapphire-5', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 5') } },
+          { quantity: 4, cardId: 'sapphire-6', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 6') } },
+          { quantity: 4, cardId: 'sapphire-7', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 7') } },
+          { quantity: 4, cardId: 'sapphire-8', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 8') } },
+          { quantity: 4, cardId: 'sapphire-9', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 9') } },
+          { quantity: 4, cardId: 'sapphire-10', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: notHunny('Sapphire Card 10') } },
+          // Total = 60 cards: Amethyst + Sapphire (normal) + Emerald (non-Hunny, not exempt) = 3 colors -> invalid
+        ]
+      };
+
+      expect(DeckValidator.validateDeck(deck)).toBe(false);
+    });
   });
 
   describe('getDeckValidationErrors', () => {
@@ -591,6 +679,53 @@ describe('DeckValidator', () => {
       expect(errors.some(e => e.includes('Amber'))).toBe(true);
       expect(errors.some(e => e.includes('Steel'))).toBe(true);
       expect(errors.some(e => e.includes('Ruby'))).toBe(true);
+    });
+
+    it('should not return a color error when the Hunny enabler exempts the other colors', () => {
+      const HUNNY_ENABLER_CARD_ID = 'cmqsql0kt0088hvzk8uy5atp8';
+      const hunny = (name: string) => [{ name, language: 'en', subtypes: ['Dreamborn', 'Hero', 'Hunny'] }];
+
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          { quantity: 4, cardId: HUNNY_ENABLER_CARD_ID, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst', 'Sapphire'], translations: hunny('Christopher Robin') } },
+          { quantity: 4, cardId: 'hunny-ruby-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-ruby-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-ruby-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Ruby'], translations: hunny('Ruby Hunny 3') } },
+          { quantity: 4, cardId: 'hunny-steel-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-steel-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-steel-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: hunny('Steel Hunny 3') } },
+          { quantity: 4, cardId: 'hunny-emerald-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Emerald'], translations: hunny('Emerald Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-emerald-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Emerald'], translations: hunny('Emerald Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-amber-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: hunny('Amber Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-amber-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: hunny('Amber Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-amethyst-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst'], translations: hunny('Amethyst Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-sapphire-1', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 1') } },
+          { quantity: 4, cardId: 'hunny-sapphire-2', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 2') } },
+          { quantity: 4, cardId: 'hunny-sapphire-3', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Sapphire'], translations: hunny('Sapphire Hunny 3') } },
+        ]
+      };
+
+      const errors = DeckValidator.getDeckValidationErrors(deck);
+      expect(errors.some(e => e.includes('1-2 ink colors'))).toBe(false);
+    });
+
+    it('should still return a color error for a non-Hunny card of a third color despite the enabler', () => {
+      const HUNNY_ENABLER_CARD_ID = 'cmqsql0kt0088hvzk8uy5atp8';
+      const hunny = (name: string) => [{ name, language: 'en', subtypes: ['Dreamborn', 'Hero', 'Hunny'] }];
+      const notHunny = (name: string) => [{ name, language: 'en', subtypes: ['Storyborn', 'Hero'] }];
+
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          { quantity: 4, cardId: HUNNY_ENABLER_CARD_ID, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amethyst', 'Sapphire'], translations: hunny('Christopher Robin') } },
+          { quantity: 4, cardId: 'not-hunny-emerald', card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Emerald'], translations: notHunny('Non-Hunny Emerald Card') } },
+        ]
+      };
+
+      const errors = DeckValidator.getDeckValidationErrors(deck);
+      expect(errors.some(e => e.includes('1-2 ink colors'))).toBe(true);
+      expect(errors.some(e => e.includes('Emerald'))).toBe(true);
     });
 
     it('should return multiple errors for deck with multiple issues', () => {

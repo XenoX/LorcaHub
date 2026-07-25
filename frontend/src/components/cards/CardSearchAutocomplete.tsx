@@ -298,6 +298,12 @@ export function CardSearchAutocomplete({
     inputRef.current?.focus();
   }, [selectedFilters, onFiltersChange]);
 
+  // Remove every selected value of a given type at once (grouped chip's single "x")
+  const removeFiltersByType = useCallback((type: FilterType) => {
+    onFiltersChange(selectedFilters.filter(f => f.type !== type));
+    inputRef.current?.focus();
+  }, [selectedFilters, onFiltersChange]);
+
   // Submit pending input text as a free text filter
   const submitPendingText = useCallback(() => {
     const val = latestInputValueRef.current.trim();
@@ -471,6 +477,40 @@ export function CardSearchAutocomplete({
     }
   };
 
+  // Filter types that also exist as button/checkbox pickers in the filter panel.
+  // Free-text-derived types (name/text/ability/subtype/license) are excluded on purpose:
+  // there's no button to re-click for them, so they stay one chip per value.
+  const GROUPABLE_TYPES: FilterType[] = ['color', 'rarity', 'cost', 'cardType', 'chapter'];
+  const MAX_GROUP_ICONS = 5; // color maxes at 6 values, rarity at 9, cost at 10
+
+  type ChipItem =
+    | { kind: 'single'; filter: SelectedFilter; index: number }
+    | { kind: 'group'; type: FilterType; items: Array<{ filter: SelectedFilter; index: number }> };
+
+  // Merge same-type multi-value filters (2+) into a single chip so many selections
+  // (e.g. 6 rarities) don't wrap into an unreadable multi-line block on small screens.
+  function groupSelectedFilters(filters: SelectedFilter[]): ChipItem[] {
+    const result: ChipItem[] = [];
+    const handledTypes = new Set<FilterType>();
+
+    filters.forEach((filter, index) => {
+      if (GROUPABLE_TYPES.includes(filter.type)) {
+        if (handledTypes.has(filter.type)) return;
+        const sameType = filters
+          .map((f, i) => ({ filter: f, index: i }))
+          .filter(({ filter: f }) => f.type === filter.type);
+        if (sameType.length >= 2) {
+          handledTypes.add(filter.type);
+          result.push({ kind: 'group', type: filter.type, items: sameType });
+          return;
+        }
+      }
+      result.push({ kind: 'single', filter, index });
+    });
+
+    return result;
+  }
+
   // Handle keyboard navigation
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
@@ -551,19 +591,60 @@ export function CardSearchAutocomplete({
     );
   };
 
+  const renderGroupedChip = (type: FilterType, items: Array<{ filter: SelectedFilter; index: number }>) => {
+    const styles = getChipStyles(type);
+    const isIconType = type === 'color' || type === 'rarity' || type === 'cost';
+
+    return (
+      <button
+        type="button"
+        key={`group-${type}`}
+        onClick={() => removeFiltersByType(type)}
+        className={`inline-flex items-center gap-1 px-2 text-sm h-[30px] ${styles.bg} border ${styles.border} rounded-md cursor-pointer hover:opacity-80 transition-opacity`}
+      >
+        {isIconType ? (
+          <>
+            {items.slice(0, MAX_GROUP_ICONS).map(({ filter }) => (
+              filter.type === 'rarity' ? (
+                <RarityIcon key={filter.value} rarity={filter.value} size="sm" className="!w-5 !h-5" />
+              ) : filter.type === 'color' ? (
+                <ColorIcon key={filter.value} color={filter.value} size="sm" className="!w-5 !h-5" />
+              ) : (
+                <InkCost key={filter.value} cost={Number(filter.value)} size="sm" className="!w-6 !h-6" />
+              )
+            ))}
+            {items.length > MAX_GROUP_ICONS && (
+              <span className={`text-xs font-medium ${styles.text}`}>+{items.length - MAX_GROUP_ICONS}</span>
+            )}
+          </>
+        ) : (
+          <span className={styles.text}>{t.filters.filterTypes[type]} ({items.length})</span>
+        )}
+        <X size={14} className={`ml-0.5 ${styles.text}`} />
+      </button>
+    );
+  };
+
+  const chipItems = useMemo(() => groupSelectedFilters(selectedFilters), [selectedFilters]);
+
+  const renderChipItems = () =>
+    chipItems.map(item =>
+      item.kind === 'group' ? renderGroupedChip(item.type, item.items) : renderChip(item.filter, item.index)
+    );
+
   return (
     <div className="relative">
       {/* Floating chips above bottom bar (mobile mode) */}
       {openUpward && selectedFilters.length > 0 && (
         <div className="fixed left-0 right-0 z-40 flex flex-wrap gap-1 px-3 py-2" style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom, 0px))' }}>
-          {selectedFilters.map((filter, index) => renderChip(filter, index))}
+          {renderChipItems()}
         </div>
       )}
 
       {/* Input container with chips */}
-      <div className="flex flex-wrap items-center gap-1 px-2 h-[42px] overflow-y-hidden bg-gray-800 border border-gray-700 rounded-lg focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500">
+      <div className="flex flex-wrap items-center gap-1 px-2 py-1 min-h-[42px] bg-gray-800 border border-gray-700 rounded-lg focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500">
         {/* Selected filters as chips (inline for desktop) */}
-        {!openUpward && selectedFilters.map((filter, index) => renderChip(filter, index))}
+        {!openUpward && renderChipItems()}
 
         {/* Input field */}
         <input
