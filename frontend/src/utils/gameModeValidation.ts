@@ -1,5 +1,6 @@
 import type { DeckWithCards } from '../types/deck.types';
 import { getEnglishCardName, getCardQuantityLimit } from './deckValidation';
+import { getEffectiveDeckColors } from './cardUtils';
 
 export interface ValidationRuleResult {
   ruleId: string;
@@ -78,12 +79,7 @@ export function checkSingleton(): ValidationRuleFn {
 export function checkMaxColors(max: number): ValidationRuleFn {
   return (deck) => {
     const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
-    const colorsInDeck = new Set<string>();
-    for (const deckCard of mainDeckCards) {
-      if (deckCard.card.colors) {
-        deckCard.card.colors.forEach(color => colorsInDeck.add(color));
-      }
-    }
+    const colorsInDeck = getEffectiveDeckColors(mainDeckCards);
     return {
       ruleId: 'maxColors',
       passed: colorsInDeck.size <= max,

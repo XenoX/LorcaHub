@@ -142,7 +142,7 @@ async function revalidateDecks(
                 colors: true,
                 translations: {
                   where: { language: 'en' },
-                  select: { name: true, language: true },
+                  select: { name: true, language: true, subtypes: true },
                 },
               },
             },

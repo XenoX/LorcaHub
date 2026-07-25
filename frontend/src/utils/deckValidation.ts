@@ -1,4 +1,5 @@
 import type { DeckWithCards } from '../types/deck.types';
+import { getEffectiveDeckColors } from './cardUtils';
 
 export interface DeckFormatValidity {
   coreValid: boolean;
@@ -53,14 +54,8 @@ export function calculateDeckFormatValidity(deck: DeckWithCards): DeckFormatVali
     return deckCard.quantity <= limit;
   });
 
-  // Check color restrictions (1-2 colors)
-  const colorsInDeck = new Set<string>();
-  for (const deckCard of mainDeckCards) {
-    const card = deckCard.card;
-    if (card.colors) {
-      card.colors.forEach((color) => colorsInDeck.add(color));
-    }
-  }
+  // Check color restrictions (1-2 colors, Hunny-exempt cards excluded)
+  const colorsInDeck = getEffectiveDeckColors(mainDeckCards);
   const respectsColorLimit = colorsInDeck.size <= 2;
 
   // Base validation (must pass for both formats)

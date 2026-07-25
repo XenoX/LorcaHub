@@ -982,7 +982,7 @@ export class TournamentService {
                   include: {
                     translations: {
                       where: { language: 'en' },
-                      select: { language: true, name: true },
+                      select: { language: true, name: true, subtypes: true },
                     },
                   },
                 },
