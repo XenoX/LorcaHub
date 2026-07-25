@@ -28,6 +28,39 @@ export class DeckValidator {
     return 4;
   }
 
+  // Christopher Robin - Sage mellifique ("GATHER THE PARTY"): other Hunny characters in the
+  // deck don't count toward the color limit, regardless of their ink color.
+  private static readonly HUNNY_ENABLER_CARD_ID = 'cmqsql0kt0088hvzk8uy5atp8';
+
+  private static hasEnglishSubtype(
+    translations: Array<{ language?: string; subtypes?: string[] }>,
+    subtype: string
+  ): boolean {
+    const en = translations.find(t => t.language?.toLowerCase() === 'en');
+    return en?.subtypes?.includes(subtype) ?? false;
+  }
+
+  /**
+   * Colors of every card in the deck, except cards exempted by the Hunny enabler
+   * (present in the deck + card itself has the Hunny subtype + is not the enabler card).
+   */
+  private static computeColorsInDeck(deckCards: any[]): Set<string> {
+    const hasEnabler = deckCards.some((dc: any) => dc.cardId === this.HUNNY_ENABLER_CARD_ID);
+    const colors = new Set<string>();
+
+    for (const deckCard of deckCards) {
+      const isEnablerCard = deckCard.cardId === this.HUNNY_ENABLER_CARD_ID;
+      const isExempt = hasEnabler && !isEnablerCard &&
+        this.hasEnglishSubtype(deckCard.card.translations, 'Hunny');
+
+      if (isExempt) continue;
+
+      deckCard.card.colors?.forEach((color: string) => colors.add(color));
+    }
+
+    return colors;
+  }
+
   static validateDeck(deck: any): boolean {
     const { deckCards, format } = deck;
 
@@ -65,18 +98,8 @@ export class DeckValidator {
       }
     }
 
-    // Rule 4: All cards must be of the same 1-2 ink colors
-    // Get all colors in the deck
-    const colorsInDeck = new Set<string>();
-
-    for (const deckCard of deckCards) {
-      const card = deckCard.card;
-
-      if (card.colors) {
-        // Add all colors from this card (handles both mono and dual-color cards)
-        card.colors.forEach((color: string) => colorsInDeck.add(color));
-      }
-    }
+    // Rule 4: All cards must be of the same 1-2 ink colors (Hunny-exempt cards excluded)
+    const colorsInDeck = this.computeColorsInDeck(deckCards);
 
     // Must have 1 or 2 colors
     if (colorsInDeck.size > 2) {
@@ -124,17 +147,8 @@ export class DeckValidator {
       }
     }
 
-    // Check color restrictions
-    const colorsInDeck = new Set<string>();
-
-    for (const deckCard of deckCards) {
-      const card = deckCard.card;
-
-      if (card.colors) {
-        // Add all colors from this card (handles both mono and dual-color cards)
-        card.colors.forEach((color: string) => colorsInDeck.add(color));
-      }
-    }
+    // Check color restrictions (Hunny-exempt cards excluded)
+    const colorsInDeck = this.computeColorsInDeck(deckCards);
 
     if (colorsInDeck.size > 2) {
       errors.push(

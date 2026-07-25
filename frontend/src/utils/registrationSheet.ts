@@ -1,6 +1,7 @@
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import type { DeckWithCards } from '../types/deck.types';
 import { DeckFormat } from '../types/deck.types';
+import { getEffectiveDeckColors } from './cardUtils';
 
 export interface CoreValidationError {
   code: 'FORMAT' | 'MIN_CARDS' | 'MAX_COLORS' | 'NON_CORE_CARDS' | 'MAX_COPIES';
@@ -33,9 +34,11 @@ export function validateCoreFormat(deck: DeckWithCards): CoreValidationResult {
     errors.push({ code: 'MIN_CARDS', params: { count: totalCards } });
   }
 
-  // Check maximum 2 colors
-  if (deck.colors.length > 2) {
-    errors.push({ code: 'MAX_COLORS', params: { count: deck.colors.length } });
+  // Check maximum 2 colors (Hunny-exempt cards excluded, recomputed from actual cards
+  // rather than trusting the stored deck.colors field)
+  const colorsInDeck = getEffectiveDeckColors(mainDeckCards);
+  if (colorsInDeck.size > 2) {
+    errors.push({ code: 'MAX_COLORS', params: { count: colorsInDeck.size } });
   }
 
   // Check all cards are core allowed (main deck only)

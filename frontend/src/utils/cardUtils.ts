@@ -1,4 +1,5 @@
 import { CardRarity } from '@/types/card.types';
+import type { Card, CardTranslation } from '@/types/card.types';
 
 // Cards with a classic rarity (COMMON to LEGENDARY) but number > 204 are considered "promo" cards
 // They should be treated as "special" in collection (same as EPIC, ENCHANTED, ICONIC, SPECIAL)
@@ -67,4 +68,34 @@ export function matchesRarityFilter(
 
   // Normal cards match their actual rarity
   return selectedRarities.includes(rarity);
+}
+
+// Christopher Robin - Sage mellifique ("GATHER THE PARTY"): other Hunny characters in the
+// deck don't count toward the color limit, regardless of their ink color.
+export const HUNNY_ENABLER_CARD_ID = 'cmqsql0kt0088hvzk8uy5atp8';
+
+/** Checks a card's English translation for a given subtype (subtypes are per-language text). */
+export function hasEnglishSubtype(card: { translations: CardTranslation[] }, subtype: string): boolean {
+  const en = card.translations.find(t => t.language?.toLowerCase() === 'en');
+  return en?.subtypes?.includes(subtype) ?? false;
+}
+
+/**
+ * Colors of every deck card, except cards exempted by the Hunny enabler (present in the
+ * deck + card itself has the Hunny subtype + is not the enabler card).
+ */
+export function getEffectiveDeckColors(deckCards: Array<{ cardId: string; card: Card }>): Set<string> {
+  const hasEnabler = deckCards.some(dc => dc.cardId === HUNNY_ENABLER_CARD_ID);
+  const colors = new Set<string>();
+
+  for (const dc of deckCards) {
+    const isEnablerCard = dc.cardId === HUNNY_ENABLER_CARD_ID;
+    const isExempt = hasEnabler && !isEnablerCard && hasEnglishSubtype(dc.card, 'Hunny');
+
+    if (isExempt) continue;
+
+    dc.card.colors?.forEach(c => colors.add(c));
+  }
+
+  return colors;
 }
