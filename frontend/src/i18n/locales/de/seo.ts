@@ -1,8 +1,8 @@
 export const seo = {
   home: {
-    title: 'LorcaHub - Disney Lorcana TCG kostenlos online spielen',
-    description: 'Spielen Sie Disney Lorcana TCG kostenlos online! Echtzeit-Duellmodus, Deck Builder, Sammlungsverwaltung und Turniere. Die ultimative Plattform für Lorcana-Fans.',
-    keywords: ['Lorcana online spielen', 'Lorcana Duell', 'Lorcana Simulator', 'Deck Builder', 'Sammlungsverwaltung', 'Lorcana-Turniere', 'kostenlos'],
+    title: 'LorcaHub - Disney Lorcana Deck Builder, Teams & Community',
+    description: 'LorcaHub, die ultimative Plattform für Disney Lorcana TCG: Deck Builder, Community-Decks, Teams, Match-Tracking und Statistiken, Spielsimulator mit Mulligan und Turniere. 100% kostenlos.',
+    keywords: ['Lorcana Deck Builder', 'Lorcana Community-Decks', 'Lorcana Teams', 'Lorcana Match-Tracking', 'Lorcana Statistiken', 'Lorcana Mulligan-Simulator', 'Lorcana-Turniere', 'kostenlos'],
   },
   cards: {
     title: 'Disney Lorcana Kartendatenbank',
@@ -30,9 +30,14 @@ export const seo = {
     keywords: ['Lorcana-Sammlung', 'Sammlungsverwaltung', 'Kartenverfolgung', 'Wunschliste', 'Tauschliste'],
   },
   duel: {
-    title: 'Disney Lorcana online spielen - Duellmodus',
-    description: 'Spielen Sie Disney Lorcana TCG online mit Freunden oder anderen Spielern. Echtzeit-Duellmodus mit vollständiger Spielmechanik. Fordern Sie Gegner heraus und testen Sie Ihre Decks!',
-    keywords: ['Lorcana online spielen', 'Lorcana Duell', 'Lorcana Mehrspieler', 'Online-TCG', 'Lorcana-Spiel'],
+    title: 'Übungsduelle mit Freunden - Disney Lorcana',
+    description: 'Fordern Sie Freunde zu manuellen Übungsduellen bei Disney Lorcana heraus, ohne Matchmaking oder Ranking: ideal zum Trainieren und Testen Ihrer Decks. Für Ranked-Matchmaking besuchen Sie duels.ink.',
+    keywords: ['Lorcana Übungsduell', 'Lorcana Training', 'Lorcana Deck testen', 'manuelles Lorcana Duell', 'Lorcana Duell mit Freunden'],
+  },
+  teams: {
+    title: 'Disney Lorcana Teams',
+    description: 'Erstellen oder treten Sie einem Disney Lorcana Team bei. Teilen Sie Decks, organisieren Sie lokale Turniere und vernetzen Sie sich mit Spielern in Ihrer Region.',
+    keywords: ['Lorcana Teams', 'Lorcana Team beitreten', 'Lorcana Community', 'lokale Turniere', 'Deck teilen'],
   },
   creators: {
     title: 'Disney Lorcana Content-Creator',

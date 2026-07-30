@@ -1,8 +1,8 @@
 export const seo = {
   home: {
-    title: 'LorcaHub - Play Disney Lorcana TCG Online Free',
-    description: 'Play Disney Lorcana TCG online for free! Real-time duel mode, deck builder, collection manager, and tournaments. The ultimate platform for Lorcana fans.',
-    keywords: ['play lorcana online', 'lorcana duel', 'lorcana simulator', 'deck builder', 'collection tracker', 'lorcana tournaments', 'free'],
+    title: 'LorcaHub - Disney Lorcana Deck Builder, Teams & Community',
+    description: 'LorcaHub, the ultimate platform for Disney Lorcana TCG: deck builder, community decks, teams, match tracking and statistics, game simulator with mulligan, and tournaments. 100% free.',
+    keywords: ['lorcana deck builder', 'lorcana community decks', 'lorcana teams', 'lorcana match tracking', 'lorcana statistics', 'lorcana mulligan simulator', 'lorcana tournaments', 'free'],
   },
   cards: {
     title: 'Disney Lorcana Card Database',
@@ -30,9 +30,14 @@ export const seo = {
     keywords: ['lorcana collection', 'collection manager', 'card tracker', 'wishlist', 'trade list'],
   },
   duel: {
-    title: 'Play Disney Lorcana Online - Duel Mode',
-    description: 'Play Disney Lorcana TCG online with friends or other players. Real-time duel mode with full game mechanics. Challenge opponents and test your decks!',
-    keywords: ['play lorcana online', 'lorcana duel', 'lorcana multiplayer', 'online tcg', 'lorcana game'],
+    title: 'Practice Duels with Friends - Disney Lorcana',
+    description: 'Challenge your friends to manual practice duels on Disney Lorcana, with no matchmaking or ranking: perfect for training and testing your decks. For ranked matchmaking, head to duels.ink.',
+    keywords: ['lorcana practice duel', 'lorcana training', 'test a lorcana deck', 'manual lorcana duel', 'lorcana duel with friends'],
+  },
+  teams: {
+    title: 'Disney Lorcana Teams',
+    description: 'Create or join a Disney Lorcana team. Share decks, organize local tournaments, and connect with players in your area.',
+    keywords: ['lorcana teams', 'join a lorcana team', 'lorcana community', 'local tournaments', 'deck sharing'],
   },
   creators: {
     title: 'Disney Lorcana Content Creators',
