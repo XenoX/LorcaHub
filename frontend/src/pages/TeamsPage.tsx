@@ -134,10 +134,10 @@ export function TeamsPage() {
   return (
     <>
       <SEO
-        title={t.teams.title}
-        description="Find and join Lorcana teams in your area"
+        title={t.seo.teams.title}
+        description={t.seo.teams.description}
+        keywords={t.seo.teams.keywords}
         path="/teams"
-        keywords={['teams', 'community', 'players']}
       />
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
         <Header />

@@ -1,6 +1,6 @@
 export const home = {
   title: 'LorcaHub',
-  subtitle: 'Ihre ultimative Plattform für Disney Lorcana Deck-Building, Sammlungsverwaltung und Spielsimulation',
+  subtitle: 'Ihre ultimative Plattform für Disney Lorcana Deck-Building, Teams, Community-Decks und Match-Tracking',
   freeBadge: '100% kostenlos - für immer',
   browseCards: 'Karten durchsuchen',
   exploreDecks: 'Decks erkunden',
@@ -40,10 +40,6 @@ export const home = {
   teamsTitle: 'Teams',
   teamsDesc: 'Erstellen oder treten Sie einem Team mit Ihren Freunden bei! Organisieren Sie lokale Turniere, teilen Sie Decks, koordinieren Sie Ihre Sammlung und verbinden Sie sich mit Spielern in Ihrer Region.',
   teamsCta: 'Teams entdecken',
-  // Duel mode (Beta)
-  duelTitle: 'Duell-Modus',
-  duelDesc: 'Fordern Sie Ihre Freunde online zu epischen Duellen heraus! Spielen Sie mit Ihren Decks in Echtzeit, verfolgen Sie den Punktestand und erleben Sie Lorcana wie nie zuvor. Beta-Funktion - Ihr Feedback ist willkommen!',
-  duelCta: 'Duell starten',
   // Final CTA
   finalCtaTitle: 'Bereit zu spielen?',
   finalCtaDesc: 'Treten Sie der Community bei und beginnen Sie noch heute mit dem Erstellen, Testen und Teilen Ihrer Disney Lorcana-Decks.',
