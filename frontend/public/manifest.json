@@ -1,7 +1,7 @@
 {
   "name": "LorcaHub - Disney Lorcana TCG Online",
   "short_name": "LorcaHub",
-  "description": "Plateforme en ligne pour Disney Lorcana TCG - Gérez vos decks, explorez les cartes et jouez en ligne",
+  "description": "Plateforme pour Disney Lorcana TCG - Constructeur de deck, decks communautaires, équipes, suivi de matchs et statistiques",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#111827",

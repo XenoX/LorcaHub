@@ -1,8 +1,8 @@
 export const seo = {
   home: {
-    title: 'LorcaHub - Gioca a Disney Lorcana TCG online gratis',
-    description: 'Gioca a Disney Lorcana TCG online gratuitamente! Modalità duello in tempo reale, costruttore di mazzi, gestore collezione e tornei. La piattaforma definitiva per i fan di Lorcana.',
-    keywords: ['giocare lorcana online', 'duello lorcana', 'simulatore lorcana', 'costruttore mazzi', 'gestore collezione', 'tornei lorcana', 'gratis'],
+    title: 'LorcaHub - Costruttore di mazzi, squadre e community Disney Lorcana',
+    description: 'LorcaHub, la piattaforma definitiva per Disney Lorcana TCG: costruttore di mazzi, mazzi della community, squadre, tracciamento partite e statistiche, simulatore di partita con mulligan e tornei. 100% gratis.',
+    keywords: ['costruttore mazzi lorcana', 'mazzi community lorcana', 'squadre lorcana', 'tracciamento partite lorcana', 'statistiche lorcana', 'simulatore mulligan lorcana', 'tornei lorcana', 'gratis'],
   },
   cards: {
     title: 'Database Carte Disney Lorcana',
@@ -30,9 +30,14 @@ export const seo = {
     keywords: ['collezione lorcana', 'gestore collezione', 'tracciamento carte', 'lista desideri', 'lista scambi'],
   },
   duel: {
-    title: 'Gioca a Disney Lorcana online - Modalità Duello',
-    description: 'Gioca a Disney Lorcana TCG online con amici o altri giocatori. Modalità duello in tempo reale con tutte le meccaniche di gioco. Sfida gli avversari e testa i tuoi mazzi!',
-    keywords: ['giocare lorcana online', 'duello lorcana', 'lorcana multiplayer', 'tcg online', 'gioco lorcana'],
+    title: 'Duelli di allenamento con amici - Disney Lorcana',
+    description: 'Sfida i tuoi amici in duelli manuali di allenamento su Disney Lorcana, senza matchmaking o classifica: ideale per allenarsi e testare i tuoi mazzi. Per il matchmaking classificato, vai su duels.ink.',
+    keywords: ['duello di allenamento lorcana', 'allenamento lorcana', 'testare un mazzo lorcana', 'duello manuale lorcana', 'duello lorcana con amici'],
+  },
+  teams: {
+    title: 'Squadre Disney Lorcana',
+    description: 'Crea o unisciti a una squadra Disney Lorcana. Condividi mazzi, organizza tornei locali e connettiti con i giocatori della tua zona.',
+    keywords: ['squadre lorcana', 'unirsi a una squadra lorcana', 'community lorcana', 'tornei locali', 'condivisione mazzi'],
   },
   creators: {
     title: 'Creatori di contenuti Disney Lorcana',

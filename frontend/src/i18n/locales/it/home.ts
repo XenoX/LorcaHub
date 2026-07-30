@@ -1,6 +1,6 @@
 export const home = {
     title: 'LorcaHub',
-    subtitle: 'La tua piattaforma definitiva per la creazione di mazzi, la gestione della collezione e la simulazione di partite di Disney Lorcana',
+    subtitle: 'La tua piattaforma definitiva per la creazione di mazzi, le squadre, i mazzi della community e il tracciamento delle partite Disney Lorcana',
     freeBadge: '100% gratuito - per sempre',
     browseCards: 'Sfoglia le carte',
     exploreDecks: 'Esplora i mazzi',
@@ -40,10 +40,6 @@ export const home = {
     teamsTitle: 'Squadre',
     teamsDesc: 'Crea o unisciti a una squadra con i tuoi amici! Organizza tornei locali, condividi mazzi, coordina la tua collezione e connettiti con i giocatori della tua zona.',
     teamsCta: 'Scopri le squadre',
-    // Duel mode (Beta)
-    duelTitle: 'Modalità Duello',
-    duelDesc: 'Sfida i tuoi amici online in duelli epici! Gioca con i tuoi mazzi in tempo reale, tieni traccia del punteggio e vivi l\'esperienza Lorcana come mai prima. Funzionalità in beta - i tuoi feedback sono benvenuti!',
-    duelCta: 'Inizia un duello',
     // Final CTA
     finalCtaTitle: 'Pronto a giocare?',
     finalCtaDesc: 'Unisciti alla community e inizia a creare, testare e condividere i tuoi mazzi Disney Lorcana oggi stesso.',

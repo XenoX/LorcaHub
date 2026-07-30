@@ -12,7 +12,7 @@ import { StatsGrid } from '../components/home/AnimatedCounter';
 import { ScrollSection } from '../components/home/ScrollSection';
 import { SupportBanner } from '../components/home/SupportBanner';
 import { statsService, type HomepageStats } from '../services/statsService';
-import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, ChevronDown, Instagram } from 'lucide-react';
+import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, ChevronDown, Instagram, BarChart3 } from 'lucide-react';
 
 export function HomePage() {
   const { t } = useLanguage();
@@ -54,6 +54,20 @@ export function HomePage() {
       href: '/collection',
       ctaText: t.home.sections?.collection?.cta || t.home.collectionManagerCta,
       previewImage: '/screenshots/collection.png',
+    },
+    {
+      icon: Users,
+      title: t.home.teamsTitle,
+      description: t.home.teamsDesc,
+      href: '/teams',
+      ctaText: t.home.teamsCta,
+    },
+    {
+      icon: BarChart3,
+      title: t.home.deckTrackingTitle,
+      description: t.home.deckTrackingDesc,
+      href: '/tools/tracker',
+      ctaText: t.home.deckTrackingCta,
     },
   ];
 
