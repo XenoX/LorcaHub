@@ -1,8 +1,20 @@
 import { prisma } from '../../config/database';
 import { CardCacheService, CachedCard } from '../cards/CardCacheService';
 import { CollectionService } from '../collection/CollectionService';
+import { PopularCardsService } from '../cards/PopularCardsService';
 import { B2StorageService } from '../storage/B2StorageService';
-import { CardType, CardRarity } from '@prisma/client';
+import { CardType, CardRarity, Prisma } from '@prisma/client';
+
+/**
+ * Thrown when a custom card cannot be deleted without a replacement because it is
+ * still referenced in user collections/wishlists/trades or decks.
+ */
+export class CardStillReferencedError extends Error {
+  constructor(public readonly references: { collections: number; decks: number; tournamentDecks: number }) {
+    super('Card is still referenced and cannot be deleted without a replacement card');
+    this.name = 'CardStillReferencedError';
+  }
+}
 
 export interface CardListFilters {
   query?: string;
@@ -388,20 +400,182 @@ export class AdminCardService {
   }
 
   /**
-   * Delete a custom card
+   * Delete a custom card.
+   *
+   * If `targetCardId` (an official, non-custom card) is provided, all user
+   * collection/wishlist/trade entries and deck references pointing at the custom
+   * card are migrated to the target card first. Without a target, deletion is
+   * blocked (CardStillReferencedError) if the card is still referenced anywhere,
+   * since UserCardCollection cascades on delete (silent data loss) while
+   * DeckCard/TournamentDeckCard restrict it (raw FK violation) - neither is
+   * an acceptable outcome for an admin action.
    */
-  static async deleteCard(cardId: string) {
+  static async deleteCard(cardId: string, targetCardId?: string) {
     const card = await prisma.card.findUnique({ where: { id: cardId } });
     if (!card) throw new Error('Card not found');
     if (!card.isCustom) throw new Error('Cannot delete imported cards');
 
-    // Delete card (translations cascade via Prisma)
-    await prisma.card.delete({ where: { id: cardId } });
+    let targetCard = null;
+    if (targetCardId) {
+      if (targetCardId === cardId) {
+        throw new Error('Replacement card must be different from the card being deleted');
+      }
+      targetCard = await prisma.card.findUnique({ where: { id: targetCardId } });
+      if (!targetCard) throw new Error('Replacement card not found');
+      if (targetCard.isCustom) throw new Error('Replacement card must be an official (non-custom) card');
+    }
+
+    const affectedUserIds = new Set<string>();
+
+    await prisma.$transaction(async (tx) => {
+      if (targetCard) {
+        await AdminCardService.migrateUserCardCollections(tx, cardId, targetCard.id, affectedUserIds);
+        await AdminCardService.migrateDeckCards(tx, cardId, targetCard.id);
+        await AdminCardService.migrateTournamentDeckCards(tx, cardId, targetCard.id);
+      } else {
+        // Re-check inside the transaction to close the race window between the
+        // initial lookup above and the delete below.
+        const [collections, decks, tournamentDecks] = await Promise.all([
+          tx.userCardCollection.count({ where: { cardId } }),
+          tx.deckCard.count({ where: { cardId } }),
+          tx.tournamentDeckCard.count({ where: { cardId } }),
+        ]);
+        if (collections > 0 || decks > 0 || tournamentDecks > 0) {
+          throw new CardStillReferencedError({ collections, decks, tournamentDecks });
+        }
+      }
+
+      // Delete card (translations/prices/cardmarket-url-changes cascade via Prisma)
+      await tx.card.delete({ where: { id: cardId } });
+    }, { timeout: 20000, maxWait: 5000 });
 
     // Remove from cache
     await CardCacheService.removeCardFromCache(cardId, card.setCode, card.globalId);
+    await CollectionService.invalidateSpecialCardsCache();
+    if (targetCard) {
+      await PopularCardsService.invalidateCache();
+      if (affectedUserIds.size > 0) {
+        await CollectionService.invalidateStatsCacheForUsers([...affectedUserIds]);
+      }
+    }
 
-    return { success: true };
+    return { success: true, migratedTo: targetCard ? targetCard.id : null };
+  }
+
+  /**
+   * Migrate UserCardCollection rows (collection + wishlist + trade quantities) from
+   * the source card to the target card, summing quantities where the user already
+   * has a row for the target card.
+   */
+  private static async migrateUserCardCollections(
+    tx: Prisma.TransactionClient,
+    sourceCardId: string,
+    targetCardId: string,
+    affectedUserIds: Set<string>
+  ): Promise<void> {
+    const sourceRows = await tx.userCardCollection.findMany({ where: { cardId: sourceCardId } });
+
+    for (const row of sourceRows) {
+      affectedUserIds.add(row.userId);
+      const targetRow = await tx.userCardCollection.findUnique({
+        where: { userId_cardId: { userId: row.userId, cardId: targetCardId } },
+      });
+
+      if (targetRow) {
+        await tx.userCardCollection.update({
+          where: { id: targetRow.id },
+          data: {
+            quantity: targetRow.quantity + row.quantity,
+            foilQuantity: targetRow.foilQuantity + row.foilQuantity,
+            wishQuantity: targetRow.wishQuantity + row.wishQuantity,
+            wishFoilQuantity: targetRow.wishFoilQuantity + row.wishFoilQuantity,
+            tradeQuantity: targetRow.tradeQuantity + row.tradeQuantity,
+            tradeFoilQuantity: targetRow.tradeFoilQuantity + row.tradeFoilQuantity,
+          },
+        });
+        await tx.userCardCollection.delete({ where: { id: row.id } });
+      } else {
+        await tx.userCardCollection.update({
+          where: { id: row.id },
+          data: { cardId: targetCardId },
+        });
+      }
+    }
+  }
+
+  /**
+   * Migrate DeckCard rows from the source card to the target card, merging main-deck
+   * and sideboard slots independently and summing quantity (clamped to the 99 max
+   * allowed by the deck routes, e.g. for Dalmatian Puppy-style unlimited cards).
+   */
+  private static async migrateDeckCards(
+    tx: Prisma.TransactionClient,
+    sourceCardId: string,
+    targetCardId: string
+  ): Promise<void> {
+    const sourceRows = await tx.deckCard.findMany({ where: { cardId: sourceCardId } });
+
+    for (const row of sourceRows) {
+      const targetRow = await tx.deckCard.findUnique({
+        where: {
+          deckId_cardId_isSideboard: {
+            deckId: row.deckId,
+            cardId: targetCardId,
+            isSideboard: row.isSideboard,
+          },
+        },
+      });
+
+      if (targetRow) {
+        await tx.deckCard.update({
+          where: { id: targetRow.id },
+          data: { quantity: Math.min(99, targetRow.quantity + row.quantity) },
+        });
+        await tx.deckCard.delete({ where: { id: row.id } });
+      } else {
+        await tx.deckCard.update({
+          where: { id: row.id },
+          data: { cardId: targetCardId },
+        });
+      }
+    }
+  }
+
+  /**
+   * Migrate TournamentDeckCard rows from the source card to the target card, same
+   * merge logic as DeckCard (no `position` field on this model).
+   */
+  private static async migrateTournamentDeckCards(
+    tx: Prisma.TransactionClient,
+    sourceCardId: string,
+    targetCardId: string
+  ): Promise<void> {
+    const sourceRows = await tx.tournamentDeckCard.findMany({ where: { cardId: sourceCardId } });
+
+    for (const row of sourceRows) {
+      const targetRow = await tx.tournamentDeckCard.findUnique({
+        where: {
+          tournamentDeckId_cardId_isSideboard: {
+            tournamentDeckId: row.tournamentDeckId,
+            cardId: targetCardId,
+            isSideboard: row.isSideboard,
+          },
+        },
+      });
+
+      if (targetRow) {
+        await tx.tournamentDeckCard.update({
+          where: { id: targetRow.id },
+          data: { quantity: Math.min(99, targetRow.quantity + row.quantity) },
+        });
+        await tx.tournamentDeckCard.delete({ where: { id: row.id } });
+      } else {
+        await tx.tournamentDeckCard.update({
+          where: { id: row.id },
+          data: { cardId: targetCardId },
+        });
+      }
+    }
   }
 
   /**
