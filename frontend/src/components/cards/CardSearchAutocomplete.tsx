@@ -17,6 +17,19 @@ export interface SelectedFilter {
   displayLabel: string;
 }
 
+// When free text is submitted (Enter without an arrow-selected suggestion, or blur
+// auto-submit), prefer an exact match against the currently loaded suggestions
+// (e.g. a full license or card name) over a generic text search, which wouldn't
+// match anything since e.g. license names aren't part of the card text.
+function findExactSuggestionMatch(
+  value: string,
+  suggestions: Array<{ type: FilterType; value: string }>
+): { type: FilterType; value: string } | undefined {
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return undefined;
+  return suggestions.find(s => s.value.toLowerCase() === normalized);
+}
+
 interface CardSearchAutocompleteProps {
   selectedFilters: SelectedFilter[];
   onFiltersChange: (filters: SelectedFilter[]) => void;
@@ -253,6 +266,8 @@ export function CardSearchAutocomplete({
   }, [suggestions, selectedFilters, matchedColors, matchedRarities, matchedInkwell, matchedCosts, matchedCardTypes, matchedChapters]);
 
   const allSuggestions = flatSuggestions();
+  const latestAllSuggestionsRef = useRef(allSuggestions);
+  latestAllSuggestionsRef.current = allSuggestions;
 
   // Add filter
   const addFilter = useCallback((type: FilterType, value: string) => {
@@ -304,14 +319,18 @@ export function CardSearchAutocomplete({
     inputRef.current?.focus();
   }, [selectedFilters, onFiltersChange]);
 
-  // Submit pending input text as a free text filter
+  // Submit pending input text as a filter (exact suggestion match if there is one,
+  // otherwise a free text filter)
   const submitPendingText = useCallback(() => {
     const val = latestInputValueRef.current.trim();
     if (val && val.length >= 2) {
-      const filterTypeLabel = t.filters.filterTypes.text;
-      const displayLabel = `${filterTypeLabel}: ${val}`;
-      const newFilter: SelectedFilter = { type: 'text', value: val, displayLabel };
-      const exists = latestSelectedFiltersRef.current.some(f => f.type === 'text' && f.value === val);
+      const exactMatch = findExactSuggestionMatch(val, latestAllSuggestionsRef.current);
+      const type = exactMatch?.type ?? 'text';
+      const matchedValue = exactMatch?.value ?? val;
+      const filterTypeLabel = t.filters.filterTypes[type];
+      const displayLabel = `${filterTypeLabel}: ${matchedValue}`;
+      const newFilter: SelectedFilter = { type, value: matchedValue, displayLabel };
+      const exists = latestSelectedFiltersRef.current.some(f => f.type === type && f.value === matchedValue);
       if (!exists) {
         latestOnFiltersChangeRef.current([...latestSelectedFiltersRef.current, newFilter]);
       }
@@ -343,8 +362,11 @@ export function CardSearchAutocomplete({
       // Submit any pending text (ref was already cleared if blur handler ran)
       const val = latestInputValueRef.current.trim();
       if (val && val.length >= 2) {
-        const newFilter: SelectedFilter = { type: 'text', value: val, displayLabel: `Text: ${val}` };
-        const exists = latestSelectedFiltersRef.current.some(f => f.type === 'text' && f.value === val);
+        const exactMatch = findExactSuggestionMatch(val, latestAllSuggestionsRef.current);
+        const type = exactMatch?.type ?? 'text';
+        const matchedValue = exactMatch?.value ?? val;
+        const newFilter: SelectedFilter = { type, value: matchedValue, displayLabel: `${type === 'text' ? 'Text' : type}: ${matchedValue}` };
+        const exists = latestSelectedFiltersRef.current.some(f => f.type === type && f.value === matchedValue);
         if (!exists) {
           latestOnFiltersChangeRef.current([...latestSelectedFiltersRef.current, newFilter]);
         }
@@ -534,14 +556,22 @@ export function CardSearchAutocomplete({
         const selected = allSuggestions[highlightedIndex];
         addFilter(selected.type, selected.value);
       } else if (inputValue.trim() && inputValue.length >= 2) {
-        // Create free text filter
-        const filterTypeLabel = t.filters.filterTypes.text;
-        const displayLabel = `${filterTypeLabel}: ${inputValue}`;
-        const newFilter: SelectedFilter = { type: 'text', value: inputValue, displayLabel };
-        onFiltersChange([...selectedFilters, newFilter]);
-        setInputValue('');
-        setDebouncedQuery('');
-        setIsOpen(false);
+        // No suggestion explicitly highlighted (user pressed Enter directly instead of
+        // arrowing down): fall back to an exact suggestion match if there is one.
+        const exactMatch = findExactSuggestionMatch(inputValue, allSuggestions);
+
+        if (exactMatch) {
+          addFilter(exactMatch.type, exactMatch.value);
+        } else {
+          // Create free text filter
+          const filterTypeLabel = t.filters.filterTypes.text;
+          const displayLabel = `${filterTypeLabel}: ${inputValue}`;
+          const newFilter: SelectedFilter = { type: 'text', value: inputValue, displayLabel };
+          onFiltersChange([...selectedFilters, newFilter]);
+          setInputValue('');
+          setDebouncedQuery('');
+          setIsOpen(false);
+        }
       }
     } else if (e.key === 'Backspace' && inputValue === '' && selectedFilters.length > 0) {
       // Remove last chip on backspace when input is empty
