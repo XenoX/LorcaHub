@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { mockPrisma } = vi.hoisted(() => {
+const { mockPrisma, mockGetCardReprints } = vi.hoisted(() => {
   return {
     mockPrisma: {
       deck: {
         findMany: vi.fn(),
       },
     },
+    mockGetCardReprints: vi.fn(),
   };
 });
 
@@ -14,11 +15,19 @@ vi.mock('../../config/database', () => ({
   prisma: mockPrisma,
 }));
 
+vi.mock('../cards/CardService', () => ({
+  CardService: {
+    getCardReprints: mockGetCardReprints,
+  },
+}));
+
 import { DeckService } from './DeckService';
 
 describe('DeckService - getUserDecksByCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // By default, the card has no known reprints (falls back to the given cardId)
+    mockGetCardReprints.mockResolvedValue([]);
   });
 
   it('should return decks belonging to the user that contain the specified card', async () => {
@@ -37,7 +46,7 @@ describe('DeckService - getUserDecksByCard', () => {
     expect(mockPrisma.deck.findMany).toHaveBeenCalledWith({
       where: {
         userId,
-        deckCards: { some: { cardId } },
+        deckCards: { some: { cardId: { in: [cardId] } } },
       },
       select: {
         id: true,
@@ -45,9 +54,8 @@ describe('DeckService - getUserDecksByCard', () => {
         colors: true,
         format: true,
         deckCards: {
-          where: { cardId },
+          where: { cardId: { in: [cardId] } },
           select: { quantity: true },
-          take: 1,
         },
       },
       orderBy: { updatedAt: 'desc' },
@@ -114,10 +122,53 @@ describe('DeckService - getUserDecksByCard', () => {
       colors: true,
       format: true,
       deckCards: {
-        where: { cardId },
+        where: { cardId: { in: [cardId] } },
         select: { quantity: true },
-        take: 1,
       },
     });
+  });
+
+  it('should include decks that only contain a reprint of the requested card', async () => {
+    const userId = 'user-123';
+    const cardId = 'card-tfc-1';
+    const reprintCardId = 'card-roj-1';
+
+    mockGetCardReprints.mockResolvedValue([
+      { id: cardId, setCode: '1', number: 1, variant: null, hasNonFoil: true, hasFoil: true, imageUrl: '', fullName: 'Mickey Mouse - Brave Little Tailor' },
+      { id: reprintCardId, setCode: '8', number: 1, variant: null, hasNonFoil: true, hasFoil: true, imageUrl: '', fullName: 'Mickey Mouse - Brave Little Tailor' },
+    ]);
+
+    mockPrisma.deck.findMany.mockResolvedValue([
+      { id: 'deck-1', name: 'Reprint Deck', colors: ['Amber'], format: 'CORE', deckCards: [{ quantity: 2 }] },
+    ]);
+
+    const result = await DeckService.getUserDecksByCard(userId, cardId);
+
+    const callArgs = mockPrisma.deck.findMany.mock.calls[0][0];
+    expect(callArgs.where.deckCards.some.cardId.in).toEqual([cardId, reprintCardId]);
+    expect(result).toEqual([
+      { id: 'deck-1', name: 'Reprint Deck', colors: ['Amber'], format: 'CORE', quantity: 2 },
+    ]);
+  });
+
+  it('should sum quantities across the original card and its reprints within the same deck', async () => {
+    const userId = 'user-123';
+    const cardId = 'card-tfc-1';
+    const reprintCardId = 'card-roj-1';
+
+    mockGetCardReprints.mockResolvedValue([
+      { id: cardId, setCode: '1', number: 1, variant: null, hasNonFoil: true, hasFoil: true, imageUrl: '', fullName: 'Mickey Mouse - Brave Little Tailor' },
+      { id: reprintCardId, setCode: '8', number: 1, variant: null, hasNonFoil: true, hasFoil: true, imageUrl: '', fullName: 'Mickey Mouse - Brave Little Tailor' },
+    ]);
+
+    mockPrisma.deck.findMany.mockResolvedValue([
+      { id: 'deck-1', name: 'Mixed Printings Deck', colors: ['Amber'], format: 'CORE', deckCards: [{ quantity: 2 }, { quantity: 1 }] },
+    ]);
+
+    const result = await DeckService.getUserDecksByCard(userId, cardId);
+
+    expect(result).toEqual([
+      { id: 'deck-1', name: 'Mixed Printings Deck', colors: ['Amber'], format: 'CORE', quantity: 3 },
+    ]);
   });
 });
