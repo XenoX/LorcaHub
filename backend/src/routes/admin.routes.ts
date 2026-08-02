@@ -3,7 +3,7 @@ import { authenticate } from '../middleware/auth';
 import { requireModerator, requireAdmin } from '../middleware/admin';
 import { AdminUserService } from '../services/admin/AdminUserService';
 import { AdminDeckService } from '../services/admin/AdminDeckService';
-import { AdminCardService } from '../services/admin/AdminCardService';
+import { AdminCardService, CardStillReferencedError } from '../services/admin/AdminCardService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminDuelService } from '../services/admin/AdminDuelService';
 import { AdminReportService } from '../services/admin/AdminReportService';
@@ -821,15 +821,31 @@ router.post('/cards/:id/image', upload.single('image'), async (req: AuthRequest,
   }
 });
 
+const deleteCardSchema = z.object({
+  targetCardId: z.string().min(1).optional(),
+});
+
 /**
  * DELETE /api/admin/cards/:id
- * Delete a custom card (admin only)
+ * Delete a custom card, optionally migrating references to a replacement official card (moderator+)
  */
-router.delete('/cards/:id', requireAdmin, async (req: AuthRequest, res) => {
+router.delete('/cards/:id', async (req: AuthRequest, res) => {
   try {
-    await AdminCardService.deleteCard(req.params.id);
-    res.json({ message: 'Card deleted successfully' });
+    const parsed = deleteCardSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+    }
+
+    const result = await AdminCardService.deleteCard(req.params.id, parsed.data.targetCardId);
+    res.json({ message: 'Card deleted successfully', migratedTo: result.migratedTo });
   } catch (error: any) {
+    if (error instanceof CardStillReferencedError) {
+      return res.status(409).json({
+        error: error.message,
+        code: 'CARD_STILL_REFERENCED',
+        references: error.references,
+      });
+    }
     console.error('Error deleting card:', error);
     if (error.message === 'Cannot delete imported cards') {
       return res.status(403).json({ error: error.message });
@@ -837,7 +853,13 @@ router.delete('/cards/:id', requireAdmin, async (req: AuthRequest, res) => {
     if (error.message === 'Card not found') {
       return res.status(404).json({ error: error.message });
     }
-    console.error(error);
+    if (
+      error.message === 'Replacement card not found' ||
+      error.message === 'Replacement card must be an official (non-custom) card' ||
+      error.message === 'Replacement card must be different from the card being deleted'
+    ) {
+      return res.status(400).json({ error: error.message });
+    }
     res.status(500).json({ error: 'Internal server error' });
   }
 });
