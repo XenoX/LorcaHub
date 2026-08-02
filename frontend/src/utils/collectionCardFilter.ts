@@ -239,7 +239,13 @@ function sortItems<T extends FilterableCardItem>(items: T[], sortBy: string | un
         const aIsVariant = (a.card.rarity === 'SPECIAL' || a.card.variant) ? 1 : 0;
         const bIsVariant = (b.card.rarity === 'SPECIAL' || b.card.variant) ? 1 : 0;
         if (aIsVariant !== bIsVariant) return (aIsVariant - bIsVariant) * order;
-        // Then sort by card number
+        // Group by set (chronological set number) before comparing card numbers,
+        // otherwise cards from different sets get interleaved by number.
+        const setA = parseInt(a.card.setCode, 10);
+        const setB = parseInt(b.card.setCode, 10);
+        const setDiff = ((Number.isNaN(setA) ? Infinity : setA) - (Number.isNaN(setB) ? Infinity : setB)) * order;
+        if (setDiff !== 0) return setDiff;
+        // Then sort by card number within the set
         return (a.card.number - b.card.number) * order;
       });
       break;
