@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { DeckValidator } from './DeckValidator';
 import { DeckCollectionService } from './DeckCollectionService';
 import { CardPriceCacheService, CachedCardMarketPrice } from '../cards/CardPriceCacheService';
+import { CardService } from '../cards/CardService';
 
 export interface CardSearchFilter {
   type: 'name' | 'ability' | 'subtype' | 'license' | 'text';
@@ -2301,10 +2302,15 @@ export class DeckService {
    * Get deck by sessions share token (public access)
    */
   static async getUserDecksByCard(userId: string, cardId: string) {
+    // Include reprints (same card printed in other sets) so decks built with
+    // a different printing of the same card still show up here.
+    const reprints = await CardService.getCardReprints(cardId);
+    const cardIds = reprints.length > 0 ? reprints.map((r) => r.id) : [cardId];
+
     const decks = await prisma.deck.findMany({
       where: {
         userId,
-        deckCards: { some: { cardId } },
+        deckCards: { some: { cardId: { in: cardIds } } },
       },
       select: {
         id: true,
@@ -2312,9 +2318,8 @@ export class DeckService {
         colors: true,
         format: true,
         deckCards: {
-          where: { cardId },
+          where: { cardId: { in: cardIds } },
           select: { quantity: true },
-          take: 1,
         },
       },
       orderBy: { updatedAt: 'desc' },
@@ -2322,7 +2327,7 @@ export class DeckService {
 
     return decks.map(({ deckCards, ...deck }) => ({
       ...deck,
-      quantity: deckCards[0]?.quantity ?? 0,
+      quantity: deckCards.reduce((sum, dc) => sum + dc.quantity, 0),
     }));
   }
 
