@@ -1617,6 +1617,7 @@ export class CollectionService {
         version: t.version,
         fullName: t.fullName,
         imageUrl: t.imageUrl,
+        subtypes: t.subtypes,
       })),
     }));
 
