@@ -12,7 +12,6 @@ import {
   getRefDataSubtypes,
   getRefDataArtists,
   getRefDataStories,
-  type AdminCard,
   type AdminCardDetail,
   type AdminCardTranslation,
   type CreateCardData,
@@ -26,7 +25,6 @@ import { ColorIcons, ColorIcon } from '../../components/cards/ColorIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { AutocompleteTagInput } from '../../components/common/AutocompleteTagInput';
 import { AutocompleteInput } from '../../components/common/AutocompleteInput';
-import { ReplacementCardPicker } from '../../components/admin/ReplacementCardPicker';
 
 const LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -105,7 +103,7 @@ export function AdminCardDetailPage() {
   // Delete dialog
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [replacementCard, setReplacementCard] = useState<AdminCard | null>(null);
+  const [replacementCardId, setReplacementCardId] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Image upload
@@ -334,7 +332,7 @@ export function AdminCardDetailPage() {
     setDeleting(true);
     setDeleteError(null);
     try {
-      await deleteAdminCard(id, replacementCard?.id);
+      await deleteAdminCard(id, replacementCardId.trim() || undefined);
       navigate('/admin/cards');
     } catch (err: any) {
       if (err.response?.data?.code === 'CARD_STILL_REFERENCED') {
@@ -356,7 +354,7 @@ export function AdminCardDetailPage() {
 
   const closeDeleteConfirm = () => {
     setShowDeleteConfirm(false);
-    setReplacementCard(null);
+    setReplacementCardId('');
     setDeleteError(null);
   };
 
@@ -837,7 +835,13 @@ export function AdminCardDetailPage() {
               <label className="block text-sm font-medium text-gray-400 mb-2">
                 {t.admin.cards.pickReplacementLabel}
               </label>
-              <ReplacementCardPicker value={replacementCard} onChange={setReplacementCard} />
+              <input
+                type="text"
+                value={replacementCardId}
+                onChange={(e) => setReplacementCardId(e.target.value)}
+                placeholder={t.admin.cards.pickReplacementSearchPlaceholder}
+                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
+              />
 
               {deleteError && (
                 <div className="mt-4 bg-red-500/10 border border-red-500/50 rounded-lg p-3">
