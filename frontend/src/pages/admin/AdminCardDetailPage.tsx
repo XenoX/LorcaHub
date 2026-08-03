@@ -50,7 +50,7 @@ function buildCardIdentifier(number: number, setCode: string, language: string, 
 
 export function AdminCardDetailPage() {
   const { t, language: uiLang } = useLanguage();
-  const { user } = useAuth();
+  const { isModerator } = useAuth();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [card, setCard] = useState<AdminCardDetail | null>(null);
@@ -103,11 +103,11 @@ export function AdminCardDetailPage() {
   // Delete dialog
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [replacementCardId, setReplacementCardId] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Image upload
   const [uploadingLang, setUploadingLang] = useState<string | null>(null);
-
-  const isAdmin = user?.role === 'ADMIN';
 
   useEffect(() => {
     if (id) loadCardDetails(id);
@@ -330,15 +330,32 @@ export function AdminCardDetailPage() {
   const handleDelete = async () => {
     if (!id) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
-      await deleteAdminCard(id);
+      await deleteAdminCard(id, replacementCardId.trim() || undefined);
       navigate('/admin/cards');
     } catch (err: any) {
-      setEditError(err.response?.data?.error || 'Failed to delete card');
-      setShowDeleteConfirm(false);
+      if (err.response?.data?.code === 'CARD_STILL_REFERENCED') {
+        const { collections, decks, tournamentDecks } = err.response.data.references;
+        setDeleteError(
+          t.admin.cards.deleteBlockedReferenced
+            .replace('{collections}', String(collections))
+            .replace('{decks}', String(decks))
+            .replace('{tournamentDecks}', String(tournamentDecks))
+        );
+      } else {
+        setEditError(err.response?.data?.error || 'Failed to delete card');
+        setShowDeleteConfirm(false);
+      }
     } finally {
       setDeleting(false);
     }
+  };
+
+  const closeDeleteConfirm = () => {
+    setShowDeleteConfirm(false);
+    setReplacementCardId('');
+    setDeleteError(null);
   };
 
   const handleImageUpload = async (lang: string, file: File) => {
@@ -755,7 +772,7 @@ export function AdminCardDetailPage() {
                 {t.admin.cards.editCard}
               </button>
             )}
-            {card.isCustom && isAdmin && !isEditing && (
+            {card.isCustom && isModerator && !isEditing && (
               <button
                 onClick={() => setShowDeleteConfirm(true)}
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white transition-colors"
@@ -811,12 +828,30 @@ export function AdminCardDetailPage() {
         {/* Delete confirmation dialog */}
         {showDeleteConfirm && (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-            <div className="bg-gray-800 rounded-lg border border-gray-700 p-6 max-w-md mx-4">
+            <div className="bg-gray-800 rounded-lg border border-gray-700 p-6 max-w-md w-full mx-4">
               <h3 className="text-lg font-semibold text-white mb-2">{t.admin.cards.deleteConfirm}</h3>
-              <p className="text-gray-400 mb-6">{t.admin.cards.deleteConfirmMessage}</p>
-              <div className="flex justify-end gap-3">
+              <p className="text-gray-400 mb-4">{t.admin.cards.deleteConfirmMessageWithReplacement}</p>
+
+              <label className="block text-sm font-medium text-gray-400 mb-2">
+                {t.admin.cards.pickReplacementLabel}
+              </label>
+              <input
+                type="text"
+                value={replacementCardId}
+                onChange={(e) => setReplacementCardId(e.target.value)}
+                placeholder={t.admin.cards.pickReplacementSearchPlaceholder}
+                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
+              />
+
+              {deleteError && (
+                <div className="mt-4 bg-red-500/10 border border-red-500/50 rounded-lg p-3">
+                  <p className="text-red-400 text-sm">{deleteError}</p>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-3 mt-6">
                 <button
-                  onClick={() => setShowDeleteConfirm(false)}
+                  onClick={closeDeleteConfirm}
                   className="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-white transition-colors"
                 >
                   {t.admin.cards.cancel}

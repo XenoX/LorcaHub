@@ -2025,6 +2025,20 @@ export class CollectionService {
   }
 
   /**
+   * Invalidate collection stats cache for multiple users (e.g. after an admin
+   * migrates card references between users' collections)
+   */
+  static async invalidateStatsCacheForUsers(userIds: string[]): Promise<void> {
+    const uniqueUserIds = [...new Set(userIds)];
+    await Promise.all(uniqueUserIds.map(async (userId) => {
+      const keys = await redisClient.keys(`collection:stats:${userId}:*`);
+      if (keys.length > 0) {
+        await redisClient.del(keys);
+      }
+    }));
+  }
+
+  /**
    * Get public special cards (only if collection is public)
    */
   async getPublicSpecialCards(userId: string) {

@@ -869,8 +869,10 @@ export async function uploadAdminCardImage(cardId: string, language: string, fil
   return response.data;
 }
 
-export async function deleteAdminCard(cardId: string) {
-  const response = await api.delete(`/admin/cards/${cardId}`);
+export async function deleteAdminCard(cardId: string, targetCardId?: string) {
+  const response = await api.delete<{ message: string; migratedTo: string | null }>(`/admin/cards/${cardId}`, {
+    data: targetCardId ? { targetCardId } : undefined,
+  });
   return response.data;
 }
 
