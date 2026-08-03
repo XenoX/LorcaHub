@@ -258,30 +258,28 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
           <div className="text-[10px] text-amber-400 font-medium">{formatPrice(cardTotalPrice)}</div>
         ) : defaultPrice > 0 ? (
           <div
-            className={canToggleFoil ? 'cursor-pointer' : ''}
+            className={`text-[10px] font-medium ${canToggleFoil ? 'cursor-pointer' : ''} ${
+              (showFoilPrice && canToggleFoil) || (!card.hasNonFoil && card.hasFoil)
+                ? 'text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400'
+                : 'text-gray-500'
+            }`}
             onClick={canToggleFoil ? handlePriceInteraction : undefined}
             onMouseEnter={() => canToggleFoil && setShowFoilPrice(true)}
             onMouseLeave={() => setShowFoilPrice(false)}
           >
-            <span className={`text-[10px] font-medium ${
-              (showFoilPrice && canToggleFoil) || (!card.hasNonFoil && card.hasFoil)
-                ? 'text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400'
-                : 'text-gray-500'
-            }`}>
-              {formatPrice(showFoilPrice && canToggleFoil ? unitFoilPrice : defaultPrice)}
-            </span>
+            {formatPrice(showFoilPrice && canToggleFoil ? unitFoilPrice : defaultPrice)}
           </div>
         ) : null}
       </div>
 
       {/* Quantity Controls */}
-      <div className="p-1.5 flex items-center justify-center gap-4">
+      <div className="p-0.5 flex items-center justify-center gap-1">
         {/* Normal quantity */}
         {showNonFoilCounter && (
           readOnly ? (
             <span className="text-xs font-bold text-white">{quantity}</span>
           ) : (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <button
                 onClick={(e) => handleQuantityChange(quantity - 1, e)}
                 className="w-7 h-7 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-base text-white"
@@ -325,7 +323,7 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
               {foilQuantity}
             </span>
           ) : (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <button
                 onClick={(e) => handleFoilQuantityChange(foilQuantity - 1, e)}
                 className="w-7 h-7 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-base text-white"
