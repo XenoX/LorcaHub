@@ -4,7 +4,7 @@ import { CardWithCollectionInfo } from '@/types/collection.types';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import type { Card } from '@/types/card.types';
+import { CardType, type Card } from '@/types/card.types';
 
 interface ChapterCardImageItemProps {
   cardInfo: CardWithCollectionInfo;
@@ -24,7 +24,7 @@ const COLOR_HEX: Record<string, string> = {
 
 export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }: ChapterCardImageItemProps) {
   const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity } = cardInfo;
-  const { cardLanguage } = useLanguage();
+  const { cardLanguage, t } = useLanguage();
   const { formatPrice } = useCurrency();
   const queryClient = useQueryClient();
 
@@ -128,10 +128,18 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
     setFoilQuantity(newFoilQuantity);
   };
 
-  const translation = card.translations.find(t => t.language === cardLanguage) || card.translations[0];
+  const translation = card.translations.find(tr => tr.language === cardLanguage) || card.translations[0];
   const cardName = translation?.name || '';
   const cardVersion = translation?.version || '';
   const cardImageUrl = translation?.imageUrl || card.imageUrl;
+
+  // Non-character cards have no version subtitle; show the card type instead so the
+  // name/version/price block keeps the same height as character cards (no layout shift).
+  // Song subtypes are localized (Song/Chanson/Lied/Canzone), so always check the
+  // English translation regardless of the current card display language.
+  const enTranslation = card.translations.find(tr => tr.language === 'en');
+  const isSong = card.type === CardType.ACTION && (enTranslation?.subtypes?.some(s => s.toLowerCase() === 'song') ?? false);
+  const cardTypeLabel = isSong ? t.cardType.SONG : t.cardType[card.type];
 
   // Determine which counters to show
   const showNonFoilCounter = card.hasNonFoil;
@@ -251,9 +259,11 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
               : { color: card.colors.length === 1 ? COLOR_HEX[card.colors[0]] || '#FFFFFF' : '#FFFFFF' }
           }
         >{cardName}</div>
-        {cardVersion && cardVersion.trim() !== '' && (
+        {cardVersion && cardVersion.trim() !== '' ? (
           <div className="text-[10px] text-gray-400 truncate">{cardVersion}</div>
-        )}
+        ) : card.type !== CardType.CHARACTER ? (
+          <div className="text-[10px] text-gray-400 truncate">{cardTypeLabel}</div>
+        ) : null}
         {cardTotalPrice > 0 ? (
           <div className="text-[10px] text-amber-400 font-medium">{formatPrice(cardTotalPrice)}</div>
         ) : defaultPrice > 0 ? (
