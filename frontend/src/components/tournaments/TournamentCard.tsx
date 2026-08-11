@@ -152,110 +152,119 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
     return url;
   };
 
-  const imageUrl = getImageUrl(tournament.imageUrl) || defaultImageUrl;
+  const isFadedStatus = tournament.status === TournamentStatus.DRAFT || tournament.status === TournamentStatus.COMPLETED;
+  const imageUrl =
+    getImageUrl(tournament.imageUrl) ||
+    defaultImageUrl ||
+    `https://placehold.co/600x400/1f2937/818cf8?text=${encodeURIComponent(tournament.name)}`;
 
   return (
-    <div className="relative bg-gray-800 rounded-lg border border-gray-700 hover:border-purple-500 transition-all overflow-hidden">
-      {/* Background Image */}
-      {imageUrl && (
-        <>
-          <div
-            className={`absolute inset-0 bg-cover bg-center opacity-30 ${
-              tournament.status === TournamentStatus.DRAFT || tournament.status === TournamentStatus.COMPLETED
-                ? 'grayscale'
-                : ''
-            }`}
-            style={{ backgroundImage: `url(${imageUrl})` }}
-          />
-          {/* Dark overlay for better text readability */}
-          <div className="absolute inset-0 bg-gray-900/60" />
-        </>
-      )}
+    <div
+      className={`flex flex-col h-full bg-gray-800 rounded-xl border overflow-hidden transition-all hover:shadow-xl ${
+        canManage ? 'border-l-4 border-l-purple-500 border-y-gray-700 border-r-gray-700 hover:border-y-purple-500 hover:border-r-purple-500' : 'border-gray-700 hover:border-purple-500'
+      }`}
+    >
+      {/* Banner image */}
+      <div className="relative h-40 sm:h-44 w-full overflow-hidden flex-shrink-0">
+        <img
+          src={imageUrl}
+          alt={tournament.name}
+          className={`w-full h-full object-cover ${isFadedStatus ? 'grayscale' : ''}`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            const encodedName = encodeURIComponent(tournament.name);
+            target.src = `https://placehold.co/600x400/1f2937/818cf8?text=${encodedName}`;
+          }}
+        />
+        <div className="absolute top-2 right-2">
+          <span className={`px-3 py-1 rounded-full text-xs font-semibold text-white ${getStatusBadgeColor(tournament.status)}`}>
+            {getStatusName(tournament.status)}
+          </span>
+        </div>
+      </div>
 
       {/* Content */}
-      <div className="relative z-10 p-4">
-          <div className="flex items-start justify-between mb-2">
-            <div className="flex-1">
-              <Link
-                to={getTournamentUrl(tournament.id, tournament.name)}
-                className="text-lg font-bold text-white hover:text-purple-400 transition"
-              >
-                {tournament.name}
-              </Link>
+      <div className="flex flex-col flex-1 p-4">
+        <Link
+          to={getTournamentUrl(tournament.id, tournament.name)}
+          className="text-lg font-bold text-white hover:text-purple-400 transition"
+        >
+          {tournament.name}
+        </Link>
 
-              {/* Organizer */}
-              <div className="flex items-center gap-1.5 text-sm text-gray-400 mt-1">
-                <User className="w-3.5 h-3.5" />
-                <span>{tournament.organizedBy || tournament.creator?.username || tournament.creator?.discordUsername}</span>
-              </div>
+        {/* Roles + participant status badges */}
+        <div className="flex flex-wrap gap-1 mt-2">
+          {tournament.userRoles.map((role) => (
+            <span
+              key={role}
+              className={`px-2 py-0.5 text-xs font-semibold text-white rounded ${getRoleBadgeColor(role)}`}
+            >
+              {getRoleName(role)}
+            </span>
+          ))}
+          {tournament.participantStatus && getParticipantStatusBadge(tournament.participantStatus)}
+        </div>
 
-              {/* Roles badges */}
-              <div className="flex flex-wrap gap-1 mt-2">
-                {tournament.userRoles.map((role) => (
-                  <span
-                    key={role}
-                    className={`px-2 py-0.5 text-xs font-semibold text-white rounded ${getRoleBadgeColor(role)}`}
-                  >
-                    {getRoleName(role)}
-                  </span>
-                ))}
-                {tournament.participantStatus && getParticipantStatusBadge(tournament.participantStatus)}
-              </div>
+        {/* Organizer */}
+        <div className="flex items-center gap-1.5 text-sm text-gray-400 mt-2">
+          <User className="w-3.5 h-3.5" />
+          <span>{tournament.organizedBy || tournament.creator?.username || tournament.creator?.discordUsername}</span>
+        </div>
+
+        {/* Tournament info */}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm text-gray-200 mt-3">
+          <div className="flex items-center gap-1.5">
+            <Calendar className="w-4 h-4 text-purple-400 flex-shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <span className="truncate">{dateInfo.primary}</span>
+              {dateInfo.secondary && (
+                <span className="text-xs text-gray-400 truncate">{dateInfo.secondary}</span>
+              )}
             </div>
-
-            {/* Status badge */}
-            <span className={`px-2 py-0.5 text-xs font-medium text-white/90 rounded-sm ${getStatusBadgeColor(tournament.status)}`}>
-              {getStatusName(tournament.status)}
+          </div>
+          <div className="flex items-center gap-1.5 min-w-0">
+            {tournament.playType === TournamentPlayType.PHYSICAL ? (
+              <MapPin className="w-4 h-4 text-purple-400 flex-shrink-0" />
+            ) : (
+              <Globe className="w-4 h-4 text-purple-400 flex-shrink-0" />
+            )}
+            <span className="truncate">
+              {tournament.playType === TournamentPlayType.PHYSICAL && tournament.location ? tournament.location : tournament.playType}
             </span>
           </div>
-
-          {/* Tournament info */}
-          <div className="flex flex-wrap gap-4 text-sm text-gray-200 mb-3">
-            <div className="flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-purple-400" />
-              <div className="flex flex-col">
-                <span>{dateInfo.primary}</span>
-                {dateInfo.secondary && (
-                  <span className="text-xs text-gray-400">{dateInfo.secondary}</span>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {tournament.playType === TournamentPlayType.PHYSICAL ? (
-                <MapPin className="w-4 h-4 text-purple-400" />
-              ) : (
-                <Globe className="w-4 h-4 text-purple-400" />
-              )}
-              {tournament.playType === TournamentPlayType.PHYSICAL && tournament.location ? tournament.location : tournament.playType}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Gamepad2 className="w-4 h-4 text-purple-400" />
-              {tournament.format === TournamentFormat.CORE ? 'Core' : tournament.format === TournamentFormat.UNRESTRICTED ? 'Unrestricted' : 'Infinity'}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-purple-400" />
-              {tournament.approvedPlayers}/{tournament.maxPlayers}
-            </div>
+          <div className="flex items-center gap-1.5">
+            <Gamepad2 className="w-4 h-4 text-purple-400 flex-shrink-0" />
+            <span>{tournament.format === TournamentFormat.CORE ? 'Core' : tournament.format === TournamentFormat.UNRESTRICTED ? 'Unrestricted' : 'Infinity'}</span>
           </div>
-
-          {/* Actions */}
-          <div className="flex gap-2">
-            <Link
-              to={getTournamentUrl(tournament.id, tournament.name)}
-              className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold rounded transition"
-            >
-              {t.tournaments.myTournaments.view}
-            </Link>
-            {canManage && (
-              <Link
-                to={getTournamentUrl(tournament.id, tournament.name, 'admin')}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded transition"
-              >
-                {t.tournaments.myTournaments.manage}
-              </Link>
-            )}
+          <div className="flex items-center gap-1.5">
+            <Users className="w-4 h-4 text-purple-400 flex-shrink-0" />
+            <span>{tournament.approvedPlayers}/{tournament.maxPlayers}</span>
           </div>
         </div>
+
+        {/* Separator */}
+        <div className="border-t border-gray-700/50 my-3" />
+
+        {/* Actions */}
+        <div className="flex gap-2 mt-auto">
+          <Link
+            to={getTournamentUrl(tournament.id, tournament.name)}
+            className="flex-1 text-center px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold rounded-lg transition"
+          >
+            {t.tournaments.myTournaments.view}
+          </Link>
+          {canManage && (
+            <Link
+              to={getTournamentUrl(tournament.id, tournament.name, 'admin')}
+              className="flex-1 text-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition"
+            >
+              {t.tournaments.myTournaments.manage}
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
