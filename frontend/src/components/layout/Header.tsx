@@ -550,7 +550,7 @@ export function Header() {
                         {t.nav.profile}
                       </Link>
                       <Link
-                        to="/profile/tournaments"
+                        to="/tournaments?tab=mine"
                         onClick={closeDropdown}
                         className="block px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
@@ -967,7 +967,7 @@ export function Header() {
                   <div className="pt-3">
                     <div className="flex flex-col gap-1">
                       <Link
-                        to="/profile/tournaments"
+                        to="/tournaments?tab=mine"
                         onClick={() => closeMobileMenu()}
                         className="px-4 py-2.5 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
                       >

@@ -43,7 +43,6 @@ import { TeamsPage } from './pages/TeamsPage'
 import { TeamDetailPage } from './pages/TeamDetailPage'
 import { TeamInvitePage } from './pages/TeamInvitePage'
 import { TournamentsPage } from './pages/TournamentsPage'
-import { MyTournamentsPage } from './pages/MyTournamentsPage'
 import { TournamentDetailPage } from './pages/TournamentDetailPage'
 import { TournamentCreatePage } from './pages/TournamentCreatePage'
 import { TournamentGuidePage } from './pages/TournamentGuidePage'
@@ -150,14 +149,7 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
-                <Route
-                  path="/profile/tournaments"
-                  element={
-                    <ProtectedRoute>
-                      <MyTournamentsPage />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/profile/tournaments" element={<Navigate to="/tournaments?tab=mine" replace />} />
                 <Route path="/profile/:userId" element={<UserProfilePage />} />
                 <Route path="/decks" element={<DecksPage />} />
                 <Route path="/decks/compare" element={<DeckComparePage />} />
