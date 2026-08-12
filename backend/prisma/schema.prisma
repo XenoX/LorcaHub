@@ -93,6 +93,7 @@ model Card {
   collections  UserCardCollection[]
   cardMarketPrices CardMarketPrice[]
   cardMarketUrlChanges CardMarketUrlChange[]
+  errataCards  ErrataCard[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -182,6 +183,54 @@ enum UserRole {
   USER
   MODERATOR
   ADMIN
+}
+
+// ============================================
+// ERRATA
+// ============================================
+
+model Errata {
+  id             String         @id @default(cuid())
+  language       String         // "en", "fr", "de", "it" - même convention que CardTranslation.language
+  textType       ErrataTextType
+  originalText   String         @db.Text
+  correctedText  String         @db.Text
+  isOfficial     Boolean        @default(true) // correction officielle vs signalée par la communauté
+  gameplayImpact Boolean        @default(false) // la correction a-t-elle un impact sur le jeu
+  sourceUrl      String?
+  notes          String?        @db.Text
+
+  cards ErrataCard[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([language])
+  @@index([textType])
+}
+
+model ErrataCard {
+  id       String @id @default(cuid())
+  errataId String
+  cardId   String
+
+  errata Errata @relation(fields: [errataId], references: [id], onDelete: Cascade)
+  card   Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([errataId, cardId])
+  @@index([errataId])
+  @@index([cardId])
+}
+
+enum ErrataTextType {
+  NAME
+  CLASSIFICATION
+  EFFECT
+  ABILITY
+  KEYWORD_REMINDER
+  LORE_VALUE
+  FLAVOR_TEXT
+  OTHER
 }
 
 // ============================================

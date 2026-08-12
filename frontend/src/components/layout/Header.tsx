@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, Star, ArrowLeftRight, Sparkles, Gamepad2 } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, Star, ArrowLeftRight, Sparkles, Gamepad2, FileWarning } from 'lucide-react';
 import { FR, GB, DE, IT, ES } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -68,7 +68,7 @@ export function Header() {
   const isCardsDropdownActive = isActive('/cards') || isActive('/popular-cards') || isActivePath('/collection');
   const isDecksDropdownActive = isActivePath('/decks');
   const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments') || isActivePath('/duel');
-  const isToolsDropdownActive = isActivePath('/tools') || isActivePath('/game-modes') || isActive('/statistics');
+  const isToolsDropdownActive = isActivePath('/tools') || isActivePath('/game-modes') || isActive('/statistics') || isActive('/errata');
   const isCreatorsActive = isActivePath('/creators');
 
   return (
@@ -382,6 +382,18 @@ export function Header() {
                     >
                       <PieChart className="w-4 h-4" />
                       {t.statistics.statistics}
+                    </Link>
+                    <Link
+                      to="/errata"
+                      onClick={closeDropdown}
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
+                        isActive('/errata')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      <FileWarning className="w-4 h-4" />
+                      {t.nav.errata}
                     </Link>
                     <Link
                       to="/game-modes"
@@ -861,6 +873,18 @@ export function Header() {
                         >
                           <PieChart className="w-4 h-4" />
                           {t.statistics.statistics}
+                        </Link>
+                        <Link
+                          to="/errata"
+                          onClick={() => closeMobileMenu()}
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            isActive('/errata')
+                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                          }`}
+                        >
+                          <FileWarning className="w-4 h-4" />
+                          {t.nav.errata}
                         </Link>
                         <Link
                           to="/game-modes"

@@ -14,6 +14,8 @@ import { RarityIcon } from '../components/cards/RarityIcon';
 import { InkCost } from '../components/cards/InkCost';
 import { AlterTargets } from '../components/cards/AlterTargets';
 import { CardDecksSection } from '../components/cards/CardDecksSection';
+import { ErrataEntry } from '../components/cards/ErrataEntry';
+import { useCardErrata } from '../hooks/useCardErrata';
 import { getProxiedImageUrl } from '../utils/imageProxy';
 import { formatSetReference } from '../utils/sets';
 
@@ -442,6 +444,9 @@ export function CardDetailPage() {
         return 0;
       }),
   } : null;
+
+  // Errata (text corrections) for this card in the currently selected card language
+  const { data: errata } = useCardErrata(card?.id, selectedCardLanguage);
 
   // Get current image URL for tracking changes
   const currentImageUrl = card?.translations?.[0]?.imageUrl;
@@ -1039,6 +1044,11 @@ export function CardDetailPage() {
                 }`}>
                   {card.coreAllowed ? t.cardDetails.coreFormat : t.cardDetails.infinityOnly}
                 </span>
+                {errata && errata.length > 0 && (
+                  <span className="px-3 py-1 rounded-full text-sm font-medium border bg-red-500/20 text-red-400 border-red-500/30">
+                    {t.errata.badge}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -1245,6 +1255,18 @@ export function CardDetailPage() {
                     </p>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Errata */}
+            {errata && errata.length > 0 && (
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.errata.sectionTitle}</h3>
+                <div className="space-y-2">
+                  {errata.map((e) => (
+                    <ErrataEntry key={e.id} errata={e} />
+                  ))}
+                </div>
               </div>
             )}
 
