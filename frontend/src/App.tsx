@@ -59,6 +59,9 @@ import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { AdminCardsPage } from './pages/admin/AdminCardsPage'
 import { AdminCardDetailPage } from './pages/admin/AdminCardDetailPage'
 import { AdminCardCreatePage } from './pages/admin/AdminCardCreatePage'
+import { AdminErrataPage } from './pages/admin/AdminErrataPage'
+import { AdminErrataCreatePage } from './pages/admin/AdminErrataCreatePage'
+import { AdminErrataDetailPage } from './pages/admin/AdminErrataDetailPage'
 import { AdminDataPage } from './pages/admin/AdminDataPage'
 import { AdminCardMarketUrlsPage } from './pages/admin/AdminCardMarketUrlsPage'
 import { DevImpersonatePage } from './pages/DevImpersonatePage'
@@ -75,6 +78,7 @@ import { DuelRoomPage } from './pages/DuelRoomPage'
 import { DuelGamePage } from './pages/DuelGamePage'
 import { PopularCardsPage } from './pages/PopularCardsPage'
 import { StatisticsPage } from './pages/StatisticsPage'
+import { ErrataPage } from './pages/ErrataPage'
 import { CreatorsPage } from './pages/CreatorsPage'
 import { CreatorProfilePage } from './pages/CreatorProfilePage'
 import { DeckImportPage } from './pages/DeckImportPage'
@@ -138,6 +142,7 @@ function App() {
                 <Route path="/cards/:id" element={<CardDetailPage />} />
                 <Route path="/popular-cards" element={<PopularCardsPage />} />
                 <Route path="/statistics" element={<StatisticsPage />} />
+                <Route path="/errata" element={<ErrataPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/auth/callback" element={<DiscordCallback />} />
                 <Route path="/dev" element={<DevImpersonatePage />} />
@@ -327,6 +332,30 @@ function App() {
                   element={
                     <AdminRoute>
                       <AdminCardDetailPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/errata"
+                  element={
+                    <AdminRoute>
+                      <AdminErrataPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/errata/new"
+                  element={
+                    <AdminRoute>
+                      <AdminErrataCreatePage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/errata/:id"
+                  element={
+                    <AdminRoute>
+                      <AdminErrataDetailPage />
                     </AdminRoute>
                   }
                 />

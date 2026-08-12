@@ -1,4 +1,5 @@
 import { api } from './api';
+import type { ErrataTextType } from '../types/errata.types';
 
 // ============================================
 // TYPES
@@ -881,6 +882,91 @@ export async function updateAdminCardMarket(cardId: string, data: { cardMarketUr
     `/admin/cards/${cardId}/cardmarket`,
     data
   );
+  return response.data;
+}
+
+// ============================================
+// ERRATA
+// ============================================
+
+export interface AdminErrataCardRef {
+  id: string;
+  setCode: string;
+  number: number;
+  variant: string | null;
+  imageUrl: string;
+  name: string;
+  fullName: string;
+}
+
+export interface AdminErrata {
+  id: string;
+  language: string;
+  textType: ErrataTextType;
+  originalText: string;
+  correctedText: string;
+  isOfficial: boolean;
+  gameplayImpact: boolean;
+  sourceUrl: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  cards: AdminErrataCardRef[];
+}
+
+export interface UpsertErrataData {
+  language: string;
+  textType: ErrataTextType;
+  originalText: string;
+  correctedText: string;
+  isOfficial: boolean;
+  gameplayImpact: boolean;
+  sourceUrl?: string | null;
+  notes?: string | null;
+  cardIds: string[];
+}
+
+export async function getAdminErrata(params?: {
+  language?: string;
+  setCode?: string;
+  colors?: string[];
+  rarity?: string;
+  type?: string;
+  textType?: string;
+  isOfficial?: boolean;
+  gameplayImpact?: boolean;
+  page?: number;
+  limit?: number;
+}) {
+  const paramsToSend: any = { ...params };
+  if (params?.colors && params.colors.length > 0) {
+    paramsToSend.colors = params.colors.join(',');
+  }
+
+  const response = await api.get<{ errata: AdminErrata[]; pagination: Pagination }>(
+    '/admin/errata',
+    { params: paramsToSend }
+  );
+  return response.data;
+}
+
+export async function getAdminErrataById(id: string) {
+  const response = await api.get<AdminErrata>(`/admin/errata/${id}`);
+  return response.data;
+}
+
+export async function createAdminErrata(data: UpsertErrataData) {
+  const response = await api.post<AdminErrata>('/admin/errata', data);
+  return response.data;
+}
+
+export async function updateAdminErrata(id: string, data: UpsertErrataData) {
+  const response = await api.put<AdminErrata>(`/admin/errata/${id}`, data);
+  return response.data;
+}
+
+export async function deleteAdminErrata(id: string) {
+  const response = await api.delete<{ message: string }>(`/admin/errata/${id}`);
   return response.data;
 }
 

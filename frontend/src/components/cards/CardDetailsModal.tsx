@@ -12,6 +12,8 @@ import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
 import { AlterTargets } from './AlterTargets';
 import { CardDecksSection } from './CardDecksSection';
+import { ErrataEntry } from './ErrataEntry';
+import { useCardErrata } from '@/hooks/useCardErrata';
 import strengthIcon from '@/assets/icons/strength.png';
 import willpowerIcon from '@/assets/icons/willpower.png';
 import loreIcon from '@/assets/icons/lore.png';
@@ -432,6 +434,9 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
 
   // Use the card in current language (wait for full data to load)
   const displayCard = cardInCurrentLanguage;
+
+  // Errata (text corrections) for this card in the current language
+  const { data: errata } = useCardErrata(card?.id, language);
 
   // Primary translation is always the first one (in the requested language)
   // This is used for name and image display
@@ -1003,6 +1008,11 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               }`}>
                 {displayCard.coreAllowed ? t.cardDetails.coreFormat : t.cardDetails.infinityOnly}
               </span>
+              {errata && errata.length > 0 && (
+                <span className="px-3 py-1 rounded-full text-sm font-medium border bg-red-500/20 text-red-400 border-red-500/30">
+                  {t.errata.badge}
+                </span>
+              )}
             </div>
 
             {((activeTranslation?.abilities && activeTranslation.abilities.length > 0) || primaryTranslation?.text) && (
@@ -1149,6 +1159,17 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                     </div>
                   </>
                 )}
+              </div>
+            )}
+
+            {errata && errata.length > 0 && (
+              <div>
+                <h3 className="font-bold text-gray-400 mb-1">{t.errata.sectionTitle}</h3>
+                <div className="space-y-2">
+                  {errata.map((e) => (
+                    <ErrataEntry key={e.id} errata={e} />
+                  ))}
+                </div>
               </div>
             )}
 

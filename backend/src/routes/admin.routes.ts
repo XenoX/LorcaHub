@@ -4,6 +4,7 @@ import { requireModerator, requireAdmin } from '../middleware/admin';
 import { AdminUserService } from '../services/admin/AdminUserService';
 import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminCardService, CardStillReferencedError } from '../services/admin/AdminCardService';
+import { AdminErrataService, InvalidCardIdsError } from '../services/admin/AdminErrataService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminDuelService } from '../services/admin/AdminDuelService';
 import { AdminReportService } from '../services/admin/AdminReportService';
@@ -23,7 +24,7 @@ import { getSocketInstance } from '../config/socketInstance';
 import { env } from '../config/env';
 import { normalizeCardMarketUrl } from '../utils/cardDataNormalizers';
 import { resolveProductId, fetchPricesForProduct } from '../services/cardmarket/CardMarketJSONService';
-import { Prisma, CardType, CardRarity } from '@prisma/client';
+import { Prisma, CardType, CardRarity, ErrataTextType } from '@prisma/client';
 import { z } from 'zod';
 import { upload } from '../config/multer';
 
@@ -1789,6 +1790,137 @@ router.post('/broadcast-update', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error broadcasting update:', error);
     res.status(500).json({ error: 'Failed to broadcast update notification' });
+  }
+});
+
+// ============================================
+// ERRATA CRUD
+// ============================================
+
+const errataSchema = z.object({
+  language: z.string().min(2).max(5),
+  textType: z.nativeEnum(ErrataTextType),
+  originalText: z.string().min(1),
+  correctedText: z.string().min(1),
+  isOfficial: z.boolean().optional().default(true),
+  gameplayImpact: z.boolean().optional().default(false),
+  sourceUrl: z.string().url().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  cardIds: z.array(z.string().min(1)).min(1),
+});
+
+/**
+ * GET /api/admin/errata
+ * List/filter/paginate errata entries (moderator+)
+ */
+router.get('/errata', async (req: AuthRequest, res) => {
+  try {
+    const { language, setCode, colors, rarity, type, textType, isOfficial, gameplayImpact, page, limit } = req.query;
+
+    const result = await AdminErrataService.list({
+      language: language as string | undefined,
+      setCode: setCode as string | undefined,
+      colors: colors ? (Array.isArray(colors) ? (colors as string[]) : [colors as string]) : undefined,
+      rarity: rarity as string | undefined,
+      type: type as string | undefined,
+      textType: textType as string | undefined,
+      isOfficial: isOfficial === 'true' ? true : isOfficial === 'false' ? false : undefined,
+      gameplayImpact: gameplayImpact === 'true' ? true : gameplayImpact === 'false' ? false : undefined,
+      page: page ? parseInt(page as string) : undefined,
+      limit: limit ? parseInt(limit as string) : undefined,
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error listing errata:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * GET /api/admin/errata/:id
+ * Get a single errata entry (moderator+)
+ */
+router.get('/errata/:id', async (req: AuthRequest, res) => {
+  try {
+    const errata = await AdminErrataService.getById(req.params.id);
+    res.json(errata);
+  } catch (error: any) {
+    if (error.message === 'Errata not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    console.error('Error fetching errata:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * POST /api/admin/errata
+ * Create a new errata entry (moderator+)
+ */
+router.post('/errata', async (req: AuthRequest, res) => {
+  try {
+    const parsed = errataSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+    }
+
+    const errata = await AdminErrataService.create(parsed.data);
+    res.status(201).json(errata);
+  } catch (error: any) {
+    if (error instanceof InvalidCardIdsError) {
+      return res.status(400).json({ error: error.message, missingIds: error.missingIds });
+    }
+    if (error.message === 'At least one card must be linked') {
+      return res.status(400).json({ error: error.message });
+    }
+    console.error('Error creating errata:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * PUT /api/admin/errata/:id
+ * Update an errata entry (moderator+)
+ */
+router.put('/errata/:id', async (req: AuthRequest, res) => {
+  try {
+    const parsed = errataSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+    }
+
+    const errata = await AdminErrataService.update(req.params.id, parsed.data);
+    res.json(errata);
+  } catch (error: any) {
+    if (error instanceof InvalidCardIdsError) {
+      return res.status(400).json({ error: error.message, missingIds: error.missingIds });
+    }
+    if (error.message === 'Errata not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.message === 'At least one card must be linked') {
+      return res.status(400).json({ error: error.message });
+    }
+    console.error('Error updating errata:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * DELETE /api/admin/errata/:id
+ * Delete an errata entry (moderator+)
+ */
+router.delete('/errata/:id', async (req: AuthRequest, res) => {
+  try {
+    await AdminErrataService.delete(req.params.id);
+    res.json({ message: 'Errata deleted successfully' });
+  } catch (error: any) {
+    if (error.message === 'Errata not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    console.error('Error deleting errata:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

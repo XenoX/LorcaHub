@@ -24,6 +24,7 @@ export const nav = {
   simulator: 'Simulator',
   deckTracker: 'Deck Tracker',
   loreCounter: 'Lore-Zähler',
+  errata: 'Errata',
   more: 'Mehr',
   collectionsMenu: 'Sammlungen',
   chapters: 'Meine Sammlung',
