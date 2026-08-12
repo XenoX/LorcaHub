@@ -17,6 +17,7 @@ import { time } from './time';
 import { filters } from './filters';
 import { cardList } from './cardList';
 import { cardDetails } from './cardDetails';
+import { errata } from './errata';
 import { proxy } from './proxy';
 import { simulator } from './simulator';
 import { common } from './common';
@@ -53,6 +54,7 @@ export const en = {
   filters,
   cardList,
   cardDetails,
+  errata,
   proxy,
   simulator,
   common,

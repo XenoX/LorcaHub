@@ -29,6 +29,7 @@ import {
   getUpdatesClientsCount,
   getMonthlyGrowth,
   getLanguageDistribution,
+  getAdminErrata,
   type GlobalStats,
   type ReportStats,
   type CardMarketUrlChangeStats,
@@ -59,7 +60,7 @@ import {
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star, Radio, TrendingUp, BookOpen, Swords, Link2 } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star, Radio, TrendingUp, BookOpen, Swords, Link2, FileWarning } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -107,6 +108,7 @@ export function AdminDashboard() {
   const [todayTournaments, setTodayTournaments] = useState<AdminTournament[]>([]);
   const [roomStats, setRoomStats] = useState<RoomStats | null>(null);
   const [totalCards, setTotalCards] = useState<number>(0);
+  const [totalErrata, setTotalErrata] = useState<number>(0);
   const [updatesClientsCount, setUpdatesClientsCount] = useState<number>(0);
   const [monthlyGrowth, setMonthlyGrowth] = useState<MonthlyGrowthData[]>([]);
   const [languageDistribution, setLanguageDistribution] = useState<LanguageDistribution[]>([]);
@@ -131,11 +133,12 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardMarketUrlStatsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, statisticsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData, updatesClientsData, monthlyGrowthData, languageDistributionData] = await Promise.all([
+      const [statsData, reportsData, cardMarketUrlStatsData, cardsCount, errataData, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, statisticsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData, updatesClientsData, monthlyGrowthData, languageDistributionData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         getCardMarketUrlChangeStats().catch(() => null),
         cardService.getTotalCardCount(),
+        getAdminErrata({ limit: 1 }).catch(() => null),
         getCacheStats().catch(() => null),
         getRefDataCacheStats().catch(() => null),
         getPopularCardsCacheStats().catch(() => null),
@@ -156,6 +159,7 @@ export function AdminDashboard() {
       setReportStats(reportsData);
       setCardMarketUrlStats(cardMarketUrlStatsData);
       setTotalCards(cardsCount);
+      setTotalErrata(errataData?.pagination.total ?? 0);
       setCacheStats(cacheData);
       setRefDataCacheStats(refDataCacheData);
       setPopularCardsCacheStats(popularCardsCacheData);
@@ -534,6 +538,17 @@ export function AdminDashboard() {
               <p className="text-xl font-bold text-white">{refDataCacheStats?.setCount ?? '-'} <span className="text-xs font-normal text-cyan-400">{refDataCacheStats?.abilityCount ?? '-'} abilities, {refDataCacheStats?.subtypeCount ?? '-'} classif.</span></p>
             </Link>
           </div>
+
+          <Link
+            to="/admin/errata"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-red-500/50 transition-all group"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-gray-400 text-sm">{t.admin.dashboard.errata}</p>
+              <FileWarning size={20} className="text-red-400" />
+            </div>
+            <p className="text-2xl font-bold text-white">{totalErrata.toLocaleString()}</p>
+          </Link>
         </div>
 
         {/* Charts Section */}

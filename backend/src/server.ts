@@ -45,6 +45,7 @@ import popularCardsRoutes from './routes/popular-cards.routes';
 import exchangeRatesRoutes from './routes/exchange-rates.routes';
 import statisticsRoutes from './routes/statistics.routes';
 import creatorsRoutes from './routes/creators.routes';
+import errataRoutes from './routes/errata.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -146,6 +147,7 @@ app.use('/api/popular-cards', apiLimiter, csrfProtection, popularCardsRoutes);
 app.use('/api/exchange-rates', apiLimiter, csrfProtection, exchangeRatesRoutes);
 app.use('/api/statistics', apiLimiter, csrfProtection, statisticsRoutes);
 app.use('/api/creators', apiLimiter, csrfProtection, creatorsRoutes);
+app.use('/api/errata', apiLimiter, csrfProtection, errataRoutes);
 
 // Error handling
 app.use(errorHandler);
