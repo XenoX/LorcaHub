@@ -22,7 +22,10 @@ router.get('/image', async (req: Request, res: Response) => {
     ];
 
     const urlObj = new URL(url);
-    const isAllowed = allowedDomains.some(domain => urlObj.hostname.includes(domain));
+    // Exact host or a subdomain of it; a substring match would also accept e.g. backblazeb2.com.evil.tld
+    const isAllowed = allowedDomains.some(
+      domain => urlObj.hostname === domain || urlObj.hostname.endsWith(`.${domain}`)
+    );
 
     if (!isAllowed) {
       return res.status(403).json({ error: 'URL domain not allowed' });
