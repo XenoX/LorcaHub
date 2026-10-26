@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Layers } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CardFiltersComponent } from '@/components/cards/CardFilters';
@@ -476,6 +477,13 @@ export function CollectionPage() {
                 </svg>
                 {t.collection?.exportButton || 'Export'}
               </button>
+              <Link
+                to="/collection/all"
+                className="px-3 py-1.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5"
+              >
+                <Layers className="w-4 h-4" />
+                {t.collection?.allChaptersTitle || 'Tous les chapitres'}
+              </Link>
             </div>
 
             {/* Collection visibility and share */}
@@ -558,6 +566,39 @@ export function CollectionPage() {
                 {/* Regular Sets (non-Quest) - Only show sets with at least 1 card */}
                 {stats.filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
+                    {/* All chapters view - always first */}
+                    <Link
+                      to="/collection/all"
+                      className="relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-amber-500/50 hover:shadow-amber-500/20 hover:shadow-2xl"
+                    >
+                      <div
+                        className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none"
+                        aria-hidden="true"
+                      >
+                        <Layers className="h-40 w-40 text-white opacity-10" />
+                      </div>
+                      <div className="absolute inset-0 bg-gradient-to-b from-gray-900/40 via-gray-900/20 to-gray-900/60" />
+                      <div className="relative z-10 p-5 flex flex-col min-h-[180px]">
+                        <div className="min-w-0 mb-3">
+                          <h3 className="text-base font-bold text-white drop-shadow-sm">
+                            {t.collection?.allChaptersTitle || 'Tous les chapitres'}
+                          </h3>
+                          <p className="text-xs text-gray-400 mt-0.5">
+                            {t.collection?.allChaptersSubtitle || 'Toutes les cartes, tous chapitres confondus'}
+                          </p>
+                        </div>
+                        <div className="flex-grow"></div>
+                        <div className="mt-3">
+                          <CollectionProgressBar
+                            owned={totalOwned}
+                            total={totalCards}
+                            label={t.collection?.cards || 'Cartes'}
+                            color="amber"
+                          />
+                        </div>
+                      </div>
+                    </Link>
+
                     {stats
                       .filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0))
                       .sort((a, b) => b.setNumber - a.setNumber)

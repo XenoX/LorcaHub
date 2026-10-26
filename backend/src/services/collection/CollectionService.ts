@@ -1,6 +1,6 @@
 import { PrismaClient, CardRarity, Prisma } from '@prisma/client';
 import { redisClient } from '../../config/redis';
-import { CardCacheService } from '../cards/CardCacheService';
+import { CardCacheService, type CachedCard } from '../cards/CardCacheService';
 import { CardPriceCacheService } from '../cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from '../cards/ReferenceDataCacheService';
 import { extractPromoSection } from '../../utils/promoSection';
@@ -1583,18 +1583,10 @@ export class CollectionService {
   }
 
   /**
-   * Get all cards from a chapter with user's collection quantities
-   * Optimized: only select fields needed by frontend
+   * Transform a cached card into the shape returned by collection card endpoints
    */
-  async getChapterCards(userId: string, setCode: string, considerReprints: boolean = false) {
-    // Get set information from Redis cache
-    const set = await ReferenceDataCacheService.getSetByCodeWithTranslations(setCode);
-
-    // Get all cards in this chapter from Redis cache
-    const cachedCards = await CardCacheService.getCardsBySetCode(setCode);
-
-    // Transform cached cards to expected format with translations as array
-    const cards = cachedCards.map(cachedCard => ({
+  private mapCachedCard(cachedCard: CachedCard) {
+    return {
       id: cachedCard.id,
       setCode: cachedCard.setCode,
       number: cachedCard.number,
@@ -1619,7 +1611,67 @@ export class CollectionService {
         imageUrl: t.imageUrl,
         subtypes: t.subtypes,
       })),
-    }));
+    };
+  }
+
+  /**
+   * Get every card (all chapters, quests and promos) with user's collection quantities
+   */
+  async getAllCollectionCards(userId: string) {
+    const cards = (await CardCacheService.getAllCards()).map(cachedCard => this.mapCachedCard(cachedCard));
+
+    // Load the user's whole collection and all prices at once (cheaper than huge IN lists)
+    const [userCollection, cardMarketPrices] = await Promise.all([
+      prisma.userCardCollection.findMany({ where: { userId } }),
+      // Only the price fields used by the list views, to keep this large payload small
+      prisma.cardMarketPrice.findMany({
+        select: { cardId: true, language: true, low: true, lowFoil: true, trend: true, trendFoil: true },
+      }),
+    ]);
+
+    const collectionMap = new Map(userCollection.map(item => [item.cardId, item]));
+    const pricesMap = new Map<string, typeof cardMarketPrices>();
+    for (const price of cardMarketPrices) {
+      if (!pricesMap.has(price.cardId)) {
+        pricesMap.set(price.cardId, []);
+      }
+      pricesMap.get(price.cardId)!.push(price);
+    }
+
+    return {
+      set: null,
+      cards: cards.map(card => {
+        const collectionItem = collectionMap.get(card.id);
+        return {
+          card: {
+            ...card,
+            cardMarketPrices: pricesMap.get(card.id) || [],
+          },
+          quantity: collectionItem?.quantity || 0,
+          foilQuantity: collectionItem?.foilQuantity || 0,
+          wishQuantity: collectionItem?.wishQuantity || 0,
+          wishFoilQuantity: collectionItem?.wishFoilQuantity || 0,
+          tradeQuantity: collectionItem?.tradeQuantity || 0,
+          tradeFoilQuantity: collectionItem?.tradeFoilQuantity || 0,
+          ownedViaReprint: 0,
+        };
+      }),
+    };
+  }
+
+  /**
+   * Get all cards from a chapter with user's collection quantities
+   * Optimized: only select fields needed by frontend
+   */
+  async getChapterCards(userId: string, setCode: string, considerReprints: boolean = false) {
+    // Get set information from Redis cache
+    const set = await ReferenceDataCacheService.getSetByCodeWithTranslations(setCode);
+
+    // Get all cards in this chapter from Redis cache
+    const cachedCards = await CardCacheService.getCardsBySetCode(setCode);
+
+    // Transform cached cards to expected format with translations as array
+    const cards = cachedCards.map(cachedCard => this.mapCachedCard(cachedCard));
 
     // Sort cards: non-SPECIAL cards first by number, then SPECIAL cards by number
     cards.sort((a, b) => {

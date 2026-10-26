@@ -27,4 +27,19 @@ describe('filterAndSortCollectionCards - sort by set', () => {
     const order = result.map(i => `${i.card.setCode}#${i.card.number}`);
     expect(order).toEqual(['1#5', '1#50', '2#5', '2#50', '10#5', '10#50']);
   });
+
+  it('keeps non-numeric sets grouped and after numeric sets', () => {
+    const items = [
+      createItem('Q2', 1),
+      createItem('Q1', 2),
+      createItem('3', 1),
+      createItem('Q1', 1),
+      createItem('Q2', 2),
+    ];
+
+    const result = filterAndSortCollectionCards(items, { ...baseFilters, sortBy: 'set', sortOrder: SortOrder.ASC }, 'en');
+
+    const order = result.map(i => `${i.card.setCode}#${i.card.number}`);
+    expect(order).toEqual(['3#1', 'Q1#1', 'Q1#2', 'Q2#1', 'Q2#2']);
+  });
 });

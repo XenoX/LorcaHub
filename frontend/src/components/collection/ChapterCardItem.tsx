@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CardWithCollectionInfo } from '@/types/collection.types';
 import { collectionService } from '@/services/collectionService';
+import { patchAllCollectionCardsCache, isSingleChapterQuery } from '@/utils/collectionQueryCache';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { RarityIcon } from '@/components/cards/RarityIcon';
@@ -13,6 +14,8 @@ interface ChapterCardItemProps {
   readOnly?: boolean;
   onCardClick?: (card: Card) => void;
   showReprintIndicator?: boolean;
+  // Prefix the card number with its set code (used when cards from several sets are mixed)
+  showSetCode?: boolean;
 }
 
 // Color to text color mapping
@@ -35,7 +38,7 @@ const COLOR_HEX: Record<string, string> = {
   'Steel': '#95A5A6',
 };
 
-export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showReprintIndicator = false }: ChapterCardItemProps) {
+export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showReprintIndicator = false, showSetCode = false }: ChapterCardItemProps) {
   const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity, ownedViaReprint } = cardInfo;
   const { cardLanguage, t } = useLanguage();
   const { formatPrice } = useCurrency();
@@ -67,8 +70,9 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
     mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {
       return collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
+    onSuccess: (_, { newQuantity, newFoilQuantity }) => {
+      patchAllCollectionCardsCache(queryClient, card.id, newQuantity, newFoilQuantity);
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'], predicate: isSingleChapterQuery });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
       queryClient.invalidateQueries({ queryKey: ['specialCards'] });
       queryClient.invalidateQueries({ queryKey: ['decks'] });
@@ -106,7 +110,11 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
   useEffect(() => {
     return () => {
       if (quantityRef.current !== initialQuantityRef.current || foilQuantityRef.current !== initialFoilQuantityRef.current) {
-        collectionService.updateCardQuantity(card.id, quantityRef.current, foilQuantityRef.current);
+        const newQuantity = quantityRef.current;
+        const newFoilQuantity = foilQuantityRef.current;
+        collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity)
+          .then(() => patchAllCollectionCardsCache(queryClient, card.id, newQuantity, newFoilQuantity))
+          .catch(() => {});
       }
     };
   }, [card.id]);
@@ -220,7 +228,7 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
 
           {/* Number */}
           <div className="flex items-center flex-shrink-0">
-            <span className="text-xs font-bold text-gray-400">{formatCardNumber()}.</span>
+            <span className="text-xs font-bold text-gray-400">{showSetCode && <span className="text-gray-500">{card.setCode}·</span>}{formatCardNumber()}.</span>
           </div>
 
           {/* Card name */}

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { List, LayoutGrid } from 'lucide-react';
@@ -27,6 +27,11 @@ import { isSpecialCard } from '@/utils/cardUtils';
 type ViewMode = 'list' | 'image';
 
 const COLLECTION_FILTERS_KEY = 'collectionFilters';
+
+// "All chapters" view renders cards progressively to stay smooth with thousands of cards
+const ALL_CHAPTERS_PAGE_SIZE = 120;
+// In the "all chapters" view, ask for confirmation before a batch update touching more cards than this
+const LARGE_BATCH_THRESHOLD = 100;
 
 interface CollectionSpecificFilters {
   foilMode: FoilMode;
@@ -163,8 +168,14 @@ const searchParamsToFilters = (params: URLSearchParams): {
   };
 };
 
-export function ChapterCardsPage() {
+interface ChapterCardsPageProps {
+  // Show every card from every set (chapters, quests and promos) instead of a single chapter
+  allChapters?: boolean;
+}
+
+export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps = {}) {
   const { setCode } = useParams<{ setCode: string }>();
+  const viewModeStorageKey = allChapters ? 'allChaptersViewMode' : 'chapterViewMode';
   const navigate = useNavigate();
   const { t, cardLanguage } = useLanguage();
   const { formatPrice } = useCurrency();
@@ -176,7 +187,7 @@ export function ChapterCardsPage() {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    const saved = localStorage.getItem('chapterViewMode');
+    const saved = localStorage.getItem(viewModeStorageKey);
     return (saved === 'list' || saved === 'image') ? saved : 'list';
   });
 
@@ -280,14 +291,19 @@ export function ChapterCardsPage() {
 
   const handleViewModeChange = (mode: ViewMode) => {
     setViewMode(mode);
-    localStorage.setItem('chapterViewMode', mode);
+    localStorage.setItem(viewModeStorageKey, mode);
   };
 
-  // Load all cards once
+  // Reprints only make sense within a single chapter
+  const considerReprints = !allChapters && collectionFiltersState.considerReprints;
+
+  // Load all cards once (the 'chapterCards' prefix keeps card item invalidations working)
   const { data: chapterData, isLoading, isError, refetch } = useQuery({
-    queryKey: ['chapterCards', setCode, collectionFiltersState.considerReprints],
-    queryFn: () => collectionService.getChapterCards(setCode!, collectionFiltersState.considerReprints),
-    enabled: !!setCode,
+    queryKey: allChapters ? ['chapterCards', 'all'] : ['chapterCards', setCode, considerReprints],
+    queryFn: () => allChapters
+      ? collectionService.getAllCollectionCards()
+      : collectionService.getChapterCards(setCode!, considerReprints),
+    enabled: allChapters || !!setCode,
   });
 
   const allCards = chapterData?.cards;
@@ -298,7 +314,8 @@ export function ChapterCardsPage() {
     mutationFn: (updates: Array<{ cardId: string; delta: number; foilDelta: number }>) =>
       collectionService.batchUpdateQuantities(updates),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['chapterCards', setCode] });
+      // Invalidate every chapter view, including "all chapters", which shares these cards
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
     },
   });
@@ -323,7 +340,7 @@ export function ChapterCardsPage() {
   const filteredCards = useMemo(() => {
     return availableCards.filter((cardInfo) => {
       const { card, quantity, foilQuantity, ownedViaReprint } = cardInfo;
-      const { foilMode, collectionMode, playsetQuantity, showMode, considerReprints } = collectionFiltersState;
+      const { foilMode, collectionMode, playsetQuantity, showMode } = collectionFiltersState;
       const isSpecial = isSpecialCard(card);
 
       // Calculate owned quantity based on foilMode and card type
@@ -361,7 +378,32 @@ export function ChapterCardsPage() {
         return ownedQuantity < requiredQuantity;
       }
     });
-  }, [availableCards, collectionFiltersState]);
+  }, [availableCards, collectionFiltersState, considerReprints]);
+
+  // Progressive rendering for the "all chapters" view: reset to the first page when filters change,
+  // but not when data is refetched after a quantity update (keeps the scroll position)
+  const filtersKey = JSON.stringify([cardFilters, collectionFiltersState]);
+  const [visibleCount, setVisibleCount] = useState(ALL_CHAPTERS_PAGE_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setVisibleCount(ALL_CHAPTERS_PAGE_SIZE);
+  }, [filtersKey]);
+
+  const visibleCards = allChapters ? filteredCards.slice(0, visibleCount) : filteredCards;
+  const hasMoreCards = allChapters && visibleCount < filteredCards.length;
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!hasMoreCards || !sentinel) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) {
+        setVisibleCount(count => count + ALL_CHAPTERS_PAGE_SIZE);
+      }
+    }, { rootMargin: '800px' });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreCards, visibleCount, viewMode]);
 
   const handleCardClick = (card: Card) => {
     setSelectedCard(card);
@@ -370,6 +412,10 @@ export function ChapterCardsPage() {
   // Handler for batch +1/-1 on all filtered cards
   const handleBatchUpdate = (amount: number, isFoil: boolean) => {
     if (filteredCards.length === 0) return;
+    if (allChapters && filteredCards.length > LARGE_BATCH_THRESHOLD) {
+      const message = (t.collection?.batchConfirmLarge || 'Modify {count} cards?').replace('{count}', String(filteredCards.length));
+      if (!window.confirm(message)) return;
+    }
 
     const updates = filteredCards.map(({ card }) => ({
       cardId: card.id,
@@ -383,13 +429,15 @@ export function ChapterCardsPage() {
     setSelectedCard(null);
   };
 
-  if (!setCode) {
+  if (!setCode && !allChapters) {
     return null;
   }
 
   // Get set name from set translations (or use setCode as fallback)
   const setTranslation = set?.translations.find(t => t.language === cardLanguage) || set?.translations[0];
-  const setName = setTranslation?.name || setCode;
+  const setName = allChapters
+    ? (t.collection?.allChaptersTitle || 'Tous les chapitres')
+    : (setTranslation?.name || setCode || '');
 
   // Calculate collection percentage for this chapter
   const ownedCards = allCards?.filter(cardInfo =>
@@ -425,7 +473,7 @@ export function ChapterCardsPage() {
     rarities: cardFilters.rarities,
     types: cardFilters.types,
     costs: cardFilters.costs,
-    considerReprints: collectionFiltersState.considerReprints,
+    considerReprints,
   };
 
   return (
@@ -544,13 +592,13 @@ export function ChapterCardsPage() {
             onChange={setCardFilters}
             displayOptions={displayOptions}
             hideFormat
-            hideChapters
+            hideChapters={!allChapters}
           />
         </div>
 
         {/* Collection-specific filters */}
         <div className="mb-6 bg-gray-800/50 rounded-lg p-4 border border-gray-700 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 ${allChapters ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-4`}>
             <FoilModeFilter
               value={collectionFiltersState.foilMode}
               onChange={(value) => updateCollectionFilter('foilMode', value)}
@@ -565,12 +613,14 @@ export function ChapterCardsPage() {
               value={collectionFiltersState.showMode}
               onChange={(value) => updateCollectionFilter('showMode', value)}
             />
-            <div className="flex items-center">
-              <ReprintModeFilter
-                value={collectionFiltersState.considerReprints}
-                onChange={(value) => updateCollectionFilter('considerReprints', value)}
-              />
-            </div>
+            {!allChapters && (
+              <div className="flex items-center">
+                <ReprintModeFilter
+                  value={collectionFiltersState.considerReprints}
+                  onChange={(value) => updateCollectionFilter('considerReprints', value)}
+                />
+              </div>
+            )}
           </div>
           {/* Info message when showMode is 'all' */}
           {collectionFiltersState.showMode === 'all' && (
@@ -660,19 +710,26 @@ export function ChapterCardsPage() {
         {filteredCards.length > 0 && (
           viewMode === 'list' ? (
             <div className="columns-1 md:columns-2 xl:columns-3 2xl:columns-4 min-[2560px]:columns-5">
-              {filteredCards.map((cardInfo) => (
+              {visibleCards.map((cardInfo) => (
                 <div key={cardInfo.card.id} className="break-inside-avoid">
-                  <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={collectionFiltersState.considerReprints} />
+                  <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={considerReprints} showSetCode={allChapters} />
                 </div>
               ))}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
-              {filteredCards.map((cardInfo) => (
-                <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
+              {visibleCards.map((cardInfo) => (
+                <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} showSetCode={allChapters} />
               ))}
             </div>
           )
+        )}
+
+        {/* Sentinel that loads the next batch of cards when scrolled into view */}
+        {hasMoreCards && (
+          <div ref={loadMoreRef} className="py-8 flex justify-center">
+            <LoadingSpinner size="md" />
+          </div>
         )}
 
         {/* Empty State */}
