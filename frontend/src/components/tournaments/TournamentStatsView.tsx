@@ -260,7 +260,7 @@ export function TournamentStatsView({ tournament }: TournamentStatsViewProps) {
                     borderRadius: '8px',
                     color: '#e5e7eb',
                   }}
-                  formatter={(value: number | undefined) => [`${value ?? 0}%`, ts.colorPresence]}
+                  formatter={(value) => [`${Number(value ?? 0)}%`, ts.colorPresence]}
                 />
               </RadarChart>
             </ResponsiveContainer>
@@ -472,8 +472,8 @@ export function TournamentStatsView({ tournament }: TournamentStatsViewProps) {
                     borderRadius: '8px',
                     color: '#e5e7eb',
                   }}
-                  formatter={(value: number | undefined) => {
-                    const v = value ?? 0;
+                  formatter={(value) => {
+                    const v = Number(value ?? 0);
                     const pct = stats.totalWithColors > 0
                       ? Math.round((v / stats.totalWithColors) * 100)
                       : 0;
