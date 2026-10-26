@@ -418,13 +418,15 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
 
   // Handler for batch +1/-1 on all filtered cards
   const handleBatchUpdate = (amount: number, isFoil: boolean) => {
-    if (filteredCards.length === 0) return;
-    if (allChapters && filteredCards.length > LARGE_BATCH_THRESHOLD) {
-      const message = (t.collection?.batchConfirmLarge || 'Modify {count} cards?').replace('{count}', String(filteredCards.length));
+    // Only touch cards that exist in this finish (e.g. Enchanted cards have no non-foil version)
+    const targetCards = filteredCards.filter(({ card }) => (isFoil ? card.hasFoil : card.hasNonFoil));
+    if (targetCards.length === 0) return;
+    if (allChapters && targetCards.length > LARGE_BATCH_THRESHOLD) {
+      const message = (t.collection?.batchConfirmLarge || 'Modify {count} cards?').replace('{count}', String(targetCards.length));
       if (!window.confirm(message)) return;
     }
 
-    const updates = filteredCards.map(({ card }) => ({
+    const updates = targetCards.map(({ card }) => ({
       cardId: card.id,
       delta: isFoil ? 0 : amount,
       foilDelta: isFoil ? amount : 0,
