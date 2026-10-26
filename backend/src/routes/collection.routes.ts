@@ -790,4 +790,24 @@ router.get('/public/:userId', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * GET /api/collection/all-cards
+ * Get every card (all chapters, quests and promos) with user's collection quantities
+ */
+router.get('/all-cards', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const result = await collectionService.getAllCollectionCards(userId);
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error fetching all collection cards:', error);
+    res.status(500).json({ error: 'Failed to fetch all collection cards' });
+  }
+});
+
 export default router;

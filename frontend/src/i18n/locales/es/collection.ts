@@ -160,6 +160,9 @@ export const collection = {
   // Cartas especiales
   specialCategory: 'Especiales',
   allSpecialCards: 'Todas las cartas especiales',
+  allChaptersTitle: 'Todos los capítulos',
+  allChaptersSubtitle: 'Todas las cartas de todos los capítulos',
+  batchConfirmLarge: '¿Modificar las {count} cartas mostradas?',
   clickToView: 'Clic para ver',
   section: 'Sección',
   otherCards: 'Otras',

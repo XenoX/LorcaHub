@@ -279,6 +279,14 @@ class CollectionService {
   }
 
   /**
+   * Get every card (all chapters, quests and promos) with user's collection quantities
+   */
+  async getAllCollectionCards(): Promise<ChapterCardsResponse> {
+    const response = await api.get<ChapterCardsResponse>('/collection/all-cards');
+    return response.data;
+  }
+
+  /**
    * Get public collection statistics by set with filters
    */
   async getPublicCollectionStats(
