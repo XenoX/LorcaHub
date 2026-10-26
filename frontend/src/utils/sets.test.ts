@@ -17,6 +17,7 @@ describe('sets utils', () => {
       expect(SET_ACRONYMS).toHaveProperty('11', 'WSP');
       expect(SET_ACRONYMS).toHaveProperty('12', 'WIL');
       expect(SET_ACRONYMS).toHaveProperty('13', 'ATV');
+      expect(SET_ACRONYMS).toHaveProperty('14', 'HPC');
     });
 
     it('should not be empty', () => {
@@ -100,6 +101,7 @@ describe('sets utils', () => {
 
     it('should format set 13 as "13ATV"', () => {
       expect(formatSetReference('13')).toBe('13ATV');
+      expect(formatSetReference('14')).toBe('14HPC');
     });
 
     it('should format all defined sets correctly', () => {

@@ -15,6 +15,7 @@ export interface BulkAddOptions {
   colors?: string[];
   foilMode: 'all' | 'foil' | 'non-foil';
   considerReprints?: boolean;
+  includeAlternateVersions?: boolean;
 }
 
 export interface BulkPreviewResult {
@@ -77,6 +78,9 @@ class CollectionService {
 
     if (filters.considerReprints) {
       params.considerReprints = 'true';
+      if (filters.includeAlternateVersions) {
+        params.includeAlternateVersions = 'true';
+      }
     }
 
     const response = await api.get<SetCollectionStats[]>('/collection/stats', { params });
@@ -269,12 +273,23 @@ class CollectionService {
   /**
    * Get all cards from a chapter with user's collection quantities
    */
-  async getChapterCards(setCode: string, considerReprints: boolean = false): Promise<ChapterCardsResponse> {
+  async getChapterCards(setCode: string, considerReprints: boolean = false, includeAlternateVersions: boolean = false): Promise<ChapterCardsResponse> {
     const params: Record<string, string> = {};
     if (considerReprints) {
       params.considerReprints = 'true';
+      if (includeAlternateVersions) {
+        params.includeAlternateVersions = 'true';
+      }
     }
     const response = await api.get<ChapterCardsResponse>(`/collection/chapter/${setCode}`, { params });
+    return response.data;
+  }
+
+  /**
+   * Get every card (all chapters, quests and promos) with user's collection quantities
+   */
+  async getAllCollectionCards(): Promise<ChapterCardsResponse> {
+    const response = await api.get<ChapterCardsResponse>('/collection/all-cards');
     return response.data;
   }
 
@@ -315,6 +330,9 @@ class CollectionService {
 
     if (filters.considerReprints) {
       params.considerReprints = 'true';
+      if (filters.includeAlternateVersions) {
+        params.includeAlternateVersions = 'true';
+      }
     }
 
     const response = await api.get<SetCollectionStats[]>(`/collection/public/${userId}/stats`, { params });

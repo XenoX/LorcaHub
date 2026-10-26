@@ -1,14 +1,46 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
+import { execSync } from 'child_process'
+
+// Identifiant unique du build, comparé côté client avec /version.json pour détecter un nouveau déploiement
+function resolveBuildId(): string {
+  let sha = 'nogit'
+  try {
+    sha = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    // pas de git disponible (ex: build dans un conteneur)
+  }
+  return `${sha}-${Date.now()}`
+}
+
+const appBuildId = process.argv.includes('build') ? resolveBuildId() : 'dev'
+
+function versionFilePlugin(): Plugin {
+  return {
+    name: 'lorcahub-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ buildId: appBuildId }),
+      })
+    },
+  }
+}
 
 export default defineConfig({
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(appBuildId),
+  },
   build: {
     assetsInlineLimit: 0, // Désactive l'inline des assets - tous les fichiers sont copiés
   },
   plugins: [
     react(),
+    versionFilePlugin(),
     VitePWA({
       registerType: 'prompt',
       // Changer ce filename force la réinstallation du SW pour tous les utilisateurs

@@ -16,6 +16,7 @@ const mockGetPublicCollectionStats = vi.fn();
 const mockGetPublicChapterCards = vi.fn();
 const mockGetPublicSpecialCards = vi.fn();
 const mockGetPublicUserCollection = vi.fn();
+const mockGetAllCollectionCards = vi.fn();
 
 vi.mock('../services/collection/CollectionService', () => ({
   collectionService: {
@@ -32,6 +33,7 @@ vi.mock('../services/collection/CollectionService', () => ({
     getPublicChapterCards: mockGetPublicChapterCards,
     getPublicSpecialCards: mockGetPublicSpecialCards,
     getPublicUserCollection: mockGetPublicUserCollection,
+    getAllCollectionCards: mockGetAllCollectionCards,
   },
 }));
 
@@ -436,7 +438,7 @@ describe('Collection Routes', () => {
         vi.fn()
       );
 
-      expect(mockGetChapterCards).toHaveBeenCalledWith('user-123', '1', false);
+      expect(mockGetChapterCards).toHaveBeenCalledWith('user-123', '1', false, false);
       expect(jsonMock).toHaveBeenCalledWith(mockChapterCards);
     });
 
@@ -715,7 +717,7 @@ describe('Collection Routes', () => {
         vi.fn()
       );
 
-      expect(mockGetPublicChapterCards).toHaveBeenCalledWith('user-456', '1', false);
+      expect(mockGetPublicChapterCards).toHaveBeenCalledWith('user-456', '1', false, false);
       expect(jsonMock).toHaveBeenCalledWith(mockCards);
     });
 
@@ -777,6 +779,49 @@ describe('Collection Routes', () => {
 
       expect(statusMock).toHaveBeenCalledWith(403);
       expect(jsonMock).toHaveBeenCalledWith({ error: 'Collection is not public' });
+    });
+  });
+
+  describe('GET /api/collection/all-cards', () => {
+    const findHandler = async () => {
+      const { default: router } = await import('./collection.routes');
+      const layer = router.stack.find(l => l.route?.path === '/all-cards');
+      const handler = layer?.route?.stack[1]?.handle;
+      if (!handler) throw new Error('Route handler not found');
+      return handler;
+    };
+
+    it('should return all cards with collection info', async () => {
+      (mockRequest as AuthRequest).user = { id: 'user-123' };
+      const mockResult = { set: null, cards: [{ card: { id: 'card-1' }, quantity: 1, foilQuantity: 0 }] };
+      mockGetAllCollectionCards.mockResolvedValue(mockResult);
+
+      const handler = await findHandler();
+      await handler(mockRequest as AuthRequest, mockResponse as Response, vi.fn());
+
+      expect(mockGetAllCollectionCards).toHaveBeenCalledWith('user-123');
+      expect(jsonMock).toHaveBeenCalledWith(mockResult);
+    });
+
+    it('should return 401 if not authenticated', async () => {
+      (mockRequest as AuthRequest).user = undefined;
+
+      const handler = await findHandler();
+      await handler(mockRequest as AuthRequest, mockResponse as Response, vi.fn());
+
+      expect(mockGetAllCollectionCards).not.toHaveBeenCalled();
+      expect(statusMock).toHaveBeenCalledWith(401);
+    });
+
+    it('should return 500 on service error', async () => {
+      (mockRequest as AuthRequest).user = { id: 'user-123' };
+      mockGetAllCollectionCards.mockRejectedValue(new Error('boom'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const handler = await findHandler();
+      await handler(mockRequest as AuthRequest, mockResponse as Response, vi.fn());
+
+      expect(statusMock).toHaveBeenCalledWith(500);
     });
   });
 });

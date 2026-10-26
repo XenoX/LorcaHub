@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { updatesSocketService } from '../../services/updatesSocketService';
+import { useVersionCheck } from '../../hooks/useVersionCheck';
 
 export function UpdatePrompt() {
   const { t } = useLanguage();
   const [dismissed, setDismissed] = useState(false);
   const [socketUpdateAvailable, setSocketUpdateAvailable] = useState(false);
+  const newBuildAvailable = useVersionCheck();
 
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -38,13 +40,13 @@ export function UpdatePrompt() {
     };
   }, []);
 
-  const showPrompt = (needRefresh || socketUpdateAvailable) && !dismissed;
+  const showPrompt = (needRefresh || socketUpdateAvailable || newBuildAvailable) && !dismissed;
 
   const handleUpdate = () => {
     if (needRefresh) {
       updateServiceWorker(true);
     } else {
-      // For socket-triggered updates, just reload the page
+      // For socket-triggered or build-check updates, just reload the page
       window.location.reload();
     }
   };

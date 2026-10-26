@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CardWithCollectionInfo } from '@/types/collection.types';
 import { collectionService } from '@/services/collectionService';
+import { patchAllCollectionCardsCache, isSingleChapterQuery } from '@/utils/collectionQueryCache';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { CardType, type Card } from '@/types/card.types';
@@ -10,6 +11,8 @@ interface ChapterCardImageItemProps {
   cardInfo: CardWithCollectionInfo;
   readOnly?: boolean;
   onCardClick?: (card: Card) => void;
+  // Show a set code badge on the image (used when cards from several sets are mixed)
+  showSetCode?: boolean;
 }
 
 // Color to hex mapping for gradient borders
@@ -22,7 +25,7 @@ const COLOR_HEX: Record<string, string> = {
   'Steel': '#95A5A6',
 };
 
-export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }: ChapterCardImageItemProps) {
+export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick, showSetCode = false }: ChapterCardImageItemProps) {
   const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity } = cardInfo;
   const { cardLanguage, t } = useLanguage();
   const { formatPrice } = useCurrency();
@@ -75,8 +78,9 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
     mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {
       return collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
+    onSuccess: (_, { newQuantity, newFoilQuantity }) => {
+      patchAllCollectionCardsCache(queryClient, card.id, newQuantity, newFoilQuantity);
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'], predicate: isSingleChapterQuery });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
       queryClient.invalidateQueries({ queryKey: ['specialCards'] });
       queryClient.invalidateQueries({ queryKey: ['decks'] });
@@ -111,7 +115,11 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
   useEffect(() => {
     return () => {
       if (quantityRef.current !== initialQuantityRef.current || foilQuantityRef.current !== initialFoilQuantityRef.current) {
-        collectionService.updateCardQuantity(card.id, quantityRef.current, foilQuantityRef.current);
+        const newQuantity = quantityRef.current;
+        const newFoilQuantity = foilQuantityRef.current;
+        collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity)
+          .then(() => patchAllCollectionCardsCache(queryClient, card.id, newQuantity, newFoilQuantity))
+          .catch(() => {});
       }
     };
   }, [card.id]);
@@ -243,6 +251,11 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
             transition: 'opacity 0.4s ease',
           }}
         />
+        {showSetCode && (
+          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-gray-900/80 text-[10px] font-bold text-gray-200 pointer-events-none">
+            {card.setCode}·{card.number}{card.variant ? (card.variant.length === 1 ? card.variant : `/${card.variant.toUpperCase()}`) : ''}
+          </span>
+        )}
       </div>
 
       {/* Card Name and Version */}
