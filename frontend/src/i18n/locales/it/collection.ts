@@ -217,7 +217,9 @@ export const collection = {
       addCards: 'Aggiungi carte',
       adding: 'Aggiunta in corso...',
       considerReprints: 'Considera le ristampe',
-      considerReprintsHint: 'Le carte con lo stesso nome in capitoli diversi sono trattate come una sola carta. Se possiedi già abbastanza copie di una versione, le altre versioni non verranno aggiunte.',
+      considerReprintsHint: 'Le carte con lo stesso nome in capitoli diversi sono trattate come una sola carta. Vengono aggiunte solo le copie mancanti, su una sola versione.',
+      includeAlternateVersions: 'Includi promo e versioni speciali',
+      includeAlternateVersionsHint: 'Anche le copie promo, incantate, epiche e iconiche contano per l\'obiettivo: aggiungi solo ciò che ti serve per giocare.',
     },
     // Clear list
     clearWishlist: 'Svuota lista',
@@ -236,6 +238,8 @@ export const collection = {
     // Reprint mode
     considerReprints: 'Considera le ristampe',
     considerReprintsHint: 'Conta le carte possedute in altri capitoli con lo stesso nome',
+    includeAlternateVersions: 'Includi promo e versioni speciali',
+    includeAlternateVersionsHint: 'Conta anche le versioni promo, incantate, epiche e iconiche come copie della stessa carta',
     ownedViaReprintHint: '{count} posseduta/e tramite altri capitoli',
     totalCopies: '{count} carte in totale',
   };

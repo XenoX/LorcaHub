@@ -29,6 +29,107 @@ function isPromoCard(card: { number: number; rarity: string }): boolean {
          CLASSIC_RARITIES.includes(card.rarity as CardRarity);
 }
 
+/**
+ * Whether a card's copies are pooled with other cards of the same name when counting reprints.
+ * By default only classic rarities (reprints of the same card in other chapters) are pooled.
+ * With includeAlternateVersions, every version counts: promos, enchanted, epic, iconic, etc.
+ */
+export function isReprintGroupEligible(rarity: string, includeAlternateVersions: boolean): boolean {
+  return includeAlternateVersions || CLASSIC_RARITIES.includes(rarity as CardRarity);
+}
+
+export interface WishlistCandidate {
+  id: string;
+  rarity: string;
+  hasNonFoil: boolean;
+  hasFoil: boolean;
+  fullName: string;
+  setCode: string;
+  number: number;
+}
+
+function isAvailableInFoilMode(card: WishlistCandidate, foilMode: 'all' | 'foil' | 'non-foil'): boolean {
+  if (foilMode === 'foil') return card.hasFoil;
+  if (foilMode === 'non-foil') return card.hasNonFoil;
+  return card.hasNonFoil || card.hasFoil;
+}
+
+/**
+ * Order the versions of a card from most to least preferred for the wishlist:
+ * available in the requested finish, classic rarity, most recent chapter, then lowest number.
+ */
+function compareWishlistVersions(a: WishlistCandidate, b: WishlistCandidate, foilMode: 'all' | 'foil' | 'non-foil'): number {
+  const availableDiff = Number(isAvailableInFoilMode(b, foilMode)) - Number(isAvailableInFoilMode(a, foilMode));
+  if (availableDiff !== 0) return availableDiff;
+  const classicDiff = Number(CLASSIC_RARITIES.includes(b.rarity as CardRarity)) - Number(CLASSIC_RARITIES.includes(a.rarity as CardRarity));
+  if (classicDiff !== 0) return classicDiff;
+  const setA = parseInt(a.setCode, 10);
+  const setB = parseInt(b.setCode, 10);
+  if (Number.isNaN(setA) !== Number.isNaN(setB)) return Number.isNaN(setA) ? 1 : -1;
+  if (!Number.isNaN(setA) && setA !== setB) return setB - setA;
+  return a.number - b.number;
+}
+
+/**
+ * Decide which cards to put on the wishlist and how many copies.
+ * - Without reprints: each card is topped up to the threshold on its own.
+ * - With reprints: copies of every eligible version of a card (same English full name) are pooled.
+ *   If the pool is short, only the missing copies are added, once, on the preferred version.
+ */
+export function planWishlistAdditions(params: {
+  cards: WishlistCandidate[];
+  reprintPool: WishlistCandidate[];
+  getOwnedCount: (cardId: string) => number;
+  threshold: number;
+  foilMode: 'all' | 'foil' | 'non-foil';
+  considerReprints: boolean;
+  includeAlternateVersions: boolean;
+}): Array<{ card: WishlistCandidate; quantity: number }> {
+  const { cards, reprintPool, getOwnedCount, threshold, foilMode, considerReprints, includeAlternateVersions } = params;
+  const additions: Array<{ card: WishlistCandidate; quantity: number }> = [];
+
+  const addIndividually = (card: WishlistCandidate) => {
+    const owned = getOwnedCount(card.id);
+    if (owned < threshold) additions.push({ card, quantity: threshold - owned });
+  };
+
+  if (!considerReprints) {
+    cards.forEach(addIndividually);
+    return additions;
+  }
+
+  // Total owned per card name, across every eligible version
+  const ownedByName = new Map<string, number>();
+  const countedIds = new Set<string>();
+  for (const card of reprintPool) {
+    if (!card.fullName || countedIds.has(card.id) || !isReprintGroupEligible(card.rarity, includeAlternateVersions)) continue;
+    countedIds.add(card.id);
+    const key = card.fullName.toLowerCase();
+    ownedByName.set(key, (ownedByName.get(key) || 0) + getOwnedCount(card.id));
+  }
+
+  // Group the filtered cards by name; ineligible ones are handled on their own
+  const versionsByName = new Map<string, WishlistCandidate[]>();
+  for (const card of cards) {
+    if (!card.fullName || !isReprintGroupEligible(card.rarity, includeAlternateVersions)) {
+      addIndividually(card);
+      continue;
+    }
+    const key = card.fullName.toLowerCase();
+    if (!versionsByName.has(key)) versionsByName.set(key, []);
+    versionsByName.get(key)!.push(card);
+  }
+
+  for (const [key, versions] of versionsByName) {
+    const missing = threshold - (ownedByName.get(key) || 0);
+    if (missing <= 0) continue;
+    const preferred = [...versions].sort((a, b) => compareWishlistVersions(a, b, foilMode))[0];
+    additions.push({ card: preferred, quantity: missing });
+  }
+
+  return additions;
+}
+
 // Redis cache keys for card lookups during imports
 const CARD_CACHE_KEY = 'collection:card-cache';
 const TRANSLATION_CACHE_KEY = 'collection:translation-cache';
@@ -46,6 +147,8 @@ export interface CollectionFilters {
   costs?: number[];
   inkwell?: boolean;
   considerReprints?: boolean;
+  // With considerReprints: also pool promos, enchanted, epic, iconic and other versions
+  includeAlternateVersions?: boolean;
 }
 
 export interface BulkAddOptions {
@@ -55,6 +158,8 @@ export interface BulkAddOptions {
   colors?: string[];
   foilMode: 'all' | 'foil' | 'non-foil';
   considerReprints?: boolean;
+  // With considerReprints: also pool promos, enchanted, epic, iconic and other versions
+  includeAlternateVersions?: boolean;
 }
 
 export interface BulkPreviewResult {
@@ -380,7 +485,10 @@ export class CollectionService {
       costs,
       inkwell,
       considerReprints = false,
+      includeAlternateVersions = false,
     } = filters;
+    // Alternate versions only make sense on top of reprint pooling
+    const poolAlternateVersions = considerReprints && includeAlternateVersions;
 
     // Standard rarities (non-foil progress bar)
     const standardRarities: CardRarity[] = [
@@ -514,31 +622,34 @@ export class CollectionService {
     }
 
     // Build reprint ownership map if considerReprints is enabled
-    // Maps fullName (lowercase) -> total owned quantity across all reprints
+    // Maps fullName (lowercase) -> total owned quantity across all eligible versions.
+    // Built from the whole collection, not the filtered cards, so page filters (e.g. rarity)
+    // don't hide copies owned in another version.
     const reprintOwnershipMap = new Map<string, number>();
     if (considerReprints) {
-      for (const card of allCards) {
-        // Only group standard rarities (not special cards)
-        if (!standardRarities.includes(card.rarity) || isPromoCard(card)) continue;
+      const eligibleItems = userCollection.filter(item =>
+        poolAlternateVersions || (standardRarities.includes(item.card.rarity) && !isPromoCard(item.card))
+      );
+      const enNames = await prisma.cardTranslation.findMany({
+        where: { language: 'en', cardId: { in: eligibleItems.map(item => item.cardId) } },
+        select: { cardId: true, fullName: true },
+      });
+      const nameByCardId = new Map(enNames.map(n => [n.cardId, n.fullName.toLowerCase()]));
 
-        const translations = (card as any).translations;
-        const fullName = translations?.[0]?.fullName?.toLowerCase();
+      for (const item of eligibleItems) {
+        const fullName = nameByCardId.get(item.cardId);
         if (!fullName) continue;
-
-        const collectionItem = collectionMap.get(card.id);
-        if (!collectionItem) continue;
 
         let owned = 0;
         if (foilMode === 'all') {
-          owned = collectionItem.quantity + collectionItem.foilQuantity;
+          owned = item.quantity + item.foilQuantity;
         } else if (foilMode === 'foil') {
-          owned = collectionItem.foilQuantity;
+          owned = item.foilQuantity;
         } else {
-          owned = collectionItem.quantity;
+          owned = item.quantity;
         }
 
-        const currentTotal = reprintOwnershipMap.get(fullName) || 0;
-        reprintOwnershipMap.set(fullName, currentTotal + owned);
+        reprintOwnershipMap.set(fullName, (reprintOwnershipMap.get(fullName) || 0) + owned);
       }
     }
 
@@ -671,6 +782,21 @@ export class CollectionService {
 
       for (const card of allSpecialCards) {
         const collectionItem = collectionMap.get(card.id);
+
+        // With alternate versions pooled, a special version counts as owned when the
+        // copies owned across all versions of the card reach the target
+        if (poolAlternateVersions) {
+          if (collectionItem) {
+            setTotalPrice += calculateItemPrice(collectionItem);
+            setTotalQuantity += collectionItem.quantity + collectionItem.foilQuantity;
+          }
+          const fullName = (card as any).translations?.[0]?.fullName?.toLowerCase();
+          if (fullName && (reprintOwnershipMap.get(fullName) || 0) >= requiredQuantity) {
+            specialOwned++;
+          }
+          continue;
+        }
+
         if (!collectionItem) continue;
 
         // Calculate price for this card
@@ -1057,7 +1183,7 @@ export class CollectionService {
    * Helper method to get cards from Redis cache with filters
    * Uses CardCacheService for optimized retrieval
    */
-  private async getCardsFromCacheWithFilters(options: BulkAddOptions): Promise<Array<{ id: string; rarity: string; hasNonFoil: boolean; hasFoil: boolean; fullName: string }>> {
+  private async getCardsFromCacheWithFilters(options: BulkAddOptions, { includePromos = false }: { includePromos?: boolean } = {}): Promise<WishlistCandidate[]> {
     const { setCodes, rarities, colors } = options;
 
     let cachedCards;
@@ -1088,7 +1214,10 @@ export class CollectionService {
 
     // Exclude promo cards (classic rarity but number > 204) from bulk add
     // These are special/promo cards that shouldn't be added in bulk
-    cachedCards = cachedCards.filter(card => !isPromoCard(card));
+    // (kept when only counting what the user owns across versions)
+    if (!includePromos) {
+      cachedCards = cachedCards.filter(card => !isPromoCard(card));
+    }
 
     return cachedCards.map(card => {
       // Get English translation for fullName (consistent across languages for reprint matching)
@@ -1101,6 +1230,8 @@ export class CollectionService {
         hasNonFoil: card.hasNonFoil,
         hasFoil: card.hasFoil,
         fullName,
+        setCode: card.setCode,
+        number: card.number,
       };
     });
   }
@@ -1111,116 +1242,79 @@ export class CollectionService {
    * Optimized: uses Redis cache for card data
    */
   async previewWishlistBulk(userId: string, options: BulkAddOptions): Promise<BulkPreviewResult> {
-    const { threshold, foilMode, considerReprints } = options;
+    const { updates } = await this.getWishlistUpdates(userId, options);
+
+    return {
+      uniqueCards: updates.length,
+      totalQuantity: updates.reduce((sum, u) => sum + u.wishQuantity + u.wishFoilQuantity, 0),
+    };
+  }
+
+  /**
+   * Compute the wishlist quantities a bulk add would set (shared by preview and execute)
+   */
+  private async getWishlistUpdates(userId: string, options: BulkAddOptions) {
+    const { threshold, foilMode, considerReprints = false, includeAlternateVersions = false } = options;
 
     // Get cards from Redis cache (optimized)
     const cards = await this.getCardsFromCacheWithFilters(options);
-
     if (cards.length === 0) {
-      return { uniqueCards: 0, totalQuantity: 0 };
+      return { updates: [], collectionMap: new Map<string, { cardId: string }>() };
     }
 
-    // If considerReprints is enabled, we need to fetch ALL cards to calculate reprint totals
-    // (not just the filtered ones)
-    let allCardsForReprints: typeof cards = [];
-    if (considerReprints) {
-      allCardsForReprints = await this.getCardsFromCacheWithFilters({
-        ...options,
-        setCodes: undefined, // Get all sets for reprint calculation
-        rarities: undefined, // Get all rarities for reprint calculation
-      });
-    }
+    // With reprints, owned copies are counted across ALL versions (not just the filtered ones)
+    const reprintPool = considerReprints
+      ? await this.getCardsFromCacheWithFilters(
+          { ...options, setCodes: undefined, rarities: undefined },
+          { includePromos: includeAlternateVersions },
+        )
+      : [];
 
-    const cardIds = considerReprints
-      ? allCardsForReprints.map(c => c.id)
-      : cards.map(c => c.id);
-
-    // Get user's collection for these cards
+    const cardIds = considerReprints ? reprintPool.map(c => c.id) : cards.map(c => c.id);
     const userCollection = await prisma.userCardCollection.findMany({
-      where: {
-        userId,
-        cardId: { in: cardIds },
-      },
-      select: {
-        cardId: true,
-        quantity: true,
-        foilQuantity: true,
-      },
+      where: { userId, cardId: { in: cardIds } },
     });
+    const collectionMap = new Map(userCollection.map(item => [item.cardId, item]));
 
-    const collectionMap = new Map(
-      userCollection.map(item => [item.cardId, item])
-    );
-
-    // Helper to get owned count for a card
     const getOwnedCount = (cardId: string): number => {
-      const collectionItem = collectionMap.get(cardId);
-      if (!collectionItem) return 0;
-
-      if (foilMode === 'all') {
-        return collectionItem.quantity + collectionItem.foilQuantity;
-      } else if (foilMode === 'foil') {
-        return collectionItem.foilQuantity;
-      } else {
-        return collectionItem.quantity;
-      }
+      const item = collectionMap.get(cardId);
+      if (!item) return 0;
+      if (foilMode === 'foil') return item.foilQuantity;
+      if (foilMode === 'non-foil') return item.quantity;
+      return item.quantity + item.foilQuantity;
     };
 
-    let uniqueCards = 0;
-    let totalQuantity = 0;
+    const additions = planWishlistAdditions({
+      cards,
+      reprintPool,
+      getOwnedCount,
+      threshold,
+      foilMode,
+      considerReprints,
+      includeAlternateVersions,
+    });
 
-    if (considerReprints) {
-      // Reprint-eligible rarities (special rarities are treated individually)
-      const REPRINT_ELIGIBLE_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY'];
-
-      // Build a map of fullName -> total owned across all reprints (using ALL cards)
-      const reprintTotalOwned = new Map<string, number>();
-      for (const card of allCardsForReprints) {
-        if (REPRINT_ELIGIBLE_RARITIES.includes(card.rarity)) {
-          const key = card.fullName.toLowerCase();
-          const currentTotal = reprintTotalOwned.get(key) || 0;
-          reprintTotalOwned.set(key, currentTotal + getOwnedCount(card.id));
-        }
+    // Put the copies on the finish the user asked for (or the one the card exists in)
+    const updates: Array<{ cardId: string; wishQuantity: number; wishFoilQuantity: number }> = [];
+    for (const { card, quantity } of additions) {
+      let wishQuantity = 0;
+      let wishFoilQuantity = 0;
+      if (foilMode === 'foil') {
+        if (card.hasFoil) wishFoilQuantity = quantity;
+      } else if (foilMode === 'non-foil') {
+        if (card.hasNonFoil) wishQuantity = quantity;
+      } else if (card.hasNonFoil) {
+        // 'all': prefer non-foil, fallback to foil
+        wishQuantity = quantity;
+      } else if (card.hasFoil) {
+        wishFoilQuantity = quantity;
       }
-
-      // Now process only the filtered cards
-      for (const card of cards) {
-        const owned = getOwnedCount(card.id);
-
-        if (REPRINT_ELIGIBLE_RARITIES.includes(card.rarity)) {
-          // Check total owned across all reprints
-          const key = card.fullName.toLowerCase();
-          const totalReprintOwned = reprintTotalOwned.get(key) || 0;
-
-          // Only add if total across reprints is below threshold AND this specific card is missing
-          if (totalReprintOwned < threshold && owned < threshold) {
-            const quantityToAdd = threshold - owned;
-            uniqueCards++;
-            totalQuantity += quantityToAdd;
-          }
-        } else {
-          // Special rarities: treat individually (no reprint grouping)
-          if (owned < threshold) {
-            const quantityToAdd = threshold - owned;
-            uniqueCards++;
-            totalQuantity += quantityToAdd;
-          }
-        }
-      }
-    } else {
-      // Original logic - treat each card individually
-      for (const card of cards) {
-        const owned = getOwnedCount(card.id);
-
-        if (owned < threshold) {
-          const quantityToAdd = threshold - owned;
-          uniqueCards++;
-          totalQuantity += quantityToAdd;
-        }
+      if (wishQuantity > 0 || wishFoilQuantity > 0) {
+        updates.push({ cardId: card.id, wishQuantity, wishFoilQuantity });
       }
     }
 
-    return { uniqueCards, totalQuantity };
+    return { updates, collectionMap };
   }
 
   /**
@@ -1229,117 +1323,7 @@ export class CollectionService {
    * Optimized: uses Redis cache for card data
    */
   async executeWishlistBulk(userId: string, options: BulkAddOptions): Promise<BulkExecuteResult> {
-    const { threshold, foilMode, considerReprints } = options;
-
-    // Get cards from Redis cache (optimized)
-    const cards = await this.getCardsFromCacheWithFilters(options);
-
-    if (cards.length === 0) {
-      return { added: 0, updated: 0, totalQuantity: 0 };
-    }
-
-    // If considerReprints is enabled, we need to fetch ALL cards to calculate reprint totals
-    let allCardsForReprints: typeof cards = [];
-    if (considerReprints) {
-      allCardsForReprints = await this.getCardsFromCacheWithFilters({
-        ...options,
-        setCodes: undefined,
-        rarities: undefined,
-      });
-    }
-
-    const cardIds = considerReprints
-      ? allCardsForReprints.map(c => c.id)
-      : cards.map(c => c.id);
-
-    // Get user's collection for these cards
-    const userCollection = await prisma.userCardCollection.findMany({
-      where: {
-        userId,
-        cardId: { in: cardIds },
-      },
-    });
-
-    const collectionMap = new Map(
-      userCollection.map(item => [item.cardId, item])
-    );
-
-    // Helper to get owned count for a card
-    const getOwnedCount = (cardId: string): number => {
-      const collectionItem = collectionMap.get(cardId);
-      if (!collectionItem) return 0;
-
-      if (foilMode === 'all') {
-        return collectionItem.quantity + collectionItem.foilQuantity;
-      } else if (foilMode === 'foil') {
-        return collectionItem.foilQuantity;
-      } else {
-        return collectionItem.quantity;
-      }
-    };
-
-    // Reprint-eligible rarities
-    const REPRINT_ELIGIBLE_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY'];
-
-    // Build reprint total map if needed
-    let reprintTotalOwned = new Map<string, number>();
-    if (considerReprints) {
-      for (const card of allCardsForReprints) {
-        if (REPRINT_ELIGIBLE_RARITIES.includes(card.rarity)) {
-          const key = card.fullName.toLowerCase();
-          const currentTotal = reprintTotalOwned.get(key) || 0;
-          reprintTotalOwned.set(key, currentTotal + getOwnedCount(card.id));
-        }
-      }
-    }
-
-    const updates: Array<{ cardId: string; wishQuantity: number; wishFoilQuantity: number }> = [];
-
-    for (const card of cards) {
-      const owned = getOwnedCount(card.id);
-
-      // Check if we should add this card
-      let shouldAdd = false;
-
-      if (considerReprints && REPRINT_ELIGIBLE_RARITIES.includes(card.rarity)) {
-        const key = card.fullName.toLowerCase();
-        const totalReprintOwned = reprintTotalOwned.get(key) || 0;
-        shouldAdd = totalReprintOwned < threshold && owned < threshold;
-      } else {
-        shouldAdd = owned < threshold;
-      }
-
-      if (shouldAdd) {
-        const quantityToAdd = threshold - owned;
-
-        // Determine where to add based on card availability and foilMode
-        let wishQuantity = 0;
-        let wishFoilQuantity = 0;
-
-        if (foilMode === 'foil') {
-          // User wants foil only
-          if (card.hasFoil) {
-            wishFoilQuantity = quantityToAdd;
-          }
-        } else if (foilMode === 'non-foil') {
-          // User wants non-foil only
-          if (card.hasNonFoil) {
-            wishQuantity = quantityToAdd;
-          }
-        } else {
-          // foilMode === 'all' - prefer non-foil, fallback to foil
-          if (card.hasNonFoil) {
-            wishQuantity = quantityToAdd;
-          } else if (card.hasFoil) {
-            wishFoilQuantity = quantityToAdd;
-          }
-        }
-
-        if (wishQuantity > 0 || wishFoilQuantity > 0) {
-          updates.push({ cardId: card.id, wishQuantity, wishFoilQuantity });
-        }
-      }
-    }
+    const { updates, collectionMap } = await this.getWishlistUpdates(userId, options);
 
     if (updates.length === 0) {
       return { added: 0, updated: 0, totalQuantity: 0 };
@@ -1663,7 +1647,10 @@ export class CollectionService {
    * Get all cards from a chapter with user's collection quantities
    * Optimized: only select fields needed by frontend
    */
-  async getChapterCards(userId: string, setCode: string, considerReprints: boolean = false) {
+  async getChapterCards(userId: string, setCode: string, considerReprints: boolean = false, includeAlternateVersions: boolean = false) {
+    // With alternate versions, promos/enchanted/etc. of the same card are pooled too,
+    // including versions printed in this same chapter
+    const poolAlternateVersions = considerReprints && includeAlternateVersions;
     // Get set information from Redis cache
     const set = await ReferenceDataCacheService.getSetByCodeWithTranslations(setCode);
 
@@ -1715,17 +1702,18 @@ export class CollectionService {
     }
 
     // Build reprint ownership map if considerReprints is enabled
-    // Maps fullName (lowercase) -> total owned via OTHER chapters (not this one)
+    // Maps fullName (lowercase) -> total owned via OTHER chapters (not this one),
+    // or via every version (this chapter included) when alternate versions are pooled
     const reprintOwnershipMap = new Map<string, number>();
 
     if (considerReprints) {
-      // Standard rarities that can have reprints
-      const REPRINT_ELIGIBLE_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY'];
+      const isEligible = (rarity: string) => isReprintGroupEligible(rarity, poolAlternateVersions);
+      const isCounted = (cardSetCode: string) => poolAlternateVersions || cardSetCode !== setCode;
 
       // Get fullNames of reprint-eligible cards in this chapter (lowercase for case-insensitive matching)
       const fullNamesToFind: string[] = [];
       for (const card of cards) {
-        if (!REPRINT_ELIGIBLE_RARITIES.includes(card.rarity)) continue;
+        if (!isEligible(card.rarity)) continue;
         const enTranslation = card.translations.find(t => t.language === 'en');
         if (enTranslation?.fullName) {
           fullNamesToFind.push(enTranslation.fullName.toLowerCase());
@@ -1748,9 +1736,9 @@ export class CollectionService {
           AND LOWER(ct."fullName") IN (${Prisma.join(fullNamesToFind)})
         `;
 
-        // Get card IDs for reprints (excluding current set)
+        // Get card IDs for reprints (excluding current set, unless alternate versions are pooled)
         const reprintCardIds = reprintTranslations
-          .filter(t => t.cardSetCode !== setCode && REPRINT_ELIGIBLE_RARITIES.includes(t.cardRarity))
+          .filter(t => isCounted(t.cardSetCode) && isEligible(t.cardRarity))
           .map(t => t.cardId);
 
         if (reprintCardIds.length > 0) {
@@ -1768,8 +1756,8 @@ export class CollectionService {
 
           // Build the ownership map
           for (const t of reprintTranslations) {
-            if (t.cardSetCode === setCode) continue; // Skip cards from current set
-            if (!REPRINT_ELIGIBLE_RARITIES.includes(t.cardRarity)) continue;
+            if (!isCounted(t.cardSetCode)) continue;
+            if (!isEligible(t.cardRarity)) continue;
 
             const collectionItem = reprintCollectionMap.get(t.cardId);
             if (!collectionItem) continue;
@@ -1794,7 +1782,11 @@ export class CollectionService {
         if (considerReprints) {
           const enTranslation = card.translations.find(t => t.language === 'en');
           if (enTranslation?.fullName) {
-            ownedViaReprint = reprintOwnershipMap.get(enTranslation.fullName.toLowerCase()) || 0;
+            const groupOwned = reprintOwnershipMap.get(enTranslation.fullName.toLowerCase()) || 0;
+            // The pooled total includes this card's own copies: keep only the other versions
+            ownedViaReprint = poolAlternateVersions
+              ? Math.max(0, groupOwned - (collectionItem?.quantity || 0) - (collectionItem?.foilQuantity || 0))
+              : groupOwned;
           }
         }
 
@@ -1840,12 +1832,12 @@ export class CollectionService {
   /**
    * Get public chapter cards (only if collection is public)
    */
-  async getPublicChapterCards(userId: string, setCode: string, considerReprints: boolean = false) {
+  async getPublicChapterCards(userId: string, setCode: string, considerReprints: boolean = false, includeAlternateVersions: boolean = false) {
     const isPublic = await this.isCollectionPublic(userId);
     if (!isPublic) {
       throw new Error('Collection is not public');
     }
-    return this.getChapterCards(userId, setCode, considerReprints);
+    return this.getChapterCards(userId, setCode, considerReprints, includeAlternateVersions);
   }
 
   /**

@@ -47,6 +47,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
       inkwell,
       language = 'fr',
       considerReprints,
+      includeAlternateVersions,
     } = req.query;
 
     const filters = {
@@ -61,6 +62,8 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
       costs: costs ? (costs as string).split(',').map(Number) : undefined,
       inkwell: inkwell !== undefined ? inkwell === 'true' : undefined,
       considerReprints: considerReprints === 'true',
+      // undefined when off, so existing stats cache keys stay the same
+      includeAlternateVersions: includeAlternateVersions === 'true' || undefined,
     };
 
     const stats = await collectionService.getCollectionStats(userId, filters, language as string);
@@ -232,7 +235,7 @@ router.post('/wishlist/bulk/preview', authenticate, async (req: AuthRequest, res
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { threshold, setCodes, rarities, colors, foilMode, considerReprints } = req.body;
+    const { threshold, setCodes, rarities, colors, foilMode, considerReprints, includeAlternateVersions } = req.body;
 
     if (typeof threshold !== 'number' || threshold < 0) {
       return res.status(400).json({ error: 'Invalid threshold value' });
@@ -245,6 +248,7 @@ router.post('/wishlist/bulk/preview', authenticate, async (req: AuthRequest, res
       colors: colors || undefined,
       foilMode: foilMode || 'all',
       considerReprints: considerReprints || false,
+      includeAlternateVersions: includeAlternateVersions || false,
     };
 
     const result = await collectionService.previewWishlistBulk(userId, options);
@@ -266,7 +270,7 @@ router.post('/wishlist/bulk', authenticate, async (req: AuthRequest, res: Respon
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { threshold, setCodes, rarities, colors, foilMode, considerReprints } = req.body;
+    const { threshold, setCodes, rarities, colors, foilMode, considerReprints, includeAlternateVersions } = req.body;
 
     if (typeof threshold !== 'number' || threshold < 0) {
       return res.status(400).json({ error: 'Invalid threshold value' });
@@ -279,6 +283,7 @@ router.post('/wishlist/bulk', authenticate, async (req: AuthRequest, res: Respon
       colors: colors || undefined,
       foilMode: foilMode || 'all',
       considerReprints: considerReprints || false,
+      includeAlternateVersions: includeAlternateVersions || false,
     };
 
     const result = await collectionService.executeWishlistBulk(userId, options);
@@ -565,9 +570,9 @@ router.get('/chapter/:setCode', authenticate, async (req: AuthRequest, res: Resp
     }
 
     const { setCode } = req.params;
-    const { considerReprints } = req.query;
+    const { considerReprints, includeAlternateVersions } = req.query;
 
-    const cards = await collectionService.getChapterCards(userId, setCode, considerReprints === 'true');
+    const cards = await collectionService.getChapterCards(userId, setCode, considerReprints === 'true', includeAlternateVersions === 'true');
 
     res.json(cards);
   } catch (error) {
@@ -659,6 +664,7 @@ router.get('/public/:userId/stats', async (req: Request, res: Response) => {
       inkwell,
       language = 'fr',
       considerReprints,
+      includeAlternateVersions,
     } = req.query;
 
     const filters = {
@@ -673,6 +679,8 @@ router.get('/public/:userId/stats', async (req: Request, res: Response) => {
       costs: costs ? (costs as string).split(',').map(Number) : undefined,
       inkwell: inkwell !== undefined ? inkwell === 'true' : undefined,
       considerReprints: considerReprints === 'true',
+      // undefined when off, so existing stats cache keys stay the same
+      includeAlternateVersions: includeAlternateVersions === 'true' || undefined,
     };
 
     const stats = await collectionService.getPublicCollectionStats(userId, filters, language as string);
@@ -756,9 +764,9 @@ router.get('/public/:userId/special', async (req: Request, res: Response) => {
 router.get('/public/:userId/chapter/:setCode', async (req: Request, res: Response) => {
   try {
     const { userId, setCode } = req.params;
-    const { considerReprints } = req.query;
+    const { considerReprints, includeAlternateVersions } = req.query;
 
-    const cards = await collectionService.getPublicChapterCards(userId, setCode, considerReprints === 'true');
+    const cards = await collectionService.getPublicChapterCards(userId, setCode, considerReprints === 'true', includeAlternateVersions === 'true');
 
     res.json(cards);
   } catch (error: any) {
