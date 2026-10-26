@@ -14,6 +14,14 @@ import { useIsMobile } from '../../hooks/useIsMobile';
 const CANVAS_WIDTH_DESKTOP = 2400;
 const CANVAS_WIDTH_MOBILE = 1200;
 
+// Render the export at a higher resolution than the layout so card text stays readable
+// (source card images are ~1468px wide, while a card in the layout is only ~250-400px wide)
+const EXPORT_SCALE_DESKTOP = 2;
+const EXPORT_SCALE_MOBILE = 1.5;
+// Max canvas area in pixels; iOS Safari fails above ~16.7M pixels
+const MAX_CANVAS_AREA_DESKTOP = 64_000_000;
+const MAX_CANVAS_AREA_MOBILE = 16_000_000;
+
 export type ExportViewMode = 'stack' | 'badge' | 'list';
 export type ExportSortMode = 'type' | 'cost' | 'name' | 'custom';
 
@@ -229,12 +237,18 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
       // Small delay to ensure rendering is complete
       await new Promise(resolve => setTimeout(resolve, 500));
 
+      // Higher render scale for sharper card text, capped so very long decks don't exceed canvas limits
+      const targetScale = isMobile ? EXPORT_SCALE_MOBILE : EXPORT_SCALE_DESKTOP;
+      const maxArea = isMobile ? MAX_CANVAS_AREA_MOBILE : MAX_CANVAS_AREA_DESKTOP;
+      const layoutArea = exportElement.offsetWidth * exportElement.offsetHeight;
+      const renderScale = layoutArea > 0 ? Math.min(targetScale, Math.sqrt(maxArea / layoutArea)) : targetScale;
+
       const canvas = await html2canvas(exportElement, {
         backgroundColor: '#1F2937', // Solid background for JPEG compatibility (no transparency)
         useCORS: true,
         allowTaint: true,
         logging: false,
-        scale: 1, // Force scale 1 for consistent 72 DPI output regardless of device pixel ratio
+        scale: renderScale, // Fixed scale (not the device pixel ratio) for consistent output across devices
       } as any);
 
       // Create a new canvas with opaque background to ensure JPEG export works
@@ -258,7 +272,8 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
       };
 
       // Convert to JPEG using toDataURL (more reliable than toBlob on Safari/iOS)
-      const dataUrl = (ctx ? opaqueCanvas : canvas).toDataURL('image/jpeg', 1.0);
+      // 0.92 keeps text crisp while keeping the file size reasonable at the higher resolution
+      const dataUrl = (ctx ? opaqueCanvas : canvas).toDataURL('image/jpeg', 0.92);
 
       // Convert data URL to blob
       const byteString = atob(dataUrl.split(',')[1]);
