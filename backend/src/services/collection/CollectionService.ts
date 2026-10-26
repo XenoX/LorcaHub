@@ -130,6 +130,33 @@ export function planWishlistAdditions(params: {
   return additions;
 }
 
+/**
+ * Keep owned copies only in the finishes a card actually exists in
+ * (e.g. an Enchanted card has no non-foil version).
+ * - 'drop': copies in a missing finish are discarded.
+ * - 'move-or-drop': they are moved to the existing finish when that one is empty
+ *   (e.g. an Enchanted entered as non-foil by an import), otherwise discarded as duplicates.
+ */
+export function sanitizeFinishQuantities(
+  card: { hasNonFoil: boolean; hasFoil: boolean },
+  quantity: number,
+  foilQuantity: number,
+  mode: 'drop' | 'move-or-drop',
+): { quantity: number; foilQuantity: number } {
+  // A card with no finish at all is malformed data: leave the quantities alone
+  if (!card.hasNonFoil && !card.hasFoil) return { quantity, foilQuantity };
+
+  if (!card.hasNonFoil && quantity > 0) {
+    if (mode === 'move-or-drop' && foilQuantity === 0) foilQuantity = quantity;
+    quantity = 0;
+  }
+  if (!card.hasFoil && foilQuantity > 0) {
+    if (mode === 'move-or-drop' && quantity === 0) quantity = foilQuantity;
+    foilQuantity = 0;
+  }
+  return { quantity, foilQuantity };
+}
+
 // Redis cache keys for card lookups during imports
 const CARD_CACHE_KEY = 'collection:card-cache';
 const TRANSLATION_CACHE_KEY = 'collection:translation-cache';
@@ -226,6 +253,12 @@ export class CollectionService {
     quantity: number,
     foilQuantity: number
   ) {
+    // Never store copies in a finish the card doesn't exist in
+    const card = await CardCacheService.getCardById(cardId);
+    if (card) {
+      ({ quantity, foilQuantity } = sanitizeFinishQuantities(card, quantity, foilQuantity, 'drop'));
+    }
+
     // Get existing entry to check other quantities
     const existing = await prisma.userCardCollection.findUnique({
       where: { userId_cardId: { userId, cardId } },
@@ -293,6 +326,8 @@ export class CollectionService {
     });
 
     const existingMap = new Map(existing.map(e => [e.cardId, e]));
+    const cards = await CardCacheService.getCardsByIds(cardIds);
+    const cardMap = new Map(cards.map(c => [c.id, c]));
 
     // Prepare operations
     const upsertOperations: any[] = [];
@@ -300,11 +335,19 @@ export class CollectionService {
 
     for (const update of updates) {
       const current = existingMap.get(update.cardId);
-      const newQuantity = Math.max(0, (current?.quantity || 0) + update.delta);
-      const newFoilQuantity = Math.max(0, (current?.foilQuantity || 0) + update.foilDelta);
+      const card = cardMap.get(update.cardId);
+      // Ignore changes on a finish the card doesn't exist in (e.g. non-foil +1 on an Enchanted)
+      const delta = card && !card.hasNonFoil ? 0 : update.delta;
+      const foilDelta = card && !card.hasFoil ? 0 : update.foilDelta;
+      const newQuantity = Math.max(0, (current?.quantity || 0) + delta);
+      const newFoilQuantity = Math.max(0, (current?.foilQuantity || 0) + foilDelta);
 
-      if (newQuantity === 0 && newFoilQuantity === 0) {
-        // Mark for deletion if both quantities are 0
+      const hasOtherQuantities = !!current &&
+        (current.wishQuantity > 0 || current.wishFoilQuantity > 0 ||
+         current.tradeQuantity > 0 || current.tradeFoilQuantity > 0);
+
+      if (newQuantity === 0 && newFoilQuantity === 0 && !hasOtherQuantities) {
+        // Delete the entry only when nothing else (wishlist, trade) is stored on it
         if (current) {
           deleteOperations.push(update.cardId);
         }
@@ -2529,6 +2572,14 @@ export class CollectionService {
         existing.foilQuantity += update.foilQuantity;
       } else {
         deduped.set(update.cardId, { ...update });
+      }
+    }
+    // Fix copies imported in a finish the card doesn't exist in (e.g. Enchanted listed as non-foil)
+    const importedCards = await CardCacheService.getCardsByIds([...deduped.keys()]);
+    for (const card of importedCards) {
+      const update = deduped.get(card.id);
+      if (update) {
+        Object.assign(update, sanitizeFinishQuantities(card, update.quantity, update.foilQuantity, 'move-or-drop'));
       }
     }
     const finalUpdates = Array.from(deduped.values());
