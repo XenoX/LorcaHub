@@ -10,6 +10,7 @@ export const errata = {
   sourceLabel: 'Quelle',
   notesLabel: 'Notizen',
   emptyState: 'Keine Errata für diese Filter gefunden.',
+  errorLoading: 'Fehler beim Laden der Errata',
   filters: {
     language: 'Sprache',
     textType: 'Texttyp',
