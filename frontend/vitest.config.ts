@@ -4,6 +4,9 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __APP_BUILD_ID__: JSON.stringify('dev'),
+  },
   test: {
     environment: 'jsdom',
     globals: true,
