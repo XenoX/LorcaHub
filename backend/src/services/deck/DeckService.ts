@@ -2319,7 +2319,7 @@ export class DeckService {
         format: true,
         deckCards: {
           where: { cardId: { in: cardIds } },
-          select: { quantity: true },
+          select: { cardId: true, isSideboard: true, quantity: true },
         },
       },
       orderBy: { updatedAt: 'desc' },
@@ -2328,6 +2328,8 @@ export class DeckService {
     return decks.map(({ deckCards, ...deck }) => ({
       ...deck,
       quantity: deckCards.reduce((sum, dc) => sum + dc.quantity, 0),
+      // Per printing / location breakdown, so the client can edit the right deck entry
+      entries: deckCards.map(dc => ({ cardId: dc.cardId, isSideboard: dc.isSideboard, quantity: dc.quantity })),
     }));
   }
 

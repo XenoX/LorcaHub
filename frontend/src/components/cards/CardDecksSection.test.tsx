@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CardDecksSection } from './CardDecksSection';
 
@@ -15,6 +15,9 @@ vi.mock('@/i18n/LanguageContext', () => ({
     t: {
       cardDetails: {
         myDecks: 'My Decks',
+        addToDeck: 'Add one copy',
+        removeFromDeck: 'Remove one copy',
+        sideboardCopies: 'Sideboard copies',
       },
       color: {},
     },
@@ -24,9 +27,13 @@ vi.mock('@/i18n/LanguageContext', () => ({
 
 // Mock deckService
 const mockGetMyDecksWithCard = vi.fn();
+const mockAddCardToDeck = vi.fn();
+const mockRemoveCardFromDeck = vi.fn();
 vi.mock('@/services/deckService', () => ({
   deckService: {
     getMyDecksWithCard: (...args: any[]) => mockGetMyDecksWithCard(...args),
+    addCardToDeck: (...args: any[]) => mockAddCardToDeck(...args),
+    removeCardFromDeck: (...args: any[]) => mockRemoveCardFromDeck(...args),
   },
 }));
 
@@ -153,6 +160,133 @@ describe('CardDecksSection', () => {
 
     await vi.waitFor(() => {
       expect(mockGetMyDecksWithCard).toHaveBeenCalledWith('specific-card-id');
+    });
+  });
+
+  describe('quantity editing', () => {
+    beforeEach(() => {
+      mockUseAuth.mockReturnValue({ isAuthenticated: true });
+      mockAddCardToDeck.mockResolvedValue({});
+      mockRemoveCardFromDeck.mockResolvedValue({});
+    });
+
+    it('should show the main deck quantity and sideboard copies', async () => {
+      mockGetMyDecksWithCard.mockResolvedValue({
+        decks: [{
+          id: 'deck-1', name: 'Deck 1', colors: ['Amber'], format: 'CORE', quantity: 4,
+          entries: [
+            { cardId: 'card-123', isSideboard: false, quantity: 3 },
+            { cardId: 'card-123', isSideboard: true, quantity: 1 },
+          ],
+        }],
+      });
+
+      render(<CardDecksSection cardId="card-123" />, { wrapper: createWrapper() });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText('3')).toBeInTheDocument();
+      });
+      expect(screen.getByText('+1 SB')).toBeInTheDocument();
+    });
+
+    it('should add one copy and update the displayed quantity', async () => {
+      mockGetMyDecksWithCard.mockResolvedValue({
+        decks: [{
+          id: 'deck-1', name: 'Deck 1', colors: ['Amber'], format: 'CORE', quantity: 2,
+          entries: [{ cardId: 'card-123', isSideboard: false, quantity: 2 }],
+        }],
+      });
+
+      render(<CardDecksSection cardId="card-123" />, { wrapper: createWrapper() });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText('2')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByLabelText('Add one copy'));
+
+      await vi.waitFor(() => {
+        expect(mockAddCardToDeck).toHaveBeenCalledWith('deck-1', { cardId: 'card-123', quantity: 1, isSideboard: false });
+      });
+      expect(screen.getByText('3')).toBeInTheDocument();
+    });
+
+    it('should edit the printing already in the deck when it is a reprint', async () => {
+      mockGetMyDecksWithCard.mockResolvedValue({
+        decks: [{
+          id: 'deck-1', name: 'Deck 1', colors: ['Amber'], format: 'CORE', quantity: 2,
+          entries: [{ cardId: 'reprint-999', isSideboard: false, quantity: 2 }],
+        }],
+      });
+
+      render(<CardDecksSection cardId="card-123" />, { wrapper: createWrapper() });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText('2')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByLabelText('Remove one copy'));
+
+      await vi.waitFor(() => {
+        expect(mockRemoveCardFromDeck).toHaveBeenCalledWith('deck-1', 'reprint-999', 1, false);
+      });
+      expect(screen.getByText('1')).toBeInTheDocument();
+    });
+
+    it('should keep the deck listed at 0 with remove disabled', async () => {
+      mockGetMyDecksWithCard.mockResolvedValue({
+        decks: [{
+          id: 'deck-1', name: 'Deck 1', colors: ['Amber'], format: 'CORE', quantity: 1,
+          entries: [{ cardId: 'card-123', isSideboard: false, quantity: 1 }],
+        }],
+      });
+
+      render(<CardDecksSection cardId="card-123" />, { wrapper: createWrapper() });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText('1')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByLabelText('Remove one copy'));
+
+      await vi.waitFor(() => {
+        expect(screen.getByText('0')).toBeInTheDocument();
+      });
+      expect(screen.getByText('Deck 1')).toBeInTheDocument();
+      expect(screen.getByLabelText('Remove one copy')).toBeDisabled();
+    });
+
+    it('should increment the total when the breakdown is missing (stale cached data)', async () => {
+      mockGetMyDecksWithCard.mockResolvedValue({
+        decks: [{ id: 'deck-1', name: 'Deck 1', colors: ['Amber'], format: 'CORE', quantity: 4 }],
+      });
+
+      render(<CardDecksSection cardId="card-123" />, { wrapper: createWrapper() });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText('4')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByLabelText('Add one copy'));
+
+      await vi.waitFor(() => {
+        expect(mockAddCardToDeck).toHaveBeenCalledWith('deck-1', { cardId: 'card-123', quantity: 1, isSideboard: false });
+      });
+      expect(screen.getByText('5')).toBeInTheDocument();
+    });
+
+    it('should decrement the total when the breakdown is missing (stale cached data)', async () => {
+      mockGetMyDecksWithCard.mockResolvedValue({
+        decks: [{ id: 'deck-1', name: 'Deck 1', colors: ['Amber'], format: 'CORE', quantity: 4 }],
+      });
+
+      render(<CardDecksSection cardId="card-123" />, { wrapper: createWrapper() });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText('4')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByLabelText('Remove one copy'));
+
+      await vi.waitFor(() => {
+        expect(mockRemoveCardFromDeck).toHaveBeenCalledWith('deck-1', 'card-123', 1, false);
+      });
+      expect(screen.getByText('3')).toBeInTheDocument();
     });
   });
 });
