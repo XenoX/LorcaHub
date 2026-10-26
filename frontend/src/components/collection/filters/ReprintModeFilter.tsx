@@ -6,6 +6,9 @@ interface ReprintModeFilterProps {
   value: boolean;
   onChange: (value: boolean) => void;
   className?: string;
+  // Optional sub-option: also count promos, enchanted, epic, iconic... as the same card
+  includeAlternateVersions?: boolean;
+  onIncludeAlternateVersionsChange?: (value: boolean) => void;
 }
 
 function useIsMobile() {
@@ -25,7 +28,7 @@ function useIsMobile() {
   return isMobile;
 }
 
-export function ReprintModeFilter({ value, onChange, className = '' }: ReprintModeFilterProps) {
+export function ReprintModeFilter({ value, onChange, className = '', includeAlternateVersions = false, onIncludeAlternateVersionsChange }: ReprintModeFilterProps) {
   const { t } = useLanguage();
   const [showTooltip, setShowTooltip] = useState(false);
   const isMobile = useIsMobile();
@@ -58,10 +61,10 @@ export function ReprintModeFilter({ value, onChange, className = '' }: ReprintMo
     }
   };
 
-  return (
+  const reprintToggle = (
     <div
       ref={tooltipRef}
-      className={`relative flex items-center gap-2 ${className}`}
+      className={`relative flex items-center gap-2 ${onIncludeAlternateVersionsChange ? '' : className}`}
       onMouseEnter={() => !isMobile && setShowTooltip(true)}
       onMouseLeave={() => !isMobile && setShowTooltip(false)}
     >
@@ -88,6 +91,30 @@ export function ReprintModeFilter({ value, onChange, className = '' }: ReprintMo
         <div className="absolute left-0 top-full mt-1 z-50 px-3 py-2 text-sm text-white bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-w-xs">
           {tooltipText}
         </div>
+      )}
+    </div>
+  );
+
+  if (!onIncludeAlternateVersionsChange) return reprintToggle;
+
+  return (
+    <div className={`flex flex-col gap-2 ${className}`}>
+      {reprintToggle}
+      {value && (
+        <label
+          className="flex items-center gap-2 cursor-pointer pl-6"
+          title={t.collection?.includeAlternateVersionsHint || 'Also count promo, enchanted, epic and iconic versions as copies of the same card'}
+        >
+          <input
+            type="checkbox"
+            checked={includeAlternateVersions}
+            onChange={(e) => onIncludeAlternateVersionsChange(e.target.checked)}
+            className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800"
+          />
+          <span className="text-sm text-gray-300">
+            {t.collection?.includeAlternateVersions || 'Include promos & special versions'}
+          </span>
+        </label>
       )}
     </div>
   );

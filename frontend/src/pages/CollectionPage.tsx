@@ -37,6 +37,7 @@ interface CollectionSpecificFilters {
   collectionMode: CollectionMode;
   playsetQuantity: number;
   considerReprints: boolean;
+  includeAlternateVersions: boolean;
 }
 
 const DEFAULT_COLLECTION_SPECIFIC: CollectionSpecificFilters = {
@@ -44,6 +45,7 @@ const DEFAULT_COLLECTION_SPECIFIC: CollectionSpecificFilters = {
   collectionMode: 'master',
   playsetQuantity: 4,
   considerReprints: false,
+  includeAlternateVersions: false,
 };
 
 function loadCollectionSpecificFilters(): CollectionSpecificFilters {
@@ -56,6 +58,7 @@ function loadCollectionSpecificFilters(): CollectionSpecificFilters {
         collectionMode: parsed.collectionMode || DEFAULT_COLLECTION_SPECIFIC.collectionMode,
         playsetQuantity: parsed.playsetQuantity || DEFAULT_COLLECTION_SPECIFIC.playsetQuantity,
         considerReprints: parsed.considerReprints || false,
+        includeAlternateVersions: parsed.includeAlternateVersions || false,
       };
     }
   } catch {
@@ -117,6 +120,7 @@ const filtersToSearchParams = (
   if (collectionSpecific.collectionMode !== 'master') params.set('collectionMode', collectionSpecific.collectionMode);
   if (collectionSpecific.collectionMode === 'play' && collectionSpecific.playsetQuantity !== 4) params.set('playsetQuantity', String(collectionSpecific.playsetQuantity));
   if (collectionSpecific.considerReprints) params.set('considerReprints', 'true');
+  if (collectionSpecific.considerReprints && collectionSpecific.includeAlternateVersions) params.set('includeAlternateVersions', 'true');
   if (cardFilters.sortBy && cardFilters.sortBy !== 'set') params.set('sortBy', cardFilters.sortBy);
   if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.ASC) params.set('sortOrder', cardFilters.sortOrder);
 
@@ -154,6 +158,7 @@ const searchParamsToFilters = (params: URLSearchParams): {
   if (params.has('collectionMode')) collectionSpecific.collectionMode = params.get('collectionMode') as CollectionMode;
   if (params.has('playsetQuantity')) collectionSpecific.playsetQuantity = Number(params.get('playsetQuantity'));
   if (params.has('considerReprints')) collectionSpecific.considerReprints = params.get('considerReprints') === 'true';
+  if (params.has('includeAlternateVersions')) collectionSpecific.includeAlternateVersions = params.get('includeAlternateVersions') === 'true';
 
   return {
     tab,
@@ -199,6 +204,7 @@ export function CollectionPage() {
         collectionMode: collectionFiltersState.collectionMode,
         playsetQuantity: collectionFiltersState.playsetQuantity,
         considerReprints: collectionFiltersState.considerReprints,
+        includeAlternateVersions: collectionFiltersState.includeAlternateVersions,
       }));
     } catch {
       // ignore
@@ -283,6 +289,7 @@ export function CollectionPage() {
       cardFilters.sortBy, cardFilters.sortOrder,
       collectionFiltersState.foilMode, collectionFiltersState.collectionMode,
       collectionFiltersState.playsetQuantity, collectionFiltersState.considerReprints,
+      collectionFiltersState.includeAlternateVersions,
       isInitialized, setSearchParams]);
 
   // Build server-side CollectionFilters from card filters + collection-specific filters
@@ -291,6 +298,7 @@ export function CollectionPage() {
     collectionMode: collectionFiltersState.collectionMode,
     playsetQuantity: collectionFiltersState.playsetQuantity,
     considerReprints: collectionFiltersState.considerReprints,
+    includeAlternateVersions: collectionFiltersState.considerReprints && collectionFiltersState.includeAlternateVersions,
     query: cardFilters.query,
     colors: cardFilters.colors,
     rarities: cardFilters.rarities,
@@ -535,6 +543,8 @@ export function CollectionPage() {
                   <ReprintModeFilter
                     value={collectionFiltersState.considerReprints}
                     onChange={(value) => updateCollectionFilter('considerReprints', value)}
+                    includeAlternateVersions={collectionFiltersState.includeAlternateVersions}
+                    onIncludeAlternateVersionsChange={(value) => updateCollectionFilter('includeAlternateVersions', value)}
                   />
                 </div>
               </div>

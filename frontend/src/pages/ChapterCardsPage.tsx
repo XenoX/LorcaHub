@@ -39,6 +39,7 @@ interface CollectionSpecificFilters {
   playsetQuantity: number;
   showMode: ShowMode;
   considerReprints: boolean;
+  includeAlternateVersions: boolean;
 }
 
 const DEFAULT_COLLECTION_SPECIFIC: CollectionSpecificFilters = {
@@ -47,6 +48,7 @@ const DEFAULT_COLLECTION_SPECIFIC: CollectionSpecificFilters = {
   playsetQuantity: 4,
   showMode: 'all',
   considerReprints: false,
+  includeAlternateVersions: false,
 };
 
 function loadCollectionSpecificFilters(): CollectionSpecificFilters {
@@ -60,6 +62,7 @@ function loadCollectionSpecificFilters(): CollectionSpecificFilters {
         playsetQuantity: parsed.playsetQuantity || DEFAULT_COLLECTION_SPECIFIC.playsetQuantity,
         showMode: parsed.showMode || DEFAULT_COLLECTION_SPECIFIC.showMode,
         considerReprints: parsed.considerReprints || false,
+        includeAlternateVersions: parsed.includeAlternateVersions || false,
       };
     }
   } catch {
@@ -116,6 +119,7 @@ const filtersToSearchParams = (
   if (collectionSpecific.collectionMode === 'play' && collectionSpecific.playsetQuantity !== 4) params.set('playsetQuantity', String(collectionSpecific.playsetQuantity));
   if (collectionSpecific.showMode !== 'all') params.set('showMode', collectionSpecific.showMode);
   if (collectionSpecific.considerReprints) params.set('considerReprints', 'true');
+  if (collectionSpecific.considerReprints && collectionSpecific.includeAlternateVersions) params.set('includeAlternateVersions', 'true');
   if (cardFilters.sortBy && cardFilters.sortBy !== 'set') params.set('sortBy', cardFilters.sortBy);
   if (cardFilters.sortOrder && cardFilters.sortOrder !== SortOrder.ASC) params.set('sortOrder', cardFilters.sortOrder);
   return params;
@@ -149,6 +153,7 @@ const searchParamsToFilters = (params: URLSearchParams): {
   if (params.has('playsetQuantity')) collectionSpecific.playsetQuantity = Number(params.get('playsetQuantity'));
   if (params.has('showMode')) collectionSpecific.showMode = params.get('showMode') as ShowMode;
   if (params.has('considerReprints')) collectionSpecific.considerReprints = params.get('considerReprints') === 'true';
+  if (params.has('includeAlternateVersions')) collectionSpecific.includeAlternateVersions = params.get('includeAlternateVersions') === 'true';
 
   return {
     cardFilters: {
@@ -202,6 +207,7 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
         playsetQuantity: collectionFiltersState.playsetQuantity,
         showMode: collectionFiltersState.showMode,
         considerReprints: collectionFiltersState.considerReprints,
+        includeAlternateVersions: collectionFiltersState.includeAlternateVersions,
       }));
     } catch {
       // ignore
@@ -282,7 +288,7 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
       cardFilters.sortBy, cardFilters.sortOrder,
       collectionFiltersState.foilMode, collectionFiltersState.collectionMode,
       collectionFiltersState.playsetQuantity, collectionFiltersState.showMode,
-      collectionFiltersState.considerReprints,
+      collectionFiltersState.considerReprints, collectionFiltersState.includeAlternateVersions,
       isInitialized, setSearchParams]);
 
   const updateCollectionFilter = <K extends keyof CollectionSpecificFilters>(key: K, value: CollectionSpecificFilters[K]) => {
@@ -296,13 +302,14 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
 
   // Reprints only make sense within a single chapter
   const considerReprints = !allChapters && collectionFiltersState.considerReprints;
+  const includeAlternateVersions = considerReprints && collectionFiltersState.includeAlternateVersions;
 
   // Load all cards once (the 'chapterCards' prefix keeps card item invalidations working)
   const { data: chapterData, isLoading, isError, refetch } = useQuery({
-    queryKey: allChapters ? ['chapterCards', 'all'] : ['chapterCards', setCode, considerReprints],
+    queryKey: allChapters ? ['chapterCards', 'all'] : ['chapterCards', setCode, considerReprints, includeAlternateVersions],
     queryFn: () => allChapters
       ? collectionService.getAllCollectionCards()
-      : collectionService.getChapterCards(setCode!, considerReprints),
+      : collectionService.getChapterCards(setCode!, considerReprints, includeAlternateVersions),
     enabled: allChapters || !!setCode,
   });
 
@@ -474,6 +481,7 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
     types: cardFilters.types,
     costs: cardFilters.costs,
     considerReprints,
+    includeAlternateVersions,
   };
 
   return (
@@ -618,6 +626,8 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
                 <ReprintModeFilter
                   value={collectionFiltersState.considerReprints}
                   onChange={(value) => updateCollectionFilter('considerReprints', value)}
+                  includeAlternateVersions={collectionFiltersState.includeAlternateVersions}
+                  onIncludeAlternateVersionsChange={(value) => updateCollectionFilter('includeAlternateVersions', value)}
                 />
               </div>
             )}
