@@ -10,6 +10,7 @@ const SET_BANNERS: Record<string, string> = {
   '11': '/uploads/tournament-assets/set11.jpeg',
   '12': '/uploads/tournament-assets/set12.webp',
   '13': '/uploads/tournament-assets/set13.jpeg',
+  '14': '/uploads/tournament-assets/set14.jpeg',
 };
 
 /**
