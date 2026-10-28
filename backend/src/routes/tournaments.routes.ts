@@ -14,6 +14,7 @@ import { upload } from '../config/multer';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { MatchResultType, TournamentRole } from '@prisma/client';
 import { sanitizeNestedUsers } from '../utils/userSanitizer';
+import { getDeckVisibility, sanitizeParticipantDeck } from '../utils/tournamentDeckVisibility';
 
 const router = Router();
 
@@ -1516,51 +1517,16 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
       (s: any) => s.roles?.includes('HEAD_JUDGE') || s.roles?.includes('JUDGE')
     );
 
-    // Decks are visible if: tournament is completed, publicDecklists is enabled, or user is a staff judge
-    const canViewDecks = tournament.status === 'COMPLETED' || tournament.publicDecklists || isStaffJudge;
+    const visibility = getDeckVisibility(tournament, !!isStaffJudge);
 
-    // Colors are visible if: tournament is completed, publicColors is enabled, or user is a staff judge
-    const canViewColors = tournament.status === 'COMPLETED' || tournament.publicColors || isStaffJudge;
+    // Always strip staffNotes and notes, and hide deck info the user cannot see
+    const sanitizedStandings = standings.map(standing => {
+      if (!standing.participant) return standing;
+      const { staffNotes, notes, ...participantRest } = standing.participant;
+      return { ...standing, participant: sanitizeParticipantDeck(participantRest, visibility) };
+    });
 
-    // Always strip staffNotes and notes from standings participants
-    const stripInternalNotes = (standingsList: typeof standings) =>
-      standingsList.map(standing => {
-        if (!standing.participant) return standing;
-        const { staffNotes, notes, ...participantRest } = standing.participant;
-        return { ...standing, participant: participantRest };
-      });
-
-    // If user cannot view decks or colors, sanitize the standings
-    if (!canViewDecks || !canViewColors) {
-      const sanitizedStandings = standings.map(standing => {
-        if (!standing.participant) return standing;
-
-        // Sanitize tournamentDeck if needed (remove colors if not authorized)
-        let sanitizedDeck = undefined;
-        if (canViewDecks && standing.participant.tournamentDeck) {
-          if (canViewColors) {
-            sanitizedDeck = standing.participant.tournamentDeck;
-          } else {
-            // Remove colors from deck
-            const { colors: deckColors, ...deckRest } = standing.participant.tournamentDeck;
-            sanitizedDeck = deckRest;
-          }
-        }
-
-        const { staffNotes, notes, ...participantRest } = standing.participant;
-        return {
-          ...standing,
-          participant: {
-            ...participantRest,
-            tournamentDeck: sanitizedDeck,
-            colors: canViewColors ? standing.participant.colors : undefined,
-          },
-        };
-      });
-      return res.json(sanitizeNestedUsers(sanitizedStandings));
-    }
-
-    res.json(sanitizeNestedUsers(stripInternalNotes(standings)));
+    res.json(sanitizeNestedUsers(sanitizedStandings));
   } catch (error: any) {
     console.error(error);
     res.status(500).json({ error: 'Internal server error' });
@@ -1579,6 +1545,7 @@ router.get('/:id/team-standings', optionalAuthenticate, async (req: AuthRequest,
         structure: true,
         status: true,
         publicColors: true,
+        publicDecklists: true,
         staff: userId ? {
           where: { userId },
         } : false,
@@ -1600,8 +1567,7 @@ router.get('/:id/team-standings', optionalAuthenticate, async (req: AuthRequest,
       (s: any) => s.roles?.includes('HEAD_JUDGE') || s.roles?.includes('JUDGE')
     );
 
-    // Colors are visible if: tournament is completed, publicColors is enabled, or user is a staff judge
-    const canViewColors = tournament.status === 'COMPLETED' || tournament.publicColors || isStaffJudge;
+    const { canViewColors } = getDeckVisibility(tournament, !!isStaffJudge);
 
     // If user cannot view colors, remove deckColors from team standings
     if (!canViewColors) {
