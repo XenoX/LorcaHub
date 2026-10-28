@@ -2,6 +2,7 @@ import { prisma } from '../../config/database';
 import { TournamentFormat, TournamentPlayType, TournamentStatus, ParticipantRole, ParticipantStatus, UserRole, TournamentActionType, TournamentRole } from '@prisma/client';
 import { sanitizeTeamDescription } from '../../utils/sanitizeHtml';
 import { getDefaultTournamentBanner } from '../../utils/tournamentBanner';
+import { getDeckVisibility, sanitizeParticipantDeck } from '../../utils/tournamentDeckVisibility';
 import { Decimal } from '@prisma/client/runtime/library';
 import { TournamentHistoryService } from './TournamentHistoryService';
 import { TournamentSocketService } from './TournamentSocketService';
@@ -534,33 +535,13 @@ export class TournamentService {
       (s: { userId: string; roles: TournamentRole[] }) => s.userId === userId && (s.roles.includes(TournamentRole.HEAD_JUDGE) || s.roles.includes(TournamentRole.JUDGE))
     );
 
-    // Decks are visible if: tournament is completed, publicDecklists is enabled, or user is a staff judge
-    const canViewDecks = tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists || isStaffJudge;
-
-    // Colors are visible if: tournament is completed, publicColors is enabled, or user is a staff judge
-    const canViewColors = tournament.status === TournamentStatus.COMPLETED || tournament.publicColors || isStaffJudge;
+    const visibility = getDeckVisibility(tournament, !!isStaffJudge);
 
     // Filter deck and color information from participants if user is not authorized
     const sanitizedParticipants = tournament.participants.map(participant => {
       // Always strip staffNotes and notes from public endpoint
       const { staffNotes, notes, ...participantWithoutStaffNotes } = participant;
-
-      if (canViewDecks && canViewColors) {
-        return participantWithoutStaffNotes;
-      }
-
-      // Build sanitized participant
-      const { tournamentDeck, colors, tournamentDeckId, ...rest } = participantWithoutStaffNotes;
-
-      // Include tournamentDeck if decks are visible (colors are inherent to deck metadata)
-      const sanitizedDeck = canViewDecks && tournamentDeck ? tournamentDeck : undefined;
-
-      return {
-        ...rest,
-        tournamentDeckId: canViewDecks ? tournamentDeckId : null,
-        colors: (canViewColors || canViewDecks) ? colors : null,
-        tournamentDeck: sanitizedDeck,
-      };
+      return sanitizeParticipantDeck(participantWithoutStaffNotes, visibility);
     });
 
     return {
@@ -787,6 +768,9 @@ export class TournamentService {
     if (filteredData.streamUrl !== undefined) updateData.streamUrl = filteredData.streamUrl;
     if (filteredData.isPublic !== undefined) updateData.isPublic = filteredData.isPublic;
     if (filteredData.publicDecklists !== undefined) updateData.publicDecklists = filteredData.publicDecklists;
+    // Public decklists imply public colors; hiding colors also hides decklists
+    if (filteredData.publicDecklists === true) updateData.publicColors = true;
+    if (filteredData.publicColors === false) updateData.publicDecklists = false;
     if (filteredData.organizedBy !== undefined) updateData.organizedBy = filteredData.organizedBy;
     if (filteredData.timezone !== undefined) updateData.timezone = filteredData.timezone;
     if (filteredData.imageUrl !== undefined) updateData.imageUrl = filteredData.imageUrl;
@@ -797,7 +781,7 @@ export class TournamentService {
     if (filteredData.roundDurationMinutes !== undefined) updateData.roundDurationMinutes = filteredData.roundDurationMinutes;
     if (filteredData.requireDeckRegistration !== undefined) updateData.requireDeckRegistration = filteredData.requireDeckRegistration;
     if (filteredData.requireColors !== undefined) updateData.requireColors = filteredData.requireColors;
-    if (filteredData.publicColors !== undefined) updateData.publicColors = filteredData.publicColors;
+    if (filteredData.publicColors !== undefined && filteredData.publicDecklists !== true) updateData.publicColors = filteredData.publicColors;
     if (filteredData.requireDecklistExternal !== undefined) updateData.requireDecklistExternal = filteredData.requireDecklistExternal;
     if (filteredData.topCutSize !== undefined) updateData.topCutSize = filteredData.topCutSize;
     if (filteredData.topCutMatchFormat !== undefined) updateData.topCutMatchFormat = filteredData.topCutMatchFormat as any;
@@ -1607,8 +1591,8 @@ export class TournamentService {
     const isStaffJudge = userStaffEntry &&
       (userStaffEntry.roles.includes(TournamentRole.HEAD_JUDGE) || userStaffEntry.roles.includes(TournamentRole.JUDGE));
 
-    const canViewDecks = isStaffJudge || tournament.publicDecklists;
-    const canViewColors = isStaffJudge || tournament.publicColors;
+    const canViewDecks = !!isStaffJudge || tournament.publicDecklists;
+    const visibility = { canViewDecks, canViewColors: canViewDecks || tournament.publicColors };
 
     const participants = await prisma.tournamentParticipant.findMany({
       where: { tournamentId },
@@ -1622,7 +1606,8 @@ export class TournamentService {
             email: true,
           },
         },
-        tournamentDeck: canViewDecks ? {
+        // Deck details are stripped below if the user cannot view decks
+        tournamentDeck: {
           select: {
             id: true,
             name: true,
@@ -1630,7 +1615,7 @@ export class TournamentService {
             colors: true,
             isValid: true,
           },
-        } : false,
+        },
       },
       orderBy: [
         { role: 'asc' },
@@ -1640,16 +1625,11 @@ export class TournamentService {
       ],
     });
 
-    // Filter out colors/deck info if user cannot view them
-    if (!canViewColors && !canViewDecks) {
-      return participants.map(({ tournamentDeckId, ...p }) => ({
-        ...p,
-        tournamentDeckId: null,
-        colors: null,
-      }));
-    }
-
-    return participants;
+    // hasDeck lets organizers track deck registration without seeing the deck itself
+    return participants.map(participant => ({
+      ...sanitizeParticipantDeck(participant, visibility),
+      hasDeck: !!participant.tournamentDeckId,
+    }));
   }
 
   /**

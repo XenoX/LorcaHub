@@ -717,7 +717,7 @@ export function TournamentAdminPage() {
           // Only applies to approved players when deck registration is required
           if (p.role !== ParticipantRole.PLAYER ||
               p.status !== ParticipantStatus.APPROVED ||
-              p.tournamentDeckId) return false;
+              (p.tournamentDeckId || p.hasDeck)) return false;
           break;
         case 'no-colors':
           // Only applies to approved players when colors are required
@@ -1340,7 +1340,7 @@ export function TournamentAdminPage() {
                             tournament?.status === TournamentStatus.PUBLISHED &&
                             tournament?.checkInEnabled &&
                             !participant.checkedIn && (() => {
-                              const hasDeck = !!participant.tournamentDeckId;
+                              const hasDeck = !!participant.tournamentDeckId || !!participant.hasDeck;
                               const deckRequired = tournament?.requireDeckRegistration;
                               const hasColors = participant.colors && participant.colors.length > 0;
                               const colorsRequired = tournament?.requireColors && !tournament?.requireDeckRegistration;
@@ -1657,9 +1657,36 @@ export function TournamentAdminPage() {
                     </div>
                   )}
 
-                  {/* Public Decklists Toggle (Creator, TO, Head Judge, Admin - only if deck registration is required) */}
-                  {tournament.requireDeckRegistration && (canEditTournament || isStaffHeadJudge) && (
+                  {/* Public Colors Toggle (Creator, TO, Head Judge, Admin - if deck registration or colors are required) */}
+                  {(tournament.requireDeckRegistration || tournament.requireColors) && (canEditTournament || isStaffHeadJudge) && (
                     <div className="flex items-start justify-between gap-4 p-4 bg-gray-700/50 rounded-lg">
+                      <div className="flex-1">
+                        <h4 className="text-base font-medium text-white">
+                          {t.tournaments.admin.publicColors}
+                        </h4>
+                        <p className="text-sm text-gray-400 mt-1">
+                          {t.tournaments.admin.publicColorsDescription}
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={tournament.publicColors || tournament.publicDecklists}
+                          onChange={(e) => updateSettingsMutation.mutate(
+                            e.target.checked ? { publicColors: true } : { publicColors: false, publicDecklists: false }
+                          )}
+                          disabled={updateSettingsMutation.isPending}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-800 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 peer-disabled:opacity-50"></div>
+                      </label>
+                    </div>
+                  )}
+
+                  {/* Public Decklists Toggle (only if deck registration is required and colors are already public) */}
+                  {tournament.requireDeckRegistration && (canEditTournament || isStaffHeadJudge) &&
+                   (tournament.publicColors || tournament.publicDecklists) && (
+                    <div className="flex items-start justify-between gap-4 p-4 ml-6 bg-gray-700/50 rounded-lg border-l-2 border-purple-500/50">
                       <div className="flex-1">
                         <h4 className="text-base font-medium text-white">
                           {t.tournaments.admin.publicDecklists}
@@ -1673,30 +1700,6 @@ export function TournamentAdminPage() {
                           type="checkbox"
                           checked={tournament.publicDecklists}
                           onChange={(e) => updateSettingsMutation.mutate({ publicDecklists: e.target.checked })}
-                          disabled={updateSettingsMutation.isPending}
-                          className="sr-only peer"
-                        />
-                        <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-800 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 peer-disabled:opacity-50"></div>
-                      </label>
-                    </div>
-                  )}
-
-                  {/* Public Colors Toggle (Creator, TO, Head Judge, Admin - only if colors required) */}
-                  {tournament.requireColors && (canEditTournament || isStaffHeadJudge) && (
-                    <div className="flex items-start justify-between gap-4 p-4 bg-gray-700/50 rounded-lg">
-                      <div className="flex-1">
-                        <h4 className="text-base font-medium text-white">
-                          {(t.tournaments.admin as any).publicColors || 'Couleurs publiques'}
-                        </h4>
-                        <p className="text-sm text-gray-400 mt-1">
-                          {(t.tournaments.admin as any).publicColorsDescription || 'Rendre les couleurs des decks visibles par tous les participants'}
-                        </p>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={tournament.publicColors}
-                          onChange={(e) => updateSettingsMutation.mutate({ publicColors: e.target.checked })}
                           disabled={updateSettingsMutation.isPending}
                           className="sr-only peer"
                         />

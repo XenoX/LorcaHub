@@ -72,6 +72,7 @@ export interface TournamentParticipant {
   status: ParticipantStatus;
   approvalOrder?: number;
   tournamentDeckId?: string;
+  hasDeck?: boolean; // Set by the admin participants endpoint, even when the deck itself is hidden
   colors?: string[]; // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl?: string;
   notes?: string;
