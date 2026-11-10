@@ -1,0 +1,64 @@
+name: Build & Push Docker image
+
+# Builds the production image (see Dockerfile) and pushes it to GHCR.
+#
+#   push to main       -> :latest + :<sha7>
+#   workflow_dispatch  -> :latest + :<sha7> on main, :sha-<sha7> on any other branch
+#
+# Nothing is deployed from here: the host pulls :latest when a deploy is triggered.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'frontend/dist/**'
+      - '**.md'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        id: meta
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          SHORT="${GITHUB_SHA::7}"
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            TAGS="${IMAGE}:latest,${IMAGE}:${SHORT}"
+          else
+            TAGS="${IMAGE}:sha-${SHORT}"
+          fi
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          # Same (public, bundled) values as the frontend build in deploy-production.yml
+          build-args: |
+            VITE_API_URL=${{ secrets.VITE_API_URL }}
+            VITE_GOOGLE_MAPS_API_KEY=${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
