@@ -243,7 +243,10 @@ function sortItems<T extends FilterableCardItem>(items: T[], sortBy: string | un
         // otherwise cards from different sets get interleaved by number.
         const setA = parseInt(a.card.setCode, 10);
         const setB = parseInt(b.card.setCode, 10);
-        const setDiff = ((Number.isNaN(setA) ? Infinity : setA) - (Number.isNaN(setB) ? Infinity : setB)) * order;
+        if (Number.isNaN(setA) !== Number.isNaN(setB)) return (Number.isNaN(setA) ? 1 : -1) * order;
+        const setDiff = Number.isNaN(setA)
+          ? a.card.setCode.localeCompare(b.card.setCode) * order
+          : (setA - setB) * order;
         if (setDiff !== 0) return setDiff;
         // Then sort by card number within the set
         return (a.card.number - b.card.number) * order;

@@ -40,6 +40,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [foilMode, setFoilMode] = useState<FoilMode>('all');
   const [considerReprints, setConsiderReprints] = useState(false);
+  const [includeAlternateVersions, setIncludeAlternateVersions] = useState(false);
 
   // State for preview and submission
   const [preview, setPreview] = useState<BulkPreviewResult | null>(null);
@@ -56,6 +57,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
       setSelectedColors([]);
       setFoilMode('all');
       setConsiderReprints(false);
+      setIncludeAlternateVersions(false);
       setPreview(null);
       setError(null);
     }
@@ -86,8 +88,9 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
       colors: selectedColors.length > 0 ? selectedColors : undefined,
       foilMode,
       considerReprints: mode === 'wishlist' ? considerReprints : undefined,
+      includeAlternateVersions: mode === 'wishlist' && considerReprints ? includeAlternateVersions : undefined,
     };
-  }, [threshold, selectedSets, selectedRarities, selectedColors, foilMode, considerReprints, mode]);
+  }, [threshold, selectedSets, selectedRarities, selectedColors, foilMode, considerReprints, includeAlternateVersions, mode]);
 
   // Fetch preview with debounce
   useEffect(() => {
@@ -113,7 +116,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [isOpen, threshold, selectedSets, selectedRarities, selectedColors, foilMode, considerReprints, mode, buildOptions, t]);
+  }, [isOpen, threshold, selectedSets, selectedRarities, selectedColors, foilMode, considerReprints, includeAlternateVersions, mode, buildOptions, t]);
 
   // Handle submit
   const handleSubmit = async () => {
@@ -390,7 +393,28 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
                     {t.collection?.bulkAdd?.considerReprints || 'Consider reprints'}
                   </label>
                   <p className="text-xs text-gray-500 mt-1">
-                    {t.collection?.bulkAdd?.considerReprintsHint || 'Cards with the same name across different chapters are treated as one card. If you already own enough copies of one version, other versions won\'t be added.'}
+                    {t.collection?.bulkAdd?.considerReprintsHint || 'Cards with the same name across different chapters are treated as one card. Only the missing copies are added, on a single version.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Include alternate versions - sub-option of "Consider reprints" */}
+            {mode === 'wishlist' && considerReprints && (
+              <div className="flex items-start gap-3 pl-7">
+                <input
+                  type="checkbox"
+                  id="includeAlternateVersions"
+                  checked={includeAlternateVersions}
+                  onChange={(e) => setIncludeAlternateVersions(e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-gray-600 bg-gray-700 text-pink-600 focus:ring-pink-500"
+                />
+                <div>
+                  <label htmlFor="includeAlternateVersions" className="text-sm font-medium text-gray-300 cursor-pointer">
+                    {t.collection?.bulkAdd?.includeAlternateVersions || 'Include promos & special versions'}
+                  </label>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {t.collection?.bulkAdd?.includeAlternateVersionsHint || 'Promo, enchanted, epic and iconic copies also count toward the target, so you only get what you need to play.'}
                   </p>
                 </div>
               </div>

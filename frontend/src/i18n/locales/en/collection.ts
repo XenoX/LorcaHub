@@ -160,6 +160,9 @@ export const collection = {
   // Special cards
   specialCategory: 'Specials',
   allSpecialCards: 'All special cards',
+  allChaptersTitle: 'All chapters',
+  allChaptersSubtitle: 'Every card from every chapter',
+  batchConfirmLarge: 'Modify the {count} displayed cards?',
   clickToView: 'Click to view',
   section: 'Section',
   otherCards: 'Other',
@@ -214,7 +217,9 @@ export const collection = {
     addCards: 'Add cards',
     adding: 'Adding...',
     considerReprints: 'Consider reprints',
-    considerReprintsHint: 'Cards with the same name across different chapters are treated as one card. If you already own enough copies of one version, other versions won\'t be added.',
+    considerReprintsHint: 'Cards with the same name across different chapters are treated as one card. Only the missing copies are added, on a single version.',
+    includeAlternateVersions: 'Include promos & special versions',
+    includeAlternateVersionsHint: 'Promo, enchanted, epic and iconic copies also count toward the target, so you only get what you need to play.',
   },
   // Clear list
   clearWishlist: 'Clear wishlist',
@@ -233,6 +238,8 @@ export const collection = {
   // Reprint mode
   considerReprints: 'Consider reprints',
   considerReprintsHint: 'Count cards owned in other chapters with the same name',
+  includeAlternateVersions: 'Include promos & special versions',
+  includeAlternateVersionsHint: 'Also count promo, enchanted, epic and iconic versions as copies of the same card',
   ownedViaReprintHint: '{count} owned via other chapters',
   totalCopies: '{count} total cards',
 };

@@ -184,15 +184,8 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
     };
   };
 
-  // A private deck's page is a 404 for everyone but its owner, so its QR code would be a dead link
-  const showQrCode = deck.isPublic;
-
   // Generate QR code on mount
   useEffect(() => {
-    if (!showQrCode) {
-      setQrCodeDataUrl('');
-      return;
-    }
     const deckUrl = `${window.location.origin}/decks/${deck.id}`;
     QRCode.toDataURL(deckUrl, {
       width: 256,
@@ -208,7 +201,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
       .catch((err) => {
         console.error('Error generating QR code:', err);
       });
-  }, [deck.id, showQrCode]);
+  }, [deck.id]);
 
   // Separate main deck and sideboard cards
   const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);

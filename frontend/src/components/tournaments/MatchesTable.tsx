@@ -385,6 +385,7 @@ export function MatchesTable({
   // Check if colors should be visible (for colors-only mode)
   const canViewColors = tournament.status === TournamentStatus.COMPLETED ||
     tournament.publicColors ||
+    tournament.publicDecklists ||
     canViewDecklists; // Judges can always see
 
   // Handle deck icon click
@@ -547,7 +548,7 @@ export function MatchesTable({
                           {getPlayerDisplayName(match.player1)}
                         </button>
                         {/* Deck/participant colors for public decklists/colors or completed tournament */}
-                        {((tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) || (tournament.requireColors && canViewColors)) && getPlayerDeckColors(match.player1Id) && (
+                        {((tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) || canViewColors) && getPlayerDeckColors(match.player1Id) && (
                           getPlayerTournamentDeckId(match.player1Id) ? (
                             <button
                               onClick={(e) => {
@@ -638,7 +639,7 @@ export function MatchesTable({
                         {getPlayerDisplayName(match.player2)}
                       </button>
                       {/* Deck/participant colors for public decklists/colors or completed tournament */}
-                      {((tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) || (tournament.requireColors && canViewColors)) && getPlayerDeckColors(match.player2Id) && (
+                      {((tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) || canViewColors) && getPlayerDeckColors(match.player2Id) && (
                         getPlayerTournamentDeckId(match.player2Id) ? (
                           <button
                             onClick={(e) => {

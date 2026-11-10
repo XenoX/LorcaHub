@@ -16,6 +16,7 @@ export const SET_NAMES: Record<string, string> = {
   '11': 'Winterspell',
   '12': 'Wilds Unknown',
   '13': 'Attack of the Vine!',
+  '14': 'Hyperia City',
   'Q1': 'Illumineer\'s Quest: Deep Trouble',
   'Q2': 'Illumineer\'s Quest: Palace Heist',
   'D23': 'D23 Expo 2024 Collector\'s Set',
@@ -67,6 +68,7 @@ export const SET_ACRONYMS: Record<string, string> = {
   '11': 'WSP', // ??? (Set 11)
   '12': 'WIL', // Wilds Unknown
   '13': 'ATV', // Attack of the Vine!
+  '14': 'HPC', // Hyperia City
 };
 
 /**
