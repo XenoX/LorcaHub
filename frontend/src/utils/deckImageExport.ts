@@ -4,6 +4,25 @@ export const DECK_EXPORT_ELEMENT_ID = 'deck-export-preview';
 const EXPORT_BACKGROUND = '#1F2937';
 const IMAGE_LOAD_TIMEOUT_MS = 10000;
 
+// Render the export at a higher resolution than the layout so card text stays readable
+// (source card images are ~1468px wide, while a card in the layout is only ~250-400px wide)
+const EXPORT_SCALE_DESKTOP = 2;
+const EXPORT_SCALE_MOBILE = 1.5;
+// Max canvas area in pixels; iOS Safari fails above ~16.7M pixels
+const MAX_CANVAS_AREA_DESKTOP = 64_000_000;
+const MAX_CANVAS_AREA_MOBILE = 16_000_000;
+// Same breakpoint DeckImageExporter uses to switch to its reduced mobile layout
+const MOBILE_LAYOUT_BREAKPOINT = 768;
+
+/** Fixed scale (not the device pixel ratio), capped so very long decks don't exceed canvas limits */
+function exportRenderScale(element: HTMLElement): number {
+  const mobile = isMobileLikeDevice() || window.innerWidth < MOBILE_LAYOUT_BREAKPOINT;
+  const targetScale = mobile ? EXPORT_SCALE_MOBILE : EXPORT_SCALE_DESKTOP;
+  const maxArea = mobile ? MAX_CANVAS_AREA_MOBILE : MAX_CANVAS_AREA_DESKTOP;
+  const layoutArea = element.offsetWidth * element.offsetHeight;
+  return layoutArea > 0 ? Math.min(targetScale, Math.sqrt(maxArea / layoutArea)) : targetScale;
+}
+
 function waitForImages(element: HTMLElement): Promise<unknown> {
   const pending = Array.from(element.querySelectorAll('img'))
     .filter((img) => !img.complete)
@@ -42,7 +61,7 @@ export async function captureDeckImage(): Promise<{ png: Blob; jpeg: Blob } | nu
     backgroundColor: EXPORT_BACKGROUND, // Opaque, so the JPEG has no black transparent areas
     useCORS: true,
     logging: false,
-    scale: 1, // Consistent output regardless of device pixel ratio (Retina)
+    scale: exportRenderScale(element),
   } as Parameters<typeof html2canvas>[1] & Record<string, unknown>); // @types/html2canvas 0.5 predates the 1.x options
 
   const [png, jpeg] = await Promise.all([

@@ -35,8 +35,8 @@ describe('DeckService - getUserDecksByCard', () => {
     const cardId = 'card-456';
 
     const mockDecks = [
-      { id: 'deck-1', name: 'Amber Steel Aggro', colors: ['Amber', 'Steel'], format: 'CORE', deckCards: [{ quantity: 3 }] },
-      { id: 'deck-2', name: 'Amber Ruby Midrange', colors: ['Amber', 'Ruby'], format: 'INFINITY', deckCards: [{ quantity: 2 }] },
+      { id: 'deck-1', name: 'Amber Steel Aggro', colors: ['Amber', 'Steel'], format: 'CORE', deckCards: [{ cardId, isSideboard: false, quantity: 3 }] },
+      { id: 'deck-2', name: 'Amber Ruby Midrange', colors: ['Amber', 'Ruby'], format: 'INFINITY', deckCards: [{ cardId, isSideboard: false, quantity: 2 }] },
     ];
 
     mockPrisma.deck.findMany.mockResolvedValue(mockDecks);
@@ -55,15 +55,15 @@ describe('DeckService - getUserDecksByCard', () => {
         format: true,
         deckCards: {
           where: { cardId: { in: [cardId] } },
-          select: { quantity: true },
+          select: { cardId: true, isSideboard: true, quantity: true },
         },
       },
       orderBy: { updatedAt: 'desc' },
     });
 
     expect(result).toEqual([
-      { id: 'deck-1', name: 'Amber Steel Aggro', colors: ['Amber', 'Steel'], format: 'CORE', quantity: 3 },
-      { id: 'deck-2', name: 'Amber Ruby Midrange', colors: ['Amber', 'Ruby'], format: 'INFINITY', quantity: 2 },
+      { id: 'deck-1', name: 'Amber Steel Aggro', colors: ['Amber', 'Steel'], format: 'CORE', quantity: 3, entries: [{ cardId, isSideboard: false, quantity: 3 }] },
+      { id: 'deck-2', name: 'Amber Ruby Midrange', colors: ['Amber', 'Ruby'], format: 'INFINITY', quantity: 2, entries: [{ cardId, isSideboard: false, quantity: 2 }] },
     ]);
     expect(result).toHaveLength(2);
   });
@@ -107,7 +107,7 @@ describe('DeckService - getUserDecksByCard', () => {
     expect(callArgs.orderBy).toEqual({ updatedAt: 'desc' });
   });
 
-  it('should select id, name, colors, format and deckCards quantity fields', async () => {
+  it('should select id, name, colors, format and deckCards entry fields', async () => {
     const userId = 'user-123';
     const cardId = 'card-456';
 
@@ -123,7 +123,7 @@ describe('DeckService - getUserDecksByCard', () => {
       format: true,
       deckCards: {
         where: { cardId: { in: [cardId] } },
-        select: { quantity: true },
+        select: { cardId: true, isSideboard: true, quantity: true },
       },
     });
   });
@@ -139,7 +139,7 @@ describe('DeckService - getUserDecksByCard', () => {
     ]);
 
     mockPrisma.deck.findMany.mockResolvedValue([
-      { id: 'deck-1', name: 'Reprint Deck', colors: ['Amber'], format: 'CORE', deckCards: [{ quantity: 2 }] },
+      { id: 'deck-1', name: 'Reprint Deck', colors: ['Amber'], format: 'CORE', deckCards: [{ cardId: reprintCardId, isSideboard: false, quantity: 2 }] },
     ]);
 
     const result = await DeckService.getUserDecksByCard(userId, cardId);
@@ -147,7 +147,7 @@ describe('DeckService - getUserDecksByCard', () => {
     const callArgs = mockPrisma.deck.findMany.mock.calls[0][0];
     expect(callArgs.where.deckCards.some.cardId.in).toEqual([cardId, reprintCardId]);
     expect(result).toEqual([
-      { id: 'deck-1', name: 'Reprint Deck', colors: ['Amber'], format: 'CORE', quantity: 2 },
+      { id: 'deck-1', name: 'Reprint Deck', colors: ['Amber'], format: 'CORE', quantity: 2, entries: [{ cardId: reprintCardId, isSideboard: false, quantity: 2 }] },
     ]);
   });
 
@@ -162,13 +162,22 @@ describe('DeckService - getUserDecksByCard', () => {
     ]);
 
     mockPrisma.deck.findMany.mockResolvedValue([
-      { id: 'deck-1', name: 'Mixed Printings Deck', colors: ['Amber'], format: 'CORE', deckCards: [{ quantity: 2 }, { quantity: 1 }] },
+      { id: 'deck-1', name: 'Mixed Printings Deck', colors: ['Amber'], format: 'CORE', deckCards: [
+        { cardId, isSideboard: false, quantity: 2 },
+        { cardId: reprintCardId, isSideboard: true, quantity: 1 },
+      ] },
     ]);
 
     const result = await DeckService.getUserDecksByCard(userId, cardId);
 
     expect(result).toEqual([
-      { id: 'deck-1', name: 'Mixed Printings Deck', colors: ['Amber'], format: 'CORE', quantity: 3 },
+      {
+        id: 'deck-1', name: 'Mixed Printings Deck', colors: ['Amber'], format: 'CORE', quantity: 3,
+        entries: [
+          { cardId, isSideboard: false, quantity: 2 },
+          { cardId: reprintCardId, isSideboard: true, quantity: 1 },
+        ],
+      },
     ]);
   });
 });

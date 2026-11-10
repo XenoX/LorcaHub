@@ -44,6 +44,27 @@ export interface GetDecksParams {
   language?: string;
 }
 
+export interface DeckWithCardEntry {
+  cardId: string;
+  isSideboard: boolean;
+  quantity: number;
+}
+
+export interface DeckWithCardSummary {
+  id: string;
+  name: string;
+  colors: string[];
+  format: string;
+  // Total copies (main deck + sideboard, all printings)
+  quantity: number;
+  // Breakdown per printing and location
+  entries?: DeckWithCardEntry[];
+}
+
+export interface MyDecksWithCardResponse {
+  decks: DeckWithCardSummary[];
+}
+
 export const deckService = {
   /**
    * Get all decks for the authenticated user (returns lightweight DeckSummary)
@@ -332,8 +353,8 @@ export const deckService = {
   /**
    * Get user's decks containing a specific card
    */
-  async getMyDecksWithCard(cardId: string): Promise<{ decks: Array<{ id: string; name: string; colors: string[]; format: string; quantity: number }> }> {
-    const response = await api.get<{ decks: Array<{ id: string; name: string; colors: string[]; format: string; quantity: number }> }>(`/decks/by-card/${cardId}`);
+  async getMyDecksWithCard(cardId: string): Promise<MyDecksWithCardResponse> {
+    const response = await api.get<MyDecksWithCardResponse>(`/decks/by-card/${cardId}`);
     return response.data;
   },
 

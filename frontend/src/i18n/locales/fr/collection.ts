@@ -160,6 +160,9 @@ export const collection = {
   // Special cards
   specialCategory: 'Spéciales',
   allSpecialCards: 'Toutes les cartes spéciales',
+  allChaptersTitle: 'Tous les chapitres',
+  allChaptersSubtitle: 'Toutes les cartes, tous chapitres confondus',
+  batchConfirmLarge: 'Modifier les {count} cartes affichées ?',
   clickToView: 'Cliquez pour voir',
   section: 'Section',
   otherCards: 'Autres',
@@ -214,7 +217,9 @@ export const collection = {
     addCards: 'Ajouter les cartes',
     adding: 'Ajout en cours...',
     considerReprints: 'Considérer les réimpressions',
-    considerReprintsHint: 'Les cartes ayant le même nom dans différents chapitres sont considérées comme une seule carte. Si vous possédez déjà assez d\'exemplaires d\'une version, les autres versions ne seront pas ajoutées.',
+    considerReprintsHint: 'Les cartes ayant le même nom dans différents chapitres comptent comme une seule carte. Seuls les exemplaires manquants sont ajoutés, sur une seule version.',
+    includeAlternateVersions: 'Inclure les promos et versions spéciales',
+    includeAlternateVersionsHint: 'Les exemplaires promo, enchantés, épiques et iconiques comptent aussi pour atteindre l\'objectif : vous n\'ajoutez que ce qu\'il vous faut pour jouer.',
   },
   // Clear list
   clearWishlist: 'Vider la liste',
@@ -233,6 +238,8 @@ export const collection = {
   // Reprint mode
   considerReprints: 'Considérer les réimpressions',
   considerReprintsHint: 'Compte les cartes possédées dans d\'autres chapitres avec le même nom',
+  includeAlternateVersions: 'Inclure les promos et versions spéciales',
+  includeAlternateVersionsHint: 'Compte aussi les versions promo, enchantées, épiques et iconiques comme des exemplaires de la même carte',
   ownedViaReprintHint: '{count} possédée(s) via d\'autres chapitres',
   totalCopies: '{count} cartes au total',
 };

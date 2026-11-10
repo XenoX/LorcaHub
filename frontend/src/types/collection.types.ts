@@ -80,6 +80,8 @@ export interface CollectionFilters {
   costs?: number[];
   inkwell?: boolean;
   considerReprints?: boolean;
+  // With considerReprints: also count promos, enchanted, epic, iconic... as the same card
+  includeAlternateVersions?: boolean;
 }
 
 export interface CardWithCollectionInfo {

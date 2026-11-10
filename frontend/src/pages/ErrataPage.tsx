@@ -387,7 +387,7 @@ export function ErrataPage() {
             </div>
           ) : error ? (
             <div className="bg-red-900/20 border border-red-700 rounded-xl p-6 text-center">
-              <p className="text-red-400 text-lg">{t.tournaments.list.errorLoading}</p>
+              <p className="text-red-400 text-lg">{t.errata.errorLoading}</p>
             </div>
           ) : allErrata.length > 0 ? (
             <>
@@ -395,13 +395,13 @@ export function ErrataPage() {
                 {allErrata.map((entry) => (
                   <div key={entry.id} className="flex h-full bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
                     {entry.cards.length > 0 && (
-                      <div className="flex flex-shrink-0">
+                      <div className="flex flex-shrink-0 self-start gap-2 p-2">
                         {entry.cards.map((c) => (
                           <button
                             key={c.id}
                             type="button"
                             onClick={() => setZoomedImage({ url: c.imageUrl, alt: c.fullName })}
-                            className="w-36 sm:w-44 h-full cursor-zoom-in"
+                            className="block w-28 sm:w-36 aspect-[5/7] rounded-lg overflow-hidden cursor-zoom-in"
                             title={c.fullName}
                           >
                             <img src={c.imageUrl} alt={c.fullName} className="w-full h-full object-cover" loading="lazy" />

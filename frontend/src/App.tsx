@@ -186,6 +186,14 @@ function App() {
                   }
                 />
                 <Route
+                  path="/collection/all"
+                  element={
+                    <ProtectedRoute>
+                      <ChapterCardsPage allChapters />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/collection/special"
                   element={
                     <ProtectedRoute>

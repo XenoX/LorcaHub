@@ -507,6 +507,7 @@ export function TournamentDetailPage() {
   const canViewColors = tournament && (
     tournament.status === TournamentStatus.COMPLETED || // Auto-révélé à la fin
     tournament.publicColors || // Rendu public par l'admin
+    tournament.publicDecklists || // Decklists publiques => couleurs publiques
     (user && (isStaffHeadJudge || isStaffJudge)) // Arbitres peuvent toujours voir
   );
 
@@ -2999,10 +3000,10 @@ export function TournamentDetailPage() {
                       <ColorIcons colors={participant.tournamentDeck.colors} size="sm" />
                     </span>
                   )}
-                  {/* Colors without deck (when requireColors is enabled) */}
+                  {/* Colors without deck (requireColors, or deck colors when only colors are public) */}
                   {canViewColors &&
-                    tournament?.requireColors &&
-                    !tournament?.requireDeckRegistration &&
+                    (tournament?.requireColors || tournament?.requireDeckRegistration) &&
+                    !participant.tournamentDeck?.colors &&
                     participant.role === ParticipantRole.PLAYER &&
                     participant.status === ParticipantStatus.APPROVED &&
                     participant.colors &&
