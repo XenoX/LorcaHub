@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/lorcahub_logo.png" alt="LorcaHub" width="120" />
+  <img src="frontend/public/lorcahub_gold_logo.png" alt="LorcaHub" width="120" />
 </p>
 
 <h1 align="center">LorcaHub</h1>
@@ -93,9 +93,9 @@ Defaults in `backend/.env.example` and `frontend/.env.example` work out of the b
 
 | Variable | Needed for |
 |----------|------------|
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord login (see [docs/DISCORD_SETUP.md](docs/DISCORD_SETUP.md)) |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord login: create an app on the [Discord Developer Portal](https://discord.com/developers/applications) with `http://localhost:3000/auth/discord/callback` as OAuth2 redirect |
 | `B2_*` | Uploading images to Backblaze B2 |
-| `VITE_GOOGLE_MAPS_API_KEY` | Location autocomplete on team pages (see [docs/GOOGLE_MAPS_SETUP.md](docs/GOOGLE_MAPS_SETUP.md)) |
+| `VITE_GOOGLE_MAPS_API_KEY` | Location autocomplete on team pages: a [Google Cloud](https://console.cloud.google.com/) key with Places API and Maps JavaScript API enabled |
 
 Never commit a real `.env` file: they are git-ignored.
 
@@ -134,7 +134,6 @@ LorcaHub/
 │       ├── stores/          # Zustand stores
 │       ├── services/        # API clients
 │       └── i18n/            # translations (en, fr, de, es, it)
-├── docs/                    # setup guides
 └── docker-compose.yml       # PostgreSQL + Redis for local dev
 ```
 
