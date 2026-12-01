@@ -140,7 +140,14 @@ LorcaHub/
 
 ## Deployment
 
-The production instance at [lorcahub.com](https://lorcahub.com) is deployed with [Dokploy](https://dokploy.com) from the `main` branch.
+Production runs as a single Docker image: nginx serves the frontend and proxies the Node API. See the [`Dockerfile`](Dockerfile) for build arguments and runtime environment.
+
+The image is built and pushed to GitHub Container Registry by the *Build & Push Docker image* workflow, then deployed with [Dokploy](https://dokploy.com).
+
+```bash
+docker build --build-arg VITE_API_URL=https://your-domain.com -t lorcahub .
+docker run -p 8080:8080 --env-file backend/.env -v lorcahub_uploads:/app/backend/uploads lorcahub
+```
 
 ## Contributing
 

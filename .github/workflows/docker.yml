@@ -5,13 +5,12 @@ name: Build & Push Docker image
 #   push to main       -> :latest + :<sha7>
 #   workflow_dispatch  -> :latest + :<sha7> on main, :sha-<sha7> on any other branch
 #
-# Nothing is deployed from here: the host pulls :latest when a deploy is triggered.
+# Nothing is deployed from here: Dokploy pulls the image when a deploy is triggered.
 
 on:
   push:
     branches: [main]
     paths-ignore:
-      - 'frontend/dist/**'
       - '**.md'
   workflow_dispatch:
 
@@ -56,7 +55,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: org.opencontainers.image.revision=${{ github.sha }}
-          # Same (public, bundled) values as the frontend build in deploy-production.yml
+          # Public values: they are compiled into the frontend JS bundle
           build-args: |
             VITE_API_URL=${{ secrets.VITE_API_URL }}
             VITE_GOOGLE_MAPS_API_KEY=${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}

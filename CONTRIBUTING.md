@@ -52,7 +52,7 @@ You do **not** need Discord, Backblaze B2 or Google Maps credentials to work on 
 
 `main` is the production branch. It is updated by the maintainers from `develop`.
 
-> **Note:** `frontend/dist/` is git-ignored: the production build is made at deploy time.
+> **Note:** `frontend/dist/` is git-ignored: the frontend is built inside the Docker image.
 
 ## Coding guidelines
 

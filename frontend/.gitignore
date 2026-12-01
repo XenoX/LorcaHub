@@ -7,7 +7,7 @@ node_modules/
 .env.*.local
 .env.production
 
-# Build output (never committed)
+# Build output (built inside the Docker image, never committed)
 dist/
 build/
 .vite/
