@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { ShowcaseCard } from './HeroCardFan';
+import { fallbackToOriginalImage } from '../../utils/cardThumbnail';
 
 interface CardCarouselProps {
   title?: string;
@@ -112,7 +113,9 @@ export function CardCarousel({ title, className = '', cards: initialCards, isLoa
                   className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300"
                   loading="lazy"
                   decoding="async"
-                  onError={() => handleImageError(card.id)}
+                  onError={(e) => {
+                    if (!fallbackToOriginalImage(e)) handleImageError(card.id);
+                  }}
                 />
               </div>
             </Link>

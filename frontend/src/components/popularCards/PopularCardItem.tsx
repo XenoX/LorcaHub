@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import type { PopularCard, PopularCardWithCollection } from '../../types/card.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LongPressPreview } from '../gestures/LongPressPreview';
+import { getCardThumbnailUrl, fallbackToOriginalImage } from '../../utils/cardThumbnail';
 
 interface PopularCardItemProps {
   card: PopularCard | PopularCardWithCollection;
@@ -123,13 +124,15 @@ export function PopularCardItem({ card, showCollection = false, onClick, priorit
 
             <img
               ref={handleImgRef}
-              src={currentImageUrl}
+              src={getCardThumbnailUrl(currentImageUrl)}
               alt={card.fullName}
               className={`w-full aspect-[5/7] object-cover transition-opacity duration-300 ${
                 imageLoaded ? 'opacity-100' : 'opacity-0'
               }`}
               onLoad={() => setImageLoaded(true)}
-              onError={handleImageError}
+              onError={(e) => {
+                if (!fallbackToOriginalImage(e)) handleImageError();
+              }}
               loading={priority ? 'eager' : 'lazy'}
               {...(priority ? { fetchpriority: 'high' } : {})}
             />

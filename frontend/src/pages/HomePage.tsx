@@ -19,6 +19,7 @@ import { statsService, type HomepageStats } from '../services/statsService';
 import { cardService } from '../services/cardService';
 import { getLocalizedImageUrl } from '../utils/cardImageUtils';
 import { SortOrder, type Card } from '../types/card.types';
+import { getCardThumbnailUrl } from '../utils/cardThumbnail';
 
 // Rarest cards first in the hero fan
 const RARITY_WEIGHT: Record<string, number> = {
@@ -63,7 +64,7 @@ export function HomePage() {
         const translation = card.translations?.find((tr) => tr.language === language) || card.translations?.[0];
         return {
           id: card.id,
-          imageUrl: getLocalizedImageUrl(card, language),
+          imageUrl: getCardThumbnailUrl(getLocalizedImageUrl(card, language)),
           name: translation?.fullName || `Card ${card.number}`,
         };
       }),

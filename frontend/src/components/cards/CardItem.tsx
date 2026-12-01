@@ -5,6 +5,7 @@ import { useProxy } from '../../contexts/ProxyContext';
 import { LongPressPreview } from '../gestures/LongPressPreview';
 import { ExternalLink, Loader2 } from 'lucide-react';
 import { sortColors } from './ColorIcon';
+import { getCardThumbnailUrl, fallbackToOriginalImage } from '../../utils/cardThumbnail';
 
 interface CardItemProps {
   card: Card;
@@ -226,8 +227,9 @@ export function CardItem({ card, onClick, priority = false }: CardItemProps) {
           {/* Image with fade-in animation */}
           <img
             ref={handleImgRef}
-            src={translation.imageUrl}
+            src={getCardThumbnailUrl(translation.imageUrl)}
             alt={translation.fullName}
+            onError={fallbackToOriginalImage}
             className={`w-full object-cover rounded-xl transition-opacity duration-500 ${
               imageLoaded ? 'opacity-100' : 'opacity-0'
             }`}
@@ -337,8 +339,9 @@ export function CardItem({ card, onClick, priority = false }: CardItemProps) {
         {/* Image with fade-in animation */}
         <img
           ref={handleImgRef}
-          src={translation.imageUrl}
+          src={getCardThumbnailUrl(translation.imageUrl)}
           alt={translation.fullName}
+          onError={fallbackToOriginalImage}
           className={`w-full object-cover rounded-xl transition-opacity duration-500 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}

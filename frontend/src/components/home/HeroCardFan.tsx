@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { fallbackToOriginalImage } from '../../utils/cardThumbnail';
 
 export interface ShowcaseCard {
   id: string;
@@ -58,6 +59,7 @@ export function HeroCardFan({ cards, isLoading }: HeroCardFanProps) {
               className="h-full w-full rounded-xl object-cover shadow-2xl shadow-black/60 ring-1 ring-white/10 transition-transform duration-300 group-hover:-translate-y-4 group-hover:scale-105"
               loading="eager"
               decoding="async"
+              onError={fallbackToOriginalImage}
             />
           </Link>
         );

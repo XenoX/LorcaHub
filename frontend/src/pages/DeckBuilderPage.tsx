@@ -63,6 +63,7 @@ import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
 import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose } from 'lucide-react';
+import { getCardThumbnailUrl, fallbackToOriginalImage } from '../utils/cardThumbnail';
 
 // Color map for ink colors (hex values)
 const INK_COLOR_MAP: Record<string, string> = {
@@ -2764,10 +2765,11 @@ export function DeckBuilderPage() {
                                                         <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" style={{ paddingTop: '140%' }} />
                                                       )}
                                                       <img
-                                                        src={imageUrl}
+                                                        src={getCardThumbnailUrl(imageUrl)}
                                                         alt={`${cardName} ${index + 1}`}
                                                         loading="lazy"
                                                         decoding="async"
+                                                        onError={fallbackToOriginalImage}
                                                         className={`w-full rounded-lg shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                                         style={{
                                                           filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.5)' : 'none',
@@ -2884,10 +2886,11 @@ export function DeckBuilderPage() {
                                                 <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" />
                                               )}
                                               <img
-                                                src={imageUrl}
+                                                src={getCardThumbnailUrl(imageUrl)}
                                                 alt={cardName}
                                                 loading="lazy"
                                                 decoding="async"
+                                                onError={fallbackToOriginalImage}
                                                 className={`w-full rounded-lg shadow-lg transition-transform group-hover/badge:scale-[1.02] transition-opacity duration-300 ${
                                                   showCroppedCards ? 'absolute top-0 left-0' : ''
                                                 } ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
@@ -3257,10 +3260,11 @@ export function DeckBuilderPage() {
                                                   <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" style={{ paddingTop: '140%' }} />
                                                 )}
                                                 <img
-                                                  src={imageUrl}
+                                                  src={getCardThumbnailUrl(imageUrl)}
                                                   alt={`${cardName} ${index + 1}`}
                                                   loading="lazy"
                                                   decoding="async"
+                                                  onError={fallbackToOriginalImage}
                                                   className={`w-full rounded-lg shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                                   onLoad={() => handleImageLoad(imageUrl)}
                                                 />

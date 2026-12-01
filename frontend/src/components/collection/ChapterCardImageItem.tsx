@@ -6,6 +6,7 @@ import { patchAllCollectionCardsCache, isSingleChapterQuery } from '@/utils/coll
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { CardType, type Card } from '@/types/card.types';
+import { getCardThumbnailUrl, fallbackToOriginalImage } from '../../utils/cardThumbnail';
 
 interface ChapterCardImageItemProps {
   cardInfo: CardWithCollectionInfo;
@@ -203,8 +204,9 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick, 
           <div className="absolute inset-0 bg-gray-700 animate-pulse" />
         )}
         <img
-          src={cardImageUrl}
+          src={getCardThumbnailUrl(cardImageUrl)}
           alt={cardName}
+          onError={fallbackToOriginalImage}
           className={`w-full h-full object-cover transition-opacity duration-300 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
