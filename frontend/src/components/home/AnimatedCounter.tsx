@@ -24,30 +24,29 @@ export function AnimatedCounter({
 }: AnimatedCounterProps) {
   const [count, setCount] = useState(0);
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.3, triggerOnce: true });
-  const hasAnimated = useRef(false);
+  const countRef = useRef(0);
 
+  // Animate towards `end` once visible, and again whenever `end` changes
+  // (stats are often still loading when the counter first appears).
   useEffect(() => {
-    if (!isVisible || hasAnimated.current) return;
-    hasAnimated.current = true;
+    if (!isVisible || countRef.current === end) return;
 
+    const from = countRef.current;
     const startTime = Date.now();
-    const step = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
+    let frame = 0;
 
+    const step = () => {
+      const progress = Math.min((Date.now() - startTime) / duration, 1);
       // Easing function for smooth animation
       const easeOutQuart = 1 - Math.pow(1 - progress, 4);
-
-      setCount(Math.floor(easeOutQuart * end));
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      } else {
-        setCount(end);
-      }
+      const value = progress < 1 ? Math.floor(from + (end - from) * easeOutQuart) : end;
+      countRef.current = value;
+      setCount(value);
+      if (progress < 1) frame = requestAnimationFrame(step);
     };
 
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [isVisible, end, duration]);
 
   // Format number with thousand separators
