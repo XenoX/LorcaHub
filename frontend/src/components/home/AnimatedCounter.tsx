@@ -9,6 +9,8 @@ interface AnimatedCounterProps {
   duration?: number;
   prefix?: string;
   suffix?: string;
+  /** compact: smaller inline layout used in the hero */
+  variant?: 'default' | 'compact';
 }
 
 export function AnimatedCounter({
@@ -18,6 +20,7 @@ export function AnimatedCounter({
   duration = 2000,
   prefix = '',
   suffix = '',
+  variant = 'default',
 }: AnimatedCounterProps) {
   const [count, setCount] = useState(0);
   const { ref, isVisible } = useScrollAnimation({ threshold: 0.3, triggerOnce: true });
@@ -52,6 +55,17 @@ export function AnimatedCounter({
     return num.toLocaleString('en-US');
   };
 
+  if (variant === 'compact') {
+    return (
+      <div ref={ref} className="flex flex-col">
+        <span className="text-2xl font-bold text-white md:text-3xl tabular-nums">
+          {prefix}{formatNumber(count)}{suffix}
+        </span>
+        <span className="text-xs uppercase tracking-wider text-gray-500 md:text-sm">{label}</span>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={ref}
@@ -73,30 +87,6 @@ export function AnimatedCounter({
       <div className="text-gray-400 text-sm md:text-base uppercase tracking-wider">
         {label}
       </div>
-    </div>
-  );
-}
-
-interface StatsGridProps {
-  stats: Array<{
-    end: number;
-    label: string;
-    icon?: LucideIcon;
-    prefix?: string;
-    suffix?: string;
-  }>;
-  className?: string;
-}
-
-export function StatsGrid({ stats, className = '' }: StatsGridProps) {
-  return (
-    <div className={`grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 ${className}`}>
-      {stats.map((stat, index) => (
-        <AnimatedCounter
-          key={index}
-          {...stat}
-        />
-      ))}
     </div>
   );
 }

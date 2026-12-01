@@ -1,61 +1,22 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { cardService } from '../../services/cardService';
-import { useLanguage } from '../../i18n/LanguageContext';
-import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
-import { SortOrder } from '../../types/card.types';
-
-interface CarouselCard {
-  id: string;
-  imageUrl: string;
-  name: string;
-}
+import type { ShowcaseCard } from './HeroCardFan';
 
 interface CardCarouselProps {
   title?: string;
   className?: string;
+  cards: ShowcaseCard[];
+  isLoading: boolean;
 }
 
-export function CardCarousel({ title, className = '' }: CardCarouselProps) {
+export function CardCarousel({ title, className = '', cards: initialCards, isLoading }: CardCarouselProps) {
   const [isPaused, setIsPaused] = useState(false);
-  const [cards, setCards] = useState<CarouselCard[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [cards, setCards] = useState<ShowcaseCard[]>(initialCards);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { language } = useLanguage();
 
-  // Fetch the 20 latest cards (sorted by set in descending order = latest first)
   useEffect(() => {
-    const fetchLatestCards = async () => {
-      try {
-        const response = await cardService.searchCards({
-          limit: 20,
-          sortBy: 'set',
-          sortOrder: SortOrder.DESC,
-          language,
-        });
-
-        const carouselCards = response.cards.map(card => {
-          // Get the localized name from translations
-          const translation = card.translations?.find(t => t.language === language)
-            || card.translations?.[0];
-
-          return {
-            id: card.id,
-            imageUrl: getLocalizedImageUrl(card, language),
-            name: translation?.fullName || `Card ${card.number}`,
-          };
-        });
-
-        setCards(carouselCards);
-      } catch (error) {
-        console.error('Failed to fetch latest cards:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchLatestCards();
-  }, [language]);
+    setCards(initialCards);
+  }, [initialCards]);
 
   // Filter out cards that fail to load
   const handleImageError = (cardId: string) => {

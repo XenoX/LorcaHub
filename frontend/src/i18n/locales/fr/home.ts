@@ -57,6 +57,27 @@ export const home = {
     tournaments: 'Tournois organisés',
     teams: 'Équipes',
   },
+  openSourceBadge: 'Open-source',
+  community: {
+    title: 'Un projet fait par et pour la communauté',
+    subtitle: 'LorcaHub est gratuit, sans publicité et open-source. Rejoignez-nous et participez à son évolution.',
+    github: {
+      title: 'Contribuer sur GitHub',
+      description: 'Signalez un bug, proposez une fonctionnalité ou envoyez une pull request.',
+    },
+    discord: {
+      title: 'Rejoindre le Discord',
+      description: 'Échangez avec les joueurs, suivez les nouveautés et donnez votre avis.',
+    },
+    instagram: {
+      title: 'Suivre sur Instagram',
+      description: 'Les annonces et les nouveautés du site en images.',
+    },
+    kofi: {
+      title: 'Soutenir le projet',
+      description: 'Pas de pub, pas d\'abonnement : un café aide à payer les serveurs.',
+    },
+  },
   openSource: {
     title: 'LorcaHub passe en open-source ! 🎉',
     message: 'Le code est désormais public : signalez un bug, proposez une idée ou contribuez directement.',

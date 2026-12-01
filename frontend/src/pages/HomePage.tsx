@@ -1,61 +1,127 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { Layers, Library, Trophy, Play, Sparkles, Users, BarChart3, Printer, ArrowRight } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
 import { InstallAppPrompt } from '../components/common/InstallAppPrompt';
+import { GitHubIcon, GITHUB_REPO_URL } from '../components/common/GitHubIcon';
 import { useLanguage } from '../i18n/LanguageContext';
 import { GoldParticles } from '../components/home/GoldParticles';
-import { FeatureCard } from '../components/home/FeatureCard';
+import { FeatureTile, type FeatureTileProps } from '../components/home/FeatureTile';
 import { CardCarousel } from '../components/home/CardCarousel';
-import { StatsGrid } from '../components/home/AnimatedCounter';
+import { HeroCardFan, type ShowcaseCard } from '../components/home/HeroCardFan';
+import { AnimatedCounter } from '../components/home/AnimatedCounter';
 import { ScrollSection } from '../components/home/ScrollSection';
 import { OpenSourceBanner } from '../components/home/OpenSourceBanner';
+import { CommunitySection } from '../components/home/CommunitySection';
 import { statsService, type HomepageStats } from '../services/statsService';
-import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, ChevronDown, Instagram, BarChart3 } from 'lucide-react';
+import { cardService } from '../services/cardService';
+import { getLocalizedImageUrl } from '../utils/cardImageUtils';
+import { SortOrder, type Card } from '../types/card.types';
+
+// Rarest cards first in the hero fan
+const RARITY_WEIGHT: Record<string, number> = {
+  ICONIC: 5,
+  ENCHANTED: 4,
+  EPIC: 3,
+  LEGENDARY: 2,
+  SUPER_RARE: 1,
+};
 
 export function HomePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [stats, setStats] = useState<HomepageStats | null>(null);
+  const [latestCards, setLatestCards] = useState<Card[]>([]);
+  const [cardsLoading, setCardsLoading] = useState(true);
 
   useEffect(() => {
     statsService.getHomepageStats().then(setStats);
   }, []);
 
-  const features = [
+  // Latest cards, shared by the hero fan and the carousel
+  useEffect(() => {
+    let cancelled = false;
+    setCardsLoading(true);
+    cardService
+      .searchCards({ limit: 24, sortBy: 'set', sortOrder: SortOrder.DESC, language })
+      .then((response) => {
+        if (!cancelled) setLatestCards(response.cards);
+      })
+      .catch((error) => console.error('Failed to fetch latest cards:', error))
+      .finally(() => {
+        if (!cancelled) setCardsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [language]);
+
+  const showcaseCards = useMemo<ShowcaseCard[]>(
+    () =>
+      latestCards.map((card) => {
+        const translation = card.translations?.find((tr) => tr.language === language) || card.translations?.[0];
+        return {
+          id: card.id,
+          imageUrl: getLocalizedImageUrl(card, language),
+          name: translation?.fullName || `Card ${card.number}`,
+        };
+      }),
+    [latestCards, language]
+  );
+
+  const fanCards = useMemo(() => {
+    const byId = new Map(showcaseCards.map((c) => [c.id, c]));
+    return [...latestCards]
+      .sort((a, b) => (RARITY_WEIGHT[b.rarity] || 0) - (RARITY_WEIGHT[a.rarity] || 0))
+      .slice(0, 5)
+      .map((card) => byId.get(card.id))
+      .filter((c): c is ShowcaseCard => Boolean(c));
+  }, [latestCards, showcaseCards]);
+
+  const features: (FeatureTileProps & { key: string })[] = [
     {
+      key: 'decks',
       icon: Layers,
-      title: t.home.sections?.deckBuilder?.title || t.home.deckBuilderTitle,
-      description: t.home.sections?.deckBuilder?.description || t.home.deckBuilderDesc,
+      title: t.home.sections.deckBuilder.title,
+      description: t.home.sections.deckBuilder.description,
       href: '/decks?create=true',
-      ctaText: t.home.sections?.deckBuilder?.cta || t.home.deckBuilderCta,
-      previewImage: '/screenshots/deck.png',
+      ctaText: t.home.sections.deckBuilder.cta,
+      image: '/screenshots/deck.png',
+      wide: true,
+      className: 'lg:col-span-2',
     },
     {
-      icon: Play,
-      title: t.home.sections?.simulator?.title || t.home.gameSimulatorTitle,
-      description: t.home.sections?.simulator?.description || t.home.gameSimulatorDesc,
-      href: '/tools/simulator',
-      ctaText: t.home.sections?.simulator?.cta || t.home.gameSimulatorCta,
-      previewImage: '/screenshots/simulator.webp',
-    },
-    {
-      icon: Trophy,
-      title: t.home.sections?.tournaments?.title || t.home.tournamentsTitle,
-      description: t.home.sections?.tournaments?.description || t.home.tournamentsDesc,
-      href: '/tournaments',
-      ctaText: t.home.sections?.tournaments?.cta || t.home.tournamentsCta,
-      previewImage: '/screenshots/bracket.png',
-    },
-    {
+      key: 'collection',
       icon: Library,
-      title: t.home.sections?.collection?.title || t.home.collectionManagerTitle,
-      description: t.home.sections?.collection?.description || t.home.collectionManagerDesc,
+      title: t.home.sections.collection.title,
+      description: t.home.sections.collection.description,
       href: '/collection',
-      ctaText: t.home.sections?.collection?.cta || t.home.collectionManagerCta,
-      previewImage: '/screenshots/collection.png',
+      ctaText: t.home.sections.collection.cta,
+      image: '/screenshots/collection.png',
     },
     {
+      key: 'tournaments',
+      icon: Trophy,
+      title: t.home.sections.tournaments.title,
+      description: t.home.sections.tournaments.description,
+      href: '/tournaments',
+      ctaText: t.home.sections.tournaments.cta,
+      image: '/screenshots/bracket.png',
+    },
+    {
+      key: 'simulator',
+      icon: Play,
+      title: t.home.sections.simulator.title,
+      description: t.home.sections.simulator.description,
+      href: '/tools/simulator',
+      ctaText: t.home.sections.simulator.cta,
+      image: '/screenshots/simulator.webp',
+      wide: true,
+      className: 'lg:col-span-2',
+    },
+    {
+      key: 'teams',
       icon: Users,
       title: t.home.teamsTitle,
       description: t.home.teamsDesc,
@@ -63,23 +129,32 @@ export function HomePage() {
       ctaText: t.home.teamsCta,
     },
     {
+      key: 'tracker',
       icon: BarChart3,
       title: t.home.deckTrackingTitle,
       description: t.home.deckTrackingDesc,
       href: '/tools/tracker',
       ctaText: t.home.deckTrackingCta,
     },
+    {
+      key: 'proxy',
+      icon: Printer,
+      title: t.home.proxyGeneratorTitle,
+      description: t.home.proxyGeneratorDesc,
+      href: '/tools/proxy',
+      ctaText: t.home.proxyGeneratorCta,
+    },
   ];
 
   const statsData = [
-    { end: stats?.cards || 0, label: t.home.stats?.cards || 'Cards', icon: LayoutGrid },
-    { end: stats?.decks || 0, label: t.home.stats?.decks || 'Decks', icon: Layers, suffix: '+' },
-    { end: stats?.tournaments || 0, label: t.home.stats?.tournaments || 'Tournaments', icon: Trophy },
-    { end: stats?.teams || 0, label: t.home.stats?.teams || 'Teams', icon: Users },
+    { end: stats?.cards || 0, label: t.home.stats.cards },
+    { end: stats?.decks || 0, label: t.home.stats.decks, suffix: '+' },
+    { end: stats?.tournaments || 0, label: t.home.stats.tournaments },
+    { end: stats?.teams || 0, label: t.home.stats.teams },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex flex-col">
+    <div className="flex min-h-screen flex-col bg-gray-900 text-white">
       <SEO
         title={t.seo.home.title}
         description={t.seo.home.description}
@@ -88,186 +163,147 @@ export function HomePage() {
       />
       <Header />
 
-      {/* Open source announcement banner */}
       <OpenSourceBanner />
 
-      {/* Hero Section */}
-      <section className="relative min-h-[calc(100vh-82px)] flex flex-col overflow-hidden bg-gray-900">
-
-        {/* Background with card-back image */}
+      {/* Hero */}
+      <section className="relative overflow-hidden">
         <div
-          className="absolute inset-0 opacity-5"
-          style={{
-            backgroundImage: 'url(/card-back.png)',
-            backgroundSize: '200px',
-            backgroundRepeat: 'repeat',
-          }}
+          className="absolute inset-0 opacity-[0.04]"
+          style={{ backgroundImage: 'url(/card-back.png)', backgroundSize: '200px', backgroundRepeat: 'repeat' }}
         />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(147,51,234,0.18),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.12),transparent_55%)]" />
+        <GoldParticles count={12} />
 
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-b from-gray-900 via-transparent to-gray-900" />
+        <div className="container relative grid items-center gap-10 py-12 md:py-16 lg:grid-cols-2 lg:gap-12 lg:py-24">
+          {/* Text */}
+          <div className="text-center lg:text-left">
+            <div className="mb-6 flex flex-wrap justify-center gap-2 animate-fade-in lg:justify-start">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-sm font-semibold text-emerald-300">
+                <Sparkles className="h-4 w-4" />
+                {t.home.freeBadge}
+              </span>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/40 bg-purple-500/10 px-3 py-1 text-sm font-semibold text-purple-200 transition hover:border-purple-300/70 hover:text-white"
+              >
+                <GitHubIcon className="h-4 w-4" />
+                {t.home.openSourceBadge}
+              </a>
+            </div>
 
-        {/* Gold particles */}
-        <GoldParticles count={15} />
-
-        {/* Content */}
-        <div className="relative flex-1 flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 -mt-16">
-
-          {/* Title and subtitle */}
-          <div className="relative z-10 text-center max-w-4xl mx-auto">
-            {/* Main title with gold gradient and shine effect */}
-            <h1
-              className="text-6xl md:text-8xl lg:text-9xl font-extrabold mb-6 animate-fade-in"
-              style={{ animationDelay: '0.2s' }}
-            >
+            <h1 className="mb-6 animate-fade-in text-6xl font-extrabold tracking-tight md:text-7xl xl:text-8xl" style={{ animationDelay: '0.1s' }}>
               <span
-                className="relative inline-block bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent drop-shadow-[0_0_60px_rgba(255,184,0,0.4)]"
-                style={{
-                  backgroundSize: '200% auto',
-                  animation: 'gold-shine 3s linear infinite',
-                }}
+                className="inline-block bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text pb-2 text-transparent drop-shadow-[0_0_50px_rgba(255,184,0,0.35)]"
+                style={{ backgroundSize: '200% auto', animation: 'gold-shine 3s linear infinite' }}
               >
                 LorcaHub
               </span>
             </h1>
 
-            {/* Subtitle */}
             <p
-              className="text-xl md:text-2xl text-gray-300 mb-4 max-w-2xl mx-auto animate-fade-in leading-relaxed"
-              style={{ animationDelay: '0.4s' }}
+              className="mx-auto mb-8 max-w-xl animate-fade-in text-lg leading-relaxed text-gray-300 md:text-xl lg:mx-0"
+              style={{ animationDelay: '0.2s' }}
             >
               {t.home.subtitle}
             </p>
 
-            {/* Free Badge */}
-            <div className="mb-10 animate-fade-in" style={{ animationDelay: '0.5s' }}>
-              <span
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm md:text-base font-semibold"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1))',
-                  border: '1px solid rgba(16, 185, 129, 0.4)',
-                  color: '#6ee7b7',
-                }}
-              >
-                <Sparkles className="w-4 h-4" />
-                {t.home.freeBadge}
-              </span>
-            </div>
-
-            {/* CTA Buttons */}
             <div
-              className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in"
-              style={{ animationDelay: '0.6s' }}
+              className="flex animate-fade-in flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start"
+              style={{ animationDelay: '0.3s' }}
             >
               <Link
+                to="/decks?create=true"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-7 py-3.5 text-lg font-bold text-gray-900 shadow-lg shadow-amber-500/20 transition-all duration-300 hover:scale-[1.03] hover:bg-amber-400 sm:w-auto"
+              >
+                {t.home.sections.deckBuilder.cta}
+                <ArrowRight className="h-5 w-5" />
+              </Link>
+              <Link
                 to="/cards"
-                className="px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 bg-amber-500 hover:bg-amber-400 text-gray-900"
+                className="inline-flex w-full items-center justify-center rounded-xl border border-gray-600 px-7 py-3.5 text-lg font-bold text-gray-200 transition-all duration-300 hover:border-gray-400 hover:text-white sm:w-auto"
               >
                 {t.home.browseCards}
               </Link>
-              <Link
-                to="/decks"
-                className="px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 border border-gray-600 hover:border-gray-500 text-gray-300 hover:text-white"
-              >
-                {t.home.exploreDecks}
-              </Link>
+            </div>
+
+            {/* Stats */}
+            <div
+              className="mt-10 grid animate-fade-in grid-cols-2 gap-x-6 gap-y-5 border-t border-gray-700/60 pt-8 text-left sm:grid-cols-4"
+              style={{ animationDelay: '0.4s' }}
+            >
+              {statsData.map((stat) => (
+                <AnimatedCounter key={stat.label} variant="compact" {...stat} />
+              ))}
             </div>
           </div>
 
-        </div>
-
-        {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce-down">
-          <ChevronDown className="w-8 h-8 text-amber-400/60" />
+          {/* Card fan */}
+          <div className="animate-fade-in" style={{ animationDelay: '0.2s' }}>
+            <HeroCardFan cards={fanCards} isLoading={cardsLoading} />
+          </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="relative py-12 md:py-16 bg-gray-800">
-        <div className="relative container">
-          {/* Features grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6 lg:gap-8">
-            {features.map((feature, index) => (
-              <ScrollSection
-                key={feature.href}
-                animationType={index % 2 === 0 ? 'fade-right' : 'fade-left'}
-                delay={(index + 1) * 100}
-              >
-                <FeatureCard {...feature} delay={(index + 1) * 100} />
+      {/* Features */}
+      <section className="relative border-y border-gray-800 bg-gray-950/40 py-16 md:py-24">
+        <div className="container">
+          <ScrollSection animationType="fade-up" className="mx-auto mb-10 max-w-2xl text-center md:mb-14">
+            <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">{t.home.featuresTitle}</h2>
+            <p className="text-lg leading-relaxed text-gray-400">{t.home.featuresSubtitle}</p>
+          </ScrollSection>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {features.map(({ key, className, ...feature }, index) => (
+              <ScrollSection key={key} animationType="fade-up" delay={(index % 3) * 80} className={className}>
+                <FeatureTile {...feature} />
               </ScrollSection>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Card Carousel Section */}
-      <section className="relative py-10 bg-gray-900">
-        <CardCarousel title={t.home.cardShowcase || 'Discover the Cards'} />
+      {/* Latest cards */}
+      <section className="relative bg-gray-900 pt-10">
+        <CardCarousel title={t.home.cardShowcase} cards={showcaseCards} isLoading={cardsLoading} />
       </section>
 
-      {/* Stats Section */}
-      <section className="relative py-12 bg-gray-800">
+      <CommunitySection />
+
+      {/* Final CTA */}
+      <section className="bg-gray-900 pb-16 md:pb-24">
         <div className="container">
-          <ScrollSection animationType="fade-up">
-            <StatsGrid stats={statsData} />
+          <ScrollSection
+            animationType="zoom-in"
+            className="relative overflow-hidden rounded-3xl border border-amber-500/20 bg-gradient-to-br from-purple-900/60 via-gray-900 to-amber-900/40 px-6 py-12 text-center md:px-12 md:py-16"
+          >
+            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-500/10 blur-3xl" />
+            <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-purple-500/20 blur-3xl" />
+            <div className="relative">
+              <h2 className="mb-4 text-3xl font-bold text-amber-400 md:text-4xl">{t.home.finalCtaTitle}</h2>
+              <p className="mx-auto mb-8 max-w-2xl text-lg leading-relaxed text-gray-300">{t.home.finalCtaDesc}</p>
+              <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <Link
+                  to="/decks?create=true"
+                  className="w-full rounded-xl bg-amber-500 px-8 py-3.5 text-lg font-bold text-gray-900 transition-all duration-300 hover:scale-[1.03] hover:bg-amber-400 sm:w-auto"
+                >
+                  {t.home.finalCtaStart}
+                </Link>
+                <Link
+                  to="/decks"
+                  className="w-full rounded-xl border border-gray-500 px-8 py-3.5 text-lg font-bold text-gray-200 transition-all duration-300 hover:border-gray-300 hover:text-white sm:w-auto"
+                >
+                  {t.home.exploreDecks}
+                </Link>
+              </div>
+            </div>
           </ScrollSection>
         </div>
       </section>
 
-      {/* Final CTA Section */}
-      <section className="relative py-12 md:py-16 overflow-hidden bg-gray-900">
-        <ScrollSection animationType="zoom-in" className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-6 text-amber-400">
-            {t.home.finalCtaTitle}
-          </h2>
-          <p className="text-lg text-gray-300 mb-10 max-w-2xl mx-auto leading-relaxed">
-            {t.home.finalCtaDesc}
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Link
-              to="/decks"
-              className="px-10 py-4 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 bg-amber-500 hover:bg-amber-400 text-gray-900"
-            >
-              {t.home.finalCtaStart}
-            </Link>
-            <Link
-              to="/cards"
-              className="px-10 py-4 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 border border-gray-600 hover:border-gray-500 text-gray-300 hover:text-white"
-            >
-              {t.home.finalCtaExplore}
-            </Link>
-          </div>
-
-          {/* Social Links */}
-          <div className="flex gap-6 justify-center items-center mt-10">
-            <a
-              href="https://discord.gg/Sz6u6Uv2Nr"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gray-400 hover:text-purple-400 transition flex items-center gap-2"
-            >
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/>
-              </svg>
-              Discord
-            </a>
-            <a
-              href="https://www.instagram.com/lorcahub"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gray-400 hover:text-pink-400 transition flex items-center gap-2"
-            >
-              <Instagram className="w-5 h-5" />
-              Instagram
-            </a>
-          </div>
-        </ScrollSection>
-      </section>
-
       <Footer />
 
-      {/* Install App Prompt for mobile devices */}
       <InstallAppPrompt />
     </div>
   );
