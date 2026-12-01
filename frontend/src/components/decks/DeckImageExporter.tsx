@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import html2canvas from 'html2canvas';
 import QRCode from 'qrcode';
 import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
@@ -9,18 +8,11 @@ import inkwellIcon from '../../assets/icons/inkwell.svg';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
 import { sortColors } from '../cards/ColorIcon';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { DECK_EXPORT_ELEMENT_ID } from '../../utils/deckImageExport';
 
 // Canvas dimensions - reduced on mobile to prevent crashes
 const CANVAS_WIDTH_DESKTOP = 2400;
 const CANVAS_WIDTH_MOBILE = 1200;
-
-// Render the export at a higher resolution than the layout so card text stays readable
-// (source card images are ~1468px wide, while a card in the layout is only ~250-400px wide)
-const EXPORT_SCALE_DESKTOP = 2;
-const EXPORT_SCALE_MOBILE = 1.5;
-// Max canvas area in pixels; iOS Safari fails above ~16.7M pixels
-const MAX_CANVAS_AREA_DESKTOP = 64_000_000;
-const MAX_CANVAS_AREA_MOBILE = 16_000_000;
 
 export type ExportViewMode = 'stack' | 'badge' | 'list';
 export type ExportSortMode = 'type' | 'cost' | 'name' | 'custom';
@@ -31,14 +23,13 @@ interface DeckImageExporterProps {
   viewMode?: ExportViewMode;
   sortMode?: ExportSortMode;
   columns?: number;
-  onExportComplete?: () => void;
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   includeSideboard?: boolean;
   cropCards?: boolean;
 }
 
-export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', columns = 6, onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false, cropCards = false }: DeckImageExporterProps) {
+export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', columns = 6, collectionStats, exportOnlyMissing = false, includeSideboard = false, cropCards = false }: DeckImageExporterProps) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const t = translations[language as Language] || translations.fr;
   const isMobile = useIsMobile(768);
@@ -211,91 +202,6 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         console.error('Error generating QR code:', err);
       });
   }, [deck.id]);
-
-  const handleExport = async () => {
-    const exportElement = document.getElementById('deck-export-preview');
-    if (!exportElement) return;
-
-    try {
-      // Wait for all images to load
-      const images = exportElement.querySelectorAll('img');
-      const imageLoadPromises = Array.from(images).map((img) => {
-        if (img.complete) {
-          return Promise.resolve();
-        }
-        return new Promise((resolve, reject) => {
-          img.onload = () => resolve(undefined);
-          img.onerror = () => reject(new Error(`Failed to load image: ${img.src}`));
-          // Add timeout to prevent infinite waiting
-          setTimeout(() => resolve(undefined), 10000);
-        });
-      });
-
-      // Wait for all images to load (with timeout)
-      await Promise.all(imageLoadPromises);
-
-      // Small delay to ensure rendering is complete
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Higher render scale for sharper card text, capped so very long decks don't exceed canvas limits
-      const targetScale = isMobile ? EXPORT_SCALE_MOBILE : EXPORT_SCALE_DESKTOP;
-      const maxArea = isMobile ? MAX_CANVAS_AREA_MOBILE : MAX_CANVAS_AREA_DESKTOP;
-      const layoutArea = exportElement.offsetWidth * exportElement.offsetHeight;
-      const renderScale = layoutArea > 0 ? Math.min(targetScale, Math.sqrt(maxArea / layoutArea)) : targetScale;
-
-      const canvas = await html2canvas(exportElement, {
-        backgroundColor: '#1F2937', // Solid background for JPEG compatibility (no transparency)
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-        scale: renderScale, // Fixed scale (not the device pixel ratio) for consistent output across devices
-      } as any);
-
-      // Create a new canvas with opaque background to ensure JPEG export works
-      const opaqueCanvas = document.createElement('canvas');
-      opaqueCanvas.width = canvas.width;
-      opaqueCanvas.height = canvas.height;
-      const ctx = opaqueCanvas.getContext('2d');
-      if (ctx) {
-        // Fill with solid background color first
-        ctx.fillStyle = '#1F2937';
-        ctx.fillRect(0, 0, opaqueCanvas.width, opaqueCanvas.height);
-        // Draw the original canvas on top
-        ctx.drawImage(canvas, 0, 0);
-      }
-
-      // Map view mode to filename
-      const viewModeNames: Record<ExportViewMode, string> = {
-        stack: 'empilee',
-        badge: 'badge',
-        list: 'liste',
-      };
-
-      // Convert to JPEG using toDataURL (more reliable than toBlob on Safari/iOS)
-      // 0.92 keeps text crisp while keeping the file size reasonable at the higher resolution
-      const dataUrl = (ctx ? opaqueCanvas : canvas).toDataURL('image/jpeg', 0.92);
-
-      // Convert data URL to blob
-      const byteString = atob(dataUrl.split(',')[1]);
-      const mimeType = 'image/jpeg';
-      const arrayBuffer = new ArrayBuffer(byteString.length);
-      const uint8Array = new Uint8Array(arrayBuffer);
-      for (let i = 0; i < byteString.length; i++) {
-        uint8Array[i] = byteString.charCodeAt(i);
-      }
-      const blob = new Blob([uint8Array], { type: mimeType });
-
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[viewMode]}_deck.jpg`;
-      link.click();
-      URL.revokeObjectURL(url);
-      onExportComplete?.();
-    } catch (error) {
-      console.error('Error exporting deck image:', error);
-    }
-  };
 
   // Separate main deck and sideboard cards
   const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
@@ -618,7 +524,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
   return (
     <>
       {/* Hidden preview element for export - reduced size on mobile to prevent crashes */}
-      <div id="deck-export-preview" className="fixed -left-[9999px] top-0 relative" style={{ width: `${canvasWidth}px` }}>
+      <div id={DECK_EXPORT_ELEMENT_ID} className="fixed -left-[9999px] top-0 relative" style={{ width: `${canvasWidth}px` }}>
         {/* Background gradient layer */}
         <div className="absolute inset-0" style={getImageBackgroundStyle()}></div>
         {/* Content layer */}
@@ -784,9 +690,6 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         )}
         </div>
       </div>
-
-      {/* Export button - render nothing visible, just provide the function */}
-      <button onClick={handleExport} style={{ display: 'none' }} id="deck-export-trigger" />
     </>
   );
 }

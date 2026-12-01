@@ -13,11 +13,11 @@ export const PLAYMAT_STORAGE_KEY = 'lorcahub_duel_playmat';
 
 export const PLAYMATS: Playmat[] = [
   // Root playmats
-  { id: 'aurora', name: 'Aurora', filename: 'aurore.png' },
+  { id: 'aurora', name: 'Aurora', filename: 'aurore.webp' },
   { id: 'beast-alt', name: 'Beast', filename: 'beast.webp' },
   { id: 'hades-s10', name: 'Hades (S10)', filename: 'hades_s10.jpg' },
   { id: 'maleficent-s1', name: 'Maleficent (S1)', filename: 'maleficent_s1.jpg' },
-  { id: 'mickey-s1', name: 'Mickey (S1)', filename: 'mickey_s1.png' },
+  { id: 'mickey-s1', name: 'Mickey (S1)', filename: 'mickey_s1.webp' },
   { id: 'mulan-alt', name: 'Mulan', filename: 'mulan.webp' },
   { id: 'vision', name: 'Vision', filename: 'vision.webp' },
 

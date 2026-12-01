@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import html2canvas from 'html2canvas';
 import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LoadingSpinner } from '../common/LoadingSpinner';
@@ -21,6 +20,7 @@ import {
 import { ProxyModal } from '../cards/ProxyModal';
 import { ProxyProvider, type ProxyCard } from '../../contexts/ProxyContext';
 import type { ExportViewMode, ExportSortMode } from './DeckImageExporter';
+import { captureDeckImage, deckImageFilename, downloadBlob, saveDeckImage } from '../../utils/deckImageExport';
 
 interface DeckShareExportModalProps {
   isOpen: boolean;
@@ -83,6 +83,7 @@ export function DeckShareExportModal({
   // Image preview states
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+  const [previewJpegBlob, setPreviewJpegBlob] = useState<Blob | null>(null);
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
   const [isCopyingImage, setIsCopyingImage] = useState(false);
   const [imageCopied, setImageCopied] = useState(false);
@@ -112,64 +113,34 @@ export function DeckShareExportModal({
       return;
     }
 
+    // Settings can change while a capture is in flight; only the latest one may update state
+    let cancelled = false;
+    let createdUrl: string | null = null;
+
     const generatePreview = async () => {
       setIsGeneratingPreview(true);
       try {
-        const exportElement = document.getElementById('deck-export-preview');
-        if (!exportElement) {
-          setIsGeneratingPreview(false);
-          return;
-        }
-
-        // Wait for all images to load
-        const images = exportElement.querySelectorAll('img');
-        const imageLoadPromises = Array.from(images).map((img) => {
-          if (img.complete) {
-            return Promise.resolve();
-          }
-          return new Promise((resolve) => {
-            img.onload = () => resolve(undefined);
-            img.onerror = () => resolve(undefined);
-            setTimeout(() => resolve(undefined), 10000);
-          });
-        });
-
-        await Promise.all(imageLoadPromises);
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        const canvas = await html2canvas(exportElement, {
-          backgroundColor: '#1F2937',
-          useCORS: true,
-          allowTaint: true,
-          logging: false,
-          scale: 1, // Force scale 1 for consistent output regardless of device pixel ratio (Retina)
-        } as any);
-
-        canvas.toBlob((blob) => {
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            setPreviewImageUrl(url);
-            setPreviewBlob(blob);
-          }
-          setIsGeneratingPreview(false);
-        });
+        const result = await captureDeckImage();
+        if (cancelled || !result) return;
+        createdUrl = URL.createObjectURL(result.png);
+        setPreviewImageUrl(createdUrl);
+        setPreviewBlob(result.png);
+        setPreviewJpegBlob(result.jpeg);
       } catch (error) {
         console.error('Error generating preview:', error);
-        setIsGeneratingPreview(false);
+      } finally {
+        if (!cancelled) setIsGeneratingPreview(false);
       }
     };
 
     generatePreview();
 
-    // Cleanup function
     return () => {
-      setPreviewImageUrl((prevUrl) => {
-        if (prevUrl) {
-          URL.revokeObjectURL(prevUrl);
-        }
-        return null;
-      });
+      cancelled = true;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+      setPreviewImageUrl(null);
       setPreviewBlob(null);
+      setPreviewJpegBlob(null);
     };
   }, [isOpen, activeCategory, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard, exportCropCards]);
 
@@ -224,10 +195,9 @@ export function DeckShareExportModal({
 
   const handleNativeShare = async () => {
     try {
-      if (previewImageUrl && navigator.canShare) {
-        const response = await fetch(previewImageUrl);
-        const blob = await response.blob();
-        const file = new File([blob], `${deck.name}.png`, { type: 'image/png' });
+      // No await before share(): Safari rejects it once the click's user activation has expired
+      if (previewBlob && navigator.canShare) {
+        const file = new File([previewBlob], `${deck.name}.png`, { type: 'image/png' });
 
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
@@ -246,6 +216,7 @@ export function DeckShareExportModal({
         url: deckUrl,
       });
     } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
       console.error('Native share failed:', error);
     }
   };
@@ -271,105 +242,44 @@ export function DeckShareExportModal({
     localStorage.setItem('deckExportSortMode', mode);
   };
 
+  const imageFilename = () => {
+    const viewModeNames: Record<ExportViewMode, string> = {
+      stack: 'empilee',
+      badge: 'badge',
+      list: 'liste',
+    };
+    return deckImageFilename(deck.name, viewModeNames[exportViewMode]);
+  };
+
   const handleCopyImageToClipboard = async () => {
+    if (!previewBlob || !previewJpegBlob) return;
+    // Firefox < 127 and some webviews have no ClipboardItem: save the image instead
+    if (typeof ClipboardItem === 'undefined') {
+      downloadBlob(previewJpegBlob, imageFilename());
+      showMessage(t.decks.exportImageSuccess);
+      return;
+    }
     setIsCopyingImage(true);
     setImageCopied(false);
     try {
-      const exportElement = document.getElementById('deck-export-preview');
-      if (!exportElement) {
-        setIsCopyingImage(false);
-        return;
-      }
-
-      const images = exportElement.querySelectorAll('img');
-      const imageLoadPromises = Array.from(images).map((img) => {
-        if (img.complete) {
-          return Promise.resolve();
-        }
-        return new Promise((resolve) => {
-          img.onload = () => resolve(undefined);
-          img.onerror = () => resolve(undefined);
-          setTimeout(() => resolve(undefined), 10000);
-        });
-      });
-
-      await Promise.all(imageLoadPromises);
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      const canvas = await html2canvas(exportElement, {
-        backgroundColor: '#1F2937',
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-        scale: 1, // Force scale 1 for consistent output regardless of device pixel ratio (Retina)
-      } as any);
-
-      canvas.toBlob(async (blob) => {
-        if (blob) {
-          try {
-            await navigator.clipboard.write([
-              new ClipboardItem({ 'image/png': blob })
-            ]);
-            setImageCopied(true);
-            setTimeout(() => setImageCopied(false), 3000);
-          } catch (err) {
-            console.error('Failed to copy image to clipboard:', err);
-          }
-        }
-        setIsCopyingImage(false);
-      }, 'image/png');
+      // Reuse the preview capture and call write() synchronously in the click handler:
+      // Safari rejects clipboard writes made after an await has consumed the user activation
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': previewBlob })]);
+      setImageCopied(true);
+      setTimeout(() => setImageCopied(false), 3000);
     } catch (error) {
-      console.error('Error copying image to clipboard:', error);
+      console.error('Failed to copy image to clipboard:', error);
+      showMessage(t.decks.exportError, 'error');
+    } finally {
       setIsCopyingImage(false);
     }
   };
 
-  const handleDownloadImage = () => {
+  const handleDownloadImage = async () => {
+    if (!previewJpegBlob) return;
     try {
-      if (previewBlob) {
-        const viewModeNames: Record<ExportViewMode, string> = {
-          stack: 'empilee',
-          badge: 'badge',
-          list: 'liste',
-        };
-        const filename = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[exportViewMode]}_deck.jpg`;
-
-        // Convert PNG preview blob to JPEG for smaller file size
-        const img = new Image();
-        const previewUrl = URL.createObjectURL(previewBlob);
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.naturalWidth;
-          canvas.height = img.naturalHeight;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.fillStyle = '#1F2937';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0);
-          }
-          URL.revokeObjectURL(previewUrl);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          const byteString = atob(dataUrl.split(',')[1]);
-          const arrayBuffer = new ArrayBuffer(byteString.length);
-          const uint8Array = new Uint8Array(arrayBuffer);
-          for (let i = 0; i < byteString.length; i++) {
-            uint8Array[i] = byteString.charCodeAt(i);
-          }
-          const jpegBlob = new Blob([uint8Array], { type: 'image/jpeg' });
-          const url = URL.createObjectURL(jpegBlob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = filename;
-          link.click();
-          URL.revokeObjectURL(url);
-          showMessage(t.decks.exportImageSuccess);
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(previewUrl);
-          showMessage(t.decks.exportError, 'error');
-        };
-        img.src = previewUrl;
-      }
+      const result = await saveDeckImage(previewJpegBlob, imageFilename(), deck.name);
+      if (result !== 'cancelled') showMessage(t.decks.exportImageSuccess);
     } catch (error) {
       console.error('Error downloading image:', error);
       showMessage(t.decks.exportError, 'error');
@@ -897,7 +807,7 @@ export function DeckShareExportModal({
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={handleCopyImageToClipboard}
-                  disabled={isGeneratingPreview || isCopyingImage}
+                  disabled={isGeneratingPreview || isCopyingImage || !previewBlob}
                   className={`px-4 py-3 rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                     imageCopied
                       ? 'bg-green-600 text-white'

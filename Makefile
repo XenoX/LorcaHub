@@ -1,7 +1,7 @@
 # Makefile for LorcaHub Project
 
 .PHONY: help start stop test fresh install backend frontend docker-up docker-down clean import-decks decks migrate
-.PHONY: rollback audit ts restore-prod test-e2e test-e2e-ui
+.PHONY: rollback audit ts test-e2e test-e2e-ui
 
 # Default target
 help:
@@ -26,7 +26,6 @@ help:
 	@echo "🔄 Database:"
 	@echo "  make migrate      - Run database migrations (dev or prod)"
 	@echo "  make fresh        - Reset DB, run migrations, import cards"
-	@echo "  make restore-prod - Restore production DB to local (dev only)"
 	@echo "  make import-cards - Import cards from LorcanaJSON"
 	@echo "  make import-decks - Import official decks from LorcanaJSON"
 	@echo "  make decks        - Alias for import-decks"
@@ -157,16 +156,6 @@ fresh:
 	@echo ""
 	@echo "✅ Fresh database ready!"
 
-# Restore production database to local
-restore-prod:
-	@if [ "$(NODE_ENV)" = "production" ]; then \
-		echo "❌ ERROR: Cannot run 'make restore-prod' in production environment!"; \
-		echo "⚠️  This command is for development only."; \
-		exit 1; \
-	fi
-	@echo "🔄 Restoring production database to local..."
-	cd backend && ./restore-prod-db.sh
-
 # Import cards
 import-cards:
 	@echo "📥 Importing cards..."
@@ -247,6 +236,5 @@ version:
 	@echo "📌 Versions:"
 	@echo "  Node.js: $$(node -v)"
 	@echo "  npm: $$(npm -v)"
-	@echo "  PM2: $$(pm2 -v 2>/dev/null || echo 'not installed')"
 	@echo "  PostgreSQL: $$(psql --version 2>/dev/null || echo 'not installed')"
 	@echo "  Redis: $$(redis-cli --version 2>/dev/null || echo 'not installed')"
