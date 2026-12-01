@@ -263,7 +263,7 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
             loading="lazy"
             decoding="async"
             onError={fallbackToOriginalImage}
-            className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-3/4 select-none object-cover opacity-25 transition-opacity duration-300 group-hover:opacity-40"
+            className="pointer-events-none absolute inset-y-0 -right-[5%] -z-10 h-full w-3/4 select-none object-cover opacity-25 transition-opacity duration-300 group-hover:opacity-40"
             style={{
               objectPosition: '50% 22%',
               maskImage: 'linear-gradient(to left, black 35%, transparent)',
