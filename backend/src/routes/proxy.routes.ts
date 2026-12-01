@@ -21,28 +21,42 @@ router.get('/image', async (req: Request, res: Response) => {
       'images.lorcahub.com', // Cloudflare CDN for card images
     ];
 
-    const urlObj = new URL(url);
-    // Exact host or a subdomain of it; a substring match would also accept e.g. backblazeb2.com.evil.tld
-    const isAllowed = allowedDomains.some(
-      domain => urlObj.hostname === domain || urlObj.hostname.endsWith(`.${domain}`)
-    );
+    let urlObj: URL;
+    try {
+      urlObj = new URL(url);
+    } catch {
+      return res.status(400).json({ error: 'Invalid URL' });
+    }
+
+    // Exact host or true subdomain match only (e.g. reject "backblazeb2.com.evil.com")
+    const hostname = urlObj.hostname.toLowerCase();
+    const isAllowed =
+      urlObj.protocol === 'https:' &&
+      allowedDomains.some(domain => hostname === domain || hostname.endsWith(`.${domain}`));
 
     if (!isAllowed) {
       return res.status(403).json({ error: 'URL domain not allowed' });
     }
 
     // Fetch the image
-    const response = await axios.get(url, {
+    const response = await axios.get(urlObj.toString(), {
       responseType: 'arraybuffer',
+      maxRedirects: 0, // Never follow redirects to hosts outside the allowlist
+      maxContentLength: 10 * 1024 * 1024,
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
       },
       timeout: 10000, // 10 seconds timeout
     });
 
+    const contentType = String(response.headers['content-type'] || 'image/jpeg');
+    if (!contentType.startsWith('image/')) {
+      return res.status(415).json({ error: 'Upstream resource is not an image' });
+    }
+
     // Set appropriate headers
     res.set({
-      'Content-Type': response.headers['content-type'] || 'image/jpeg',
+      'Content-Type': contentType,
       'Cache-Control': 'public, max-age=86400', // Cache for 24 hours
       'Access-Control-Allow-Origin': '*',
     });

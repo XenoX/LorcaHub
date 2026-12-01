@@ -15,8 +15,9 @@ const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
 const TEAMS_UPLOADS_DIR = path.join(UPLOADS_DIR, 'teams');
 
 // Production server config (for SSH fallback)
-const PROD_SERVER = 'REDACTED';
-const PROD_USER = 'deploy';
+// Production SSH host (maintainers only) — set PROD_SSH_HOST in your local .env
+const PROD_SERVER = process.env.PROD_SSH_HOST || '';
+const PROD_USER = process.env.PROD_SSH_USER || 'deploy';
 const PROD_BACKUP_DIR = '/var/backups/lorcahub/web/';
 
 type DownloadMethod = 'b2' | 'ssh';
@@ -58,6 +59,11 @@ async function restoreTeamLogos() {
  */
 async function restoreViaSSH(backupFile?: string) {
   console.log('🔗 Using SSH to connect to production server...\n');
+
+  if (!PROD_SERVER) {
+    console.error('❌ PROD_SSH_HOST is not set (maintainers only)');
+    process.exit(1);
+  }
 
   try {
     if (!backupFile) {

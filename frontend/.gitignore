@@ -7,7 +7,10 @@ node_modules/
 .env.*.local
 .env.production
 
-# Build output
+# Build output (built and uploaded by CI on deploy, never committed)
+dist/
+.dist-next/
+dist.new/
 build/
 .vite/
 dev-dist/

@@ -9,18 +9,16 @@ on:
         type: string
 
 jobs:
-  # Build frontend avant le déploiement
-  build-frontend:
+  deploy:
     runs-on: ubuntu-latest
     if: ${{ github.event.inputs.confirmation == 'deploy' }}
-    permissions:
-      contents: write
+    environment: production
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          fetch-depth: 0
+          ref: main
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -29,7 +27,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
 
@@ -41,35 +39,24 @@ jobs:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
         run: npm run build
 
-      - name: Check for changes in dist/
-        id: check_changes
+      # The frontend build is no longer committed to git: upload it next to the app,
+      # it is swapped into frontend/dist by the deploy script below.
+      - name: Upload frontend build
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          SSH_HOST: ${{ secrets.PROD_HOST }}
+          SSH_USER: ${{ secrets.PROD_USERNAME }}
+          SSH_PORT: ${{ secrets.PROD_PORT || 22 }}
+          APP_PATH: ${{ secrets.PROD_APP_PATH }}
         run: |
-          cd frontend
-          if git diff --quiet dist/; then
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-          else
-            echo "has_changes=true" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Commit and push dist/ if changed
-        if: steps.check_changes.outputs.has_changes == 'true'
-        run: |
-          cd frontend
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add dist/
-          git commit -m "🤖 Build frontend dist/ [skip ci]"
-          git push
-
-  deploy:
-    runs-on: ubuntu-latest
-    needs: build-frontend
-    if: ${{ github.event.inputs.confirmation == 'deploy' }}
-    environment: production
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+          install -m 700 -d ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
+            frontend/dist/ "$SSH_USER@$SSH_HOST:$APP_PATH/frontend/.dist-next/"
+          rm -f ~/.ssh/deploy_key
 
       - name: Deploy to production server
         uses: appleboy/ssh-action@v1.0.3
@@ -90,6 +77,13 @@ jobs:
             git fetch origin
             git checkout main
             git reset --hard origin/main
+
+            # Frontend - Swap in the build uploaded by the previous step
+            echo "Activating frontend build..."
+            rm -rf frontend/dist.new
+            cp -a frontend/.dist-next frontend/dist.new
+            rm -rf frontend/dist
+            mv frontend/dist.new frontend/dist
 
             # Backend - Install dependencies, build, run migrations and restart
             echo "Updating backend..."

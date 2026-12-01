@@ -1,253 +1,156 @@
-# LorcaHub - Online Platform
+<p align="center">
+  <img src="frontend/public/lorcahub_logo.png" alt="LorcaHub" width="120" />
+</p>
 
-An online platform for Disney Lorcana TCG with deck building, real-time gameplay, and competitive ranking.
+<h1 align="center">LorcaHub</h1>
 
-## Tech Stack
+<p align="center">
+  The community platform for <strong>Disney Lorcana TCG</strong> players: deck building, collection tracking, tournaments, teams and more.
+</p>
 
-### Backend
-- Node.js 20+ with TypeScript
-- Express.js
-- PostgreSQL 15+ with Prisma ORM
-- Redis 7+ for caching and queues
-- Socket.io for real-time gameplay
-- JWT authentication with bcrypt
+<p align="center">
+  <a href="https://lorcahub.com">lorcahub.com</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="LICENSE">License (AGPL-3.0)</a>
+</p>
 
-### Frontend
-- React 18+ with TypeScript
-- Vite
-- Tailwind CSS
-- Zustand for state management
-- TanStack Query (React Query)
-- Socket.io-client
+<p align="center">
+  <img src="frontend/public/screenshots/deck.png" alt="Deck builder" width="45%" />
+  <img src="frontend/public/screenshots/collection.png" alt="Collection" width="45%" />
+</p>
 
-## Getting Started
+---
+
+## Features
+
+- **Deck builder**: search and filters, live format validation (CORE / Infinity), stats, sharing, image and PDF export, likes, public deck browsing
+- **Collection**: per-finish quantities (normal / foil / special), wishlist, playset tracking, CardMarket prices, sharing
+- **Tournaments**: Swiss pairing and single elimination, standings, match reporting, decklist submission, in-match chat, real-time updates
+- **Teams and creators**: team pages with map, content creator directory
+- **Duels and tools**: online duel rooms, lore counter, deck play tracking and stats
+- **Card data**: automatic import of every set, errata, CORE rotation computed from release dates
+- **Multilingual UI**: English, French, German, Spanish and Italian
+- **PWA**: installable, with offline asset caching
+
+## Tech stack
+
+| Layer    | Stack |
+|----------|-------|
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Zustand, TanStack Query, i18next, Socket.io client |
+| Backend  | Node.js 20+, Express, TypeScript, Prisma (PostgreSQL), Redis, Socket.io, JWT + Discord OAuth2 |
+| Storage  | PostgreSQL 16, Redis 7, Backblaze B2 (S3-compatible) for images |
+| Tests    | Vitest (backend and frontend), Playwright (e2e) |
+
+## Getting started
 
 ### Prerequisites
 
-- Node.js 20+
-- Docker and Docker Compose
-- npm or pnpm
-- Make (optional, for Makefile commands)
+- Node.js 20+ and npm
+- Docker and Docker Compose (for PostgreSQL and Redis)
+- `make` (optional but recommended)
 
-### Quick Start with Makefile (Recommended)
-
-The project includes a Makefile for easy command management:
+### Quick start
 
 ```bash
-# First time setup
-make install        # Install all dependencies (backend + frontend)
+git clone https://github.com/XenoX/LorcaHub.git
+cd LorcaHub
 
-# Start everything
-make start          # Start Docker + Backend + Frontend
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 
-# Run tests
-make test           # Run all tests (backend + frontend)
-
-# Reset database
-make fresh          # Reset DB, run migrations, import cards
-
-# Stop services
-make stop           # Stop Docker containers
+make install          # install backend + frontend dependencies
+docker compose up -d  # start PostgreSQL + Redis
+make fresh            # reset the DB, run migrations and import cards
+make start     # start Docker + backend (http://localhost:3000) + frontend (http://localhost:5173)
 ```
 
-See all available commands with `make help`.
+Run `make help` to list every available command.
 
-### Quick Start (Alternative)
+<details>
+<summary>Without make</summary>
 
-**Backend:**
 ```bash
+docker compose up -d
+
 cd backend
-./start.sh
-```
-The script will automatically:
-- Start Docker services (PostgreSQL + Redis) if needed
-- Install dependencies if needed
-- Run database migrations
-- Import cards if needed (first run only)
-- Start the development server on http://localhost:3000
+npm install
+npx prisma migrate deploy
+npx prisma generate
+npm run import:cards   # first run only
+npm run dev            # http://localhost:3000
 
-**Frontend:**
-```bash
+# in another terminal
 cd frontend
-npm install  # First time only
-npm run dev
+npm install
+npm run dev            # http://localhost:5173
 ```
-Frontend will run on http://localhost:5173
 
-### Manual Installation (Alternative)
+</details>
 
-If you prefer manual control:
+### Environment variables
 
-1. **Start Docker services**
-   ```bash
-   docker compose up -d
-   ```
+Defaults in `backend/.env.example` and `frontend/.env.example` work out of the box for local development. Only a few features need external credentials, and the app runs fine without them:
 
-2. **Backend setup**
-   ```bash
-   cd backend
-   npm install
-   npx prisma migrate deploy
-   npx prisma generate
-   npm run import:cards  # First time only
-   npm run dev
-   ```
+| Variable | Needed for |
+|----------|------------|
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord login (see [docs/DISCORD_SETUP.md](docs/DISCORD_SETUP.md)) |
+| `B2_*` | Uploading images to Backblaze B2 |
+| `VITE_GOOGLE_MAPS_API_KEY` | Location autocomplete on team pages (see [docs/GOOGLE_MAPS_SETUP.md](docs/GOOGLE_MAPS_SETUP.md)) |
 
-3. **Frontend setup**
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
+Never commit a real `.env` file: they are git-ignored.
 
-### Reset Database (Development Only)
+## Useful commands
 
-To completely reset the database and start fresh:
 ```bash
-cd backend
-./reset-db.sh
-```
-This will delete all data and re-run migrations.
+make test            # backend + frontend tests
+make test-backend    # backend tests only
+make test-frontend   # frontend tests only
+make fresh           # reset the DB, run migrations, re-import cards (deletes local data)
+make import-cards    # re-import card data
+make ts              # TypeScript checks
 
-### Environment Variables
-
-Backend (`.env`):
-```env
-NODE_ENV=development
-PORT=3000
-DATABASE_URL="postgresql://lorcahub:lorcahub_password@localhost:5432/lorcahub"
-REDIS_URL="redis://localhost:6379"
-JWT_SECRET=dev_secret_key_change_in_production_12345
-JWT_EXPIRES_IN=7d
-ALLOWED_ORIGINS=http://localhost:5173
+cd backend && npx prisma studio   # database GUI
 ```
 
-Frontend (`.env`):
-```env
-VITE_API_URL=http://localhost:3000/api
-VITE_SOCKET_URL=http://localhost:3000
-```
-
-## API Endpoints
-
-### Authentication
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login
-- `GET /api/auth/me` - Get current user (authenticated)
-
-### Cards
-- `GET /api/cards` - Get all cards
-- `GET /api/cards/search` - Search cards with filters
-- `GET /api/cards/:id` - Get card by ID
-
-### Decks
-- `GET /api/decks/public` - Get public decks (public)
-- `GET /api/decks/:id` - Get deck by ID (public, with optional authentication for owner features)
-- `POST /api/decks` - Create deck (authenticated)
-- `GET /api/decks` - Get user's decks (authenticated)
-- `PATCH /api/decks/:id` - Update deck (authenticated)
-- `DELETE /api/decks/:id` - Delete deck (authenticated)
-- `POST /api/decks/:id/cards` - Add card to deck (authenticated)
-- `DELETE /api/decks/:id/cards/:cardId` - Remove card from deck (authenticated)
-- `POST /api/decks/:id/duplicate` - Duplicate deck (authenticated)
-- `GET /api/decks/:id/validate` - Validate deck (authenticated)
-
-### Rankings
-- `GET /api/rankings` - Get leaderboard
-- `GET /api/rankings/:userId` - Get user ranking
-
-## Project Structure
+## Project structure
 
 ```
-lorcahub/
+LorcaHub/
 ├── backend/
-│   ├── src/
-│   │   ├── config/          # Database, Redis, env config
-│   │   ├── middleware/      # Auth, error handling
-│   │   ├── services/        # Business logic
-│   │   ├── routes/          # API routes
-│   │   ├── socket/          # Socket.io handlers (Phase 2)
-│   │   ├── scripts/         # Import scripts
-│   │   └── server.ts        # Main server file
-│   ├── prisma/
-│   │   └── schema.prisma    # Database schema
-│   └── package.json
+│   ├── prisma/              # Prisma schema and migrations
+│   └── src/
+│       ├── config/          # env, database, Redis, Socket.io setup
+│       ├── middleware/      # auth, CSRF, rate limiting, errors
+│       ├── routes/          # Express routes (/api/*)
+│       ├── services/        # business logic, grouped by domain
+│       ├── scripts/         # card imports and maintenance scripts
+│       └── server.ts
 ├── frontend/
-│   ├── src/
-│   │   ├── components/      # React components
-│   │   ├── hooks/           # Custom hooks
-│   │   ├── stores/          # Zustand stores
-│   │   ├── services/        # API services
-│   │   └── types/           # TypeScript types
-│   └── package.json
-└── docker-compose.yml       # PostgreSQL + Redis
-```
-
-## Useful Commands
-
-### Makefile Commands
-
-The project includes a Makefile at the root for easy command management:
-
-```bash
-# Setup
-make install              # Install all dependencies (backend + frontend)
-
-# Development
-make start                # Start Docker + Backend + Frontend in parallel
-make stop                 # Stop all Docker containers
-make backend              # Start only backend (requires Docker running)
-make frontend             # Start only frontend
-
-# Testing
-make test                 # Run all tests (backend + frontend)
-make test-backend         # Run backend tests only
-make test-frontend        # Run frontend tests only
-
-# Database
-make fresh                # Reset DB, run migrations, import cards
-make import-cards         # Import cards from LorcanaJSON
-
-# Cleanup
-make clean                # Remove node_modules and build artifacts
-
-# Help
-make help                 # Show all available commands
-```
-
-### Manual Commands
-
-```bash
-# Quick start scripts (backend/)
-./start.sh                  # Start backend (handles everything automatically)
-./reset-db.sh               # Reset database (WARNING: deletes all data)
-
-# Prisma
-npx prisma studio           # Open Prisma Studio (database GUI)
-npx prisma migrate deploy   # Apply migrations
-npx prisma generate         # Regenerate Prisma Client
-
-# Docker
-docker compose up -d        # Start services
-docker compose down         # Stop services
-docker compose logs         # View logs
-docker compose ps           # Check services status
-
-# Development
-npm run dev                 # Start backend dev server
-npm run build               # Build for production
-npm run import:cards        # Import cards from LorcanaJSON API
-
-# Database migrations (development)
-# Note: Prefer editing backend/prisma/migrations/20251007123728_init/migration.sql
-# directly for schema changes during development
-npx prisma migrate dev      # Create new migration (use sparingly)
+│   ├── public/              # static assets (logos, sounds, PWA icons)
+│   ├── e2e/                 # Playwright tests
+│   └── src/
+│       ├── components/      # React components, grouped by domain
+│       ├── pages/           # routed pages
+│       ├── stores/          # Zustand stores
+│       ├── services/        # API clients
+│       └── i18n/            # translations (en, fr, de, es, it)
+├── docs/                    # setup guides
+└── docker-compose.yml       # PostgreSQL + Redis for local dev
 ```
 
 ## Contributing
 
-This is a personal project following the roadmap in the project specification document.
+Contributions are welcome: bug reports, features, translations and docs. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+Found a security issue? **Do not open a public issue.** See the [security section](CONTRIBUTING.md#reporting-a-security-issue).
 
 ## License
 
-ISC
+LorcaHub's source code is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-or-later).
+If you run a modified version of LorcaHub as a network service, you must make your modified source code available to its users.
+
+## Disclaimer
+
+LorcaHub is an unofficial, fan-made project. It is not affiliated with, endorsed, sponsored or approved by Disney or Ravensburger.
+Disney Lorcana, card names, card images, set logos and related artwork are trademarks and/or copyrights of Disney and Ravensburger. These assets are **not** covered by the AGPL license of this repository.
+Card data is provided by [LorcanaJSON](https://lorcanajson.org) and errata by [hexastix](https://hexastix.github.io).

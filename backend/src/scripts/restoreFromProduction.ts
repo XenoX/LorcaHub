@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as readline from 'readline';
@@ -6,8 +7,9 @@ import * as fs from 'fs';
 
 const execAsync = promisify(exec);
 
-const PROD_SERVER = 'REDACTED';
-const PROD_USER = 'deploy';
+// Production SSH host (maintainers only) — set PROD_SSH_HOST in your local .env
+const PROD_SERVER = process.env.PROD_SSH_HOST || '';
+const PROD_USER = process.env.PROD_SSH_USER || 'deploy';
 const PROD_BACKUP_DIR = '/var/backups/lorcahub/postgresql/';
 const BACKUP_PATTERN = /lorcahub_backup_(\d{8})_(\d{6})\.sql\.gz$/;
 const LOCAL_DB_NAME = 'lorcahub';
@@ -25,6 +27,11 @@ async function restoreFromProduction() {
   if (process.env.NODE_ENV !== 'development') {
     console.error('❌ This script can only run in development environment');
     console.error('   Set NODE_ENV=development before running');
+    process.exit(1);
+  }
+
+  if (!PROD_SERVER) {
+    console.error('❌ PROD_SSH_HOST is not set (maintainers only)');
     process.exit(1);
   }
 
