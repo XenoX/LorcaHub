@@ -41,16 +41,16 @@ You do **not** need Discord, Backblaze B2 or Google Maps credentials to work on 
 ## Workflow
 
 1. Fork the repository and clone your fork.
-2. Create a branch from **`develop`** (not `main`):
+2. Create a branch from **`main`**:
    ```bash
-   git checkout develop
+   git checkout main
    git checkout -b feat/short-description   # or fix/..., docs/..., refactor/...
    ```
 3. Make your changes, with tests where it makes sense.
 4. Make sure everything passes locally (see [Tests](#tests)).
-5. Push your branch and open a pull request **against `develop`**.
+5. Push your branch and open a pull request **against `main`**.
 
-`main` is the production branch. It is updated by the maintainers from `develop`.
+Every merge into `main` builds a new Docker image, which is then deployed to production.
 
 > **Note:** `frontend/dist/` is git-ignored: the frontend is built inside the Docker image.
 
@@ -131,7 +131,7 @@ Most common: ✨ feature · 🐛 bug fix · ♻️ refactor · 💄 UI/style · 
 
 Before opening a PR, check that:
 
-- [ ] the branch is based on `develop` and the PR targets `develop`;
+- [ ] the branch is based on `main` and the PR targets `main`;
 - [ ] `make test` and `make ts` pass;
 - [ ] new user-facing text is translated;
 - [ ] database changes come with a migration;
