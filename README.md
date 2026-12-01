@@ -138,6 +138,10 @@ LorcaHub/
 └── docker-compose.yml       # PostgreSQL + Redis for local dev
 ```
 
+## Deployment
+
+The production instance at [lorcahub.com](https://lorcahub.com) is deployed with [Dokploy](https://dokploy.com) from the `main` branch.
+
 ## Contributing
 
 Contributions are welcome: bug reports, features, translations and docs. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.

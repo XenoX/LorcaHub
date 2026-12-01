@@ -247,6 +247,5 @@ version:
 	@echo "📌 Versions:"
 	@echo "  Node.js: $$(node -v)"
 	@echo "  npm: $$(npm -v)"
-	@echo "  PM2: $$(pm2 -v 2>/dev/null || echo 'not installed')"
 	@echo "  PostgreSQL: $$(psql --version 2>/dev/null || echo 'not installed')"
 	@echo "  Redis: $$(redis-cli --version 2>/dev/null || echo 'not installed')"
