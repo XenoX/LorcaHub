@@ -51,7 +51,7 @@ export function GameModeOneDeckOneFilmPage() {
         path="/game-modes/1-deck-1-film"
         keywords={t.seo.gameModeOneDeckOneFilm.keywords}
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className="flex-1 container mx-auto max-w-4xl py-8 px-4">

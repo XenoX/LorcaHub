@@ -18,6 +18,7 @@ import {
   Target,
   Shield
 } from 'lucide-react';
+import { PageTitle } from '../components/common/PageHeader';
 
 export function TournamentGuidePage() {
   const t = useTranslation();
@@ -84,7 +85,7 @@ export function TournamentGuidePage() {
         path="/tournaments/guide"
         keywords={['tournament', 'guide', 'organizer', 'lorcana', 'help']}
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className="flex-1 container mx-auto py-8">
@@ -98,15 +99,11 @@ export function TournamentGuidePage() {
               {t.tournaments.tournamentGuide.backToTournaments}
             </button>
 
-            <h1 className="text-3xl md:text-4xl font-bold mb-4 flex items-center gap-3">
-              <BookOpen className="text-indigo-400" size={36} />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-600">
-                {t.tournaments.tournamentGuide.title}
-              </span>
-            </h1>
-            <p className="text-gray-300 text-lg">
-              {t.tournaments.tournamentGuide.subtitle}
-            </p>
+            <PageTitle
+              icon={BookOpen}
+              title={t.tournaments.tournamentGuide.title}
+              subtitle={t.tournaments.tournamentGuide.subtitle}
+            />
           </div>
 
           {/* Two-column layout */}

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search, X, Plus, RotateCcw, ArrowUpDown, ChevronDown, Filter } from 'lucide-react';
+import { Search, X, Plus, RotateCcw, ArrowUpDown, ChevronDown, Filter, Star } from 'lucide-react';
 import { creatorService } from '../services/creatorService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -12,6 +12,7 @@ import { CreatorFormModal } from '../components/creators/CreatorFormModal';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { BottomSheet } from '../components/collection/BottomSheet';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
+import { PageTitle } from '../components/common/PageHeader';
 
 const LANGUAGE_FLAGS: Record<string, string> = {
   fr: '🇫🇷', en: '🇬🇧', de: '🇩🇪', it: '🇮🇹', es: '🇪🇸', pt: '🇵🇹',
@@ -92,16 +93,14 @@ export function CreatorsPage() {
         path="/creators"
         keywords={t.seo.creators?.keywords || []}
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-2">
-              <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
-                {t.creators.title}
-              </h1>
+              <PageTitle icon={Star} title={t.creators.title} />
               {isMobile && canBecomeCreator && (
                 <button
                   onClick={() => setIsCreateModalOpen(true)}

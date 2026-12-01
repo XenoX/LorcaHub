@@ -24,6 +24,7 @@ import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { BottomSheet } from '../components/collection/BottomSheet';
 import { MobileTournamentFilterBar } from '../components/tournaments/MobileTournamentFilterBar';
 import { TournamentFiltersContent } from '../components/tournaments/TournamentFiltersContent';
+import { PageTitle } from '../components/common/PageHeader';
 
 type TournamentsView = 'all' | 'mine';
 
@@ -257,18 +258,15 @@ export function TournamentsPage() {
         path="/tournaments"
         keywords={['tournaments', 'tournois', 'competition', 'lorcana']}
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-2 mb-2">
-              <Trophy className="text-amber-400" size={32} />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
-                {t.tournaments.list.title}
-              </span>
-            </h1>
+            <div className="mb-3">
+              <PageTitle icon={Trophy} title={t.tournaments.list.title} />
+            </div>
 
             {/* Organizer Guide Link - Desktop only */}
             {!isMobile && (

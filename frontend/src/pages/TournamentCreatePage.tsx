@@ -382,7 +382,7 @@ export function TournamentCreatePage() {
         description={t.tournaments.list.description}
         path="/tournaments/new"
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className="flex-1 container mx-auto py-4 md:py-8">

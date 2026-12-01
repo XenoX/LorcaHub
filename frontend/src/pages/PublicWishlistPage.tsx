@@ -109,7 +109,7 @@ export function PublicWishlistPage() {
   // Redirect on error
   if (isError) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <div className="container mx-auto py-16 text-center flex-1">
           <div className="text-6xl mb-4">
@@ -136,7 +136,7 @@ export function PublicWishlistPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <Header />
 
       <div className="container mx-auto py-8 flex-1">

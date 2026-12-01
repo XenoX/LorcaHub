@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Layers } from 'lucide-react';
+import { Layers, Library } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CardFiltersComponent } from '@/components/cards/CardFilters';
@@ -27,6 +27,7 @@ import { SEO } from '@/components/common/SEO';
 import type { CollectionFilters, FoilMode, CollectionMode } from '@/types/collection.types';
 import { SortOrder, type CardFilters, type CardRarity, type CardSortBy, type DeckFormat, type ComparisonOperator } from '@/types/card.types';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
+import { PageTitle } from '../components/common/PageHeader';
 
 type CollectionTabType = 'collection' | 'wishlist' | 'trade';
 
@@ -357,7 +358,7 @@ export function CollectionPage() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <SEO
         title={t.seo.collection.title}
         description={t.seo.collection.description}
@@ -370,9 +371,7 @@ export function CollectionPage() {
         {/* Title and Overall Stats */}
         <div className="mb-6">
           <div className="flex justify-between items-center gap-4 min-h-[60px] md:min-h-[76px]">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
-              {t.collection?.title || 'Ma collection'}
-            </h1>
+            <PageTitle icon={Library} title={t.collection?.title || 'Ma collection'} />
 
             {/* Overall stats - only show on collection tab */}
             {activeTab === 'collection' && (

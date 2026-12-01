@@ -420,7 +420,7 @@ export function TournamentEditPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
+      <div className="min-h-screen page-bg flex items-center justify-center">
         <LoadingSpinner />
       </div>
     );
@@ -428,7 +428,7 @@ export function TournamentEditPage() {
 
   if (!tournament) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <main className="flex-1 container mx-auto py-8">
           <div className="bg-red-900/20 border border-red-700 rounded-xl p-6 text-center">
@@ -447,7 +447,7 @@ export function TournamentEditPage() {
         description="Modifier le tournoi"
         path={`/tournaments/${id}/edit`}
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className="flex-1 container mx-auto py-8">

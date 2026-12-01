@@ -29,7 +29,7 @@ export function DevImpersonatePage() {
   // Only show this page in development
   if (import.meta.env.PROD) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
+      <div className="min-h-screen page-bg flex items-center justify-center">
         <div className="text-white text-center">
           <h1 className="text-2xl font-bold mb-4">404 - Page Not Found</h1>
           <p>This page is only available in development mode.</p>
@@ -124,7 +124,7 @@ export function DevImpersonatePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <Header />
 
       <main className="flex-1 container mx-auto py-8 max-w-4xl">

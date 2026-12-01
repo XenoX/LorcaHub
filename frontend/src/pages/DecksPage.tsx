@@ -25,9 +25,10 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
 import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
-import { Globe, Crown, FolderOpen, UsersRound, Star } from 'lucide-react';
+import { Globe, Crown, FolderOpen, UsersRound, Star, Layers } from 'lucide-react';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
+import { PageTitle } from '../components/common/PageHeader';
 
 // Union type for deck list responses
 type DecksListResponse = DecksResponse | DecksSummaryResponse;
@@ -432,7 +433,7 @@ function DecksPageContent() {
   }, [activeTab, hasNextPage, isFetchingNextPage, fetchNextPage, hasNextTeamDecksPage, isFetchingNextTeamDecksPage, fetchNextTeamDecksPage, hasNextFollowingPage, isFetchingNextFollowingPage, fetchNextFollowingPage]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <SEO
         title={t.seo.decks.title}
         description={t.seo.decks.description}
@@ -444,7 +445,7 @@ function DecksPageContent() {
       <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">{t.decks.title}</h1>
+          <PageTitle icon={Layers} title={t.decks.title} />
           <div className="flex flex-wrap gap-3">
             {/* Export all decks button - only visible in "My Decks" tab */}
             {activeTab === 'myDecks' && user && decks && decks.length > 0 && (

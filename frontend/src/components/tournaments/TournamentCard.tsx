@@ -160,7 +160,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
 
   return (
     <div
-      className={`flex flex-col h-full bg-gray-800 rounded-xl border overflow-hidden transition-all hover:shadow-xl ${
+      className={`flex flex-col h-full bg-gray-800 rounded-xl border overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl ${
         canManage ? 'border-l-4 border-l-purple-500 border-y-gray-700 border-r-gray-700 hover:border-y-purple-500 hover:border-r-purple-500' : 'border-gray-700 hover:border-purple-500'
       }`}
     >

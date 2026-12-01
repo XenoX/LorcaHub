@@ -16,6 +16,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
 import { Loader2, Layers } from 'lucide-react';
 import type { SelectedFilter } from './CardSearchAutocomplete';
+import { PageTitle } from '../common/PageHeader';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (filters: CardFilters): URLSearchParams => {
@@ -586,17 +587,11 @@ export function CardList() {
   };
 
   return (
-    <div className={`w-full py-8 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen ${isMobileDevice ? 'pt-3 pb-24' : ''}`}>
+    <div className={`w-full py-8 page-bg min-h-screen ${isMobileDevice ? 'pt-3 pb-24' : ''}`}>
       <div className="container mx-auto space-y-6">
         {/* Header */}
-        <div className="hidden md:block text-center mb-2">
-          <div className="flex items-center justify-center gap-3 mb-2">
-            <Layers className="text-amber-400" size={32} />
-            <h1 className="text-3xl font-bold text-white">{t.cardList.title}</h1>
-          </div>
-          <p className="text-gray-400">
-            {t.cardList.subtitle}
-          </p>
+        <div className="hidden md:block mb-2">
+          <PageTitle icon={Layers} title={t.cardList.title} subtitle={t.cardList.subtitle} />
         </div>
 
         {/* Résultats */}

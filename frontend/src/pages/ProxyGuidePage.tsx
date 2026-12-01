@@ -11,6 +11,7 @@ import {
   Lightbulb,
   ArrowRight,
 } from 'lucide-react';
+import { PageTitle } from '../components/common/PageHeader';
 
 export function ProxyGuidePage() {
   const { t } = useLanguage();
@@ -23,23 +24,13 @@ export function ProxyGuidePage() {
         path="/tools/proxy"
         keywords={['proxy', 'print', 'cards', 'lorcana', 'pdf']}
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className="flex-1 container mx-auto max-w-7xl py-8">
           {/* Header */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl mb-6 shadow-lg shadow-purple-500/30">
-              <Printer className="w-10 h-10 text-white" />
-            </div>
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
-                {t.proxy.guideTitle}
-              </span>
-            </h1>
-            <p className="text-gray-300 text-lg max-w-2xl mx-auto">
-              {t.proxy.guideIntro}
-            </p>
+            <PageTitle align="center" icon={Printer} title={t.proxy.guideTitle} subtitle={t.proxy.guideIntro} />
           </div>
 
           {/* Methods Grid */}

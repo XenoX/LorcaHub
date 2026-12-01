@@ -72,7 +72,7 @@ export function TeamInvitePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+    <div className="min-h-screen flex flex-col page-bg">
       <Header />
 
       <main className="flex-1 flex items-center justify-center p-4">

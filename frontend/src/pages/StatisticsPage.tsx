@@ -18,6 +18,7 @@ import { CostCurveChart } from '@/components/statistics/CostCurveChart';
 import { QuickStatsBar } from '@/components/statistics/QuickStatsBar';
 import { SectionDivider } from '@/components/statistics/SectionDivider';
 import { BarChart3, RefreshCw } from 'lucide-react';
+import { PageHeader } from '../components/common/PageHeader';
 
 export function StatisticsPage() {
   const { t } = useLanguage();
@@ -53,13 +54,7 @@ export function StatisticsPage() {
 
       <main className="flex-1 container mx-auto py-8">
         {/* Title */}
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-3 mb-2">
-            <BarChart3 className="text-amber-400" size={32} />
-            <h1 className="text-3xl font-bold text-white">{t.statistics.title}</h1>
-          </div>
-          <p className="text-gray-400">{t.statistics.subtitle}</p>
-        </div>
+        <PageHeader icon={BarChart3} title={t.statistics.title} subtitle={t.statistics.subtitle} />
 
         {/* Filters */}
         <StatisticsFilters

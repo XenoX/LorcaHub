@@ -16,6 +16,7 @@ import {
   History,
   ArrowUpDown,
 } from 'lucide-react';
+import { PageTitle } from '../components/common/PageHeader';
 
 export function LoreCounterGuidePage() {
   const { t } = useLanguage();
@@ -46,23 +47,15 @@ export function LoreCounterGuidePage() {
         path="/tools/lore-counter"
         keywords={['lore', 'counter', 'score', 'lorcana', 'tracker']}
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className="flex-1 container mx-auto max-w-7xl py-8">
           {/* Header */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-amber-500 to-orange-500 rounded-2xl mb-6 shadow-lg shadow-amber-500/30">
-              <Hourglass className="w-10 h-10 text-white" />
+            <div className="mb-8">
+              <PageTitle align="center" icon={Hourglass} title={t.loreCounter?.guideTitle || 'Lore Counter'} subtitle={t.loreCounter?.guideIntro || 'Track your Lorcana game scores with style and share with your opponent.'} />
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500">
-                {t.loreCounter?.guideTitle || 'Lore Counter'}
-              </span>
-            </h1>
-            <p className="text-gray-300 text-lg max-w-2xl mx-auto mb-8">
-              {t.loreCounter?.guideIntro || 'Track your Lorcana game scores with style and share with your opponent.'}
-            </p>
             <Link
               to="/tools/lore-counter/app"
               className="inline-flex items-center gap-2 px-8 py-4 bg-amber-600 hover:bg-amber-500 text-white rounded-xl transition-colors font-semibold text-lg shadow-lg shadow-amber-500/30"

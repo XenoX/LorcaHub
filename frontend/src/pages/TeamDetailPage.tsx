@@ -576,7 +576,7 @@ function TeamDetailPageContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+      <div className="min-h-screen flex flex-col page-bg">
         <Header />
         <main className="flex-1 flex items-center justify-center">
           <LoadingSpinner />
@@ -588,7 +588,7 @@ function TeamDetailPageContent() {
 
   if (error || !team) {
     return (
-      <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+      <div className="min-h-screen flex flex-col page-bg">
         <Header />
         <main className="flex-1 flex items-center justify-center">
           <div className="bg-gray-800 rounded-xl p-12 border border-gray-700 text-center max-w-md">
@@ -609,7 +609,7 @@ function TeamDetailPageContent() {
   return (
     <>
       <SEO title={`${team.name} - ${t.teams.title}`} description={team.description || ''} path={`/teams/${id}`} />
-      <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+      <div className="min-h-screen flex flex-col page-bg">
         <Header />
 
         <main className="flex-1 container mx-auto py-8">

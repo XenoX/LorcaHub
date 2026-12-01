@@ -40,7 +40,7 @@ function DeckComparePageContent() {
   const hasError = error1 || error2 || !deck1Id || !deck2Id;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <SEO
         title={t.seo.deckCompare.title}
         description={t.seo.deckCompare.description}

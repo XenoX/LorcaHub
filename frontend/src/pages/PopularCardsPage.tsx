@@ -19,6 +19,7 @@ import { filterPopularCards } from '../utils/popularCardFilter';
 import { TrendingUp, Info, Filter, RotateCcw, Search } from 'lucide-react';
 import type { PopularCardFormat, CardRarity, CardFilters, Card } from '../types/card.types';
 import { SortOrder } from '../types/card.types';
+import { PageHeader } from '../components/common/PageHeader';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (
@@ -209,31 +210,33 @@ export function PopularCardsPage() {
 
       <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Title */}
-        <div className={`text-center mb-8 ${isMobile ? 'hidden' : ''}`}>
-          <div className="flex items-center justify-center gap-3 mb-2">
-            <TrendingUp className="text-indigo-400" size={32} />
-            <h1 className="text-3xl font-bold text-white">{t.popularCards.title}</h1>
-          </div>
-          <p className="text-gray-400">
-            {t.popularCards.subtitle}
-            {!isLoading && displayedTotal > 0 && (
-              <span className="text-gray-500">
-                {' · '}
-                {displayedTotal === 1
-                  ? t.popularCards.cardCountSingular
-                  : t.popularCards.cardCount.replace('{count}', displayedTotal.toString())}
-              </span>
-            )}
-          </p>
+        <PageHeader
+          className={isMobile ? 'hidden' : ''}
+          icon={TrendingUp}
+          title={t.popularCards.title}
+          subtitle={
+            <>
+              {t.popularCards.subtitle}
+              {!isLoading && displayedTotal > 0 && (
+                <span className="text-gray-500">
+                  {' · '}
+                  {displayedTotal === 1
+                    ? t.popularCards.cardCountSingular
+                    : t.popularCards.cardCount.replace('{count}', displayedTotal.toString())}
+                </span>
+              )}
+            </>
+          }
+        >
           {/* Legend */}
-          <div className="flex flex-col items-center gap-1 mt-3 text-sm text-gray-500">
+          <div className="flex flex-col gap-1 text-sm text-gray-500">
             <div className="flex items-center gap-2">
               <Info size={14} className="flex-shrink-0" />
               <span>{t.popularCards.percentageLegend}</span>
             </div>
             <span className="text-gray-600">{t.popularCards.recencyNote}</span>
           </div>
-        </div>
+        </PageHeader>
 
         {/* Format Tabs */}
         <div className="flex justify-center mb-6">

@@ -16,6 +16,7 @@ import {
   Zap,
   Trophy,
 } from 'lucide-react';
+import { PageTitle } from '../components/common/PageHeader';
 
 export function DeckTrackerGuidePage() {
   const { t } = useLanguage();
@@ -44,23 +45,13 @@ export function DeckTrackerGuidePage() {
         path="/tools/tracker"
         keywords={['deck tracker', 'match tracking', 'statistics', 'lorcana', 'performance']}
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className="flex-1 container mx-auto max-w-7xl py-8">
           {/* Header */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-orange-500 to-red-500 rounded-2xl mb-6 shadow-lg shadow-orange-500/30">
-              <BarChart3 className="w-10 h-10 text-white" />
-            </div>
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-500">
-                {t.deckPlay.guideTitle}
-              </span>
-            </h1>
-            <p className="text-gray-300 text-lg max-w-2xl mx-auto">
-              {t.deckPlay.guideIntro}
-            </p>
+            <PageTitle align="center" icon={BarChart3} title={t.deckPlay.guideTitle} subtitle={t.deckPlay.guideIntro} />
           </div>
 
           {/* How to Access & Features - Two columns on large screens */}

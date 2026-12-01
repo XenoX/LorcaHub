@@ -16,6 +16,7 @@ import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { CardType, CardRarity, LORCANA_COLORS } from '../types/card.types';
 import { ERRATA_TEXT_TYPES, type Errata, type ErrataFilters, type ErrataTextType } from '../types/errata.types';
 import { FileWarning, Filter, RotateCcw, AlertTriangle } from 'lucide-react';
+import { PageTitle } from '../components/common/PageHeader';
 
 const CARD_LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
 
@@ -156,18 +157,14 @@ export function ErrataPage() {
   return (
     <>
       <SEO title={t.errata.pageTitle} description={t.errata.pageSubtitle} path="/errata" keywords={['errata', 'lorcana', 'corrections']} />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
           <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-2 mb-2">
-              <FileWarning className="text-amber-400" size={32} />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
-                {t.errata.pageTitle}
-              </span>
-            </h1>
-            <p className="text-gray-400 mb-6">{t.errata.pageSubtitle}</p>
+            <div className="mb-6">
+              <PageTitle icon={FileWarning} title={t.errata.pageTitle} subtitle={t.errata.pageSubtitle} />
+            </div>
 
             {/* Language selector + filter/sort controls */}
             <div className="flex flex-wrap gap-2 items-center mb-4">

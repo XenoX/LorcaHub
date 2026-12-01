@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, X, Plus, RotateCcw, ArrowUpDown, ChevronDown } from 'lucide-react';
+import { Search, Filter, X, Plus, RotateCcw, ArrowUpDown, ChevronDown, Users } from 'lucide-react';
 import { teamService } from '../services/teamService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -16,6 +16,7 @@ import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { getTeamUrl } from '../utils/slugUtils';
 import { TeamCard } from '../components/teams/TeamCard';
 import type { Team } from '../types/team.types';
+import { PageTitle } from '../components/common/PageHeader';
 
 export function TeamsPage() {
   const { t } = useLanguage();
@@ -139,16 +140,14 @@ export function TeamsPage() {
         keywords={t.seo.teams.keywords}
         path="/teams"
       />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
         <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-4">
-              <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
-                {t.teams.title}
-              </h1>
+              <PageTitle icon={Users} title={t.teams.title} />
               {/* Create Team Button - Mobile (icon only) */}
               {isMobile && canCreateTeam && (
                 <button
