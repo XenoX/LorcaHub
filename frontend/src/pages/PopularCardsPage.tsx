@@ -20,6 +20,8 @@ import { TrendingUp, Info, Filter, RotateCcw, Search } from 'lucide-react';
 import type { PopularCardFormat, CardRarity, CardFilters, Card } from '../types/card.types';
 import { SortOrder } from '../types/card.types';
 import { PageHeader } from '../components/common/PageHeader';
+import { useCardsPerRow, IMAGE_GRID_BREAKPOINTS } from '@/hooks/useCardsPerRow';
+import { CardsPerRowControl } from '@/components/cards/CardsPerRowControl';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (
@@ -62,6 +64,8 @@ const searchParamsToFilters = (params: URLSearchParams): { format: PopularCardFo
 };
 
 export function PopularCardsPage() {
+  // Number of cards per row, adjustable by the user (shared with /cards)
+  const cardsPerRow = useCardsPerRow({ storageKey: 'cards', breakpoints: IMAGE_GRID_BREAKPOINTS });
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -238,8 +242,8 @@ export function PopularCardsPage() {
           </div>
         </PageHeader>
 
-        {/* Format Tabs */}
-        <div className="flex justify-center mb-6">
+        {/* Format Tabs + cards per row */}
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
           <div className="inline-flex rounded-lg bg-gray-800 p-1">
             {(['CORE', 'INFINITY', 'ALL'] as PopularCardFormat[]).map((f) => (
               <button
@@ -257,6 +261,7 @@ export function PopularCardsPage() {
               </button>
             ))}
           </div>
+          <CardsPerRowControl cardsPerRow={cardsPerRow} />
         </div>
 
         {/* Card Filters + Missing Only button - Desktop only */}
@@ -302,7 +307,7 @@ export function PopularCardsPage() {
 
         {/* Cards Grid */}
         {!isLoading && filteredCards.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
+          <div ref={cardsPerRow.ref} className="grid gap-4" style={cardsPerRow.gridStyle}>
             {filteredCards.map((card, index) => (
               <PopularCardItem
                 key={card.cardId}

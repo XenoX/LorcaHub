@@ -64,6 +64,8 @@ import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
 import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose } from 'lucide-react';
 import { getCardThumbnailUrl, fallbackToOriginalImage } from '../utils/cardThumbnail';
+import { useCardsPerRow, DECK_GRID_BREAKPOINTS } from '../hooks/useCardsPerRow';
+import { CardsPerRowControl } from '../components/cards/CardsPerRowControl';
 
 // Color map for ink colors (hex values)
 const INK_COLOR_MAP: Record<string, string> = {
@@ -219,6 +221,10 @@ export function DeckBuilderPage() {
     const savedSortDirection = localStorage.getItem('deckSortDirection');
     return (savedSortDirection as 'asc' | 'desc') || 'asc';
   });
+
+  // Number of cards per row in stack/badge views, adjustable by the user.
+  // Measured on the card column (it shrinks when the add-cards panel opens).
+  const cardsPerRow = useCardsPerRow({ storageKey: 'deck', breakpoints: DECK_GRID_BREAKPOINTS, measure: 'container' });
 
   // State for edit order mode (only for custom sort)
   const [isEditingOrder, setIsEditingOrder] = useState(false);
@@ -2017,7 +2023,7 @@ export function DeckBuilderPage() {
         {activeTab === 'view' && (
           <div className={`grid grid-cols-1 ${isInlinePanelExpanded ? 'xl:grid-cols-1 2xl:grid-cols-4' : 'xl:grid-cols-4 2xl:grid-cols-5'} gap-6`}>
             {/* Left: Card images */}
-            <div className={`@container ${isInlinePanelExpanded ? '2xl:col-span-3' : 'xl:col-span-3 2xl:col-span-4'}`}>
+            <div data-cards-container className={`@container ${isInlinePanelExpanded ? '2xl:col-span-3' : 'xl:col-span-3 2xl:col-span-4'}`}>
               <div className="md:bg-gray-800 md:rounded-lg md:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
@@ -2199,6 +2205,16 @@ export function DeckBuilderPage() {
                             </button>
                           </div>
                         </div>
+
+                        {/* Cards per row (stack and badge views) */}
+                        {(viewMode === 'stack' || viewMode === 'badge') && (
+                          <div className="p-3 border-t border-gray-700">
+                            <div className="text-xs font-semibold text-gray-400 uppercase mb-2">
+                              {t.common.cardsPerRow}
+                            </div>
+                            <CardsPerRowControl cardsPerRow={cardsPerRow} />
+                          </div>
+                        )}
 
                         {/* Sort Direction section */}
                         <div className="p-3 border-t border-gray-700">
@@ -2657,7 +2673,7 @@ export function DeckBuilderPage() {
                                 </div>
                               ) : (
                                 /* Grid view (stack or badge) */
-                                <div className="grid grid-cols-2 @[480px]:grid-cols-3 @[650px]:grid-cols-4 @[990px]:grid-cols-5 @[1160px]:grid-cols-6 @[1330px]:grid-cols-7 gap-4">
+                                <div ref={cardsPerRow.ref} className="grid gap-4" style={cardsPerRow.gridStyle}>
                                   {cards.map((deckCard) => {
                                     const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                     const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -3183,7 +3199,7 @@ export function DeckBuilderPage() {
                             </div>
                           ) : sideboardCards.length > 0 ? (
                             /* Grid view (stack or badge) */
-                            <div className="grid grid-cols-2 @[480px]:grid-cols-3 @[650px]:grid-cols-4 @[990px]:grid-cols-5 @[1160px]:grid-cols-6 @[1330px]:grid-cols-7 gap-4">
+                            <div ref={cardsPerRow.ref} className="grid gap-4" style={cardsPerRow.gridStyle}>
                               {sideboardCards.map((deckCard) => {
                                 const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                 const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;

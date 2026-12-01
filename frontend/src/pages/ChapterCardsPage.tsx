@@ -25,6 +25,8 @@ import type { CollectionFilters, FoilMode, CollectionMode, ShowMode } from '@/ty
 import { isSpecialCard } from '@/utils/cardUtils';
 import { useCollectionOwner, useRedirectIfCollectionNotPublic } from '@/hooks/useCollectionOwner';
 import { PublicCollectionBadge } from '@/components/collection/PublicCollectionBadge';
+import { useCardsPerRow, IMAGE_GRID_BREAKPOINTS } from '@/hooks/useCardsPerRow';
+import { CardsPerRowControl } from '@/components/cards/CardsPerRowControl';
 
 type ViewMode = 'list' | 'image';
 
@@ -181,6 +183,8 @@ interface ChapterCardsPageProps {
 }
 
 export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps = {}) {
+  // Number of cards per row in image view, adjustable by the user (shared by collection pages)
+  const cardsPerRow = useCardsPerRow({ storageKey: 'collection', breakpoints: IMAGE_GRID_BREAKPOINTS });
   const { setCode } = useParams<{ setCode: string }>();
   // Same page for my collection and for someone else's public collection (read-only)
   const { userId: publicUserId, isPublic, basePath, profile } = useCollectionOwner();
@@ -558,6 +562,8 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
                   </button>
                 </div>
 
+                {viewMode === 'image' && <CardsPerRowControl cardsPerRow={cardsPerRow} />}
+
                 {/* Export button */}
                 <button
                   onClick={() => setIsExportModalOpen(true)}
@@ -745,7 +751,7 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
+            <div ref={cardsPerRow.ref} className="grid gap-4" style={cardsPerRow.gridStyle}>
               {visibleCards.map((cardInfo) => (
                 <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} readOnly={isPublic} onCardClick={handleCardClick} showSetCode={allChapters} />
               ))}

@@ -17,6 +17,8 @@ import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
 import { Loader2, Layers } from 'lucide-react';
 import type { SelectedFilter } from './CardSearchAutocomplete';
 import { PageTitle } from '../common/PageHeader';
+import { useCardsPerRow, CARD_LIST_BREAKPOINTS } from '@/hooks/useCardsPerRow';
+import { CardsPerRowControl } from './CardsPerRowControl';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (filters: CardFilters): URLSearchParams => {
@@ -310,6 +312,8 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
 }
 
 export function CardList() {
+  // Number of cards per row, adjustable by the user (shared with popular cards)
+  const cardsPerRow = useCardsPerRow({ storageKey: 'cards', breakpoints: CARD_LIST_BREAKPOINTS });
   const { language, t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isInitialized, setIsInitialized] = useState(false);
@@ -636,6 +640,7 @@ export function CardList() {
                 )}
               </p>
             </div>
+            <CardsPerRowControl cardsPerRow={cardsPerRow} className="self-end md:self-auto" />
           </div>
 
           {/* Erreur */}
@@ -646,7 +651,7 @@ export function CardList() {
           )}
 
           {/* Grille de cartes */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
+          <div ref={cardsPerRow.ref} className="grid gap-4" style={cardsPerRow.gridStyle}>
             {allCards.length > 0 ? (
               allCards.map((card, index) => (
                 <div key={card.id} className="h-full">

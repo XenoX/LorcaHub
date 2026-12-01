@@ -1,4 +1,7 @@
 export const common = {
+    cardsPerRow: 'Carte per riga',
+    fewerCardsPerRow: 'Meno carte per riga',
+    moreCardsPerRow: 'Più carte per riga',
     back: 'Indietro',
     close: 'Chiudi',
     yes: 'Sì',

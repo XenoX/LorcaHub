@@ -16,6 +16,8 @@ import { CardFiltersComponent } from '@/components/cards/CardFilters';
 import { useListFilters } from '@/hooks/useListFilters';
 import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
 import { Card } from '@/types/card.types';
+import { useCardsPerRow, IMAGE_GRID_BREAKPOINTS } from '@/hooks/useCardsPerRow';
+import { CardsPerRowControl } from '@/components/cards/CardsPerRowControl';
 
 
 // Helper to get card trend prices for a language (with fallback to low prices if trend is 0)
@@ -196,6 +198,8 @@ function WishlistCardItem({
 }
 
 export function WishlistTab() {
+  // Number of cards per row, adjustable by the user (shared by collection pages)
+  const cardsPerRow = useCardsPerRow({ storageKey: 'collection', breakpoints: IMAGE_GRID_BREAKPOINTS });
   const { t, language } = useLanguage();
   const { formatPrice } = useCurrency();
   const { user, toggleWishlistVisibility } = useAuth();
@@ -539,7 +543,12 @@ export function WishlistTab() {
 
       {/* SECTION 3: Card grid */}
       {!isLoading && !isError && filteredWishlist.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
+        <div className="mb-3 flex justify-end">
+          <CardsPerRowControl cardsPerRow={cardsPerRow} />
+        </div>
+      )}
+      {!isLoading && !isError && filteredWishlist.length > 0 && (
+        <div ref={cardsPerRow.ref} className="grid gap-4" style={cardsPerRow.gridStyle}>
           {filteredWishlist.map((item: UserCardCollection) => (
             <WishlistCardItem
               key={item.id}

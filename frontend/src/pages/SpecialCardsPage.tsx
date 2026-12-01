@@ -22,6 +22,8 @@ import { PublicCollectionBadge } from '@/components/collection/PublicCollectionB
 import type { Card } from '@/types/card.types';
 import { SortOrder, type CardFilters, type CardRarity, type CardSortBy, type ComparisonOperator } from '@/types/card.types';
 import type { CollectionFilters, CollectionMode, ShowMode } from '@/types/collection.types';
+import { useCardsPerRow, IMAGE_GRID_BREAKPOINTS } from '@/hooks/useCardsPerRow';
+import { CardsPerRowControl } from '@/components/cards/CardsPerRowControl';
 
 type ViewMode = 'list' | 'image';
 
@@ -153,6 +155,8 @@ const searchParamsToFilters = (params: URLSearchParams): {
 };
 
 export function SpecialCardsPage() {
+  // Number of cards per row in image view, adjustable by the user (shared by collection pages)
+  const cardsPerRow = useCardsPerRow({ storageKey: 'collection', breakpoints: IMAGE_GRID_BREAKPOINTS });
   // Same page for my collection and for someone else's public collection (read-only)
   const { userId: publicUserId, isPublic, basePath, profile } = useCollectionOwner();
   const navigate = useNavigate();
@@ -437,6 +441,8 @@ export function SpecialCardsPage() {
                   </button>
                 </div>
 
+                {viewMode === 'image' && <CardsPerRowControl cardsPerRow={cardsPerRow} />}
+
                 {/* Export button */}
                 <button
                   onClick={() => setIsExportModalOpen(true)}
@@ -569,7 +575,7 @@ export function SpecialCardsPage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 2xl:columns-8 min-[2560px]:columns-9 gap-4">
+                  <div ref={cardsPerRow.ref} className="gap-4" style={{ columnCount: cardsPerRow.columns }}>
                     {section.cards.map((cardInfo) => (
                       <div key={cardInfo.card.id} className="break-inside-avoid mb-4">
                         <ChapterCardImageItem cardInfo={cardInfo} readOnly={isPublic} onCardClick={handleCardClick} />
