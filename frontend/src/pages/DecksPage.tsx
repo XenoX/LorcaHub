@@ -442,7 +442,7 @@ function DecksPageContent() {
       />
       <Header />
 
-      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <div className={`min-h-screen container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
           <PageTitle icon={Layers} title={t.decks.title} />

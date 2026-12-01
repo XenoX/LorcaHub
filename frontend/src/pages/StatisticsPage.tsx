@@ -52,7 +52,7 @@ export function StatisticsPage() {
       />
       <Header />
 
-      <main className="flex-1 container mx-auto py-8">
+      <main className="flex-1 min-h-screen container mx-auto py-8">
         {/* Title */}
         <PageHeader icon={BarChart3} title={t.statistics.title} subtitle={t.statistics.subtitle} />
 

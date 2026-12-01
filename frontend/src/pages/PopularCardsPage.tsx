@@ -208,7 +208,7 @@ export function PopularCardsPage() {
       />
       <Header />
 
-      <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
+      <main className={`flex-1 min-h-screen container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Title */}
         <PageHeader
           className={isMobile ? 'hidden' : ''}
@@ -303,10 +303,11 @@ export function PopularCardsPage() {
         {/* Cards Grid */}
         {!isLoading && filteredCards.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
-            {filteredCards.map((card) => (
+            {filteredCards.map((card, index) => (
               <PopularCardItem
                 key={card.cardId}
                 card={card}
+                priority={index < 6}
                 showCollection={!!user}
                 onClick={(cardId) => setSelectedCard({ id: cardId } as Card)}
               />

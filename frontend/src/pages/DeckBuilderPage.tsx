@@ -2766,6 +2766,8 @@ export function DeckBuilderPage() {
                                                       <img
                                                         src={imageUrl}
                                                         alt={`${cardName} ${index + 1}`}
+                                                        loading="lazy"
+                                                        decoding="async"
                                                         className={`w-full rounded-lg shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                                         style={{
                                                           filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.5)' : 'none',
@@ -2884,6 +2886,8 @@ export function DeckBuilderPage() {
                                               <img
                                                 src={imageUrl}
                                                 alt={cardName}
+                                                loading="lazy"
+                                                decoding="async"
                                                 className={`w-full rounded-lg shadow-lg transition-transform group-hover/badge:scale-[1.02] transition-opacity duration-300 ${
                                                   showCroppedCards ? 'absolute top-0 left-0' : ''
                                                 } ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
@@ -3255,6 +3259,8 @@ export function DeckBuilderPage() {
                                                 <img
                                                   src={imageUrl}
                                                   alt={`${cardName} ${index + 1}`}
+                                                  loading="lazy"
+                                                  decoding="async"
                                                   className={`w-full rounded-lg shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                                   onLoad={() => handleImageLoad(imageUrl)}
                                                 />

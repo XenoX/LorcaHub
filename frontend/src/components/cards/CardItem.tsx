@@ -9,9 +9,11 @@ import { sortColors } from './ColorIcon';
 interface CardItemProps {
   card: Card;
   onClick?: (card: Card) => void;
+  /** Above-the-fold card: load eagerly with high priority (LCP) */
+  priority?: boolean;
 }
 
-export function CardItem({ card, onClick }: CardItemProps) {
+export function CardItem({ card, onClick, priority = false }: CardItemProps) {
   const { addCard, removeCard, isSelected } = useProxy();
   const [imageLoaded, setImageLoaded] = useState(false);
   const [hoveredPosition, setHoveredPosition] = useState<{ x: number; y: number } | null>(null);
@@ -229,7 +231,8 @@ export function CardItem({ card, onClick }: CardItemProps) {
             className={`w-full object-cover rounded-xl transition-opacity duration-500 ${
               imageLoaded ? 'opacity-100' : 'opacity-0'
             }`}
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            {...(priority ? { fetchpriority: 'high' } : {})}
             onLoad={() => setImageLoaded(true)}
           />
           {/* Foil effect overlays */}
@@ -339,7 +342,8 @@ export function CardItem({ card, onClick }: CardItemProps) {
           className={`w-full object-cover rounded-xl transition-opacity duration-500 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          {...(priority ? { fetchpriority: 'high' } : {})}
           onLoad={() => setImageLoaded(true)}
         />
         {/* Foil effect overlays */}

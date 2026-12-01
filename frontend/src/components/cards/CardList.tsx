@@ -648,10 +648,11 @@ export function CardList() {
           {/* Grille de cartes */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
             {allCards.length > 0 ? (
-              allCards.map((card) => (
+              allCards.map((card, index) => (
                 <div key={card.id} className="h-full">
                   <CardItem
                     card={card}
+                    priority={index < 6}
                     onClick={handleCardClick}
                   />
                 </div>

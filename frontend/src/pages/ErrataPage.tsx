@@ -160,7 +160,7 @@ export function ErrataPage() {
       <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
-        <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
+        <main className={`flex-1 min-h-screen container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
           <div className="mb-8">
             <div className="mb-6">
               <PageTitle icon={FileWarning} title={t.errata.pageTitle} subtitle={t.errata.pageSubtitle} />

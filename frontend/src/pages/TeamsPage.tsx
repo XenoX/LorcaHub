@@ -143,7 +143,7 @@ export function TeamsPage() {
       <div className="min-h-screen page-bg flex flex-col">
         <Header />
 
-        <main className={`flex-1 container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
+        <main className={`flex-1 min-h-screen container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-4">

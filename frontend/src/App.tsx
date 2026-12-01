@@ -1,7 +1,7 @@
+import { Suspense } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
-import { CardList } from './components/cards/CardList'
 import { SEO } from './components/common/SEO'
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { AuthProvider } from './contexts/AuthContext'
@@ -18,78 +18,82 @@ import { Footer } from './components/layout/Footer'
 import { ScrollToTop } from './components/common/ScrollToTop'
 import { UpdatePrompt } from './components/common/UpdatePrompt'
 import { LanguageSync } from './components/common/LanguageSync'
-import { LoginPage } from './pages/LoginPage'
-import { DiscordCallback } from './pages/DiscordCallback'
-import { ProfileSettings } from './pages/ProfileSettings'
-import { UserProfilePage } from './pages/UserProfilePage'
-import { DecksPage } from './pages/DecksPage'
-import { DeckComparePage } from './pages/DeckComparePage'
-import { DeckBuilderPage } from './pages/DeckBuilderPage'
-import { DeckSimulatorPage } from './pages/DeckSimulatorPage'
-import { CollectionPage } from './pages/CollectionPage'
-import { ChapterCardsPage } from './pages/ChapterCardsPage'
-import { SpecialCardsPage } from './pages/SpecialCardsPage'
-import { PublicCollectionPage } from './pages/PublicCollectionPage'
-import { PublicChapterCardsPage } from './pages/PublicChapterCardsPage'
-import { PublicSpecialCardsPage } from './pages/PublicSpecialCardsPage'
-import { PublicWishlistPage } from './pages/PublicWishlistPage'
-import { PublicForTradePage } from './pages/PublicForTradePage'
-import { CollectionNotFoundPage } from './pages/CollectionNotFoundPage'
-import { LegalNoticePage } from './pages/LegalNoticePage'
-import { TermsOfServicePage } from './pages/TermsOfServicePage'
-import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
 import { HomePage } from './pages/HomePage'
-import { TeamsPage } from './pages/TeamsPage'
-import { TeamDetailPage } from './pages/TeamDetailPage'
-import { TeamInvitePage } from './pages/TeamInvitePage'
-import { TournamentsPage } from './pages/TournamentsPage'
-import { TournamentDetailPage } from './pages/TournamentDetailPage'
-import { TournamentCreatePage } from './pages/TournamentCreatePage'
-import { TournamentGuidePage } from './pages/TournamentGuidePage'
-import { TournamentEditPage } from './pages/TournamentEditPage'
-import { TournamentAdminPage } from './pages/TournamentAdminPage'
-import { AdminDashboard } from './pages/admin/AdminDashboard'
-import { AdminUsersPage } from './pages/admin/AdminUsersPage'
-import { AdminUserDetailPage } from './pages/admin/AdminUserDetailPage'
-import { AdminDecksPage } from './pages/admin/AdminDecksPage'
-import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
-import { AdminTournamentsPage } from './pages/admin/AdminTournamentsPage'
-import { AdminDuelsPage } from './pages/admin/AdminDuelsPage'
-import { AdminReportsPage } from './pages/admin/AdminReportsPage'
-import { AdminCardsPage } from './pages/admin/AdminCardsPage'
-import { AdminCardDetailPage } from './pages/admin/AdminCardDetailPage'
-import { AdminCardCreatePage } from './pages/admin/AdminCardCreatePage'
-import { AdminErrataPage } from './pages/admin/AdminErrataPage'
-import { AdminErrataCreatePage } from './pages/admin/AdminErrataCreatePage'
-import { AdminErrataDetailPage } from './pages/admin/AdminErrataDetailPage'
-import { AdminDataPage } from './pages/admin/AdminDataPage'
-import { AdminCardMarketUrlsPage } from './pages/admin/AdminCardMarketUrlsPage'
-import { DevImpersonatePage } from './pages/DevImpersonatePage'
-import { BrandKitPage } from './pages/BrandKitPage'
-import { CardDetailPage } from './pages/CardDetailPage'
-import { PublicSessionsPage } from './pages/PublicSessionsPage'
-import { ProxyGuidePage } from './pages/ProxyGuidePage'
-import { SimulatorGuidePage } from './pages/SimulatorGuidePage'
-import { DeckTrackerGuidePage } from './pages/DeckTrackerGuidePage'
-import { LoreCounterPage } from './pages/LoreCounterPage'
-import { LoreCounterGuidePage } from './pages/LoreCounterGuidePage'
-import { DuelLobbyPage } from './pages/DuelLobbyPage'
-import { DuelRoomPage } from './pages/DuelRoomPage'
-import { DuelGamePage } from './pages/DuelGamePage'
-import { PopularCardsPage } from './pages/PopularCardsPage'
-import { StatisticsPage } from './pages/StatisticsPage'
-import { ErrataPage } from './pages/ErrataPage'
-import { CreatorsPage } from './pages/CreatorsPage'
-import { CreatorProfilePage } from './pages/CreatorProfilePage'
-import { DeckImportPage } from './pages/DeckImportPage'
-import { DevelopersPage } from './pages/DevelopersPage'
-import { GameModesPage } from './pages/GameModesPage'
-import { GameModeOfficialPage } from './pages/GameModeOfficialPage'
-import { GameModeMousequetairesPage } from './pages/GameModeMousequetairesPage'
-import { GameModeBudgetPage } from './pages/GameModeBudgetPage'
-import { GameModeSingletonPage } from './pages/GameModeSingletonPage'
-import { GameModeOneDeckOneFilmPage } from './pages/GameModeOneDeckOneFilmPage'
 import { useIsMobileDevice } from './hooks/useIsMobileDevice'
+import { lazyPage } from './utils/lazyPage'
+
+// Every page ships in its own chunk, loaded on navigation
+const CardList = lazyPage(() => import('./components/cards/CardList'), 'CardList')
+const LoginPage = lazyPage(() => import('./pages/LoginPage'), 'LoginPage')
+const DiscordCallback = lazyPage(() => import('./pages/DiscordCallback'), 'DiscordCallback')
+const ProfileSettings = lazyPage(() => import('./pages/ProfileSettings'), 'ProfileSettings')
+const UserProfilePage = lazyPage(() => import('./pages/UserProfilePage'), 'UserProfilePage')
+const DecksPage = lazyPage(() => import('./pages/DecksPage'), 'DecksPage')
+const DeckComparePage = lazyPage(() => import('./pages/DeckComparePage'), 'DeckComparePage')
+const DeckBuilderPage = lazyPage(() => import('./pages/DeckBuilderPage'), 'DeckBuilderPage')
+const DeckSimulatorPage = lazyPage(() => import('./pages/DeckSimulatorPage'), 'DeckSimulatorPage')
+const CollectionPage = lazyPage(() => import('./pages/CollectionPage'), 'CollectionPage')
+const ChapterCardsPage = lazyPage(() => import('./pages/ChapterCardsPage'), 'ChapterCardsPage')
+const SpecialCardsPage = lazyPage(() => import('./pages/SpecialCardsPage'), 'SpecialCardsPage')
+const PublicCollectionPage = lazyPage(() => import('./pages/PublicCollectionPage'), 'PublicCollectionPage')
+const PublicChapterCardsPage = lazyPage(() => import('./pages/PublicChapterCardsPage'), 'PublicChapterCardsPage')
+const PublicSpecialCardsPage = lazyPage(() => import('./pages/PublicSpecialCardsPage'), 'PublicSpecialCardsPage')
+const PublicWishlistPage = lazyPage(() => import('./pages/PublicWishlistPage'), 'PublicWishlistPage')
+const PublicForTradePage = lazyPage(() => import('./pages/PublicForTradePage'), 'PublicForTradePage')
+const CollectionNotFoundPage = lazyPage(() => import('./pages/CollectionNotFoundPage'), 'CollectionNotFoundPage')
+const LegalNoticePage = lazyPage(() => import('./pages/LegalNoticePage'), 'LegalNoticePage')
+const TermsOfServicePage = lazyPage(() => import('./pages/TermsOfServicePage'), 'TermsOfServicePage')
+const PrivacyPolicyPage = lazyPage(() => import('./pages/PrivacyPolicyPage'), 'PrivacyPolicyPage')
+const TeamsPage = lazyPage(() => import('./pages/TeamsPage'), 'TeamsPage')
+const TeamDetailPage = lazyPage(() => import('./pages/TeamDetailPage'), 'TeamDetailPage')
+const TeamInvitePage = lazyPage(() => import('./pages/TeamInvitePage'), 'TeamInvitePage')
+const TournamentsPage = lazyPage(() => import('./pages/TournamentsPage'), 'TournamentsPage')
+const TournamentDetailPage = lazyPage(() => import('./pages/TournamentDetailPage'), 'TournamentDetailPage')
+const TournamentCreatePage = lazyPage(() => import('./pages/TournamentCreatePage'), 'TournamentCreatePage')
+const TournamentGuidePage = lazyPage(() => import('./pages/TournamentGuidePage'), 'TournamentGuidePage')
+const TournamentEditPage = lazyPage(() => import('./pages/TournamentEditPage'), 'TournamentEditPage')
+const TournamentAdminPage = lazyPage(() => import('./pages/TournamentAdminPage'), 'TournamentAdminPage')
+const AdminDashboard = lazyPage(() => import('./pages/admin/AdminDashboard'), 'AdminDashboard')
+const AdminUsersPage = lazyPage(() => import('./pages/admin/AdminUsersPage'), 'AdminUsersPage')
+const AdminUserDetailPage = lazyPage(() => import('./pages/admin/AdminUserDetailPage'), 'AdminUserDetailPage')
+const AdminDecksPage = lazyPage(() => import('./pages/admin/AdminDecksPage'), 'AdminDecksPage')
+const AdminTeamsPage = lazyPage(() => import('./pages/admin/AdminTeamsPage'), 'AdminTeamsPage')
+const AdminTournamentsPage = lazyPage(() => import('./pages/admin/AdminTournamentsPage'), 'AdminTournamentsPage')
+const AdminDuelsPage = lazyPage(() => import('./pages/admin/AdminDuelsPage'), 'AdminDuelsPage')
+const AdminReportsPage = lazyPage(() => import('./pages/admin/AdminReportsPage'), 'AdminReportsPage')
+const AdminCardsPage = lazyPage(() => import('./pages/admin/AdminCardsPage'), 'AdminCardsPage')
+const AdminCardDetailPage = lazyPage(() => import('./pages/admin/AdminCardDetailPage'), 'AdminCardDetailPage')
+const AdminCardCreatePage = lazyPage(() => import('./pages/admin/AdminCardCreatePage'), 'AdminCardCreatePage')
+const AdminErrataPage = lazyPage(() => import('./pages/admin/AdminErrataPage'), 'AdminErrataPage')
+const AdminErrataCreatePage = lazyPage(() => import('./pages/admin/AdminErrataCreatePage'), 'AdminErrataCreatePage')
+const AdminErrataDetailPage = lazyPage(() => import('./pages/admin/AdminErrataDetailPage'), 'AdminErrataDetailPage')
+const AdminDataPage = lazyPage(() => import('./pages/admin/AdminDataPage'), 'AdminDataPage')
+const AdminCardMarketUrlsPage = lazyPage(() => import('./pages/admin/AdminCardMarketUrlsPage'), 'AdminCardMarketUrlsPage')
+const DevImpersonatePage = lazyPage(() => import('./pages/DevImpersonatePage'), 'DevImpersonatePage')
+const BrandKitPage = lazyPage(() => import('./pages/BrandKitPage'), 'BrandKitPage')
+const CardDetailPage = lazyPage(() => import('./pages/CardDetailPage'), 'CardDetailPage')
+const PublicSessionsPage = lazyPage(() => import('./pages/PublicSessionsPage'), 'PublicSessionsPage')
+const ProxyGuidePage = lazyPage(() => import('./pages/ProxyGuidePage'), 'ProxyGuidePage')
+const SimulatorGuidePage = lazyPage(() => import('./pages/SimulatorGuidePage'), 'SimulatorGuidePage')
+const DeckTrackerGuidePage = lazyPage(() => import('./pages/DeckTrackerGuidePage'), 'DeckTrackerGuidePage')
+const LoreCounterPage = lazyPage(() => import('./pages/LoreCounterPage'), 'LoreCounterPage')
+const LoreCounterGuidePage = lazyPage(() => import('./pages/LoreCounterGuidePage'), 'LoreCounterGuidePage')
+const DuelLobbyPage = lazyPage(() => import('./pages/DuelLobbyPage'), 'DuelLobbyPage')
+const DuelRoomPage = lazyPage(() => import('./pages/DuelRoomPage'), 'DuelRoomPage')
+const DuelGamePage = lazyPage(() => import('./pages/DuelGamePage'), 'DuelGamePage')
+const PopularCardsPage = lazyPage(() => import('./pages/PopularCardsPage'), 'PopularCardsPage')
+const StatisticsPage = lazyPage(() => import('./pages/StatisticsPage'), 'StatisticsPage')
+const ErrataPage = lazyPage(() => import('./pages/ErrataPage'), 'ErrataPage')
+const CreatorsPage = lazyPage(() => import('./pages/CreatorsPage'), 'CreatorsPage')
+const CreatorProfilePage = lazyPage(() => import('./pages/CreatorProfilePage'), 'CreatorProfilePage')
+const DeckImportPage = lazyPage(() => import('./pages/DeckImportPage'), 'DeckImportPage')
+const DevelopersPage = lazyPage(() => import('./pages/DevelopersPage'), 'DevelopersPage')
+const GameModesPage = lazyPage(() => import('./pages/GameModesPage'), 'GameModesPage')
+const GameModeOfficialPage = lazyPage(() => import('./pages/GameModeOfficialPage'), 'GameModeOfficialPage')
+const GameModeMousequetairesPage = lazyPage(() => import('./pages/GameModeMousequetairesPage'), 'GameModeMousequetairesPage')
+const GameModeBudgetPage = lazyPage(() => import('./pages/GameModeBudgetPage'), 'GameModeBudgetPage')
+const GameModeSingletonPage = lazyPage(() => import('./pages/GameModeSingletonPage'), 'GameModeSingletonPage')
+const GameModeOneDeckOneFilmPage = lazyPage(() => import('./pages/GameModeOneDeckOneFilmPage'), 'GameModeOneDeckOneFilmPage')
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -114,7 +118,9 @@ function CardsPage() {
           keywords={t.seo.cards.keywords}
         />
         <Header />
-        <CardList />
+        <Suspense fallback={<div className="min-h-screen" />}>
+          <CardList />
+        </Suspense>
         <Footer />
         {/* Spacer for fixed bottom bar on mobile */}
         {isMobile && <div className="h-16" />}
@@ -136,6 +142,7 @@ function App() {
               <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <SwipeHandler />
               <SwipeBackHandler />
+              <Suspense fallback={<div className="min-h-screen page-bg" />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/cards" element={<CardsPage />} />
@@ -424,6 +431,7 @@ function App() {
                 <Route path="/brand-kit" element={<BrandKitPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              </Suspense>
               <ScrollToTop />
               <UpdatePrompt />
             </BrowserRouter>

@@ -686,7 +686,10 @@ export function CardDetailPage() {
                   <img
                     src={getProxiedImageUrl(translation.imageUrl)}
                     alt={translation.fullName}
-                    className="w-full rounded-xl shadow-2xl cursor-pointer transition-shadow duration-300 select-none"
+                    width={734}
+                    height={1024}
+                    {...{ fetchpriority: 'high' }}
+                    className="w-full h-auto aspect-[734/1024] rounded-xl shadow-2xl cursor-pointer transition-shadow duration-300 select-none"
                     onClick={handleImageClick}
                     onMouseDown={handleLongPressStart}
                     onMouseUp={handleLongPressEnd}

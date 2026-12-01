@@ -9,6 +9,8 @@ interface PopularCardItemProps {
   card: PopularCard | PopularCardWithCollection;
   showCollection?: boolean;
   onClick?: (cardId: string) => void;
+  /** Above-the-fold card: load eagerly with high priority (LCP) */
+  priority?: boolean;
 }
 
 // Type guard to check if card has collection info
@@ -16,7 +18,7 @@ function hasCollectionInfo(card: PopularCard | PopularCardWithCollection): card 
   return 'owned' in card;
 }
 
-export function PopularCardItem({ card, showCollection = false, onClick }: PopularCardItemProps) {
+export function PopularCardItem({ card, showCollection = false, onClick, priority = false }: PopularCardItemProps) {
   const { t } = useLanguage();
   const [imageLoaded, setImageLoaded] = useState(false);
   const [currentImageUrl, setCurrentImageUrl] = useState(card.imageUrl);
@@ -128,7 +130,8 @@ export function PopularCardItem({ card, showCollection = false, onClick }: Popul
               }`}
               onLoad={() => setImageLoaded(true)}
               onError={handleImageError}
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              {...(priority ? { fetchpriority: 'high' } : {})}
             />
 
             {/* Foil shine — holographic rainbow layer */}

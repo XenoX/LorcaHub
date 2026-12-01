@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, Star, ArrowLeftRight, Sparkles, Gamepad2, FileWarning } from 'lucide-react';
-import { FR, GB, DE, IT, ES } from 'country-flag-icons/react/3x2';
+import { FlagFR, FlagGB, FlagDE, FlagIT, FlagES } from '../common/LanguageFlags';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMobileMenu } from '@/contexts/MobileMenuContext';
 import type { Language } from '@/i18n/translations';
 
 const languageFlags: Record<Language, React.ComponentType<{ className?: string }>> = {
-  fr: FR,
-  en: GB,
-  de: DE,
-  it: IT,
-  es: ES
+  fr: FlagFR,
+  en: FlagGB,
+  de: FlagDE,
+  it: FlagIT,
+  es: FlagES
 };
 
 // Native language names (always displayed in their own language)
