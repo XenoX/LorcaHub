@@ -57,9 +57,10 @@ export const home = {
     tournaments: 'Tournaments Hosted',
     teams: 'Teams',
   },
-  support: {
-    message: 'No ads, no subscription. LorcaHub stays free thanks to you 💛',
-    cta: 'Buy me a coffee',
+  openSource: {
+    title: 'LorcaHub is now open source! 🎉',
+    message: 'The code is public: report a bug, suggest an idea or contribute directly.',
+    cta: 'View on GitHub',
   },
   sections: {
     deckBuilder: {

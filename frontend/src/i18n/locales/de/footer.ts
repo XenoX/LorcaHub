@@ -7,6 +7,7 @@ export const footer = {
   links: {
     officialSite: 'Offizielle Disney Lorcana Website',
     discordCommunity: 'Discord beitreten',
+    github: 'Quellcode (GitHub)',
     kofiSupport: 'Unterstütze mich auf Ko-fi',
     brandKit: 'Marken-Kit',
     legalNotice: 'Impressum',

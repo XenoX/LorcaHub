@@ -64,7 +64,6 @@ Every merge into `main` builds a new Docker image, which is then deployed to pro
 - **No hard-coded secrets, hosts or credentials.** Add new configuration to `backend/src/config/env.ts` and document it in `.env.example`.
 - **User-facing text must be translated** (no hard-coded strings in components).
 - **Security matters**: validate user input on the backend, never trust the client, and sanitize any user-provided HTML (see `backend/src/utils/sanitizeHtml.ts`).
-- Frontend lint: `cd frontend && npm run lint`.
 
 ## Tests
 

@@ -10,7 +10,7 @@ import { FeatureCard } from '../components/home/FeatureCard';
 import { CardCarousel } from '../components/home/CardCarousel';
 import { StatsGrid } from '../components/home/AnimatedCounter';
 import { ScrollSection } from '../components/home/ScrollSection';
-import { SupportBanner } from '../components/home/SupportBanner';
+import { OpenSourceBanner } from '../components/home/OpenSourceBanner';
 import { statsService, type HomepageStats } from '../services/statsService';
 import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, ChevronDown, Instagram, BarChart3 } from 'lucide-react';
 
@@ -88,8 +88,8 @@ export function HomePage() {
       />
       <Header />
 
-      {/* Support banner */}
-      <SupportBanner />
+      {/* Open source announcement banner */}
+      <OpenSourceBanner />
 
       {/* Hero Section */}
       <section className="relative min-h-[calc(100vh-82px)] flex flex-col overflow-hidden bg-gray-900">
