@@ -33,11 +33,6 @@ export const env = {
   B2_ENDPOINT: process.env.B2_ENDPOINT || 's3.eu-central-003.backblazeb2.com',
   B2_REGION: process.env.B2_REGION || 'eu-central-003',
   B2_PUBLIC_URL: process.env.B2_PUBLIC_URL || 'https://f003.backblazeb2.com/file/lorcahub-card-images',
-
-  // B2 Backup bucket (for restoring uploads in development)
-  B2_BACKUP_KEY_ID: process.env.B2_BACKUP_KEY_ID || '',
-  B2_BACKUP_APPLICATION_KEY: process.env.B2_BACKUP_APPLICATION_KEY || '',
-  B2_BACKUP_BUCKET_NAME: process.env.B2_BACKUP_BUCKET_NAME || 'lorcahub-backups',
 };
 
 // Validate required environment variables
