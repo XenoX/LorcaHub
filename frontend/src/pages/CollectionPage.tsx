@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Layers, Library } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -28,6 +28,8 @@ import type { CollectionFilters, FoilMode, CollectionMode } from '@/types/collec
 import { SortOrder, type CardFilters, type CardRarity, type CardSortBy, type DeckFormat, type ComparisonOperator } from '@/types/card.types';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
 import { PageTitle } from '../components/common/PageHeader';
+import { useCollectionOwner, useRedirectIfCollectionNotPublic } from '@/hooks/useCollectionOwner';
+import { PublicCollectionBadge } from '@/components/collection/PublicCollectionBadge';
 
 type CollectionTabType = 'collection' | 'wishlist' | 'trade';
 
@@ -185,6 +187,9 @@ const searchParamsToFilters = (params: URLSearchParams): {
 export function CollectionPage() {
   const { t, cardLanguage } = useLanguage();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  // Same page for my collection and for someone else's public collection (read-only)
+  const { userId: publicUserId, isPublic, basePath, profile } = useCollectionOwner();
   const { formatPrice } = useCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters: cardFilters, setFilters: setCardFilters } = useListFilters({ defaultSortOrder: SortOrder.ASC });
@@ -254,7 +259,7 @@ export function CollectionPage() {
   // Sync filters from URL (on mount and when URL changes externally)
   useEffect(() => {
     const urlFilters = searchParamsToFilters(searchParams);
-    setActiveTab(urlFilters.tab);
+    setActiveTab(isPublic ? 'collection' : urlFilters.tab);
 
     // If URL has card filter params, use them; otherwise fallback to localStorage
     const hasUrlCardFilters = ['colors', 'rarities', 'costs', 'types', 'inkwell', 'strength', 'willpower', 'lore', 'sortBy', 'sortOrder', 'query'].some(key => searchParams.has(key));
@@ -309,15 +314,24 @@ export function CollectionPage() {
   };
 
   // Fetch collection stats
-  const { data: stats, isLoading, isError, refetch } = useQuery({
-    queryKey: ['collectionStats', serverFilters, cardLanguage],
-    queryFn: () => collectionService.getCollectionStats(serverFilters, cardLanguage),
+  const { data: stats, isLoading, isError, error, refetch } = useQuery({
+    queryKey: isPublic
+      ? ['publicCollectionStats', publicUserId, serverFilters, cardLanguage]
+      : ['collectionStats', serverFilters, cardLanguage],
+    queryFn: () => isPublic
+      ? collectionService.getPublicCollectionStats(publicUserId!, serverFilters, cardLanguage)
+      : collectionService.getCollectionStats(serverFilters, cardLanguage),
+    retry: isPublic ? false : undefined,
   });
+  const isNotPublic = useRedirectIfCollectionNotPublic(isPublic, error);
 
   // Fetch special cards stats
   const { data: specialCards } = useQuery({
-    queryKey: ['specialCards', cardLanguage],
-    queryFn: () => collectionService.getSpecialCards(cardLanguage),
+    queryKey: isPublic ? ['publicSpecialCards', publicUserId, cardLanguage] : ['specialCards', cardLanguage],
+    queryFn: () => isPublic
+      ? collectionService.getPublicSpecialCards(publicUserId!, cardLanguage)
+      : collectionService.getSpecialCards(cardLanguage),
+    retry: isPublic ? false : undefined,
   });
 
   // Calculate overall stats
@@ -359,19 +373,26 @@ export function CollectionPage() {
 
   return (
     <div className="min-h-screen page-bg flex flex-col">
-      <SEO
-        title={t.seo.collection.title}
-        description={t.seo.collection.description}
-        path="/collection"
-        keywords={t.seo.collection.keywords}
-      />
+      {!isPublic && (
+        <SEO
+          title={t.seo.collection.title}
+          description={t.seo.collection.description}
+          path="/collection"
+          keywords={t.seo.collection.keywords}
+        />
+      )}
       <Header />
 
       <div className="container mx-auto py-8">
+        {isPublic && publicUserId && <PublicCollectionBadge userId={publicUserId} profile={profile} />}
+
         {/* Title and Overall Stats */}
         <div className="mb-6">
           <div className="flex justify-between items-center gap-4 min-h-[60px] md:min-h-[76px]">
-            <PageTitle icon={Library} title={t.collection?.title || 'Ma collection'} />
+            <PageTitle
+              icon={Library}
+              title={isPublic ? (t.collection?.publicTitle || 'Public Collection') : (t.collection?.title || 'Ma collection')}
+            />
 
             {/* Overall stats - only show on collection tab */}
             {activeTab === 'collection' && (
@@ -415,7 +436,7 @@ export function CollectionPage() {
         </div>
 
         {/* Tabs */}
-        {user && (
+        {(isPublic ? (profile?.isPublicWishlist || profile?.isPublicForTrade) : user) && (
           <div className="mb-6">
             <div className="flex gap-1 p-1 bg-gray-800/50 rounded-lg w-fit">
               <button
@@ -431,8 +452,8 @@ export function CollectionPage() {
                 </svg>
                 <span className="hidden sm:inline">{t.collection?.tabCollection || 'Collection'}</span>
               </button>
-              <button
-                onClick={() => setActiveTab('wishlist')}
+              {(!isPublic || profile?.isPublicWishlist) && <button
+                onClick={() => (isPublic ? navigate(`${basePath}/wishlist`) : setActiveTab('wishlist'))}
                 className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${
                   activeTab === 'wishlist'
                     ? 'bg-pink-600 text-white shadow-lg'
@@ -443,9 +464,9 @@ export function CollectionPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                 </svg>
                 <span className="hidden sm:inline">{t.collection?.tabWishlist || 'Wishlist'}</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('trade')}
+              </button>}
+              {(!isPublic || profile?.isPublicForTrade) && <button
+                onClick={() => (isPublic ? navigate(`${basePath}/trade`) : setActiveTab('trade'))}
                 className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${
                   activeTab === 'trade'
                     ? 'bg-green-600 text-white shadow-lg'
@@ -456,17 +477,17 @@ export function CollectionPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                 </svg>
                 <span className="hidden sm:inline">{t.collection?.tabTrade || 'À échanger'}</span>
-              </button>
+              </button>}
             </div>
           </div>
         )}
 
         {/* Import/Export and Collection Sharing Settings - only on collection tab */}
-        {user && activeTab === 'collection' && (
+        {(isPublic || user) && activeTab === 'collection' && (
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
             {/* Import/Export buttons */}
             <div className="flex gap-2">
-              <button
+              {!isPublic && <button
                 onClick={() => setIsImportModalOpen(true)}
                 className="px-3 py-1.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5"
               >
@@ -474,7 +495,7 @@ export function CollectionPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                 </svg>
                 {t.collection?.importButton || 'Import'}
-              </button>
+              </button>}
               <button
                 onClick={() => setIsExportModalOpen(true)}
                 className="px-3 py-1.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5"
@@ -485,7 +506,7 @@ export function CollectionPage() {
                 {t.collection?.exportButton || 'Export'}
               </button>
               <Link
-                to="/collection/all"
+                to={`${basePath}/all`}
                 className="px-3 py-1.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5"
               >
                 <Layers className="w-4 h-4" />
@@ -493,8 +514,8 @@ export function CollectionPage() {
               </Link>
             </div>
 
-            {/* Collection visibility and share */}
-            <div className="flex items-center gap-4">
+            {/* Collection visibility and share (my collection only) */}
+            {!isPublic && user && <div className="flex items-center gap-4">
               <CollectionVisibilityToggle />
               {user.isPublicCollection && (
                 <button
@@ -507,7 +528,7 @@ export function CollectionPage() {
                   <span className="hidden sm:inline">{t.collection?.shareButton || 'Share'}</span>
                 </button>
               )}
-            </div>
+            </div>}
           </div>
         )}
 
@@ -557,7 +578,7 @@ export function CollectionPage() {
             )}
 
             {/* Error State */}
-            {isError && (
+            {isError && !isNotPublic && (
               <div className="text-center py-12">
                 <div className="text-red-400 text-xl mb-4">{t.cardList.error}</div>
                 <button
@@ -577,7 +598,7 @@ export function CollectionPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
                     {/* All chapters view - always first */}
                     <Link
-                      to="/collection/all"
+                      to={`${basePath}/all`}
                       className="relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-amber-500/50 hover:shadow-amber-500/20 hover:shadow-2xl"
                     >
                       <div
@@ -615,12 +636,13 @@ export function CollectionPage() {
                         <SetCollectionBlock
                           key={setStats.setCode}
                           stats={setStats}
+                          userId={publicUserId}
                         />
                       ))}
 
                     {/* Special Cards Category - Always last (hidden when 0/0 with filters) */}
                     {specialCardsTotal > 0 && <Link
-                      to="/collection/special"
+                      to={`${basePath}/special`}
                       className="relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-purple-500/50 hover:shadow-purple-500/20 hover:shadow-2xl"
                     >
                       {/* Background icon with blur effect */}
@@ -692,6 +714,7 @@ export function CollectionPage() {
                         <SetCollectionBlock
                           key={setStats.setCode}
                           stats={setStats}
+                          userId={publicUserId}
                         />
                       ))}
                   </div>
@@ -764,6 +787,8 @@ export function CollectionPage() {
       <ExportCollectionModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
+        userId={publicUserId}
+        userDisplayName={profile?.displayName}
         filters={serverFilters}
       />
 

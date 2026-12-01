@@ -342,12 +342,23 @@ class CollectionService {
   /**
    * Get all cards from a public chapter with user's collection quantities
    */
-  async getPublicChapterCards(userId: string, setCode: string, considerReprints: boolean = false): Promise<ChapterCardsResponse> {
+  async getPublicChapterCards(userId: string, setCode: string, considerReprints: boolean = false, includeAlternateVersions: boolean = false): Promise<ChapterCardsResponse> {
     const params: Record<string, string> = {};
     if (considerReprints) {
       params.considerReprints = 'true';
+      if (includeAlternateVersions) {
+        params.includeAlternateVersions = 'true';
+      }
     }
     const response = await api.get<ChapterCardsResponse>(`/collection/public/${userId}/chapter/${setCode}`, { params });
+    return response.data;
+  }
+
+  /**
+   * Get every card (all chapters) with a public collection's quantities
+   */
+  async getPublicAllCollectionCards(userId: string): Promise<ChapterCardsResponse> {
+    const response = await api.get<ChapterCardsResponse>(`/collection/public/${userId}/all-cards`);
     return response.data;
   }
 

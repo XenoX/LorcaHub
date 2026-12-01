@@ -17,6 +17,8 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useListFilters } from '@/hooks/useListFilters';
 import { filterAndSortCollectionCards } from '@/utils/collectionCardFilter';
+import { useCollectionOwner, useRedirectIfCollectionNotPublic } from '@/hooks/useCollectionOwner';
+import { PublicCollectionBadge } from '@/components/collection/PublicCollectionBadge';
 import type { Card } from '@/types/card.types';
 import { SortOrder, type CardFilters, type CardRarity, type CardSortBy, type ComparisonOperator } from '@/types/card.types';
 import type { CollectionFilters, CollectionMode, ShowMode } from '@/types/collection.types';
@@ -151,6 +153,8 @@ const searchParamsToFilters = (params: URLSearchParams): {
 };
 
 export function SpecialCardsPage() {
+  // Same page for my collection and for someone else's public collection (read-only)
+  const { userId: publicUserId, isPublic, basePath, profile } = useCollectionOwner();
   const navigate = useNavigate();
   const { t, cardLanguage } = useLanguage();
   const { formatPrice } = useCurrency();
@@ -267,10 +271,14 @@ export function SpecialCardsPage() {
   };
 
   // Load all special cards
-  const { data: sections, isLoading, isError, refetch } = useQuery({
-    queryKey: ['specialCards', cardLanguage],
-    queryFn: () => collectionService.getSpecialCards(cardLanguage),
+  const { data: sections, isLoading, isError, error, refetch } = useQuery({
+    queryKey: isPublic ? ['publicSpecialCards', publicUserId, cardLanguage] : ['specialCards', cardLanguage],
+    queryFn: () => isPublic
+      ? collectionService.getPublicSpecialCards(publicUserId!, cardLanguage)
+      : collectionService.getSpecialCards(cardLanguage),
+    retry: isPublic ? false : undefined,
   });
+  const isNotPublic = useRedirectIfCollectionNotPublic(isPublic, error);
 
   // Flatten all cards from all sections
   const allCards = useMemo(() => {
@@ -387,8 +395,9 @@ export function SpecialCardsPage() {
       <div className="container mx-auto py-8">
         {/* Back button and title */}
         <div className="mb-8">
+          {isPublic && publicUserId && <PublicCollectionBadge userId={publicUserId} profile={profile} />}
           <button
-            onClick={() => navigate('/collection')}
+            onClick={() => navigate(basePath)}
             className="mb-4 flex items-center gap-2 text-gray-400 hover:text-white transition"
           >
             <span className="text-xl">←</span>
@@ -523,7 +532,7 @@ export function SpecialCardsPage() {
         )}
 
         {/* Error State */}
-        {isError && (
+        {isError && !isNotPublic && (
           <div className="text-center py-12">
             <div className="text-red-400 text-xl mb-4">{t.cardList.error}</div>
             <button
@@ -555,7 +564,7 @@ export function SpecialCardsPage() {
                   <div className="columns-1 md:columns-2 xl:columns-3 2xl:columns-4 min-[2560px]:columns-5">
                     {section.cards.map((cardInfo) => (
                       <div key={cardInfo.card.id} className="break-inside-avoid">
-                        <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} />
+                        <ChapterCardItem cardInfo={cardInfo} readOnly={isPublic} onCardClick={handleCardClick} />
                       </div>
                     ))}
                   </div>
@@ -563,7 +572,7 @@ export function SpecialCardsPage() {
                   <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 2xl:columns-8 min-[2560px]:columns-9 gap-4">
                     {section.cards.map((cardInfo) => (
                       <div key={cardInfo.card.id} className="break-inside-avoid mb-4">
-                        <ChapterCardImageItem cardInfo={cardInfo} onCardClick={handleCardClick} />
+                        <ChapterCardImageItem cardInfo={cardInfo} readOnly={isPublic} onCardClick={handleCardClick} />
                       </div>
                     ))}
                   </div>
@@ -592,6 +601,8 @@ export function SpecialCardsPage() {
       <ExportCollectionModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
+        userId={publicUserId}
+        userDisplayName={profile?.displayName}
         filters={exportFilters}
         collection={allCards}
         setName={t.collection?.specialCategory || 'Spéciales'}

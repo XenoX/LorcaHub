@@ -818,4 +818,24 @@ router.get('/all-cards', authenticate, async (req: AuthRequest, res: Response) =
   }
 });
 
+/**
+ * GET /api/collection/public/:userId/all-cards
+ * Get every card (all chapters, quests and promos) with a public collection's quantities
+ */
+router.get('/public/:userId/all-cards', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+
+    const result = await collectionService.getPublicAllCollectionCards(userId);
+
+    res.json(result);
+  } catch (error: any) {
+    console.error('Error fetching public all collection cards:', error);
+    if (error.message === 'Collection is not public') {
+      return res.status(403).json({ error: 'Collection is not public' });
+    }
+    res.status(500).json({ error: 'Failed to fetch public collection cards' });
+  }
+});
+
 export default router;

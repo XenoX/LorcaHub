@@ -1884,6 +1884,17 @@ export class CollectionService {
   }
 
   /**
+   * Get every card (all chapters) with a public collection's quantities (only if collection is public)
+   */
+  async getPublicAllCollectionCards(userId: string) {
+    const isPublic = await this.isCollectionPublic(userId);
+    if (!isPublic) {
+      throw new Error('Collection is not public');
+    }
+    return this.getAllCollectionCards(userId);
+  }
+
+  /**
    * Get public user collection (only if collection is public)
    */
   async getPublicUserCollection(userId: string) {

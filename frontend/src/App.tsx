@@ -35,9 +35,6 @@ const DeckSimulatorPage = lazyPage(() => import('./pages/DeckSimulatorPage'), 'D
 const CollectionPage = lazyPage(() => import('./pages/CollectionPage'), 'CollectionPage')
 const ChapterCardsPage = lazyPage(() => import('./pages/ChapterCardsPage'), 'ChapterCardsPage')
 const SpecialCardsPage = lazyPage(() => import('./pages/SpecialCardsPage'), 'SpecialCardsPage')
-const PublicCollectionPage = lazyPage(() => import('./pages/PublicCollectionPage'), 'PublicCollectionPage')
-const PublicChapterCardsPage = lazyPage(() => import('./pages/PublicChapterCardsPage'), 'PublicChapterCardsPage')
-const PublicSpecialCardsPage = lazyPage(() => import('./pages/PublicSpecialCardsPage'), 'PublicSpecialCardsPage')
 const PublicWishlistPage = lazyPage(() => import('./pages/PublicWishlistPage'), 'PublicWishlistPage')
 const PublicForTradePage = lazyPage(() => import('./pages/PublicForTradePage'), 'PublicForTradePage')
 const CollectionNotFoundPage = lazyPage(() => import('./pages/CollectionNotFoundPage'), 'CollectionNotFoundPage')
@@ -211,15 +208,19 @@ function App() {
                 {/* Public collection routes (no authentication required) */}
                 <Route
                   path="/collection/public/:userId"
-                  element={<PublicCollectionPage />}
+                  element={<CollectionPage />}
                 />
                 <Route
                   path="/collection/public/:userId/chapter/:setCode"
-                  element={<PublicChapterCardsPage />}
+                  element={<ChapterCardsPage />}
+                />
+                <Route
+                  path="/collection/public/:userId/all"
+                  element={<ChapterCardsPage allChapters />}
                 />
                 <Route
                   path="/collection/public/:userId/special"
-                  element={<PublicSpecialCardsPage />}
+                  element={<SpecialCardsPage />}
                 />
                 <Route
                   path="/collection/public/:userId/wishlist"

@@ -17,6 +17,7 @@ const mockGetPublicChapterCards = vi.fn();
 const mockGetPublicSpecialCards = vi.fn();
 const mockGetPublicUserCollection = vi.fn();
 const mockGetAllCollectionCards = vi.fn();
+const mockGetPublicAllCollectionCards = vi.fn();
 
 vi.mock('../services/collection/CollectionService', () => ({
   collectionService: {
@@ -34,6 +35,7 @@ vi.mock('../services/collection/CollectionService', () => ({
     getPublicSpecialCards: mockGetPublicSpecialCards,
     getPublicUserCollection: mockGetPublicUserCollection,
     getAllCollectionCards: mockGetAllCollectionCards,
+    getPublicAllCollectionCards: mockGetPublicAllCollectionCards,
   },
 }));
 
@@ -822,6 +824,38 @@ describe('Collection Routes', () => {
       await handler(mockRequest as AuthRequest, mockResponse as Response, vi.fn());
 
       expect(statusMock).toHaveBeenCalledWith(500);
+    });
+  });
+  describe('GET /api/collection/public/:userId/all-cards', () => {
+    const findHandler = async () => {
+      const { default: router } = await import('./collection.routes');
+      const layer = router.stack.find((l: any) => l.route?.path === '/public/:userId/all-cards');
+      const handler = layer?.route?.stack[0]?.handle;
+      if (!handler) throw new Error('Route handler not found');
+      return handler;
+    };
+
+    it('should return every card with the public collection quantities', async () => {
+      const result = { cards: [{ card: { id: 'card-1' }, quantity: 1, foilQuantity: 0 }] };
+      mockRequest.params = { userId: 'owner-1' };
+      mockGetPublicAllCollectionCards.mockResolvedValue(result);
+
+      const handler = await findHandler();
+      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
+
+      expect(mockGetPublicAllCollectionCards).toHaveBeenCalledWith('owner-1');
+      expect(jsonMock).toHaveBeenCalledWith(result);
+    });
+
+    it('should return 403 when the collection is not public', async () => {
+      mockRequest.params = { userId: 'owner-1' };
+      mockGetPublicAllCollectionCards.mockRejectedValue(new Error('Collection is not public'));
+
+      const handler = await findHandler();
+      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
+
+      expect(statusMock).toHaveBeenCalledWith(403);
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Collection is not public' });
     });
   });
 });

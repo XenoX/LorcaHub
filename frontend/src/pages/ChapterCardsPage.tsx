@@ -23,6 +23,8 @@ import type { Card } from '@/types/card.types';
 import { SortOrder, type CardFilters, type CardRarity, type CardSortBy, type ComparisonOperator } from '@/types/card.types';
 import type { CollectionFilters, FoilMode, CollectionMode, ShowMode } from '@/types/collection.types';
 import { isSpecialCard } from '@/utils/cardUtils';
+import { useCollectionOwner, useRedirectIfCollectionNotPublic } from '@/hooks/useCollectionOwner';
+import { PublicCollectionBadge } from '@/components/collection/PublicCollectionBadge';
 
 type ViewMode = 'list' | 'image';
 
@@ -180,6 +182,8 @@ interface ChapterCardsPageProps {
 
 export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps = {}) {
   const { setCode } = useParams<{ setCode: string }>();
+  // Same page for my collection and for someone else's public collection (read-only)
+  const { userId: publicUserId, isPublic, basePath, profile } = useCollectionOwner();
   const viewModeStorageKey = allChapters ? 'allChaptersViewMode' : 'chapterViewMode';
   const navigate = useNavigate();
   const { t, cardLanguage } = useLanguage();
@@ -305,13 +309,24 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
   const includeAlternateVersions = considerReprints && collectionFiltersState.includeAlternateVersions;
 
   // Load all cards once (the 'chapterCards' prefix keeps card item invalidations working)
-  const { data: chapterData, isLoading, isError, refetch } = useQuery({
-    queryKey: allChapters ? ['chapterCards', 'all'] : ['chapterCards', setCode, considerReprints, includeAlternateVersions],
-    queryFn: () => allChapters
-      ? collectionService.getAllCollectionCards()
-      : collectionService.getChapterCards(setCode!, considerReprints, includeAlternateVersions),
+  const { data: chapterData, isLoading, isError, error, refetch } = useQuery({
+    queryKey: isPublic
+      ? ['publicChapterCards', publicUserId, allChapters ? 'all' : setCode, considerReprints, includeAlternateVersions]
+      : allChapters ? ['chapterCards', 'all'] : ['chapterCards', setCode, considerReprints, includeAlternateVersions],
+    queryFn: () => {
+      if (isPublic) {
+        return allChapters
+          ? collectionService.getPublicAllCollectionCards(publicUserId!)
+          : collectionService.getPublicChapterCards(publicUserId!, setCode!, considerReprints, includeAlternateVersions);
+      }
+      return allChapters
+        ? collectionService.getAllCollectionCards()
+        : collectionService.getChapterCards(setCode!, considerReprints, includeAlternateVersions);
+    },
     enabled: allChapters || !!setCode,
+    retry: isPublic ? false : undefined,
   });
+  const isNotPublic = useRedirectIfCollectionNotPublic(isPublic, error);
 
   const allCards = chapterData?.cards;
   const set = chapterData?.set;
@@ -493,8 +508,9 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
       <div className="container mx-auto py-8">
         {/* Back button and title */}
         <div className="mb-8">
+          {isPublic && publicUserId && <PublicCollectionBadge userId={publicUserId} profile={profile} />}
           <button
-            onClick={() => navigate('/collection')}
+            onClick={() => navigate(basePath)}
             className="mb-4 flex items-center gap-2 text-gray-400 hover:text-white transition"
           >
             <span className="text-xl">←</span>
@@ -645,8 +661,8 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
           )}
         </div>
 
-        {/* Batch +1/-1 buttons */}
-        {filteredCards.length > 0 && (
+        {/* Batch +1/-1 buttons (my collection only) */}
+        {!isPublic && filteredCards.length > 0 && (
           <div className="mb-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-gray-800/50 rounded-lg border border-gray-700">
               <div className="flex items-center gap-4">
@@ -706,7 +722,7 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
         )}
 
         {/* Error State */}
-        {isError && (
+        {isError && !isNotPublic && (
           <div className="text-center py-12">
             <div className="text-red-400 text-xl mb-4">{t.cardList.error}</div>
             <button
@@ -724,14 +740,14 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
             <div className="columns-1 md:columns-2 xl:columns-3 2xl:columns-4 min-[2560px]:columns-5">
               {visibleCards.map((cardInfo) => (
                 <div key={cardInfo.card.id} className="break-inside-avoid">
-                  <ChapterCardItem cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={considerReprints} showSetCode={allChapters} />
+                  <ChapterCardItem cardInfo={cardInfo} readOnly={isPublic} onCardClick={handleCardClick} showReprintIndicator={considerReprints} showSetCode={allChapters} />
                 </div>
               ))}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 min-[2560px]:grid-cols-9 gap-4">
               {visibleCards.map((cardInfo) => (
-                <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} showSetCode={allChapters} />
+                <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} readOnly={isPublic} onCardClick={handleCardClick} showSetCode={allChapters} />
               ))}
             </div>
           )
@@ -763,6 +779,8 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
       <ExportCollectionModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
+        userId={publicUserId}
+        userDisplayName={profile?.displayName}
         filters={exportFilters}
         collection={allCards}
         setName={setName}
