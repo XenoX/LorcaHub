@@ -13,6 +13,8 @@ import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
 import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Sparkles } from 'lucide-react';
+import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
+import { getCardThumbnailUrl, fallbackToOriginalImage } from '../../utils/cardThumbnail';
 
 // Type guard to check if deck has pre-calculated stats (DeckSummary)
 function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
@@ -110,7 +112,9 @@ function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: a
 }
 
 export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true, userTeamId }: DeckCardProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const keyCard = 'keyCard' in deck ? deck.keyCard : null;
+  const keyCardImage = keyCard ? getLocalizedImageUrl(keyCard, language) : null;
   const { user } = useAuth();
   const { formatPrice } = useCurrency();
   const navigate = useNavigate();
@@ -245,11 +249,28 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
     <>
       <Link
         to={`/decks/${deck.id}`}
-        className={`block bg-gray-800 rounded-xl p-4 hover:bg-gray-750/80 transition-all group ${
+        className={`relative isolate overflow-hidden block bg-gray-800 rounded-xl p-4 hover:bg-gray-750/80 transition-all group ${
           isSelected ? 'ring-4 ring-purple-500 ring-opacity-50 shadow-2xl shadow-purple-500/50' : ''
         }`}
         style={borderStyle}
       >
+        {/* Key card artwork, faded behind the content (negative z-index inside the isolated card) */}
+        {keyCardImage && (
+          <img
+            src={getCardThumbnailUrl(keyCardImage)}
+            alt=""
+            aria-hidden
+            loading="lazy"
+            decoding="async"
+            onError={fallbackToOriginalImage}
+            className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-3/4 select-none object-cover opacity-25 transition-opacity duration-300 group-hover:opacity-40"
+            style={{
+              objectPosition: '50% 22%',
+              maskImage: 'linear-gradient(to left, black 35%, transparent)',
+              WebkitMaskImage: 'linear-gradient(to left, black 35%, transparent)',
+            }}
+          />
+        )}
         {/* Header: Colors + Like + Delete */}
         <div className="flex justify-between items-center mb-4">
           {/* Colors */}

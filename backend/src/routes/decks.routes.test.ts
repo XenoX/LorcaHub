@@ -7,6 +7,7 @@ const mockCreateDeck = vi.fn();
 const mockToggleLike = vi.fn();
 const mockGetUserDecksByCard = vi.fn();
 const mockDeleteAllUserDecks = vi.fn();
+const mockSetKeyCard = vi.fn();
 
 vi.mock('../services/deck/DeckService', () => ({
   DeckService: {
@@ -20,6 +21,7 @@ vi.mock('../services/deck/DeckService', () => ({
     addCardToDeck: vi.fn(),
     removeCardFromDeck: vi.fn(),
     toggleLike: (...args: any[]) => mockToggleLike(...args),
+    setKeyCard: (...args: any[]) => mockSetKeyCard(...args),
     getUserDecksByCard: (...args: any[]) => mockGetUserDecksByCard(...args),
     getLikesCount: vi.fn(),
     getPublicDecks: vi.fn(),
@@ -306,6 +308,61 @@ describe('Decks Routes', () => {
         await handler(mockRequest as Request, mockResponse as Response);
         expect(mockToggleLike).toHaveBeenCalledWith('deck-1', 'user-123');
       }
+    });
+  });
+  describe('PUT /:id/key-card', () => {
+    const getHandler = async () => {
+      const { default: router } = await import('./decks.routes');
+      const route = router.stack.find(
+        (layer: any) => layer.route?.path === '/:id/key-card' && layer.route?.methods?.put
+      );
+      expect(route).toBeDefined();
+      return route!.route.stack[route!.route.stack.length - 1].handle;
+    };
+
+    it('should set the key card for the deck owner', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { cardId: 'card-1' };
+      mockSetKeyCard.mockResolvedValue({ keyCardId: 'card-1' });
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(mockSetKeyCard).toHaveBeenCalledWith('deck-1', 'user-123', 'card-1');
+      expect(jsonMock).toHaveBeenCalledWith({ keyCardId: 'card-1' });
+    });
+
+    it('should accept null to go back to the automatic choice', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { cardId: null };
+      mockSetKeyCard.mockResolvedValue({ keyCardId: null });
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(mockSetKeyCard).toHaveBeenCalledWith('deck-1', 'user-123', null);
+    });
+
+    it('should reject an invalid cardId', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { cardId: 42 };
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(mockSetKeyCard).not.toHaveBeenCalled();
+      expect(statusMock).toHaveBeenCalledWith(400);
+    });
+
+    it('should return 403 when the user does not own the deck', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { cardId: 'card-1' };
+      mockSetKeyCard.mockRejectedValue(new Error('Not authorized to modify this deck'));
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(statusMock).toHaveBeenCalledWith(403);
     });
   });
 });

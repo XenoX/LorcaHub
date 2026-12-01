@@ -128,6 +128,54 @@ export function buildCardSearchWhereConditions(filters: CardSearchFilter[], lang
   return andConditions;
 }
 
+/** Card shown as the background of a deck in deck lists */
+export interface DeckKeyCard {
+  id: string;
+  imageUrl: string;
+  /** Localized images, keyed by language */
+  imageUrls: Record<string, string>;
+}
+
+/**
+ * Attach each deck's key card: the one chosen by its creator if it is still in the
+ * main deck, otherwise the most played card (highest cost breaks ties).
+ * One query for the whole list, one for the images.
+ */
+export async function attachKeyCards<T extends { id: string }>(decks: T[]): Promise<Array<T & { keyCard: DeckKeyCard | null }>> {
+  if (decks.length === 0) return [];
+  const deckIds = decks.map((d) => d.id);
+
+  const picks = await prisma.$queryRaw<{ deckId: string; cardId: string }[]>`
+    SELECT DISTINCT ON (d."id") d."id" AS "deckId", dc."cardId"
+    FROM "Deck" d
+    JOIN "DeckCard" dc ON dc."deckId" = d."id" AND dc."isSideboard" = false
+    JOIN "Card" c ON c."id" = dc."cardId"
+    WHERE d."id" IN (${Prisma.join(deckIds)})
+    ORDER BY d."id", (dc."cardId" = d."keyCardId") DESC NULLS LAST, dc."quantity" DESC, c."cost" DESC, c."id"
+  `;
+
+  const cardIds = [...new Set(picks.map((p) => p.cardId))];
+  const cards = cardIds.length
+    ? await prisma.card.findMany({
+        where: { id: { in: cardIds } },
+        select: { id: true, imageUrl: true, translations: { select: { language: true, imageUrl: true } } },
+      })
+    : [];
+  const cardsById = new Map(
+    cards.map((card) => [
+      card.id,
+      {
+        id: card.id,
+        imageUrl: card.imageUrl,
+        imageUrls: Object.fromEntries(card.translations.map((t) => [t.language, t.imageUrl])),
+      },
+    ])
+  );
+  const keyCardByDeck = new Map(picks.map((p) => [p.deckId, cardsById.get(p.cardId) ?? null]));
+
+  return decks.map((deck) => ({ ...deck, keyCard: keyCardByDeck.get(deck.id) ?? null }));
+}
+
 export class DeckService {
   /**
    * Calculate deck format based on cards
@@ -482,7 +530,7 @@ export class DeckService {
     });
 
     return {
-      decks: decksWithStats,
+      decks: await attachKeyCards(decksWithStats),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -584,7 +632,7 @@ export class DeckService {
     });
 
     return {
-      decks,
+      decks: await attachKeyCards(decks),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -650,7 +698,7 @@ export class DeckService {
     });
 
     return {
-      decks,
+      decks: await attachKeyCards(decks),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -849,7 +897,7 @@ export class DeckService {
     });
 
     return {
-      decks: decksWithStats,
+      decks: await attachKeyCards(decksWithStats),
       total,
       page,
       limit,
@@ -1086,7 +1134,7 @@ export class DeckService {
     });
 
     return {
-      decks: decksWithStats,
+      decks: await attachKeyCards(decksWithStats),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -1667,7 +1715,7 @@ export class DeckService {
     });
 
     return {
-      decks: decksWithStats,
+      decks: await attachKeyCards(decksWithStats),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -1699,6 +1747,31 @@ export class DeckService {
         },
       },
     });
+  }
+
+  /**
+   * Choose the card highlighted in deck lists (null = automatic choice).
+   * The card must be in the main deck.
+   */
+  static async setKeyCard(deckId: string, userId: string, cardId: string | null) {
+    const deck = await prisma.deck.findUnique({ where: { id: deckId }, select: { userId: true } });
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+    if (deck.userId !== userId) {
+      throw new Error('Not authorized to modify this deck');
+    }
+    if (cardId) {
+      const inDeck = await prisma.deckCard.findFirst({
+        where: { deckId, cardId, isSideboard: false },
+        select: { id: true },
+      });
+      if (!inDeck) {
+        throw new Error('Card is not in this deck');
+      }
+    }
+    await prisma.deck.update({ where: { id: deckId }, data: { keyCardId: cardId } });
+    return { keyCardId: cardId };
   }
 
   static async deleteDeck(deckId: string, userId: string) {

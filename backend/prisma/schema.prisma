@@ -89,6 +89,7 @@ model Card {
   set          Set @relation(fields: [setCode], references: [setCode], onDelete: Cascade)
   translations CardTranslation[]
   deckCards    DeckCard[]
+  keyCardOfDecks Deck[] @relation("DeckKeyCard")
   tournamentDeckCards TournamentDeckCard[] @relation("TournamentDeckCards")
   collections  UserCardCollection[]
   cardMarketPrices CardMarketPrice[]
@@ -488,9 +489,11 @@ model Deck {
   isOfficial Boolean @default(false) // Deck officiel (importé depuis LorcanaJSON)
   sharedWithTeam Boolean @default(true) // Deck partagé avec les équipes de l'utilisateur
   sessionsShareToken String? @unique // Token pour partager les sessions publiquement
+  keyCardId String? // Carte clé choisie par le créateur (fond de la carte du deck dans les listes)
 
   // Relations
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keyCard   Card?      @relation("DeckKeyCard", fields: [keyCardId], references: [id], onDelete: SetNull)
   deckCards DeckCard[]
   likes     DeckLike[]
   playSessions DeckPlaySession[]

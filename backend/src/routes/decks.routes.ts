@@ -1010,4 +1010,27 @@ router.delete('/:deckId/sessions/share', mutationLimiter, async (req: AuthReques
   }
 });
 
+// Set the deck's key card (shown in deck lists); null = automatic choice
+router.put('/:id/key-card', mutationLimiter, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { cardId } = req.body ?? {};
+
+    if (cardId !== null && typeof cardId !== 'string') {
+      return res.status(400).json({ error: 'cardId must be a string or null' });
+    }
+
+    const result = await DeckService.setKeyCard(id, req.userId!, cardId);
+    res.json(result);
+  } catch (error: any) {
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.message === 'Not authorized to modify this deck') {
+      return res.status(403).json({ error: error.message });
+    }
+    res.status(400).json({ error: error.message });
+  }
+});
+
 export default router;

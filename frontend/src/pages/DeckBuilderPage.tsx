@@ -62,7 +62,7 @@ import { AddCardsPanel } from '../components/decks/AddCardsPanel';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
-import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose } from 'lucide-react';
+import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose, Star } from 'lucide-react';
 import { getCardThumbnailUrl, fallbackToOriginalImage } from '../utils/cardThumbnail';
 import { useCardsPerRow, DECK_GRID_BREAKPOINTS } from '../hooks/useCardsPerRow';
 import { CardsPerRowControl } from '../components/cards/CardsPerRowControl';
@@ -607,6 +607,19 @@ export function DeckBuilderPage() {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isViewMenuOpen]);
+
+  // Key card (shown as background in deck lists). Clicking the current one goes back to the automatic choice.
+  const keyCardMutation = useMutation({
+    mutationFn: (cardId: string | null) => deckService.setKeyCard(id!, cardId),
+    onSuccess: ({ keyCardId }) => {
+      queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+      showToast(keyCardId ? t.decks.keyCardSet : t.decks.keyCardReset, 'success', 2500);
+    },
+  });
+  const handleToggleKeyCard = (cardId: string) => {
+    keyCardMutation.mutate(deck?.keyCardId === cardId ? null : cardId);
+  };
 
   // Update deck mutation
   const updateDeckMutation = useMutation({
@@ -2859,6 +2872,16 @@ export function DeckBuilderPage() {
                                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                                                     </svg>
                                                   </button>
+                                                  {/* Corner: Key card (background of the deck in deck lists) */}
+                                                  <button
+                                                    onClick={() => handleToggleKeyCard(deckCard.cardId)}
+                                                    disabled={keyCardMutation.isPending}
+                                                    className="absolute right-1 top-1 w-9 h-9 bg-black/70 border-2 border-amber-400 hover:bg-amber-400/30 text-amber-400 rounded-full flex items-center justify-center transition shadow-lg disabled:opacity-50"
+                                                    title={deck?.keyCardId === deckCard.cardId ? t.decks.unsetKeyCard : t.decks.setKeyCard}
+                                                    aria-pressed={deck?.keyCardId === deckCard.cardId}
+                                                  >
+                                                    <Star className="w-5 h-5" fill={deck?.keyCardId === deckCard.cardId ? 'currentColor' : 'none'} />
+                                                  </button>
                                                 </div>
                                               </div>
                                             )}
@@ -2979,6 +3002,16 @@ export function DeckBuilderPage() {
                                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                                                     </svg>
+                                                  </button>
+                                                  {/* Corner: Key card (background of the deck in deck lists) */}
+                                                  <button
+                                                    onClick={() => handleToggleKeyCard(deckCard.cardId)}
+                                                    disabled={keyCardMutation.isPending}
+                                                    className="absolute right-1 top-1 w-9 h-9 bg-black/70 border-2 border-amber-400 hover:bg-amber-400/30 text-amber-400 rounded-full flex items-center justify-center transition shadow-lg disabled:opacity-50"
+                                                    title={deck?.keyCardId === deckCard.cardId ? t.decks.unsetKeyCard : t.decks.setKeyCard}
+                                                    aria-pressed={deck?.keyCardId === deckCard.cardId}
+                                                  >
+                                                    <Star className="w-5 h-5" fill={deck?.keyCardId === deckCard.cardId ? 'currentColor' : 'none'} />
                                                   </button>
                                                 </div>
                                               </div>

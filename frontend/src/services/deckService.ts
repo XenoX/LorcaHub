@@ -136,6 +136,14 @@ export const deckService = {
   },
 
   /**
+   * Set the card highlighted in deck lists (null = automatic choice)
+   */
+  async setKeyCard(deckId: string, cardId: string | null): Promise<{ keyCardId: string | null }> {
+    const response = await api.put<{ keyCardId: string | null }>(`/decks/${deckId}/key-card`, { cardId });
+    return response.data;
+  },
+
+  /**
    * Update deck metadata (name, etc.)
    */
   async updateDeck(deckId: string, data: UpdateDeckRequest): Promise<DeckWithCards> {

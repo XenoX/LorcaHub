@@ -40,6 +40,8 @@ export interface Deck {
   isValid: boolean;
   isPublic: boolean;
   sharedWithTeam: boolean;
+  /** Key card chosen by the creator (null = automatic choice) */
+  keyCardId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -68,6 +70,12 @@ export interface DeckWithCards extends Deck {
  * Lightweight deck summary for list views (no full card data)
  * Stats are pre-calculated server-side
  */
+export interface DeckKeyCard {
+  id: string;
+  imageUrl: string;
+  imageUrls?: Record<string, string>;
+}
+
 export interface DeckSummary {
   id: string;
   name: string;
@@ -94,6 +102,8 @@ export interface DeckSummary {
   isValidInfinity: boolean;
   collectionPercentage?: number;
   totalPrice?: number;
+  /** Card shown as background in deck lists (creator's choice, or the most played card) */
+  keyCard?: DeckKeyCard | null;
   // Session and match counts (for myDecks and teamDecks tabs)
   sessionCount?: number;
   matchCount?: number;
