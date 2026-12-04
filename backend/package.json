@@ -25,7 +25,8 @@
     "clean:invites": "tsx src/scripts/cleanExpiredInvites.ts",
     "migrate:images-to-b2": "tsx src/scripts/migrateImagesToB2.ts",
     "check:core-rotation": "tsx src/scripts/checkCoreRotation.ts",
-    "recompute:core-legality": "tsx src/scripts/recomputeCoreLegality.ts"
+    "recompute:core-legality": "tsx src/scripts/recomputeCoreLegality.ts",
+    "detect:coconut-decks": "tsx src/scripts/detectCoconutDecks.ts"
   },
   "keywords": [
     "lorcana",
