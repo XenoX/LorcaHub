@@ -18,7 +18,7 @@ import { getCoconutViolations, getEnglishFullName } from '../services/deck/Cocon
  * Usage:
  *   npm run detect:coconut-decks                         # dry run, decks updated since 2026-08-08
  *   npm run detect:coconut-decks -- --since=2026-11-01
- *   npm run detect:coconut-decks -- --apply
+ *   npm run detect:coconut-decks:apply                   # saves coconutKey (same as -- --apply)
  */
 
 // Format Coconut announcement: older decks predate the format.
@@ -26,9 +26,15 @@ const DEFAULT_SINCE = '2026-08-08';
 const BATCH_SIZE = 200;
 
 const args = process.argv.slice(2);
-const APPLY = args.includes('--apply');
-const VERBOSE = args.includes('--verbose');
-const sinceArg = args.find((a) => a.startsWith('--since='))?.split('=')[1] ?? DEFAULT_SINCE;
+// `npm run detect:coconut-decks --apply` (without `--`) hands unknown flags to npm, which exposes
+// them as npm_config_* env vars instead of passing them on: accept both forms.
+const npmFlag = (name: string) => {
+  const value = process.env[`npm_config_${name}`];
+  return value !== undefined && value !== '' && value !== 'false' ? value : undefined;
+};
+const APPLY = args.includes('--apply') || npmFlag('apply') !== undefined;
+const VERBOSE = args.includes('--verbose') || process.env.npm_config_loglevel === 'verbose';
+const sinceArg = args.find((a) => a.startsWith('--since='))?.split('=')[1] ?? npmFlag('since') ?? DEFAULT_SINCE;
 const SINCE = new Date(`${sinceArg}T00:00:00Z`);
 if (Number.isNaN(SINCE.getTime())) {
   console.error(`❌ Invalid --since date: ${sinceArg} (expected YYYY-MM-DD)`);
