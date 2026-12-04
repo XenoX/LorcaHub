@@ -48,6 +48,7 @@ import { Avatar } from '../components/common/Avatar';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { coconutConfig, suggestCoconutKey, validateDeckForGameMode } from '../utils/gameModeValidation';
 import { getCoconut, getCoconutTitle } from '../constants/coconut';
+import { getEffectiveKeyCardId } from '../utils/deckKeyCard';
 import { CoconutSelectModal } from '../components/coconut/CoconutSelectModal';
 import { generateDuelsInkUrl } from '../utils/deckExport';
 import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
@@ -624,6 +625,8 @@ export function DeckBuilderPage() {
   const handleToggleKeyCard = (cardId: string) => {
     keyCardMutation.mutate(deck?.keyCardId === cardId ? null : cardId);
   };
+  // Card actually shown as background: the chosen one, or the automatic pick (most played card)
+  const effectiveKeyCardId = deck ? getEffectiveKeyCardId(deck.deckCards, deck.keyCardId) : null;
 
   // Coconut card (Format Coconut)
   const coconutMutation = useMutation({
@@ -2933,9 +2936,9 @@ export function DeckBuilderPage() {
                                                     disabled={keyCardMutation.isPending}
                                                     className="absolute right-1 top-1 w-9 h-9 bg-black/70 border-2 border-amber-400 hover:bg-amber-400/30 text-amber-400 rounded-full flex items-center justify-center transition shadow-lg disabled:opacity-50"
                                                     title={deck?.keyCardId === deckCard.cardId ? t.decks.unsetKeyCard : t.decks.setKeyCard}
-                                                    aria-pressed={deck?.keyCardId === deckCard.cardId}
+                                                    aria-pressed={effectiveKeyCardId === deckCard.cardId}
                                                   >
-                                                    <Star className="w-5 h-5" fill={deck?.keyCardId === deckCard.cardId ? 'currentColor' : 'none'} />
+                                                    <Star className="w-5 h-5" fill={effectiveKeyCardId === deckCard.cardId ? 'currentColor' : 'none'} />
                                                   </button>
                                                 </div>
                                               </div>
@@ -3064,9 +3067,9 @@ export function DeckBuilderPage() {
                                                     disabled={keyCardMutation.isPending}
                                                     className="absolute right-1 top-1 w-9 h-9 bg-black/70 border-2 border-amber-400 hover:bg-amber-400/30 text-amber-400 rounded-full flex items-center justify-center transition shadow-lg disabled:opacity-50"
                                                     title={deck?.keyCardId === deckCard.cardId ? t.decks.unsetKeyCard : t.decks.setKeyCard}
-                                                    aria-pressed={deck?.keyCardId === deckCard.cardId}
+                                                    aria-pressed={effectiveKeyCardId === deckCard.cardId}
                                                   >
-                                                    <Star className="w-5 h-5" fill={deck?.keyCardId === deckCard.cardId ? 'currentColor' : 'none'} />
+                                                    <Star className="w-5 h-5" fill={effectiveKeyCardId === deckCard.cardId ? 'currentColor' : 'none'} />
                                                   </button>
                                                 </div>
                                               </div>
