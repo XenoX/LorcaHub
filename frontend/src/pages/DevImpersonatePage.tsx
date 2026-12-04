@@ -17,16 +17,7 @@ interface DevUser {
 }
 
 export function DevImpersonatePage() {
-  const navigate = useNavigate();
-  const { loginWithToken } = useAuth();
-  const [identifier, setIdentifier] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [users, setUsers] = useState<DevUser[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(true);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Only show this page in development
+  // Only show this page in development (the dev content and its hooks are never mounted in production)
   if (import.meta.env.PROD) {
     return (
       <div className="min-h-screen page-bg flex items-center justify-center">
@@ -37,6 +28,19 @@ export function DevImpersonatePage() {
       </div>
     );
   }
+
+  return <DevImpersonateContent />;
+}
+
+function DevImpersonateContent() {
+  const navigate = useNavigate();
+  const { loginWithToken } = useAuth();
+  const [identifier, setIdentifier] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [users, setUsers] = useState<DevUser[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Load all users on mount
   useEffect(() => {

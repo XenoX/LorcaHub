@@ -90,6 +90,37 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
   const [finalSearchQuery, setFinalSearchQuery] = useState('');
   const [simpleSearchQuery, setSimpleSearchQuery] = useState(''); // For non-hybrid tournaments
 
+  // Sort standings the same way StandingsTable does to compute original ranks
+  // (used by the single-table views below; declared before any early return: hooks must run on every render)
+  const sortedStandings = useMemo(() => {
+    const isSingleElimination = tournamentStructure === 'SINGLE_ELIMINATION';
+    return [...standings].sort((a, b) => {
+      if (isSingleElimination) {
+        const aHasTopPlacement = a.finalPlacement !== null && a.finalPlacement <= 4;
+        const bHasTopPlacement = b.finalPlacement !== null && b.finalPlacement <= 4;
+        if (aHasTopPlacement && bHasTopPlacement) {
+          return a.finalPlacement! - b.finalPlacement!;
+        }
+        if (aHasTopPlacement) return -1;
+        if (bHasTopPlacement) return 1;
+        if (b.eliminationWins !== a.eliminationWins) {
+          return b.eliminationWins - a.eliminationWins;
+        }
+        return a.eliminationLosses - b.eliminationLosses;
+      }
+      // Swiss sorting
+      if (a.finalPlacement !== null && b.finalPlacement !== null) {
+        return a.finalPlacement - b.finalPlacement;
+      }
+      if (a.finalPlacement !== null) return -1;
+      if (b.finalPlacement !== null) return 1;
+      if (b.matchPoints !== a.matchPoints) return b.matchPoints - a.matchPoints;
+      if (b.omwPercent !== a.omwPercent) return b.omwPercent - a.omwPercent;
+      if (b.gwPercent !== a.gwPercent) return b.gwPercent - a.gwPercent;
+      return b.ogwPercent - a.ogwPercent;
+    });
+  }, [standings, tournamentStructure]);
+
   // For Hybrid tournaments with Top Cut started, show tabs
   if (isHybrid && hasTopCutStarted) {
     // Swiss standings: all players, sorted by Swiss metrics (ignore finalPlacement)
@@ -300,35 +331,6 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
   }
 
   // For other tournament types or Hybrid before Top Cut, show single table
-  // Sort standings the same way StandingsTable does to compute original ranks
-  const sortedStandings = useMemo(() => {
-    const isSingleElimination = tournamentStructure === 'SINGLE_ELIMINATION';
-    return [...standings].sort((a, b) => {
-      if (isSingleElimination) {
-        const aHasTopPlacement = a.finalPlacement !== null && a.finalPlacement <= 4;
-        const bHasTopPlacement = b.finalPlacement !== null && b.finalPlacement <= 4;
-        if (aHasTopPlacement && bHasTopPlacement) {
-          return a.finalPlacement! - b.finalPlacement!;
-        }
-        if (aHasTopPlacement) return -1;
-        if (bHasTopPlacement) return 1;
-        if (b.eliminationWins !== a.eliminationWins) {
-          return b.eliminationWins - a.eliminationWins;
-        }
-        return a.eliminationLosses - b.eliminationLosses;
-      }
-      // Swiss sorting
-      if (a.finalPlacement !== null && b.finalPlacement !== null) {
-        return a.finalPlacement - b.finalPlacement;
-      }
-      if (a.finalPlacement !== null) return -1;
-      if (b.finalPlacement !== null) return 1;
-      if (b.matchPoints !== a.matchPoints) return b.matchPoints - a.matchPoints;
-      if (b.omwPercent !== a.omwPercent) return b.omwPercent - a.omwPercent;
-      if (b.gwPercent !== a.gwPercent) return b.gwPercent - a.gwPercent;
-      return b.ogwPercent - a.ogwPercent;
-    });
-  }, [standings, tournamentStructure]);
 
   // For tournaments with team standings, show tabs (players + teams)
   if (teamStandings.length > 0) {

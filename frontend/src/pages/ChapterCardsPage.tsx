@@ -457,6 +457,23 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
     setSelectedCard(null);
   };
 
+  // Calculate total price of owned cards (normal + foil)
+  // (declared before the early return below: hooks must run on every render)
+  const calcOwnedPrice = (cards: typeof allCards) => {
+    if (!cards) return 0;
+    return cards.reduce((sum, cardInfo) => {
+      if (cardInfo.quantity <= 0 && cardInfo.foilQuantity <= 0) return sum;
+      const prices = cardInfo.card.cardMarketPrices?.find(p => p.language === cardLanguage) || cardInfo.card.cardMarketPrices?.[0];
+      if (!prices) return sum;
+      const normalPrice = Number(prices.trend ?? prices.low ?? 0);
+      const foilPrice = Number(prices.trendFoil ?? prices.lowFoil ?? 0);
+      return sum + (cardInfo.quantity * normalPrice) + (cardInfo.foilQuantity * foilPrice);
+    }, 0);
+  };
+
+  const totalPrice = useMemo(() => calcOwnedPrice(allCards), [allCards, cardLanguage]);
+  const filteredPrice = useMemo(() => calcOwnedPrice(filteredCards), [filteredCards, cardLanguage]);
+
   if (!setCode && !allChapters) {
     return null;
   }
@@ -473,22 +490,6 @@ export function ChapterCardsPage({ allChapters = false }: ChapterCardsPageProps 
   ).length || 0;
   const totalCards = allCards?.length || 0;
   const chapterPercentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
-
-  // Calculate total price of owned cards (normal + foil)
-  const calcOwnedPrice = (cards: typeof allCards) => {
-    if (!cards) return 0;
-    return cards.reduce((sum, cardInfo) => {
-      if (cardInfo.quantity <= 0 && cardInfo.foilQuantity <= 0) return sum;
-      const prices = cardInfo.card.cardMarketPrices?.find(p => p.language === cardLanguage) || cardInfo.card.cardMarketPrices?.[0];
-      if (!prices) return sum;
-      const normalPrice = Number(prices.trend ?? prices.low ?? 0);
-      const foilPrice = Number(prices.trendFoil ?? prices.lowFoil ?? 0);
-      return sum + (cardInfo.quantity * normalPrice) + (cardInfo.foilQuantity * foilPrice);
-    }, 0);
-  };
-
-  const totalPrice = useMemo(() => calcOwnedPrice(allCards), [allCards, cardLanguage]);
-  const filteredPrice = useMemo(() => calcOwnedPrice(filteredCards), [filteredCards, cardLanguage]);
 
   // Convert to collection filters for export
   const exportFilters: CollectionFilters = {

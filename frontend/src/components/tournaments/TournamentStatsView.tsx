@@ -104,6 +104,12 @@ export function TournamentStatsView({ tournament }: TournamentStatsViewProps) {
 
   const [hoveredComboIndex, setHoveredComboIndex] = useState<number | null>(null);
 
+  // Declared before the early return below: hooks must run on every render
+  const sortedPresenceColors = useMemo(
+    () => [...ALL_COLORS].sort((a, b) => stats.colorPresence[b] - stats.colorPresence[a]),
+    [stats.colorPresence]
+  );
+
   if (stats.totalWithColors === 0) {
     return (
       <div className="text-center py-16">
@@ -113,10 +119,6 @@ export function TournamentStatsView({ tournament }: TournamentStatsViewProps) {
     );
   }
 
-  const sortedPresenceColors = useMemo(
-    () => [...ALL_COLORS].sort((a, b) => stats.colorPresence[b] - stats.colorPresence[a]),
-    [stats.colorPresence]
-  );
   const maxPresence = Math.max(...Object.values(stats.colorPresence));
   const maxPresencePct = stats.totalWithColors > 0
     ? Math.round((maxPresence / stats.totalWithColors) * 100)

@@ -76,30 +76,7 @@ export function BracketView({ rounds, matches, tournament }: BracketViewProps) {
     [rounds]
   );
 
-  if (eliminationRounds.length === 0) {
-    return (
-      <div className="text-center py-12 bg-gray-800/30 rounded-lg">
-        <Users size={48} className="mx-auto mb-4 text-gray-600" />
-        <p className="text-gray-400">{t.tournaments.bracket.noEliminationYet || 'No elimination rounds yet'}</p>
-      </div>
-    );
-  }
-
-  // Group matches by round
-  const matchesByRound = new Map<string, BracketMatch[]>();
-  eliminationRounds.forEach(round => {
-    const roundMatches = matches
-      .filter(m => m.roundId === round.id)
-      .map(m => ({ ...m, round }))
-      .sort((a, b) => (a.bracketPosition || 0) - (b.bracketPosition || 0));
-    matchesByRound.set(round.id, roundMatches);
-  });
-
-  // Separate third place match if it exists
-  const thirdPlaceRound = eliminationRounds.find(r => r.eliminationRound === 'THIRD_PLACE');
-  const mainRounds = eliminationRounds.filter(r => r.eliminationRound !== 'THIRD_PLACE');
-
-  // Update match positions for drawing connections
+  // Update match positions for drawing connections (before any early return: hooks must run on every render)
   useEffect(() => {
     if (!bracketRef.current) return;
 
@@ -135,6 +112,29 @@ export function BracketView({ rounds, matches, tournament }: BracketViewProps) {
 
     return () => window.removeEventListener('resize', updatePositions);
   }, [matches, eliminationRounds]);
+
+  if (eliminationRounds.length === 0) {
+    return (
+      <div className="text-center py-12 bg-gray-800/30 rounded-lg">
+        <Users size={48} className="mx-auto mb-4 text-gray-600" />
+        <p className="text-gray-400">{t.tournaments.bracket.noEliminationYet || 'No elimination rounds yet'}</p>
+      </div>
+    );
+  }
+
+  // Group matches by round
+  const matchesByRound = new Map<string, BracketMatch[]>();
+  eliminationRounds.forEach(round => {
+    const roundMatches = matches
+      .filter(m => m.roundId === round.id)
+      .map(m => ({ ...m, round }))
+      .sort((a, b) => (a.bracketPosition || 0) - (b.bracketPosition || 0));
+    matchesByRound.set(round.id, roundMatches);
+  });
+
+  // Separate third place match if it exists
+  const thirdPlaceRound = eliminationRounds.find(r => r.eliminationRound === 'THIRD_PLACE');
+  const mainRounds = eliminationRounds.filter(r => r.eliminationRound !== 'THIRD_PLACE');
 
   const getRoundName = (round: TournamentRound): string => {
     if (!round.eliminationRound) return `Round ${round.roundNumber}`;

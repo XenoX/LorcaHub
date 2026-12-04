@@ -254,6 +254,149 @@ export function DuelOpponentArea({
     setIsDragging(false);
     dragRef.current = null;
   };
+  // Board hooks: declared before the `!opponentState` early return below, because hooks must
+  // run on every render (the opponent state arrives after the first renders).
+  const opponentBoard = opponentState?.board;
+
+  // Close context menu when clicking outside
+  useEffect(() => {
+    if (!contextMenu) return;
+    const handleClick = () => setContextMenu(null);
+    document.addEventListener('click', handleClick);
+    document.addEventListener('touchstart', handleClick);
+    return () => {
+      document.removeEventListener('click', handleClick);
+      document.removeEventListener('touchstart', handleClick);
+    };
+  }, [contextMenu]);
+
+  // Separate location cards from non-location cards (declared early for use in handlers)
+  const locationCards = useMemo(
+    () => (opponentBoard ?? []).filter(c => c.card.type === CardType.LOCATION),
+    [opponentBoard]
+  );
+
+  // Separate item cards from other cards
+  const itemCards = useMemo(
+    () => (opponentBoard ?? []).filter(c => c.card.type === CardType.ITEM),
+    [opponentBoard]
+  );
+
+  // Main board: only CHARACTER and ACTION cards (not ITEM, not LOCATION)
+  const mainBoardCards = useMemo(
+    () => (opponentBoard ?? []).filter(c =>
+      c.card.type !== CardType.LOCATION && c.card.type !== CardType.ITEM
+    ),
+    [opponentBoard]
+  );
+
+  // Combined board cards: characters first, then locations
+  const combinedBoardCards = useMemo(
+    () => [...mainBoardCards, ...locationCards],
+    [mainBoardCards, locationCards]
+  );
+
+  // Target all selected cards
+  const handleTargetSelected = () => {
+    if (selectedBoardIds.length > 0 && onChooseBoardCards) {
+      onChooseBoardCards(selectedBoardIds);
+      setSelectedBoardIds([]);
+    }
+  };
+
+  // Clear selection
+  const clearBoardSelection = useCallback(() => {
+    setSelectedBoardIds([]);
+  }, []);
+
+  // Lasso selection handlers for opponent board
+  const handleBoardMouseDown = useCallback((e: React.MouseEvent) => {
+    // Only start lasso on left click, not spectator, and not CTRL/CMD (which is for selection)
+    if (e.button !== 0 || isSpectator) return;
+    if (e.ctrlKey || e.metaKey) return; // CTRL+click is for card selection, not lasso
+
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    e.preventDefault(); // Prevent text selection during drag
+    setIsLassoing(true);
+    setLassoStart({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    setLassoEnd({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  }, [isSpectator]);
+
+  // Use document-level listeners for mousemove/mouseup during lasso (to capture even outside board)
+  useEffect(() => {
+    if (!isLassoing) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!boardRef.current || !lassoStart) return;
+
+      const rect = boardRef.current.getBoundingClientRect();
+      const newLassoEnd = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      setLassoEnd(newLassoEnd);
+
+      // Calculate lasso rectangle for real-time selection
+      const lassoRect = {
+        left: Math.min(lassoStart.x, newLassoEnd.x),
+        right: Math.max(lassoStart.x, newLassoEnd.x),
+        top: Math.min(lassoStart.y, newLassoEnd.y),
+        bottom: Math.max(lassoStart.y, newLassoEnd.y),
+      };
+
+      // Only select if lasso has some size
+      if (lassoRect.right - lassoRect.left > 5 && lassoRect.bottom - lassoRect.top > 5) {
+        const newSelectedIds: string[] = [];
+        const boardRect = boardRef.current.getBoundingClientRect();
+
+        // Check all board cards
+        [...mainBoardCards, ...itemCards, ...locationCards].forEach((card) => {
+          const cardEl = cardRefs.current.get(card.instanceId);
+          if (!cardEl) return;
+
+          const cardRect = cardEl.getBoundingClientRect();
+          // Convert card rect to board-relative coordinates
+          const cardBounds = {
+            left: cardRect.left - boardRect.left,
+            right: cardRect.right - boardRect.left,
+            top: cardRect.top - boardRect.top,
+            bottom: cardRect.bottom - boardRect.top,
+          };
+
+          // Check if card intersects with lasso rectangle (any overlap)
+          const intersects =
+            cardBounds.left < lassoRect.right &&
+            cardBounds.right > lassoRect.left &&
+            cardBounds.top < lassoRect.bottom &&
+            cardBounds.bottom > lassoRect.top;
+
+          if (intersects) {
+            newSelectedIds.push(card.instanceId);
+          }
+        });
+
+        setSelectedBoardIds(newSelectedIds);
+      }
+    };
+
+    const handleMouseUp = () => {
+      // Keep the selection, only stop lassoing
+      justFinishedLasso.current = true;
+      // Reset flag after a short delay (after click event fires)
+      setTimeout(() => { justFinishedLasso.current = false; }, 100);
+      setIsLassoing(false);
+      setLassoStart(null);
+      setLassoEnd(null);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isLassoing, lassoStart, mainBoardCards, itemCards, locationCards]);
+
   if (!opponentState) {
     return (
       <div className="flex-1 flex items-center justify-center bg-gray-900/30">
@@ -447,144 +590,6 @@ export function DuelOpponentArea({
     handCardTouchStartRef.current = null;
   };
 
-  // Close context menu when clicking outside
-  useEffect(() => {
-    if (!contextMenu) return;
-    const handleClick = () => setContextMenu(null);
-    document.addEventListener('click', handleClick);
-    document.addEventListener('touchstart', handleClick);
-    return () => {
-      document.removeEventListener('click', handleClick);
-      document.removeEventListener('touchstart', handleClick);
-    };
-  }, [contextMenu]);
-
-  // Separate location cards from non-location cards (declared early for use in handlers)
-  const locationCards = useMemo(
-    () => opponentState.board.filter(c => c.card.type === CardType.LOCATION),
-    [opponentState.board]
-  );
-
-  // Separate item cards from other cards
-  const itemCards = useMemo(
-    () => opponentState.board.filter(c => c.card.type === CardType.ITEM),
-    [opponentState.board]
-  );
-
-  // Main board: only CHARACTER and ACTION cards (not ITEM, not LOCATION)
-  const mainBoardCards = useMemo(
-    () => opponentState.board.filter(c =>
-      c.card.type !== CardType.LOCATION && c.card.type !== CardType.ITEM
-    ),
-    [opponentState.board]
-  );
-
-  // Combined board cards: characters first, then locations
-  const combinedBoardCards = useMemo(
-    () => [...mainBoardCards, ...locationCards],
-    [mainBoardCards, locationCards]
-  );
-
-  // Target all selected cards
-  const handleTargetSelected = () => {
-    if (selectedBoardIds.length > 0 && onChooseBoardCards) {
-      onChooseBoardCards(selectedBoardIds);
-      setSelectedBoardIds([]);
-    }
-  };
-
-  // Clear selection
-  const clearBoardSelection = useCallback(() => {
-    setSelectedBoardIds([]);
-  }, []);
-
-  // Lasso selection handlers for opponent board
-  const handleBoardMouseDown = useCallback((e: React.MouseEvent) => {
-    // Only start lasso on left click, not spectator, and not CTRL/CMD (which is for selection)
-    if (e.button !== 0 || isSpectator) return;
-    if (e.ctrlKey || e.metaKey) return; // CTRL+click is for card selection, not lasso
-
-    const rect = boardRef.current?.getBoundingClientRect();
-    if (!rect) return;
-
-    e.preventDefault(); // Prevent text selection during drag
-    setIsLassoing(true);
-    setLassoStart({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-    setLassoEnd({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-  }, [isSpectator]);
-
-  // Use document-level listeners for mousemove/mouseup during lasso (to capture even outside board)
-  useEffect(() => {
-    if (!isLassoing) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!boardRef.current || !lassoStart) return;
-
-      const rect = boardRef.current.getBoundingClientRect();
-      const newLassoEnd = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      setLassoEnd(newLassoEnd);
-
-      // Calculate lasso rectangle for real-time selection
-      const lassoRect = {
-        left: Math.min(lassoStart.x, newLassoEnd.x),
-        right: Math.max(lassoStart.x, newLassoEnd.x),
-        top: Math.min(lassoStart.y, newLassoEnd.y),
-        bottom: Math.max(lassoStart.y, newLassoEnd.y),
-      };
-
-      // Only select if lasso has some size
-      if (lassoRect.right - lassoRect.left > 5 && lassoRect.bottom - lassoRect.top > 5) {
-        const newSelectedIds: string[] = [];
-        const boardRect = boardRef.current.getBoundingClientRect();
-
-        // Check all board cards
-        [...mainBoardCards, ...itemCards, ...locationCards].forEach((card) => {
-          const cardEl = cardRefs.current.get(card.instanceId);
-          if (!cardEl) return;
-
-          const cardRect = cardEl.getBoundingClientRect();
-          // Convert card rect to board-relative coordinates
-          const cardBounds = {
-            left: cardRect.left - boardRect.left,
-            right: cardRect.right - boardRect.left,
-            top: cardRect.top - boardRect.top,
-            bottom: cardRect.bottom - boardRect.top,
-          };
-
-          // Check if card intersects with lasso rectangle (any overlap)
-          const intersects =
-            cardBounds.left < lassoRect.right &&
-            cardBounds.right > lassoRect.left &&
-            cardBounds.top < lassoRect.bottom &&
-            cardBounds.bottom > lassoRect.top;
-
-          if (intersects) {
-            newSelectedIds.push(card.instanceId);
-          }
-        });
-
-        setSelectedBoardIds(newSelectedIds);
-      }
-    };
-
-    const handleMouseUp = () => {
-      // Keep the selection, only stop lassoing
-      justFinishedLasso.current = true;
-      // Reset flag after a short delay (after click event fires)
-      setTimeout(() => { justFinishedLasso.current = false; }, 100);
-      setIsLassoing(false);
-      setLassoStart(null);
-      setLassoEnd(null);
-    };
-
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isLassoing, lassoStart, mainBoardCards, itemCards, locationCards]);
 
   // Calculate fan transform for opponent hand cards (similar to DuelHand but inverted)
   const getOpponentFanTransform = (index: number, total: number, isActive: boolean) => {
