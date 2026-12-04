@@ -8,6 +8,7 @@ const mockToggleLike = vi.fn();
 const mockGetUserDecksByCard = vi.fn();
 const mockDeleteAllUserDecks = vi.fn();
 const mockSetKeyCard = vi.fn();
+const mockSetCoconut = vi.fn();
 
 vi.mock('../services/deck/DeckService', () => ({
   DeckService: {
@@ -22,6 +23,7 @@ vi.mock('../services/deck/DeckService', () => ({
     removeCardFromDeck: vi.fn(),
     toggleLike: (...args: any[]) => mockToggleLike(...args),
     setKeyCard: (...args: any[]) => mockSetKeyCard(...args),
+    setCoconut: (...args: any[]) => mockSetCoconut(...args),
     getUserDecksByCard: (...args: any[]) => mockGetUserDecksByCard(...args),
     getLikesCount: vi.fn(),
     getPublicDecks: vi.fn(),
@@ -358,6 +360,73 @@ describe('Decks Routes', () => {
       mockRequest.params = { id: 'deck-1' };
       mockRequest.body = { cardId: 'card-1' };
       mockSetKeyCard.mockRejectedValue(new Error('Not authorized to modify this deck'));
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(statusMock).toHaveBeenCalledWith(403);
+    });
+  });
+
+  describe('PUT /:id/coconut', () => {
+    const getHandler = async () => {
+      const { default: router } = await import('./decks.routes');
+      const route = router.stack.find(
+        (layer: any) => layer.route?.path === '/:id/coconut' && layer.route?.methods?.put
+      );
+      expect(route).toBeDefined();
+      return route!.route.stack[route!.route.stack.length - 1].handle;
+    };
+
+    it('should set the Coconut card for the deck owner', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { coconutKey: 'moana-curious-explorer' };
+      mockSetCoconut.mockResolvedValue({ coconutKey: 'moana-curious-explorer' });
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(mockSetCoconut).toHaveBeenCalledWith('deck-1', 'user-123', 'moana-curious-explorer');
+      expect(jsonMock).toHaveBeenCalledWith({ coconutKey: 'moana-curious-explorer' });
+    });
+
+    it('should accept null to clear the Coconut card', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { coconutKey: null };
+      mockSetCoconut.mockResolvedValue({ coconutKey: null });
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(mockSetCoconut).toHaveBeenCalledWith('deck-1', 'user-123', null);
+    });
+
+    it('should reject a non-string coconutKey', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { coconutKey: 42 };
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(mockSetCoconut).not.toHaveBeenCalled();
+      expect(statusMock).toHaveBeenCalledWith(400);
+    });
+
+    it('should return 400 for an unknown Coconut card', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { coconutKey: 'nope' };
+      mockSetCoconut.mockRejectedValue(new Error('Unknown Coconut card'));
+
+      const handler = await getHandler();
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      expect(statusMock).toHaveBeenCalledWith(400);
+    });
+
+    it('should return 403 when the user does not own the deck', async () => {
+      mockRequest.params = { id: 'deck-1' };
+      mockRequest.body = { coconutKey: 'moana-curious-explorer' };
+      mockSetCoconut.mockRejectedValue(new Error('Not authorized to modify this deck'));
 
       const handler = await getHandler();
       await handler(mockRequest as Request, mockResponse as Response);

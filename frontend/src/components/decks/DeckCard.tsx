@@ -12,7 +12,9 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Sparkles } from 'lucide-react';
+import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Sparkles, TreePalm } from 'lucide-react';
+import { getCoconut, getCoconutTitle } from '../../constants/coconut';
+import { coconutConfig, validateDeckForGameMode } from '../../utils/gameModeValidation';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import { getCardThumbnailUrl, fallbackToOriginalImage } from '../../utils/cardThumbnail';
 
@@ -148,6 +150,17 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
     const validity = calculateDeckFormatValidity(deck);
     coreValid = validity.coreValid;
     infinityValid = validity.infinityValid;
+  }
+
+  // Format Coconut: only for decks with a Coconut card chosen
+  const coconut = getCoconut(deck.coconutKey);
+  let coconutValid = false;
+  if (coconut) {
+    if (isDeckSummary(deck)) {
+      coconutValid = !!deck.isValidCoconut;
+    } else if (deck.deckCards) {
+      coconutValid = validateDeckForGameMode(deck, coconutConfig(coconut.key)!, language).allPassed;
+    }
   }
 
   // Get border style based on deck colors
@@ -441,6 +454,18 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
             {/* Only show invalid formats */}
             {!coreValid && <FormatIcon format="CORE" valid={false} t={t} />}
             {!infinityValid && <FormatIcon format="INFINITY" valid={false} t={t} />}
+            {coconut && (
+              <div
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                  coconutValid
+                    ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                    : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                }`}
+                title={`${getCoconutTitle(coconut)} — ${coconutValid ? t.decks.coconutValid : t.decks.coconutInvalid}`}
+              >
+                <TreePalm size={14} />
+              </div>
+            )}
 
             {/* Compare button - always visible */}
             {onToggleSelect && (

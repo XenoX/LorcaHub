@@ -1,6 +1,9 @@
 import { prisma } from '../../config/database';
 import { Prisma } from '@prisma/client';
 import { DeckValidator } from './DeckValidator';
+import { isValidCoconutDeck } from './CoconutValidator';
+import { isCoconutKey } from '../../constants/coconut';
+import type { DeckListFormat } from '../../utils/deckListFormat';
 import { DeckCollectionService } from './DeckCollectionService';
 import { CardPriceCacheService, CachedCardMarketPrice } from '../cards/CardPriceCacheService';
 import { CardService } from '../cards/CardService';
@@ -176,6 +179,70 @@ export async function attachKeyCards<T extends { id: string }>(decks: T[]): Prom
   return decks.map((deck) => ({ ...deck, keyCard: keyCardByDeck.get(deck.id) ?? null }));
 }
 
+export type { DeckListFormat };
+
+/**
+ * Apply a deck-list format filter. CORE / INFINITY filter on the stored format and only keep
+ * valid decks; COCONUT keeps decks that have a Coconut card chosen (validity is shown per deck).
+ */
+export function applyDeckFormatFilter(where: Record<string, any>, format?: DeckListFormat | string) {
+  if (!format) return;
+  if (format === 'COCONUT') {
+    where.coconutKey = { not: null };
+    return;
+  }
+  where.format = format;
+  where.isValid = true;
+}
+
+/**
+ * Attach each deck's Coconut card and whether the deck is legal in Format Coconut.
+ * One query, limited to the decks of the list that have a Coconut.
+ */
+export async function attachCoconut<T extends { id: string }>(
+  decks: T[]
+): Promise<Array<T & { coconutKey: string | null; isValidCoconut: boolean }>> {
+  if (decks.length === 0) return [];
+  const coconutDecks = await prisma.deck.findMany({
+    where: { id: { in: decks.map((d) => d.id) }, coconutKey: { not: null } },
+    select: {
+      id: true,
+      coconutKey: true,
+      deckCards: {
+        select: {
+          cardId: true,
+          quantity: true,
+          isSideboard: true,
+          card: {
+            select: {
+              colors: true,
+              translations: {
+                where: { language: 'en' },
+                select: { language: true, name: true, version: true, fullName: true, subtypes: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  const byId = new Map(coconutDecks.map((d) => [d.id, d]));
+
+  return decks.map((deck) => {
+    const coconutDeck = byId.get(deck.id);
+    return {
+      ...deck,
+      coconutKey: coconutDeck?.coconutKey ?? null,
+      isValidCoconut: coconutDeck ? isValidCoconutDeck(coconutDeck.deckCards, coconutDeck.coconutKey) : false,
+    };
+  });
+}
+
+/** Extra data shown on deck cards in lists (key card background, Coconut badge). */
+export async function attachDeckListExtras<T extends { id: string }>(decks: T[]) {
+  return attachCoconut(await attachKeyCards(decks));
+}
+
 export class DeckService {
   /**
    * Calculate deck format based on cards
@@ -324,7 +391,7 @@ export class DeckService {
 
   static async getUserDecks(
     userId: string,
-    format?: 'INFINITY' | 'CORE',
+    format?: DeckListFormat,
     colors?: string[],
     archetypes?: string[],
     offset: number = 0,
@@ -335,10 +402,7 @@ export class DeckService {
     language: string = 'en'
   ) {
     const where: any = { userId };
-    if (format) {
-      where.format = format;
-      where.isValid = true; // Only show valid decks when filtering by format
-    }
+    applyDeckFormatFilter(where, format);
 
     // Filter by colors - hybrid approach
     if (colors && colors.length > 0) {
@@ -530,7 +594,7 @@ export class DeckService {
     });
 
     return {
-      decks: await attachKeyCards(decksWithStats),
+      decks: await attachDeckListExtras(decksWithStats),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -538,7 +602,7 @@ export class DeckService {
 
   static async getUserPublicDecks(
     userId: string,
-    format?: 'INFINITY' | 'CORE',
+    format?: DeckListFormat,
     offset: number = 0,
     limit: number = 18,
     colors?: string[],
@@ -556,10 +620,7 @@ export class DeckService {
         some: {},
       },
     };
-    if (format) {
-      where.format = format;
-      where.isValid = true; // Only show valid decks when filtering by format
-    }
+    applyDeckFormatFilter(where, format);
 
     // Filter by colors - hybrid approach
     if (colors && colors.length > 0) {
@@ -632,7 +693,7 @@ export class DeckService {
     });
 
     return {
-      decks: await attachKeyCards(decks),
+      decks: await attachDeckListExtras(decks),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -640,7 +701,7 @@ export class DeckService {
 
   static async getUserLikedDecks(
     userId: string,
-    format?: 'INFINITY' | 'CORE',
+    format?: DeckListFormat,
     offset: number = 0,
     limit: number = 18
   ) {
@@ -657,10 +718,7 @@ export class DeckService {
         },
       },
     };
-    if (format) {
-      where.format = format;
-      where.isValid = true; // Only show valid decks when filtering by format
-    }
+    applyDeckFormatFilter(where, format);
 
     // Get total count for pagination
     const total = await prisma.deck.count({ where });
@@ -698,7 +756,7 @@ export class DeckService {
     });
 
     return {
-      decks: await attachKeyCards(decks),
+      decks: await attachDeckListExtras(decks),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -897,7 +955,7 @@ export class DeckService {
     });
 
     return {
-      decks: await attachKeyCards(decksWithStats),
+      decks: await attachDeckListExtras(decksWithStats),
       total,
       page,
       limit,
@@ -913,7 +971,7 @@ export class DeckService {
     options: {
       offset?: number;
       limit?: number;
-      format?: 'INFINITY' | 'CORE';
+      format?: DeckListFormat;
       colors?: string[];
       archetypes?: string[];
       sortBy?: 'createdAt' | 'updatedAt';
@@ -952,7 +1010,9 @@ export class DeckService {
     };
 
     // Format filter
-    if (format) {
+    if (format === 'COCONUT') {
+      whereClause.coconutKey = { not: null };
+    } else if (format) {
       whereClause.format = format;
     }
 
@@ -1134,7 +1194,7 @@ export class DeckService {
     });
 
     return {
-      decks: await attachKeyCards(decksWithStats),
+      decks: await attachDeckListExtras(decksWithStats),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -1374,7 +1434,7 @@ export class DeckService {
   }
 
   static async getPublicDecks(
-    format?: 'INFINITY' | 'CORE',
+    format?: DeckListFormat,
     userId?: string,
     colors?: string[],
     archetypes?: string[],
@@ -1394,10 +1454,7 @@ export class DeckService {
         some: {},
       },
     };
-    if (format) {
-      where.format = format;
-      where.isValid = true; // Only show valid decks when filtering by format
-    }
+    applyDeckFormatFilter(where, format);
 
     // Filter official/community decks
     if (showOnlyOfficial !== undefined) {
@@ -1558,7 +1615,9 @@ export class DeckService {
         // Build WHERE clause for raw SQL based on filters using Prisma.sql fragments
         const whereClauses: Prisma.Sql[] = [Prisma.sql`"isPublic" = true`, Prisma.sql`"isOfficial" = false`];
 
-        if (format) {
+        if (format === 'COCONUT') {
+          whereClauses.push(Prisma.sql`"coconutKey" IS NOT NULL`);
+        } else if (format) {
           // Cast the bound text param to the DeckFormat enum, otherwise Postgres
           // raises "operator does not exist: DeckFormat = text" (error 42883).
           whereClauses.push(Prisma.sql`"format" = ${format}::"DeckFormat"`);
@@ -1715,7 +1774,7 @@ export class DeckService {
     });
 
     return {
-      decks: await attachKeyCards(decksWithStats),
+      decks: await attachDeckListExtras(decksWithStats),
       total,
       hasMore: offset + decks.length < total,
     };
@@ -1774,6 +1833,21 @@ export class DeckService {
     return { keyCardId: cardId };
   }
 
+  static async setCoconut(deckId: string, userId: string, coconutKey: string | null) {
+    if (coconutKey !== null && !isCoconutKey(coconutKey)) {
+      throw new Error('Unknown Coconut card');
+    }
+    const deck = await prisma.deck.findUnique({ where: { id: deckId }, select: { userId: true } });
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+    if (deck.userId !== userId) {
+      throw new Error('Not authorized to modify this deck');
+    }
+    await prisma.deck.update({ where: { id: deckId }, data: { coconutKey } });
+    return { coconutKey };
+  }
+
   static async deleteDeck(deckId: string, userId: string) {
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
@@ -1821,6 +1895,7 @@ export class DeckService {
       colors: string[];
       archetypes: string[];
       isValid: boolean;
+      coconutKey: string | null;
       cards: Array<{ cardId: string; quantity: number; isSideboard: boolean }>;
       isOwnDeck: boolean;
     };
@@ -1833,6 +1908,7 @@ export class DeckService {
         colors: regularDeck.colors,
         archetypes: regularDeck.archetypes,
         isValid: regularDeck.isValid,
+        coconutKey: regularDeck.coconutKey,
         cards: regularDeck.deckCards.map(dc => ({
           cardId: dc.cardId,
           quantity: dc.quantity,
@@ -1896,6 +1972,7 @@ export class DeckService {
         colors: tournamentDeck.colors,
         archetypes: [], // Tournament decks don't have archetypes
         isValid: tournamentDeck.isValid,
+        coconutKey: null,
         cards: tournamentDeck.cards.map(dc => ({
           cardId: dc.cardId,
           quantity: dc.quantity,
@@ -1920,6 +1997,7 @@ export class DeckService {
         colors: deckData.colors,
         archetypes: deckData.archetypes,
         isValid: deckData.isValid,
+        coconutKey: deckData.coconutKey,
         isPublic: false, // Always private by default
         sharedWithTeam: false, // Not shared with team by default
       },

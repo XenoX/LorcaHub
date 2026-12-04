@@ -6,7 +6,7 @@ import type {
   UpdateDeckRequest,
   AddCardToDeckRequest,
   DeckValidationResult,
-  DeckFormat,
+  DeckListFormat,
   DeckCollectionStats,
   TeamDecksResponse,
   TeamDecksSummaryResponse,
@@ -31,7 +31,7 @@ export interface CardSearchFilter {
 }
 
 export interface GetDecksParams {
-  format?: DeckFormat;
+  format?: DeckListFormat;
   colors?: string[];
   archetypes?: string[];
   showOnlyLiked?: boolean;
@@ -112,7 +112,7 @@ export const deckService = {
   /**
    * Get public decks liked by a specific user
    */
-  async getUserLikedDecks(userId: string, params?: { format?: DeckFormat; offset?: number; limit?: number }): Promise<DecksResponse> {
+  async getUserLikedDecks(userId: string, params?: { format?: DeckListFormat; offset?: number; limit?: number }): Promise<DecksResponse> {
     const response = await api.get<DecksResponse>(`/decks/user/${userId}/likes`, { params });
     return response.data;
   },
@@ -138,6 +138,11 @@ export const deckService = {
   /**
    * Set the card highlighted in deck lists (null = automatic choice)
    */
+  async setCoconut(deckId: string, coconutKey: string | null): Promise<{ coconutKey: string | null }> {
+    const response = await api.put<{ coconutKey: string | null }>(`/decks/${deckId}/coconut`, { coconutKey });
+    return response.data;
+  },
+
   async setKeyCard(deckId: string, cardId: string | null): Promise<{ keyCardId: string | null }> {
     const response = await api.put<{ keyCardId: string | null }>(`/decks/${deckId}/key-card`, { cardId });
     return response.data;

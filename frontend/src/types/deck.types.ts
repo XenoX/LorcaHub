@@ -5,6 +5,9 @@ export enum DeckFormat {
   CORE = 'CORE',
 }
 
+/** Deck list filter: a stored format, or COCONUT for decks with a Coconut card chosen (Format Coconut). */
+export type DeckListFormat = DeckFormat | 'COCONUT';
+
 export const DECK_ARCHETYPES = [
   'Aggro',
   'Control',
@@ -42,6 +45,8 @@ export interface Deck {
   sharedWithTeam: boolean;
   /** Key card chosen by the creator (null = automatic choice) */
   keyCardId?: string | null;
+  /** Coconut card chosen for Format Coconut (see constants/coconut.ts) */
+  coconutKey?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -100,6 +105,9 @@ export interface DeckSummary {
   nonInkableCount: number;
   isValidCore: boolean;
   isValidInfinity: boolean;
+  /** Coconut card chosen for Format Coconut, and whether the deck is legal with it */
+  coconutKey?: string | null;
+  isValidCoconut?: boolean;
   collectionPercentage?: number;
   totalPrice?: number;
   /** Card shown as background in deck lists (creator's choice, or the most played card) */

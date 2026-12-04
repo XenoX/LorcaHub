@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { z } from 'zod';
 import { CreatorService } from '../services/creator/CreatorService';
+import { parseDeckListFormat } from '../utils/deckListFormat';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { upload } from '../config/multer';
 
@@ -210,7 +211,7 @@ router.get('/following/decks', authenticate, async (req: AuthRequest, res: Respo
     const result = await CreatorService.getFollowedCreatorsDecks(
       req.user!.id,
       {
-        format: format as 'INFINITY' | 'CORE' | undefined,
+        format: parseDeckListFormat(format),
         colors: colorArray,
         archetypes: archetypeArray,
         offset: offset ? parseInt(offset as string) : 0,

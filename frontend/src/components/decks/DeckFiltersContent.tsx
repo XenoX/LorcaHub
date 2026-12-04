@@ -1,5 +1,5 @@
 import { useLanguage } from '@/i18n/LanguageContext';
-import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types';
+import { DeckFormat, DECK_ARCHETYPES, type DeckListFormat } from '@/types/deck.types';
 import { LORCANA_COLORS } from '@/types/card.types';
 import { ColorIcon } from '@/components/cards/ColorIcon';
 import { CollectionThreshold } from './CollectionThreshold';
@@ -30,7 +30,7 @@ export function DeckFiltersContent({
 }: DeckFiltersContentProps) {
   const { t, language } = useLanguage();
 
-  const handleFormatChange = (format: DeckFormat | undefined) => {
+  const handleFormatChange = (format: DeckListFormat | undefined) => {
     onChange({ ...filters, format });
   };
 
@@ -140,6 +140,17 @@ export function DeckFiltersContent({
             }`}
           >
             Core
+          </button>
+          <button
+            type="button"
+            onClick={() => handleFormatChange('COCONUT')}
+            className={`flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              filters.format === 'COCONUT'
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700 hover:text-white'
+            }`}
+          >
+            Coconut
           </button>
         </div>
       </div>

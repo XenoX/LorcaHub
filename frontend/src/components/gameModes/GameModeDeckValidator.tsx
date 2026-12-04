@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, XCircle, ClipboardCheck, LogIn, Loader2, Info, ChevronDown } from 'lucide-react';
@@ -8,12 +8,18 @@ import { deckService } from '../../services/deckService';
 import { ColorIcons } from '../cards/ColorIcon';
 import { validateDeckForGameMode } from '../../utils/gameModeValidation';
 import type { GameModeConfig, ValidationRuleResult } from '../../utils/gameModeValidation';
+import type { DeckWithCards } from '../../types/deck.types';
 
 interface GameModeDeckValidatorProps {
-  config: GameModeConfig;
+  /** Rules to check, or a function of the selected deck (undefined = rules can't be determined yet) */
+  config: GameModeConfig | ((deck: DeckWithCards) => GameModeConfig | undefined);
   colorTheme: 'emerald' | 'violet' | 'rose' | 'amber' | 'indigo' | 'purple';
   infoNote?: string;
   compact?: boolean;
+  /** Extra controls shown under the deck selector once a deck is loaded */
+  deckExtra?: (deck: DeckWithCards) => ReactNode;
+  /** Message shown when `config` returns undefined for the selected deck */
+  missingConfigMessage?: string;
 }
 
 const themeClasses = {
@@ -111,6 +117,10 @@ function getRuleLabel(ruleId: string, t: any, config: GameModeConfig): string {
       return t.gameModes.validatorRuleMousequetairesColors;
     case 'bannedCards':
       return t.gameModes.validatorRuleBannedCards;
+    case 'coconutCopies':
+      return t.gameModes.validatorRuleCoconutCopies;
+    case 'coconutInks':
+      return t.gameModes.validatorRuleCoconutInks;
     default:
       return ruleId;
   }
@@ -151,12 +161,22 @@ function getRuleDetails(rule: ValidationRuleResult, t: any): string[] {
       return items;
     case 'bannedCards':
       return items;
+    case 'coconutCopies':
+      return items;
+    case 'coconutInks':
+      return rule.detail.split(' | ').map((part) => {
+        if (part.includes('/')) {
+          const [current, max] = part.split('/');
+          return t.gameModes.validatorRuleMaxColorsDetail.replace('{current}', current).replace('{max}', max);
+        }
+        return t.gameModes.validatorRuleCoconutInkMissing.replace('{ink}', t.color?.[part] ?? part);
+      });
     default:
       return [rule.detail];
   }
 }
 
-export function GameModeDeckValidator({ config, colorTheme, infoNote, compact }: GameModeDeckValidatorProps) {
+export function GameModeDeckValidator({ config: configProp, colorTheme, infoNote, compact, deckExtra, missingConfigMessage }: GameModeDeckValidatorProps) {
   const { isAuthenticated } = useAuth();
   const { t, language } = useLanguage();
   const theme = themeClasses[colorTheme];
@@ -186,7 +206,10 @@ export function GameModeDeckValidator({ config, colorTheme, infoNote, compact }:
     enabled: !!selectedDeckId,
   });
 
-  const validationResult = deckWithCards
+  const config = deckWithCards
+    ? (typeof configProp === 'function' ? configProp(deckWithCards) : configProp)
+    : undefined;
+  const validationResult = deckWithCards && config
     ? validateDeckForGameMode(deckWithCards, config, language)
     : null;
 
@@ -323,8 +346,15 @@ export function GameModeDeckValidator({ config, colorTheme, infoNote, compact }:
               </div>
             )}
 
+            {/* Mode-specific controls for the selected deck */}
+            {deckWithCards && deckExtra && <div className="mb-4">{deckExtra(deckWithCards)}</div>}
+
+            {deckWithCards && !config && missingConfigMessage && (
+              <p className="text-sm text-gray-400 mb-4">{missingConfigMessage}</p>
+            )}
+
             {/* Validation results */}
-            {validationResult && (
+            {validationResult && config && (
               <div className="space-y-3">
                 {/* Summary banner */}
                 <div className={`rounded-lg border p-4 ${

@@ -88,6 +88,7 @@ const DevelopersPage = lazyPage(() => import('./pages/DevelopersPage'), 'Develop
 const GameModesPage = lazyPage(() => import('./pages/GameModesPage'), 'GameModesPage')
 const GameModeOfficialPage = lazyPage(() => import('./pages/GameModeOfficialPage'), 'GameModeOfficialPage')
 const GameModeMousequetairesPage = lazyPage(() => import('./pages/GameModeMousequetairesPage'), 'GameModeMousequetairesPage')
+const GameModeCoconutPage = lazyPage(() => import('./pages/GameModeCoconutPage'), 'GameModeCoconutPage')
 const GameModeBudgetPage = lazyPage(() => import('./pages/GameModeBudgetPage'), 'GameModeBudgetPage')
 const GameModeSingletonPage = lazyPage(() => import('./pages/GameModeSingletonPage'), 'GameModeSingletonPage')
 const GameModeOneDeckOneFilmPage = lazyPage(() => import('./pages/GameModeOneDeckOneFilmPage'), 'GameModeOneDeckOneFilmPage')
@@ -418,6 +419,7 @@ function App() {
                 {/* Game Modes routes */}
                 <Route path="/game-modes" element={<GameModesPage />} />
                 <Route path="/game-modes/official" element={<GameModeOfficialPage />} />
+                <Route path="/game-modes/coconut" element={<GameModeCoconutPage />} />
                 <Route path="/game-modes/mousequetaires" element={<GameModeMousequetairesPage />} />
                 <Route path="/game-modes/budget" element={<GameModeBudgetPage />} />
                 <Route path="/game-modes/singleton" element={<GameModeSingletonPage />} />

@@ -2,7 +2,7 @@ import { prisma } from '../../config/database';
 import { UploadService } from '../upload/UploadService';
 import { DeckCollectionService } from '../deck/DeckCollectionService';
 import { CardPriceCacheService } from '../cards/CardPriceCacheService';
-import { CardSearchFilter, buildCardSearchWhereConditions } from '../deck/DeckService';
+import { CardSearchFilter, DeckListFormat, attachCoconut, buildCardSearchWhereConditions } from '../deck/DeckService';
 
 interface CreateCreatorData {
   creatorName: string;
@@ -337,7 +337,7 @@ export class CreatorService {
     options: {
       offset?: number;
       limit?: number;
-      format?: 'INFINITY' | 'CORE';
+      format?: DeckListFormat;
       colors?: string[];
       archetypes?: string[];
       sortBy?: 'createdAt' | 'updatedAt';
@@ -371,7 +371,9 @@ export class CreatorService {
       deckCards: { some: {} },
     };
 
-    if (format) {
+    if (format === 'COCONUT') {
+      whereClause.coconutKey = { not: null };
+    } else if (format) {
       whereClause.format = format;
     }
 
@@ -528,7 +530,7 @@ export class CreatorService {
     });
 
     return {
-      decks: decksWithStats,
+      decks: await attachCoconut(decksWithStats),
       total,
       hasMore: offset + decks.length < total,
     };

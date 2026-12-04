@@ -455,4 +455,15 @@ export const decks = {
     success: 'Cartas añadidas a la wishlist',
     noCards: 'No hay cartas que añadir',
   },
+
+  // Format Coconut
+  coconutButton: 'Coconut',
+  coconutModalTitle: 'Carta Coconut',
+  coconutModalSubtitle: 'Elegid la carta Coconut de este mazo para el Format Coconut (beta).',
+  coconutNone: 'Sin carta Coconut',
+  coconutSuggested: 'Sugerida',
+  coconutValid: 'Válido en Format Coconut',
+  coconutInvalid: 'No válido en Format Coconut',
+  coconutSaveError: 'No se pudo guardar la carta Coconut',
+  coconutRulesLink: 'Ver las reglas del Format Coconut',
 };

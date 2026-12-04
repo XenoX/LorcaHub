@@ -69,6 +69,11 @@ export const seo = {
     description: 'Le format Mousequetaires : un mode singleton non-officiel pour Disney Lorcana. 100 cartes, 3 mousequetaires, 25 points de lore. Créé par Altercana.',
     keywords: ['mousequetaires lorcana', 'singleton lorcana', 'altercana', 'format communautaire', '100 cartes'],
   },
+  gameModeCoconut: {
+    title: 'Format Coconut - Offizielles Lorcana-Mehrspielerformat (Beta)',
+    description: 'Format Coconut von Disney Lorcana: Deckbauregeln, die 18 Coconut-Karten, Bannliste und Deck-Validator. Singleton, 3 Tinten, 25 Lore-Punkte.',
+    keywords: ['format coconut lorcana', 'coconut lorcana', 'lorcana mehrspieler', 'lorcana singleton', 'coconut karten'],
+  },
   gameModeBudget: {
     title: 'Budget (Bauer) - Lorcana Format',
     description: 'Das Budget-Format (Bauer) für Disney Lorcana: Nur Common- und Uncommon-Karten erlaubt. Ein zugängliches und budgetfreundliches Format.',

@@ -46,6 +46,9 @@ import { CardReferencedText } from '../components/decks/CardReferencedText';
 import { ReportButton } from '../components/reports/ReportButton';
 import { Avatar } from '../components/common/Avatar';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
+import { coconutConfig, suggestCoconutKey, validateDeckForGameMode } from '../utils/gameModeValidation';
+import { getCoconut, getCoconutTitle } from '../constants/coconut';
+import { CoconutSelectModal } from '../components/coconut/CoconutSelectModal';
 import { generateDuelsInkUrl } from '../utils/deckExport';
 import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
 import { useDeckFilters } from '../hooks/useDeckFilters';
@@ -62,7 +65,7 @@ import { AddCardsPanel } from '../components/decks/AddCardsPanel';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
-import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose, Star } from 'lucide-react';
+import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose, Star, TreePalm } from 'lucide-react';
 import { getCardThumbnailUrl, fallbackToOriginalImage } from '../utils/cardThumbnail';
 import { useCardsPerRow, DECK_GRID_BREAKPOINTS } from '../hooks/useCardsPerRow';
 import { CardsPerRowControl } from '../components/cards/CardsPerRowControl';
@@ -271,6 +274,7 @@ export function DeckBuilderPage() {
 
   // Modal state for edit deck
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isCoconutModalOpen, setIsCoconutModalOpen] = useState(false);
   const [editDeckName, setEditDeckName] = useState('');
   const [editDeckDescription, setEditDeckDescription] = useState('');
   const [editDeckYoutubeUrl, setEditDeckYoutubeUrl] = useState('');
@@ -620,6 +624,17 @@ export function DeckBuilderPage() {
   const handleToggleKeyCard = (cardId: string) => {
     keyCardMutation.mutate(deck?.keyCardId === cardId ? null : cardId);
   };
+
+  // Coconut card (Format Coconut)
+  const coconutMutation = useMutation({
+    mutationFn: (coconutKey: string | null) => deckService.setCoconut(id!, coconutKey),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+      setIsCoconutModalOpen(false);
+    },
+    onError: () => showToast(t.decks.coconutSaveError, 'error'),
+  });
 
   // Update deck mutation
   const updateDeckMutation = useMutation({
@@ -1121,6 +1136,17 @@ export function DeckBuilderPage() {
 
   // Calculate validity in both formats
   const { coreValid, infinityValid } = deck ? calculateDeckFormatValidity(deck) : { coreValid: false, infinityValid: false };
+
+  // Format Coconut validity, for the Coconut card chosen on the deck
+  const coconut = getCoconut(deck?.coconutKey);
+  const coconutRules = deck && coconut ? coconutConfig(coconut.key) : undefined;
+  const coconutValidation = deck && coconutRules ? validateDeckForGameMode(deck, coconutRules, language) : null;
+  const coconutTooltip = coconut
+    ? [
+        `${getCoconutTitle(coconut)} — ${coconutValidation?.allPassed ? t.decks.coconutValid : t.decks.coconutInvalid}`,
+        ...(coconutValidation?.rules.filter((r) => !r.passed && r.detail).map((r) => `• ${r.detail}`) ?? []),
+      ].join('\n')
+    : t.decks.coconutModalSubtitle;
 
   // Check if user is the owner of the deck
   const isOwner = user && deck && deck.userId === user.id;
@@ -1672,6 +1698,35 @@ export function DeckBuilderPage() {
                   >
                     {infinityValid ? '✓' : '✕'} INFINITY
                   </span>
+
+                  {/* Format Coconut: validity for the chosen Coconut card (owner can pick one) */}
+                  {coconut ? (
+                    <button
+                      type="button"
+                      onClick={() => isOwner && setIsCoconutModalOpen(true)}
+                      disabled={!isOwner}
+                      title={coconutTooltip}
+                      className={`px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 disabled:cursor-default ${
+                        coconutValidation?.allPassed
+                          ? 'bg-green-900/50 text-green-400'
+                          : 'bg-red-900/50 text-red-400'
+                      } ${isOwner ? 'hover:ring-1 hover:ring-current' : ''}`}
+                    >
+                      {coconutValidation?.allPassed ? '✓' : '✕'} COCONUT
+                      <TreePalm className="w-3.5 h-3.5" />
+                      <span className="hidden md:inline font-normal opacity-80">· {getCoconutTitle(coconut).split(' – ')[0]}</span>
+                    </button>
+                  ) : isOwner ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsCoconutModalOpen(true)}
+                      title={t.decks.coconutModalSubtitle}
+                      className="px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 border border-dashed border-gray-600 text-gray-400 hover:text-amber-300 hover:border-amber-500/50 transition-colors"
+                    >
+                      <TreePalm className="w-3.5 h-3.5" />
+                      + {t.decks.coconutButton}
+                    </button>
+                  ) : null}
 
                   {/* Archetypes */}
                   {deck.archetypes.map((archetype) => (
@@ -3930,6 +3985,18 @@ export function DeckBuilderPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Coconut card picker - only for owners */}
+      {isOwner && deck && (
+        <CoconutSelectModal
+          isOpen={isCoconutModalOpen}
+          onClose={() => setIsCoconutModalOpen(false)}
+          selectedKey={deck.coconutKey}
+          suggestedKey={suggestCoconutKey(deck)}
+          onSelect={(key) => coconutMutation.mutate(key)}
+          isSaving={coconutMutation.isPending}
+        />
       )}
 
       {/* Delete confirmation dialog - only for owners */}

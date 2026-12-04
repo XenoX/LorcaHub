@@ -18,7 +18,7 @@ import { DeckFiltersContent } from '../components/decks/DeckFiltersContent';
 import { MobileDecksBar } from '../components/decks/MobileDecksBar';
 import { CreateDeckModal } from '../components/decks/CreateDeckModal';
 import { BottomSheet } from '../components/collection/BottomSheet';
-import { DeckFormat, type DeckWithCards, type DeckSummary } from '../types/deck.types';
+import { DeckFormat, type DeckListFormat, type DeckWithCards, type DeckSummary } from '../types/deck.types';
 import { LORCANA_COLORS } from '../types/card.types';
 import { exportDecksAsJSON, downloadJSON } from '../utils/deckExport';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
@@ -38,7 +38,7 @@ type TabType = 'community' | 'official' | 'myDecks' | 'teamDecks' | 'following';
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (
   tab: TabType,
-  format: DeckFormat | undefined,
+  format: DeckListFormat | undefined,
   colors: string[],
   tags: string[],
   liked: boolean,
@@ -76,7 +76,9 @@ const filtersToSearchParams = (
 
 const searchParamsToFilters = (params: URLSearchParams) => {
   const tab = (params.get('tab') as TabType) || 'community';
-  const format = (params.get('format') as DeckFormat | null) || undefined;
+  const formatParam = params.get('format');
+  const format: DeckListFormat | undefined =
+    formatParam === DeckFormat.CORE || formatParam === DeckFormat.INFINITY || formatParam === 'COCONUT' ? formatParam : undefined;
   const colors = params.get('colors')?.split(',').filter(Boolean) || [];
   const tags = params.get('tags')?.split(',').filter(Boolean) || [];
   const liked = params.get('liked') === 'true';

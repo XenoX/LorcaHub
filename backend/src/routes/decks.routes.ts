@@ -1,6 +1,7 @@
 import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import { DeckService } from '../services/deck/DeckService';
+import { parseDeckListFormat } from '../utils/deckListFormat';
 import { DeckValidator } from '../services/deck/DeckValidator';
 import { DeckCollectionService } from '../services/deck/DeckCollectionService';
 import { DeckPlaySessionService } from '../services/deckPlay/DeckPlaySessionService';
@@ -65,7 +66,7 @@ router.get('/public', optionalAuthenticate, async (req: AuthRequest, res: Respon
     const validSortOrder = sortOrder === 'asc' || sortOrder === 'desc' ? sortOrder : 'desc';
 
     const result = await DeckService.getPublicDecks(
-      format as 'INFINITY' | 'CORE' | undefined,
+      parseDeckListFormat(format),
       userId,
       colorArray,
       archetypeArray,
@@ -111,7 +112,7 @@ router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) 
     const result = await DeckService.getAllTeamDecksForUser(
       req.userId!,
       {
-        format: format as 'INFINITY' | 'CORE' | undefined,
+        format: parseDeckListFormat(format),
         colors: colorArray,
         archetypes: archetypeArray,
         offset: offset ? parseInt(offset as string) : 0,
@@ -186,7 +187,7 @@ router.get('/user/:userId/public', async (req: Request, res: Response) => {
     // Get only public decks for this user
     const result = await DeckService.getUserPublicDecks(
       userId,
-      format as 'INFINITY' | 'CORE' | undefined,
+      parseDeckListFormat(format),
       offset ? parseInt(offset as string) : 0,
       limit ? parseInt(limit as string) : 20,
       colorArray,
@@ -213,7 +214,7 @@ router.get('/user/:userId/likes', async (req: Request, res: Response) => {
     // Get public decks liked by this user
     const result = await DeckService.getUserLikedDecks(
       userId,
-      format as 'INFINITY' | 'CORE' | undefined,
+      parseDeckListFormat(format),
       offset ? parseInt(offset as string) : 0,
       limit ? parseInt(limit as string) : 20
     );
@@ -482,7 +483,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
     const result = await DeckService.getUserDecks(
       req.userId!,
-      format as 'INFINITY' | 'CORE' | undefined,
+      parseDeckListFormat(format),
       colorArray,
       archetypeArray,
       offset ? parseInt(offset as string) : 0,
@@ -1021,6 +1022,29 @@ router.put('/:id/key-card', mutationLimiter, async (req: AuthRequest, res: Respo
     }
 
     const result = await DeckService.setKeyCard(id, req.userId!, cardId);
+    res.json(result);
+  } catch (error: any) {
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.message === 'Not authorized to modify this deck') {
+      return res.status(403).json({ error: error.message });
+    }
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Choose the deck's Coconut card (Format Coconut), or clear it with null
+router.put('/:id/coconut', mutationLimiter, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { coconutKey } = req.body ?? {};
+
+    if (coconutKey !== null && typeof coconutKey !== 'string') {
+      return res.status(400).json({ error: 'coconutKey must be a string or null' });
+    }
+
+    const result = await DeckService.setCoconut(id, req.userId!, coconutKey);
     res.json(result);
   } catch (error: any) {
     if (error.message === 'Deck not found') {

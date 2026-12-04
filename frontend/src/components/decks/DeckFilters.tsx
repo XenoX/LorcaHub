@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types';
+import { DeckFormat, DECK_ARCHETYPES, type DeckListFormat } from '@/types/deck.types';
 import { LORCANA_COLORS } from '@/types/card.types';
 import { ColorIcon } from '@/components/cards/ColorIcon';
 import { CollectionThreshold } from './CollectionThreshold';
@@ -8,7 +8,7 @@ import { CardSearchAutocomplete, type SelectedFilter } from '@/components/cards/
 import { Filter, ThumbsUp, RotateCcw, ChevronDown, X, ArrowUpDown } from 'lucide-react';
 
 export interface DeckFiltersType {
-  format?: DeckFormat;
+  format?: DeckListFormat;
   colors: string[];
   tags: string[];
   liked: boolean;
@@ -52,7 +52,7 @@ export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showC
 
   const allActiveFiltersCount = countAllActiveDeckFilters(filters, showLikedFilter, showCollectionFilter);
 
-  const handleFormatChange = (format: DeckFormat | undefined) => {
+  const handleFormatChange = (format: DeckListFormat | undefined) => {
     onChange({ ...filters, format });
   };
 
@@ -289,6 +289,17 @@ export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showC
                 }`}
               >
                 Core
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFormatChange('COCONUT')}
+                className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  filters.format === 'COCONUT'
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700 hover:text-white'
+                }`}
+              >
+                Coconut
               </button>
             </div>
           </div>

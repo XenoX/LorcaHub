@@ -455,4 +455,15 @@ export const decks = {
     success: 'Karten zur Wunschliste hinzugefügt',
     noCards: 'Keine Karten hinzuzufügen',
   },
+
+  // Format Coconut
+  coconutButton: 'Coconut',
+  coconutModalTitle: 'Coconut-Karte',
+  coconutModalSubtitle: 'Wählt die Coconut-Karte dieses Decks für Format Coconut (Beta).',
+  coconutNone: 'Keine Coconut-Karte',
+  coconutSuggested: 'Vorgeschlagen',
+  coconutValid: 'Gültig in Format Coconut',
+  coconutInvalid: 'Nicht gültig in Format Coconut',
+  coconutSaveError: 'Coconut-Karte konnte nicht gespeichert werden',
+  coconutRulesLink: 'Regeln von Format Coconut ansehen',
 };

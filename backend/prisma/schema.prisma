@@ -490,6 +490,7 @@ model Deck {
   sharedWithTeam Boolean @default(true) // Deck partagé avec les équipes de l'utilisateur
   sessionsShareToken String? @unique // Token pour partager les sessions publiquement
   keyCardId String? // Carte clé choisie par le créateur (fond de la carte du deck dans les listes)
+  coconutKey String? // Carte Coconut choisie (Format Coconut, voir src/constants/coconut.ts)
 
   // Relations
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -508,6 +509,7 @@ model Deck {
 
   @@index([userId])
   @@index([format])
+  @@index([coconutKey])
   @@index([isPublic])
   @@index([isOfficial])
 }

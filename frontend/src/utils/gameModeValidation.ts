@@ -1,6 +1,8 @@
 import type { DeckWithCards } from '../types/deck.types';
 import { getEnglishCardName, getCardQuantityLimit } from './deckValidation';
 import { getEffectiveDeckColors } from './cardUtils';
+import { COCONUT_BANNED, COCONUT_CARDS, COCONUT_MAX_INKS, COCONUT_MIN_CARDS, getCoconut } from '../constants/coconut';
+import type { CoconutDefinition } from '../constants/coconut';
 
 export interface ValidationRuleResult {
   ruleId: string;
@@ -277,6 +279,122 @@ export function checkBannedCards(bannedFullNames: string[]): ValidationRuleFn {
       detail: violations.length > 0 ? violations.join(', ') : undefined,
     };
   };
+}
+
+// --- Format Coconut ---
+
+function getCardEnglishFullName(translations: Array<{ language: string; name?: string; version?: string | null; fullName?: string }>): string {
+  const en = translations.find(t => t.language?.toLowerCase() === 'en') ?? translations[0];
+  if (!en) return '';
+  if (en.fullName) return en.fullName;
+  return en.version ? `${en.name} - ${en.version}` : en.name ?? '';
+}
+
+/** Up to 3 inks, one of which must be the Coconut's ink. Detail: "inks|missing ink" */
+export function checkCoconutInks(coconut: CoconutDefinition): ValidationRuleFn {
+  return (deck) => {
+    const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+    const inks = getEffectiveDeckColors(mainDeckCards);
+    const tooMany = inks.size > COCONUT_MAX_INKS;
+    const missing = inks.size > 0 && !inks.has(coconut.ink);
+    const details: string[] = [];
+    if (tooMany) details.push(`${inks.size}/${COCONUT_MAX_INKS}`);
+    if (missing) details.push(coconut.ink);
+    return {
+      ruleId: 'coconutInks',
+      passed: !tooMany && !missing,
+      detail: details.length > 0 ? details.join(' | ') : undefined,
+    };
+  };
+}
+
+/**
+ * Up to 4 copies of the Coconut's associated card (all printings together), 1 of every other card.
+ * Cards that set their own limit (Dalmatian Puppy, Glass Slipper) keep it.
+ */
+export function checkCoconutCopies(coconut: CoconutDefinition): ValidationRuleFn {
+  return (deck, language) => {
+    const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+    const fourCopyNames = new Set([coconut.characterFullName, ...(coconut.extraFourCopyNames ?? [])].map(n => n.toLowerCase()));
+
+    const groups = new Map<string, { displayName: string; englishName: string; quantity: number }>();
+    for (const deckCard of mainDeckCards) {
+      const key = getCardEnglishFullName(deckCard.card.translations).toLowerCase();
+      const group = groups.get(key) ?? {
+        displayName: getCardDisplayName(deckCard.card.translations, language),
+        englishName: getEnglishCardName(deckCard.card.translations),
+        quantity: 0,
+      };
+      group.quantity += deckCard.quantity;
+      groups.set(key, group);
+    }
+
+    const violations: string[] = [];
+    for (const [key, group] of groups) {
+      const ownLimit = getCardQuantityLimit(group.englishName);
+      const limit = fourCopyNames.has(key) ? 4 : ownLimit !== 4 ? ownLimit : 1;
+      if (group.quantity > limit) {
+        violations.push(`${group.displayName} (${group.quantity}/${limit})`);
+      }
+    }
+
+    return {
+      ruleId: 'coconutCopies',
+      passed: violations.length === 0,
+      detail: violations.length > 0 ? violations.join(', ') : undefined,
+    };
+  };
+}
+
+/** Banned cards matched on their English full name (all printings). */
+export function checkBannedCardsEn(bannedEnglishFullNames: string[]): ValidationRuleFn {
+  return (deck, language) => {
+    const bannedLower = new Set(bannedEnglishFullNames.map(n => n.toLowerCase()));
+    const violations = new Set<string>();
+
+    for (const deckCard of deck.deckCards.filter(dc => !dc.isSideboard)) {
+      if (bannedLower.has(getCardEnglishFullName(deckCard.card.translations).toLowerCase())) {
+        violations.add(getCardDisplayName(deckCard.card.translations, language));
+      }
+    }
+
+    return {
+      ruleId: 'bannedCards',
+      passed: violations.size === 0,
+      detail: violations.size > 0 ? Array.from(violations).join(', ') : undefined,
+    };
+  };
+}
+
+/** Rules of Format Coconut for the given Coconut card (undefined if the key is unknown). */
+export function coconutConfig(coconutKey: string | null | undefined): GameModeConfig | undefined {
+  const coconut = getCoconut(coconutKey);
+  if (!coconut) return undefined;
+  return {
+    modeId: 'coconut',
+    rules: [
+      checkMinCards(COCONUT_MIN_CARDS),
+      checkCoconutCopies(coconut),
+      checkCoconutInks(coconut),
+      checkBannedCardsEn(COCONUT_BANNED),
+    ],
+  };
+}
+
+/**
+ * Suggest a Coconut for a deck: the one whose associated card has the most copies in the main deck.
+ */
+export function suggestCoconutKey(deck: Pick<DeckWithCards, 'deckCards'>): string | undefined {
+  let best: { key: string; quantity: number } | undefined;
+  for (const coconut of COCONUT_CARDS) {
+    const quantity = deck.deckCards
+      .filter(dc => !dc.isSideboard && getCardEnglishFullName(dc.card.translations).toLowerCase() === coconut.characterFullName.toLowerCase())
+      .reduce((sum, dc) => sum + dc.quantity, 0);
+    if (quantity > 0 && (!best || quantity > best.quantity)) {
+      best = { key: coconut.key, quantity };
+    }
+  }
+  return best?.key;
 }
 
 // --- Ban list constants ---

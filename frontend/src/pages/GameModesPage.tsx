@@ -11,6 +11,7 @@ import {
   Sparkles,
   Clapperboard,
   ArrowRight,
+  TreePalm,
 } from 'lucide-react';
 import { PageTitle } from '../components/common/PageHeader';
 
@@ -57,6 +58,33 @@ export function GameModesPage() {
               <div className="p-6">
                 <p className="text-gray-300 mb-4">{t.gameModes.officialDescription}</p>
                 <span className="inline-flex items-center gap-2 text-indigo-400 font-medium group-hover:gap-3 transition-all duration-200">
+                  {t.gameModes.learnMore}
+                  <ArrowRight className="w-4 h-4" />
+                </span>
+              </div>
+            </Link>
+
+            {/* Format Coconut (official beta) */}
+            <Link
+              to="/game-modes/coconut"
+              className="group bg-gray-800 rounded-xl border border-gray-700 overflow-hidden hover:border-lime-500/50 transition-all duration-300 hover:shadow-lg hover:shadow-lime-500/10"
+            >
+              <div className="bg-gradient-to-r from-amber-500 to-lime-600 p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                    <TreePalm className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <span className="inline-block px-2 py-0.5 bg-white/20 rounded text-xs font-medium text-white mb-1">
+                      {t.gameModes.betaBadge}
+                    </span>
+                    <h2 className="text-xl font-bold text-white">{t.gameModes.coconutTitle}</h2>
+                  </div>
+                </div>
+              </div>
+              <div className="p-6">
+                <p className="text-gray-300 mb-4">{t.gameModes.coconutDescription}</p>
+                <span className="inline-flex items-center gap-2 text-lime-400 font-medium group-hover:gap-3 transition-all duration-200">
                   {t.gameModes.learnMore}
                   <ArrowRight className="w-4 h-4" />
                 </span>
@@ -147,7 +175,7 @@ export function GameModesPage() {
             {/* 1 Deck 1 Film */}
             <Link
               to="/game-modes/1-deck-1-film"
-              className="group bg-gray-800 rounded-xl border border-gray-700 overflow-hidden hover:border-rose-500/50 transition-all duration-300 hover:shadow-lg hover:shadow-rose-500/10 md:col-span-2 md:max-w-[calc(50%-1rem)] md:mx-auto"
+              className="group bg-gray-800 rounded-xl border border-gray-700 overflow-hidden hover:border-rose-500/50 transition-all duration-300 hover:shadow-lg hover:shadow-rose-500/10"
             >
               <div className="bg-gradient-to-r from-rose-600 to-red-600 p-6">
                 <div className="flex items-center gap-4">

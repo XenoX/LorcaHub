@@ -18,7 +18,7 @@ export class DeckValidator {
    * - Dalmatian Puppy: 99 copies
    * - The Glass Slipper: 2 copies
    */
-  private static getCardQuantityLimit(cardName: string): number {
+  static getCardQuantityLimit(cardName: string): number {
     if (cardName.includes('Dalmatian Puppy')) {
       return 99;
     }
@@ -44,7 +44,7 @@ export class DeckValidator {
    * Colors of every card in the deck, except cards exempted by the Hunny enabler
    * (present in the deck + card itself has the Hunny subtype + is not the enabler card).
    */
-  private static computeColorsInDeck(deckCards: any[]): Set<string> {
+  static computeColorsInDeck(deckCards: any[]): Set<string> {
     const hasEnabler = deckCards.some((dc: any) => dc.cardId === this.HUNNY_ENABLER_CARD_ID);
     const colors = new Set<string>();
 
