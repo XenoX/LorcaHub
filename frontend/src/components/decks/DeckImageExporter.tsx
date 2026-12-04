@@ -256,8 +256,8 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
   };
 
   // Apply filters to both main deck and sideboard
-  let cardsToExport = applyMissingFilter(mainDeckCards);
-  let sideboardToExport = includeSideboard ? applyMissingFilter(sideboardCards) : [];
+  const cardsToExport = applyMissingFilter(mainDeckCards);
+  const sideboardToExport = includeSideboard ? applyMissingFilter(sideboardCards) : [];
 
   // Card type order for sorting
   const TYPE_ORDER: Record<string, number> = {

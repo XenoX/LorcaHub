@@ -306,7 +306,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
 
   // Get sorted cards based on sort mode and order
   const getSortedCards = (cards: DeckCard[], sortMode: 'type' | 'cost' | 'set' | 'inkwell' | 'color' | 'custom', sortOrder: 'asc' | 'desc') => {
-    let sorted = [...cards];
+    const sorted = [...cards];
 
     if (sortMode === 'custom') {
       // Sort by position (if available), fallback to cost then name

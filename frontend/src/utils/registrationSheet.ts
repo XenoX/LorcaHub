@@ -113,7 +113,7 @@ export async function generateRegistrationSheet(deck: DeckWithCards, language: s
   const leftColumnX = 128;
   const rightColumnQtyX = 362;
   const rightColumnX = 400;
-  let startY = 614;
+  const startY = 614;
   const lineHeight = 19.5;
   const maxLinesPerColumn = 24;
 

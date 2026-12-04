@@ -165,7 +165,6 @@ function DecksPageContent() {
         setSearchParams(newParams, { replace: true });
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, deckFilters, sortOption, isInitialized, setSearchParams]);
 
   // Ref for infinite scroll observer
@@ -317,11 +316,8 @@ function DecksPageContent() {
   });
 
   // Flatten all pages into a single array
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allDecks = (data?.pages.flatMap((page: any) => page.decks) ?? []) as (DeckSummary | DeckWithCards)[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allTeamDecks = (teamDecksData?.pages.flatMap((page: any) => page.decks) ?? []) as DeckSummary[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const allFollowingDecks = (followingDecksData?.pages.flatMap((page: any) => page.decks) ?? []) as DeckSummary[];
 
   // Filter by collection percentage (frontend only) - threshold minimum

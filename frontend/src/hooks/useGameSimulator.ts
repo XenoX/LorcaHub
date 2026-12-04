@@ -812,7 +812,7 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       const newToDiscard = toDiscard.filter((c) => c.instanceId !== card.instanceId);
 
       // Add to destination zone
-      let updatedScryState = { ...prev.scryState };
+      const updatedScryState = { ...prev.scryState };
       switch (destination) {
         case 'viewed':
           updatedScryState.viewedCards = [...newViewedCards, card];
@@ -1150,7 +1150,7 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
             : c
         );
 
-        let newState = { ...prev, board: newBoard };
+        const newState = { ...prev, board: newBoard };
 
         switch (dest) {
           case 'hand':
@@ -1281,7 +1281,7 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
         const newDeck = prev.deck.filter((c) => c.instanceId !== card.instanceId);
         const newSearchCards = prev.searchDeckState.cards.filter((c) => c.instanceId !== card.instanceId);
 
-        let newState = {
+        const newState = {
           ...prev,
           deck: newDeck,
           searchDeckState: { ...prev.searchDeckState, cards: newSearchCards },

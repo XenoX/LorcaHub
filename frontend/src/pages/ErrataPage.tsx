@@ -53,7 +53,6 @@ export function ErrataPage() {
   useEffect(() => {
     setSets([]);
     setLoadSetsFor(language);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language]);
 
   const setLoadSetsFor = (lang: string) => {

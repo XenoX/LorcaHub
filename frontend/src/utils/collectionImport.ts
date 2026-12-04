@@ -117,7 +117,7 @@ export type CSVFormat = 'legacy' | 'dreamborn';
  */
 export function detectCSVFormat(headerLine: string): CSVFormat | null {
   // Strip UTF-8 BOM if present
-  const cleaned = headerLine.replace(/^﻿/, '');
+  const cleaned = headerLine.replace(/^\uFEFF/, '');
   const headers = parseCSVLine(cleaned).map((h) => h.trim().toLowerCase());
 
   const matches = (expected: string[]): boolean =>
