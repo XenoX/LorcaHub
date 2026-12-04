@@ -137,7 +137,7 @@ function App() {
             <MobileMenuProvider>
             <LanguageSync />
             <QueryClientProvider client={queryClient}>
-              <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <BrowserRouter>
               <SwipeHandler />
               <SwipeBackHandler />
               <Suspense fallback={<div className="min-h-screen page-bg" />}>

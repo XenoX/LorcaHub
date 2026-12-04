@@ -15,13 +15,10 @@ export default {
         xl: '4rem',
         '2xl': '5rem',
       },
-      screens: {
-        sm: '100%',
-        md: '100%',
-        lg: '100%',
-        xl: '100%',
-        '2xl': '100%',
-      },
+      // No breakpoints: the container is always full width. (The former `sm: '100%'`…
+      // entries generated `@media (min-width: 100%)`, invalid CSS that browsers ignored
+      // and that Vite 8's lightningcss minifier rejects. The rendering is unchanged.)
+      screens: {},
     },
     extend: {
       colors: {

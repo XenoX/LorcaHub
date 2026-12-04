@@ -755,7 +755,7 @@ router.post('/cards', async (req: AuthRequest, res) => {
   try {
     const parsed = createCardSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.issues });
     }
 
     const card = await AdminCardService.createCard(parsed.data);
@@ -774,7 +774,7 @@ router.put('/cards/:id', async (req: AuthRequest, res) => {
   try {
     const parsed = createCardSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.issues });
     }
 
     const card = await AdminCardService.updateCard(req.params.id, parsed.data);
@@ -834,7 +834,7 @@ router.delete('/cards/:id', async (req: AuthRequest, res) => {
   try {
     const parsed = deleteCardSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.issues });
     }
 
     const result = await AdminCardService.deleteCard(req.params.id, parsed.data.targetCardId);
@@ -1862,7 +1862,7 @@ router.post('/errata', async (req: AuthRequest, res) => {
   try {
     const parsed = errataSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.issues });
     }
 
     const errata = await AdminErrataService.create(parsed.data);
@@ -1887,7 +1887,7 @@ router.put('/errata/:id', async (req: AuthRequest, res) => {
   try {
     const parsed = errataSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Validation failed', details: parsed.error.errors });
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.issues });
     }
 
     const errata = await AdminErrataService.update(req.params.id, parsed.data);

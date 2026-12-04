@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@prisma/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@prisma/client')>();
-  return { ...actual, PrismaClient: vi.fn(() => ({ $disconnect: vi.fn() })) };
+  return { ...actual, PrismaClient: vi.fn(function () { return { $disconnect: vi.fn() }; }) };
 });
 vi.mock('../../config/redis', () => ({ redisClient: {} }));
 

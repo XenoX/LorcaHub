@@ -1825,7 +1825,7 @@ router.post('/:id/staff', authenticate, async (req: AuthRequest, res: Response) 
     res.status(201).json(sanitizeNestedUsers(staff));
   } catch (error: any) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: error.errors });
+      return res.status(400).json({ error: error.issues });
     }
     console.error(error);
     res.status(500).json({ error: 'Internal server error' });
@@ -1899,7 +1899,7 @@ router.patch('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res: 
     res.json(sanitizeNestedUsers(staff));
   } catch (error: any) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: error.errors });
+      return res.status(400).json({ error: error.issues });
     }
     console.error(error);
     res.status(500).json({ error: 'Internal server error' });
