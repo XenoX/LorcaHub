@@ -12,7 +12,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Sparkles, TreePalm } from 'lucide-react';
+import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Sparkles, TreePalm, TriangleAlert } from 'lucide-react';
 import { getCoconut, getCoconutTitle } from '../../constants/coconut';
 import { coconutConfig, validateDeckForGameMode } from '../../utils/gameModeValidation';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
@@ -89,27 +89,34 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
   };
 }
 
-// Format validity icon component
-function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: any }) {
-  const tooltip = valid
-    ? (t.decks?.formatValid || 'Valid for {format}').replace('{format}', format)
-    : (t.decks?.formatInvalid || 'Invalid for {format}').replace('{format}', format);
+const formatTitle = (template: string, format: string) => template.replace('{format}', format);
+
+type FormatBadgeKind = 'CORE' | 'INFINITY' | 'COCONUT';
+
+const FORMAT_BADGE_ICONS: Record<FormatBadgeKind, typeof Copyright> = {
+  CORE: Copyright,
+  INFINITY: Infinity,
+  COCONUT: TreePalm,
+};
+
+/** Format validity badge: a text pill from `sm` up, an icon on small screens. */
+function FormatBadge({ kind, label, valid, title }: { kind: FormatBadgeKind; label: string; valid: boolean; title: string }) {
+  const Icon = FORMAT_BADGE_ICONS[kind];
+  const colors = valid
+    ? 'bg-green-500/20 text-green-400 border-green-500/30'
+    : 'bg-red-500/20 text-red-400 border-red-500/30';
 
   return (
-    <div
-      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-        valid
-          ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-          : 'bg-red-500/20 text-red-400 border border-red-500/30'
-      }`}
-      title={tooltip}
+    <span
+      className={`inline-flex items-center justify-center h-7 min-w-7 sm:h-6 sm:min-w-0 sm:px-2 rounded-full border text-[11px] font-bold tracking-wide transition-all ${colors}`}
+      title={title}
+      aria-label={title}
+      data-format={kind}
+      data-valid={valid}
     >
-      {format === 'CORE' ? (
-        <Copyright size={14} />
-      ) : (
-        <Infinity size={14} />
-      )}
-    </div>
+      <Icon size={14} className="sm:hidden" aria-hidden="true" />
+      <span className="hidden sm:inline">{label}</span>
+    </span>
   );
 }
 
@@ -449,23 +456,37 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
             )}
           </div>
 
-          {/* Right: Invalid format icons + Compare checkbox */}
+          {/* Right: format badges + Compare checkbox */}
           <div className="flex items-center gap-2">
-            {/* Only show invalid formats */}
-            {!coreValid && <FormatIcon format="CORE" valid={false} t={t} />}
-            {!infinityValid && <FormatIcon format="INFINITY" valid={false} t={t} />}
-            {coconut && (
-              <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                  coconutValid
-                    ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                    : 'bg-red-500/20 text-red-400 border border-red-500/30'
-                }`}
-                title={`${getCoconutTitle(coconut)} — ${coconutValid ? t.decks.coconutValid : t.decks.coconutInvalid}`}
-              >
-                <TreePalm size={14} />
-              </div>
-            )}
+            <div className="flex items-center gap-1">
+              {/* CORE implies INFINITY (same rules, smaller card pool): only show the strictest valid one */}
+              {coreValid ? (
+                <FormatBadge kind="CORE" label="CORE" valid title={formatTitle(t.decks.formatValid, 'CORE')} />
+              ) : infinityValid ? (
+                <FormatBadge kind="INFINITY" label="INFINITY" valid title={formatTitle(t.decks.formatValid, 'INFINITY')} />
+              ) : null}
+              {/* Coconut validity only makes sense for the Coconut chosen on the deck */}
+              {coconut && (coconutValid || coreValid || infinityValid) && (
+                <FormatBadge
+                  kind="COCONUT"
+                  label="COCONUT"
+                  valid={coconutValid}
+                  title={`${getCoconutTitle(coconut)} — ${coconutValid ? t.decks.coconutValid : t.decks.coconutInvalid}`}
+                />
+              )}
+              {!coreValid && !infinityValid && !coconutValid && (
+                // Legal in no format: a discreet warning icon rather than a loud badge
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 text-red-400/70"
+                  title={coconut ? `${t.decks.invalidAllFormats} (${getCoconutTitle(coconut)})` : t.decks.invalidAllFormats}
+                  aria-label={t.decks.invalidAllFormats}
+                  data-format="INVALID"
+                  data-valid="false"
+                >
+                  <TriangleAlert size={16} aria-hidden="true" />
+                </span>
+              )}
+            </div>
 
             {/* Compare button - always visible */}
             {onToggleSelect && (

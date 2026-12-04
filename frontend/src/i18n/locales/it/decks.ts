@@ -464,6 +464,7 @@ export const decks = {
     coconutSuggested: 'Suggerita',
     coconutValid: 'Valido nel Format Coconut',
     coconutInvalid: 'Non valido nel Format Coconut',
+    invalidAllFormats: 'Non valido in CORE, INFINITY e Coconut',
     coconutSaveError: 'Impossibile salvare la carta Coconut',
     coconutRulesLink: 'Vedi le regole del Format Coconut',
   };
