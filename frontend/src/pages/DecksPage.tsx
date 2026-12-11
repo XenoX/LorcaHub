@@ -268,8 +268,7 @@ function DecksPageContent() {
   const canManageTeamFolders = useMemo(() => {
     if (!userTeams || !user || !userTeamId) return false;
     if (userTeams.createdTeam?.id === userTeamId) return true;
-    const team = userTeams.memberTeams.find((tm) => tm.id === userTeamId);
-    const myRole = team?.members?.find((m) => m.userId === user.id)?.role;
+    const myRole = userTeams.memberTeams.find((tm) => tm.id === userTeamId)?.myRole;
     return hasMinimumRole(myRole, TeamMemberRole.MODERATOR);
   }, [userTeams, user, userTeamId]);
 

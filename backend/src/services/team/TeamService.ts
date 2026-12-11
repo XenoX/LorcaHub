@@ -1297,9 +1297,10 @@ export class TeamService {
       }),
     ]);
 
+    // myRole: the user's role in each team (used for role-based UI, e.g. team deck folders)
     return {
-      createdTeam,
-      memberTeams: memberTeams.map(m => m.team),
+      createdTeam: createdTeam ? { ...createdTeam, myRole: TeamMemberRole.CREATOR } : null,
+      memberTeams: memberTeams.map(m => ({ ...m.team, myRole: m.role })),
     };
   }
 

@@ -600,11 +600,12 @@ router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
 
     const teams = await TeamService.getUserTeams(userId);
 
-    // Hide private team details from public view
+    // Hide private team details from public view, and the user's role (only for /user/me)
+    const withoutRole = <T extends { myRole?: unknown }>({ myRole: _myRole, ...team }: T) => team;
     const sanitized = {
-      createdTeam: teams.createdTeam?.isPrivate ? { isPrivate: true } : teams.createdTeam,
+      createdTeam: teams.createdTeam?.isPrivate ? { isPrivate: true } : teams.createdTeam && withoutRole(teams.createdTeam),
       memberTeams: teams.memberTeams.map(team =>
-        team.isPrivate ? { isPrivate: true } : team
+        team.isPrivate ? { isPrivate: true } : withoutRole(team)
       ),
     };
 

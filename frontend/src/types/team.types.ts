@@ -97,6 +97,8 @@ export interface TeamInvite {
 
 export interface Team {
   id: string;
+  /** Current user's role in this team (only in GET /teams/user/me) */
+  myRole?: TeamMemberRole;
   name: string;
   tag: string;
   tagNumber: number;
