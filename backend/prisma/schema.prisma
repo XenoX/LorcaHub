@@ -269,6 +269,7 @@ model User {
   // Relations
   decks        Deck[]
   deckLikes    DeckLike[]
+  deckFolders  DeckFolder[]
   rankings     UserRanking[]
   collection   UserCardCollection[]
   createdTeam  Team?          @relation("TeamCreator")
@@ -357,6 +358,7 @@ model Team {
   applications TeamApplication[]
   invites      TeamInvite[]
   applicationQuestions TeamApplicationQuestion[]
+  deckFolders  DeckFolder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -497,6 +499,7 @@ model Deck {
   keyCard   Card?      @relation("DeckKeyCard", fields: [keyCardId], references: [id], onDelete: SetNull)
   deckCards DeckCard[]
   likes     DeckLike[]
+  folderItems DeckFolderItem[]
   playSessions DeckPlaySession[]
   tournamentDeckSnapshots TournamentDeck[] @relation("DeckSnapshots")
 
@@ -527,6 +530,40 @@ model DeckLike {
   @@unique([deckId, userId]) // Un utilisateur ne peut liker qu'une seule fois un deck
   @@index([deckId])
   @@index([userId])
+}
+
+// Dossier de decks : personnel (userId) ou d'équipe (teamId), exactement un des deux
+model DeckFolder {
+  id          String  @id @default(cuid())
+  name        String
+  userId      String? // Dossier personnel
+  teamId      String? // Dossier d'équipe
+  createdById String
+  order       Int     @default(0)
+
+  user  User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team  Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  items DeckFolderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([teamId])
+}
+
+model DeckFolderItem {
+  id       String @id @default(cuid())
+  folderId String
+  deckId   String
+
+  folder DeckFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  deck   Deck       @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  addedAt DateTime @default(now())
+
+  @@unique([folderId, deckId])
+  @@index([deckId])
 }
 
 model DeckCard {
