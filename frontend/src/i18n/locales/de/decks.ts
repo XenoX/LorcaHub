@@ -479,6 +479,7 @@ export const decks = {
     save: 'Speichern',
     rename: 'Umbenennen',
     renameFolder: 'Ordner umbenennen',
+    editFolder: 'Ordner bearbeiten',
     delete: 'Löschen',
     deleteTitle: 'Ordner löschen',
     deleteMessage: 'Der Ordner „{name}“ wird gelöscht. Die enthaltenen Decks bleiben erhalten.',

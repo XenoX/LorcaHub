@@ -479,6 +479,7 @@ export const decks = {
     save: 'Enregistrer',
     rename: 'Renommer',
     renameFolder: 'Renommer le dossier',
+    editFolder: 'Modifier le dossier',
     delete: 'Supprimer',
     deleteTitle: 'Supprimer le dossier',
     deleteMessage: 'Le dossier « {name} » sera supprimé. Les decks qu\'il contient sont conservés.',

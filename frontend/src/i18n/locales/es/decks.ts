@@ -479,6 +479,7 @@ export const decks = {
     save: 'Guardar',
     rename: 'Renombrar',
     renameFolder: 'Renombrar carpeta',
+    editFolder: 'Editar carpeta',
     delete: 'Eliminar',
     deleteTitle: 'Eliminar carpeta',
     deleteMessage: 'La carpeta «{name}» se eliminará. Los mazos que contiene se conservan.',

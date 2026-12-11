@@ -479,6 +479,7 @@ export const decks = {
     save: 'Save',
     rename: 'Rename',
     renameFolder: 'Rename folder',
+    editFolder: 'Edit folder',
     delete: 'Delete',
     deleteTitle: 'Delete folder',
     deleteMessage: 'The folder "{name}" will be deleted. The decks in it are kept.',

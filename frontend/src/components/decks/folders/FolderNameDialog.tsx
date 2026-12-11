@@ -11,6 +11,9 @@ interface FolderNameDialogProps {
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (name: string) => void;
+  /** Shown as a discreet link under the buttons when given */
+  onDelete?: () => void;
+  deleteLabel?: string;
 }
 
 /** Small modal asking for a folder name (create or rename). */
@@ -22,6 +25,8 @@ export function FolderNameDialog({
   isSubmitting = false,
   onClose,
   onSubmit,
+  onDelete,
+  deleteLabel,
 }: FolderNameDialogProps) {
   const { t } = useLanguage();
   const [name, setName] = useState(initialName);
@@ -79,6 +84,17 @@ export function FolderNameDialog({
             {submitLabel}
           </button>
         </div>
+        {onDelete && (
+          <div className="flex justify-center mt-4">
+            <button
+              type="button"
+              onClick={onDelete}
+              className="text-xs text-gray-500 hover:text-red-400 hover:underline transition"
+            >
+              {deleteLabel}
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Folder, FolderPlus, Pencil, Trash2 } from 'lucide-react';
+import { Folder, FolderPlus } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { useApiError } from '../../../utils/apiErrors';
@@ -35,7 +35,7 @@ export function DeckFolderBar({ scope, selectedFolderId, onSelect, canManage, sh
   const queryClient = useQueryClient();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [folderToRename, setFolderToRename] = useState<DeckFolder | null>(null);
+  const [folderToEdit, setFolderToEdit] = useState<DeckFolder | null>(null);
   const [folderToDelete, setFolderToDelete] = useState<DeckFolder | null>(null);
 
   const { data: folders = [] } = useQuery({
@@ -49,10 +49,10 @@ export function DeckFolderBar({ scope, selectedFolderId, onSelect, canManage, sh
 
   const createMutation = useMutation({
     mutationFn: (name: string) => deckFolderService.create(scope, name),
-    onSuccess: async (folder) => {
+    // Stay on the current selection: the new folder just appears in the bar
+    onSuccess: async () => {
       setIsCreateOpen(false);
       await invalidateDeckFolderQueries(queryClient);
-      onSelect(folder.id);
     },
     onError,
   });
@@ -60,7 +60,7 @@ export function DeckFolderBar({ scope, selectedFolderId, onSelect, canManage, sh
   const renameMutation = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => deckFolderService.rename(scope, id, name),
     onSuccess: async () => {
-      setFolderToRename(null);
+      setFolderToEdit(null);
       await invalidateDeckFolderQueries(queryClient);
     },
     onError,
@@ -105,35 +105,19 @@ export function DeckFolderBar({ scope, selectedFolderId, onSelect, canManage, sh
         {folders.map((folder) => {
           const active = selectedFolderId === folder.id;
           return (
-            <div key={folder.id} className="shrink-0 flex items-center">
-              <button type="button" className={chipClass(active)} aria-pressed={active} onClick={() => onSelect(folder.id)}>
-                <Folder className="w-4 h-4" />
-                <span className="max-w-[12rem] truncate">{folder.name}</span>
-                <span className={`text-xs ${active ? 'text-purple-200' : 'text-gray-500'}`}>{folder.deckCount}</span>
-              </button>
-              {canManage && active && (
-                <div className="flex items-center ml-1">
-                  <button
-                    type="button"
-                    onClick={() => setFolderToRename(folder)}
-                    className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg"
-                    title={t.decks.folders.renameFolder}
-                    aria-label={t.decks.folders.renameFolder}
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFolderToDelete(folder)}
-                    className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg"
-                    title={t.decks.folders.deleteTitle}
-                    aria-label={t.decks.folders.deleteTitle}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-            </div>
+            <button
+              key={folder.id}
+              type="button"
+              className={chipClass(active)}
+              aria-pressed={active}
+              // Clicking the selected folder again opens its edit popup
+              title={canManage && active ? t.decks.folders.editFolder : undefined}
+              onClick={() => (canManage && active ? setFolderToEdit(folder) : onSelect(folder.id))}
+            >
+              <Folder className="w-4 h-4" />
+              <span className="max-w-[12rem] truncate">{folder.name}</span>
+              <span className={`text-xs ${active ? 'text-purple-200' : 'text-gray-500'}`}>{folder.deckCount}</span>
+            </button>
           );
         })}
         {canManage && (
@@ -157,13 +141,18 @@ export function DeckFolderBar({ scope, selectedFolderId, onSelect, canManage, sh
         onSubmit={(name) => createMutation.mutate(name)}
       />
       <FolderNameDialog
-        isOpen={!!folderToRename}
-        title={t.decks.folders.renameFolder}
+        isOpen={!!folderToEdit}
+        title={t.decks.folders.editFolder}
         submitLabel={t.decks.folders.save}
-        initialName={folderToRename?.name}
+        initialName={folderToEdit?.name}
         isSubmitting={renameMutation.isPending}
-        onClose={() => setFolderToRename(null)}
-        onSubmit={(name) => folderToRename && renameMutation.mutate({ id: folderToRename.id, name })}
+        onClose={() => setFolderToEdit(null)}
+        onSubmit={(name) => folderToEdit && renameMutation.mutate({ id: folderToEdit.id, name })}
+        onDelete={() => {
+          setFolderToDelete(folderToEdit);
+          setFolderToEdit(null);
+        }}
+        deleteLabel={t.decks.folders.deleteTitle}
       />
       <ConfirmDialog
         isOpen={!!folderToDelete}

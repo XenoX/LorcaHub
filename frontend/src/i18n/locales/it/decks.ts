@@ -479,6 +479,7 @@ export const decks = {
     save: 'Salva',
     rename: 'Rinomina',
     renameFolder: 'Rinomina cartella',
+    editFolder: 'Modifica cartella',
     delete: 'Elimina',
     deleteTitle: 'Elimina cartella',
     deleteMessage: 'La cartella «{name}» verrà eliminata. I mazzi al suo interno vengono conservati.',
