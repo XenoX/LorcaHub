@@ -204,7 +204,7 @@ export function PopularCardsPage() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <SEO
         title={t.popularCards.seoTitle}
         description={t.popularCards.seoDescription}

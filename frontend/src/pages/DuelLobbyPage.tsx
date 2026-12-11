@@ -169,7 +169,7 @@ export function DuelLobbyPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <SEO title={t.seo.duel.title} description={t.seo.duel.description} keywords={t.seo.duel.keywords} path="/duel" />
         <Header />
         <main className="flex-1 flex items-center justify-center">
@@ -191,7 +191,7 @@ export function DuelLobbyPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <SEO title={t.seo.duel.title} description={t.seo.duel.description} keywords={t.seo.duel.keywords} path="/duel" />
       <Header />
 

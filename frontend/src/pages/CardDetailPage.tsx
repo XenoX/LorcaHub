@@ -560,7 +560,7 @@ export function CardDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <main className="flex-grow container mx-auto py-8 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
@@ -572,7 +572,7 @@ export function CardDetailPage() {
 
   if (error || !card) {
     return (
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <main className="flex-grow container mx-auto py-8">
           <div className="text-center text-red-400">
@@ -587,7 +587,7 @@ export function CardDetailPage() {
   const translation = card.translations?.[0];
   if (!translation) {
     return (
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <main className="flex-grow container mx-auto py-8">
           <div className="text-center text-red-400">
@@ -634,7 +634,7 @@ export function CardDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <SEO
         title={translation.fullName}
         description={translation.text || translation.flavorText || ''}

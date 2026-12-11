@@ -131,7 +131,7 @@ export function ProfileSettings() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <Header />
       <div className="container mx-auto py-4 md:py-8">
         <div className="max-w-2xl mx-auto">

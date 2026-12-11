@@ -555,7 +555,7 @@ export function DuelRoomPage() {
   // Loading state
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <main className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
@@ -568,7 +568,7 @@ export function DuelRoomPage() {
   // Room not found
   if (!room) {
     return (
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <main className="flex-1 flex items-center justify-center">
           <div className="text-center animate-slide-up">
@@ -592,7 +592,7 @@ export function DuelRoomPage() {
   const guestDeck = room.guestDeck || (selectedDeckInfo && isGuest ? selectedDeckInfo : null);
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <SEO title={`Duel Room ${room.code}`} description="Duel room" path={`/duel/${roomId}`} />
       <Header />
 

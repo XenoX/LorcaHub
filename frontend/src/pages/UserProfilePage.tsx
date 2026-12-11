@@ -48,7 +48,7 @@ export function UserProfilePage() {
   // Handle user not found
   if (profileError) {
     return (
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center space-y-4">
@@ -69,7 +69,7 @@ export function UserProfilePage() {
 
   if (isLoadingProfile) {
     return (
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-white text-xl">{t.auth.loading}</div>
@@ -103,7 +103,7 @@ export function UserProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <Header />
       <div className="flex-1 container mx-auto py-8">
         {/* Profile Header */}

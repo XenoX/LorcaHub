@@ -71,7 +71,7 @@ export function PublicSessionsPage() {
 
   if (isDeckLoading || isSessionsLoading) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen page-bg flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500"></div>
       </div>
     );
@@ -79,7 +79,7 @@ export function PublicSessionsPage() {
 
   if (deckError || !deck) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen page-bg flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-white mb-4">
             {t.deckPlay?.invalidShareLink || 'Invalid share link'}
@@ -104,7 +104,7 @@ export function PublicSessionsPage() {
     .join('\n');
 
   return (
-    <div className="min-h-screen bg-gray-900 py-8 relative">
+    <div className="min-h-screen page-bg py-8 relative">
       {/* Background logo */}
       <div
         className="fixed inset-0 h-screen bg-center bg-no-repeat bg-contain opacity-5 pointer-events-none"

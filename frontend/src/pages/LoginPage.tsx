@@ -57,7 +57,7 @@ export function LoginPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <Header />
 
       {/* Background with card-back image */}

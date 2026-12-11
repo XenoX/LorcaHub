@@ -36,7 +36,7 @@ export function DevelopersPage() {
         path="/developers"
         keywords={t.seo.developers?.keywords}
       />
-      <div className="min-h-screen bg-gray-900 flex flex-col">
+      <div className="min-h-screen page-bg flex flex-col">
         <Header />
         <main className="flex-1">
           <div className="container mx-auto max-w-4xl py-12 px-4">

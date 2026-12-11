@@ -1456,7 +1456,7 @@ export function DeckBuilderPage() {
 
   if (deckLoading) {
     return (
-      <div className="min-h-screen bg-gray-900">
+      <div className="min-h-screen page-bg">
         <Header />
         <div className="container mx-auto py-8 text-center text-white">
           {t.cardList.loading}
@@ -1539,7 +1539,7 @@ export function DeckBuilderPage() {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <style>{`
         @keyframes rotateBorder {
           0% {

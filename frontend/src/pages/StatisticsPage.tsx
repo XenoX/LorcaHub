@@ -44,7 +44,7 @@ export function StatisticsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="min-h-screen page-bg flex flex-col">
       <SEO
         title={t.statistics.seoTitle}
         description={t.statistics.seoDescription}

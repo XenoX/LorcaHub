@@ -83,7 +83,7 @@ export function DiscordCallback() {
 
   return (
     <>
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen page-bg flex items-center justify-center">
         <div className="text-center">
           {error ? (
             <div className="space-y-4">
