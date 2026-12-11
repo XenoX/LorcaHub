@@ -857,7 +857,7 @@ export class DeckService {
         },
         // Get likes for the current user to know if they liked it
         likes: {
-          where: { id: userId },
+          where: { userId },
           select: { id: true },
         },
         folderItems: {
