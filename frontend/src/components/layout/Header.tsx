@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, Star, ArrowLeftRight, Sparkles, Gamepad2, FileWarning } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, Star, ArrowLeftRight, Sparkles, Gamepad2, FileWarning, ListChecks } from 'lucide-react';
 import { FlagFR, FlagGB, FlagDE, FlagIT, FlagES } from '../common/LanguageFlags';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -59,6 +59,15 @@ export function Header() {
     closeDropdown();
     if (isAuthenticated) {
       navigate('/decks?tab=myDecks');
+    } else {
+      navigate('/login');
+    }
+  };
+
+  const handleMyListsClick = () => {
+    closeDropdown();
+    if (isAuthenticated) {
+      navigate('/decks?tab=myDecks&kind=LIST');
     } else {
       navigate('/login');
     }
@@ -239,6 +248,13 @@ export function Header() {
                     >
                       <FolderOpen className="w-4 h-4" />
                       {t.nav.myDecks}
+                    </button>
+                    <button
+                      onClick={handleMyListsClick}
+                      className="w-full text-left flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                    >
+                      <ListChecks className="w-4 h-4" />
+                      {t.nav.myLists}
                     </button>
                     <Link
                       to="/decks?tab=teamDecks"
@@ -779,6 +795,16 @@ export function Header() {
                       >
                         <FolderOpen className="w-4 h-4" />
                         {t.nav.myDecks}
+                      </button>
+                      <button
+                        onClick={() => {
+                          closeMobileMenu();
+                          handleMyListsClick();
+                        }}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200 text-left"
+                      >
+                        <ListChecks className="w-4 h-4" />
+                        {t.nav.myLists}
                       </button>
                       <Link
                         to="/decks?tab=teamDecks"

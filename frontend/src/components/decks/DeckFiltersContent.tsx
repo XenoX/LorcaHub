@@ -6,6 +6,8 @@ import { CollectionThreshold } from './CollectionThreshold';
 import { CardSearchAutocomplete, type SelectedFilter } from '@/components/cards/CardSearchAutocomplete';
 import { ThumbsUp, ArrowUpDown } from 'lucide-react';
 import type { DeckFiltersType } from './DeckFilters';
+import { DeckKindToggle } from './DeckKindToggle';
+import type { DeckKindFilter } from '@/utils/deckKind';
 
 type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc' | 'likes_desc';
 
@@ -17,6 +19,9 @@ interface DeckFiltersContentProps {
   sortOption?: SortOption;
   onSortChange?: (sort: SortOption) => void;
   showSortFilter?: boolean;
+  /** Decks / lists toggle (hidden when not given) */
+  kind?: DeckKindFilter;
+  onKindChange?: (kind: DeckKindFilter) => void;
 }
 
 export function DeckFiltersContent({
@@ -27,6 +32,8 @@ export function DeckFiltersContent({
   sortOption,
   onSortChange,
   showSortFilter,
+  kind,
+  onKindChange,
 }: DeckFiltersContentProps) {
   const { t, language } = useLanguage();
 
@@ -66,6 +73,16 @@ export function DeckFiltersContent({
 
   return (
     <div className="space-y-6">
+      {/* Decks / lists */}
+      {kind !== undefined && onKindChange && (
+        <div>
+          <label className="block text-sm font-medium text-gray-400 mb-3">
+            {t.decks.lists.typeLabel}
+          </label>
+          <DeckKindToggle value={kind} onChange={onKindChange} fullWidth />
+        </div>
+      )}
+
       {/* Card search */}
       <div>
         <label className="block text-sm font-medium text-gray-400 mb-3">

@@ -167,6 +167,7 @@ export class AdminAnalyticsService {
   static async getPopularCards(limit: number = 10) {
     const cards = await prisma.deckCard.groupBy({
       by: ['cardId'],
+      where: { deck: { kind: 'DECK' } },
       _count: {
         deckId: true,
       },
@@ -216,8 +217,8 @@ export class AdminAnalyticsService {
    */
   static async getFormatDistribution() {
     const [infinityCount, coreCount] = await Promise.all([
-      prisma.deck.count({ where: { format: 'INFINITY' } }),
-      prisma.deck.count({ where: { format: 'CORE' } }),
+      prisma.deck.count({ where: { kind: 'DECK', format: 'INFINITY' } }),
+      prisma.deck.count({ where: { kind: 'DECK', format: 'CORE' } }),
     ]);
 
     return {
@@ -231,6 +232,7 @@ export class AdminAnalyticsService {
    */
   static async getColorDistribution() {
     const decks = await prisma.deck.findMany({
+      where: { kind: 'DECK' },
       select: {
         colors: true,
       },

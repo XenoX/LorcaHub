@@ -5,6 +5,9 @@ export enum DeckFormat {
   CORE = 'CORE',
 }
 
+/** DECK = playable deck (format rules, reserve, tournaments). LIST = free card list. */
+export type DeckKind = 'DECK' | 'LIST';
+
 /** Deck list filter: a stored format, or COCONUT for decks with a Coconut card chosen (Format Coconut). */
 export type DeckListFormat = DeckFormat | 'COCONUT';
 
@@ -37,6 +40,8 @@ export interface Deck {
   name: string;
   description?: string | null;
   youtubeUrl?: string | null;
+  /** Missing on old payloads: treat as DECK */
+  kind?: DeckKind;
   format: DeckFormat;
   colors: string[];
   archetypes: string[];
@@ -89,6 +94,7 @@ export interface DeckSummary {
   isPublic: boolean;
   sharedWithTeam?: boolean;
   updatedAt: Date;
+  kind?: DeckKind;
   format: DeckFormat;
   user: {
     id: string;
@@ -153,6 +159,7 @@ export interface CreateDeckRequest {
   archetypes?: string[];
   isPublic?: boolean;
   sharedWithTeam?: boolean;
+  kind?: DeckKind;
 }
 
 export interface UpdateDeckRequest {
@@ -163,6 +170,8 @@ export interface UpdateDeckRequest {
   archetypes?: string[];
   isPublic?: boolean;
   sharedWithTeam?: boolean;
+  /** Turn a deck into a list or back (the reserve is merged into a list) */
+  kind?: DeckKind;
 }
 
 export interface AddCardToDeckRequest {

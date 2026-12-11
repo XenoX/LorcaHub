@@ -22,7 +22,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
   // staleTime: 0 ensures we always refetch when the modal opens to get newly imported decks
   const { data: decksData, isLoading, error } = useQuery({
     queryKey: ['user-decks'],
-    queryFn: () => deckService.getAllDecks({}),
+    queryFn: () => deckService.getAllDecks({ kind: 'DECK' }),
     staleTime: 0,
   });
 

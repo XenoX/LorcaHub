@@ -332,14 +332,14 @@ export function DuelRoomPage() {
   // Fetch user's decks
   const { data: userDecksResponse, isLoading: loadingDecks } = useQuery({
     queryKey: ['user-decks', language],
-    queryFn: () => deckService.getAllDecks({ limit: 100 }),
+    queryFn: () => deckService.getAllDecks({ limit: 100, kind: 'DECK' }),
     enabled: isAuthenticated && myRole !== 'spectator',
   });
 
   // Fetch team decks
   const { data: teamDecksResponse, isLoading: loadingTeamDecks } = useQuery({
     queryKey: ['team-decks-for-duel', language, room?.format],
-    queryFn: () => deckService.getTeamDecksForUser({ limit: 100 }),
+    queryFn: () => deckService.getTeamDecksForUser({ limit: 100, kind: 'DECK' }),
     enabled: isAuthenticated && myRole !== 'spectator',
   });
 

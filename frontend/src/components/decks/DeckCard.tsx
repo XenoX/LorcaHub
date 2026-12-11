@@ -12,7 +12,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Sparkles, TreePalm, TriangleAlert } from 'lucide-react';
+import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Sparkles, TreePalm, TriangleAlert, ListChecks } from 'lucide-react';
 import { getCoconut, getCoconutTitle } from '../../constants/coconut';
 import { coconutConfig, validateDeckForGameMode } from '../../utils/gameModeValidation';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
@@ -126,6 +126,8 @@ function FormatBadge({ kind, label, valid, title }: { kind: FormatBadgeKind; lab
 
 export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true, userTeamId, folderScope }: DeckCardProps) {
   const { t, language } = useLanguage();
+  // A list is a free card list: no format, no validity, no comparison
+  const isList = deck.kind === 'LIST';
   const keyCard = 'keyCard' in deck ? deck.keyCard : null;
   const keyCardImage = keyCard ? getLocalizedImageUrl(keyCard, language) : null;
   const { user } = useAuth();
@@ -175,7 +177,8 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
   }
 
   // Get border style based on deck colors
-  const borderStyle = getCardBorderStyle(deck.colors);
+  // Lists: dashed teal frame instead of the ink colors, so they never pass for a deck
+  const borderStyle = isList ? { border: '2px dashed rgba(45, 212, 191, 0.7)' } : getCardBorderStyle(deck.colors);
 
   // Check if user has liked this deck (use optimistic state if available)
   const hasLiked = optimisticLiked !== null ? optimisticLiked : (deck.likes && deck.likes.length > 0);
@@ -275,7 +278,11 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
     <>
       <Link
         to={`/decks/${deck.id}`}
-        className={`relative isolate overflow-hidden block bg-gray-800 rounded-xl p-4 hover:bg-gray-750/80 transition-all group ${
+        className={`relative isolate overflow-hidden block rounded-xl p-4 transition-all group ${
+          isList
+            ? 'bg-gradient-to-br from-teal-950/70 via-gray-800 to-gray-800 hover:from-teal-900/60'
+            : 'bg-gray-800 hover:bg-gray-750/80'
+        } ${
           isSelected ? 'ring-4 ring-purple-500 ring-opacity-50 shadow-2xl shadow-purple-500/50' : ''
         }`}
         style={borderStyle}
@@ -381,6 +388,9 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
 
         {/* Title + YouTube */}
         <h3 className="text-lg font-semibold mb-1 flex items-center gap-2">
+          {isList && (
+            <ListChecks className="w-5 h-5 text-teal-400 flex-shrink-0" aria-label={t.decks.lists.badge} />
+          )}
           <span className="truncate" style={getTitleGradientStyle(deck.colors)}>{deck.name}</span>
           {deck.youtubeUrl && (
             <svg
@@ -425,11 +435,13 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
               <span className="font-medium leading-none">{totalCards}</span>
             </div>
 
-            {/* Non-inkable count */}
-            <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.nonInkableCards}>
-              <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
-              <span className="font-medium leading-none">{nonInkableCount}</span>
-            </div>
+            {/* Non-inkable count (decks only) */}
+            {!isList && (
+              <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.nonInkableCards}>
+                <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
+                <span className="font-medium leading-none">{nonInkableCount}</span>
+              </div>
+            )}
 
             {/* Collection percentage - only available on DeckWithCards */}
             {'collectionPercentage' in deck && deck.collectionPercentage !== undefined && user && (
@@ -473,6 +485,16 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
 
           {/* Right: format badges + Compare checkbox */}
           <div className="flex items-center gap-2">
+            {isList ? (
+              <span
+                className="inline-flex items-center gap-1 h-6 px-2 rounded-full border text-[11px] font-bold tracking-wide uppercase bg-teal-500/20 text-teal-300 border-teal-500/40"
+                title={t.decks.lists.listHint}
+                data-kind="LIST"
+              >
+                <ListChecks size={14} aria-hidden="true" />
+                {t.decks.lists.badge}
+              </span>
+            ) : (
             <div className="flex items-center gap-1">
               {/* CORE implies INFINITY (same rules, smaller card pool): only show the strictest valid one */}
               {coreValid ? (
@@ -502,9 +524,10 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
                 </span>
               )}
             </div>
+            )}
 
-            {/* Compare button - always visible */}
-            {onToggleSelect && (
+            {/* Compare button (decks only) */}
+            {onToggleSelect && !isList && (
               <button
                 onClick={(e) => {
                   e.preventDefault();

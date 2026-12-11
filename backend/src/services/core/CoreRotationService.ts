@@ -132,6 +132,8 @@ async function revalidateDecks(
 
   while (true) {
     const decks = await prisma.deck.findMany({
+      // Lists have no format rules
+      where: { kind: 'DECK' },
       include: {
         deckCards: {
           include: {

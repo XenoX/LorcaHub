@@ -66,7 +66,7 @@ import { AddCardsPanel } from '../components/decks/AddCardsPanel';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
-import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose, Star, TreePalm } from 'lucide-react';
+import { Pencil, Calendar, Swords, ArrowDownAZ, PanelLeftOpen, PanelRightClose, Star, TreePalm, ListChecks, Layers } from 'lucide-react';
 import { getCardThumbnailUrl, fallbackToOriginalImage } from '../utils/cardThumbnail';
 import { useCardsPerRow, DECK_GRID_BREAKPOINTS } from '../hooks/useCardsPerRow';
 import { CardsPerRowControl } from '../components/cards/CardsPerRowControl';
@@ -296,6 +296,8 @@ export function DeckBuilderPage() {
 
   // State for duplicate confirmation dialog
   const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
+  // Pending deck <-> list conversion, waiting for confirmation
+  const [kindConvertTarget, setKindConvertTarget] = useState<'DECK' | 'LIST' | null>(null);
 
   // State for unified share/export modal
   const [isShareExportModalOpen, setIsShareExportModalOpen] = useState(false);
@@ -649,6 +651,23 @@ export function DeckBuilderPage() {
       setYoutubeUrlError('');
       // Show success feedback
       showToast(t.decks.deckUpdated, 'success', 2500);
+    },
+  });
+
+  // Turn the deck into a list or the list into a deck (the server merges the sideboard into a list)
+  const convertKindMutation = useMutation({
+    mutationFn: (kind: 'DECK' | 'LIST') => deckService.updateDeck(id!, { kind }),
+    onSuccess: (_deck, kind) => {
+      queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+      setKindConvertTarget(null);
+      setIsEditModalOpen(false);
+      if (kind === 'LIST' && activeTab === 'sessions') handleTabChange('view');
+      showToast(kind === 'LIST' ? t.decks.lists.convertedToList : t.decks.lists.convertedToDeck, 'success', 2500);
+    },
+    onError: () => {
+      setKindConvertTarget(null);
+      showToast(t.common.error, 'error');
     },
   });
 
@@ -1097,6 +1116,9 @@ export function DeckBuilderPage() {
     return sections;
   })();
 
+  // A list is a free card list: no format rules, no sideboard, no sessions, no simulator
+  const isList = deck?.kind === 'LIST';
+
   // Filter out sideboard cards for statistics calculations
   const mainDeckCards = optimisticDeckCards.filter(dc => !dc.isSideboard);
 
@@ -1177,8 +1199,8 @@ export function DeckBuilderPage() {
 
   const isInlinePanelExpanded = showInlineAddPanel && !isInlinePanelCollapsed;
 
-  // Can view sessions tab (from backend: owner or team member)
-  const canViewSessions = deck?.canViewSessions || false;
+  // Can view sessions tab (from backend: owner or team member). Lists are never played.
+  const canViewSessions = (deck?.canViewSessions || false) && !isList;
 
   // Redirect to view tab if user doesn't have access to sessions tab
   useEffect(() => {
@@ -1635,10 +1657,12 @@ export function DeckBuilderPage() {
                     <span>{totalCards}</span>
                   </div>
 
-                  <div className="flex items-center gap-1 text-gray-400">
-                    <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
-                    <span>{nonInkableCount}</span>
-                  </div>
+                  {!isList && (
+                    <div className="flex items-center gap-1 text-gray-400">
+                      <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
+                      <span>{nonInkableCount}</span>
+                    </div>
+                  )}
 
                   {/* Deck price */}
                   {totalDeckPrice > 0 && (
@@ -1680,6 +1704,17 @@ export function DeckBuilderPage() {
 
                 {/* Format validity + Archetypes */}
                 <div className="flex flex-wrap items-center gap-1">
+                  {/* A list has no format: a single "List" badge instead of the validity pills */}
+                  {isList ? (
+                    <span
+                      className="px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 bg-teal-900/50 text-teal-300 border border-teal-600/40"
+                      title={t.decks.lists.listHint}
+                    >
+                      <ListChecks className="w-4 h-4" />
+                      {t.decks.lists.badge}
+                    </span>
+                  ) : (
+                  <>
                   {/* CORE format validity */}
                   <span
                     className={`px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 ${
@@ -1730,6 +1765,8 @@ export function DeckBuilderPage() {
                       + {t.decks.coconutButton}
                     </button>
                   ) : null}
+                  </>
+                  )}
 
                   {/* Archetypes */}
                   {deck.archetypes.map((archetype) => (
@@ -1811,29 +1848,33 @@ export function DeckBuilderPage() {
                 </button>
 
                 {/* Simulate button */}
-                <button
-                  onClick={() => navigate(`/decks/${id}/simulator`)}
-                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                  title={t.decks.actionsMenu.simulate || 'Simulate Game'}
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  {t.decks.actionsMenu.simulate || 'Simulate Game'}
-                </button>
+                {!isList && (
+                  <button
+                    onClick={() => navigate(`/decks/${id}/simulator`)}
+                    className="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                    title={t.decks.actionsMenu.simulate || 'Simulate Game'}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {t.decks.actionsMenu.simulate || 'Simulate Game'}
+                  </button>
+                )}
 
                 {/* Play on duels.ink button */}
-                <button
-                  onClick={() => window.open(generateDuelsInkUrl(deck), '_blank')}
-                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                  title={t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                  {t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
-                </button>
+                {!isList && (
+                  <button
+                    onClick={() => window.open(generateDuelsInkUrl(deck), '_blank')}
+                    className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                    title={t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                    {t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
+                  </button>
+                )}
 
                 {/* Direct Duplicate button - for logged in non-owners */}
                 {user && !isOwner && (
@@ -1953,33 +1994,37 @@ export function DeckBuilderPage() {
                     </button>
 
                     {/* Simulate - always visible */}
-                    <button
-                      onClick={() => {
-                        setIsActionsMenuOpen(false);
-                        navigate(`/decks/${id}/simulator`);
-                      }}
-                      className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      {t.decks.actionsMenu.simulate || 'Simulate Game'}
-                    </button>
+                    {!isList && (
+                      <button
+                        onClick={() => {
+                          setIsActionsMenuOpen(false);
+                          navigate(`/decks/${id}/simulator`);
+                        }}
+                        className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        {t.decks.actionsMenu.simulate || 'Simulate Game'}
+                      </button>
+                    )}
 
                     {/* Play on duels.ink - always visible */}
-                    <button
-                      onClick={() => {
-                        setIsActionsMenuOpen(false);
-                        window.open(generateDuelsInkUrl(deck), '_blank');
-                      }}
-                      className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                      </svg>
-                      {t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
-                    </button>
+                    {!isList && (
+                      <button
+                        onClick={() => {
+                          setIsActionsMenuOpen(false);
+                          window.open(generateDuelsInkUrl(deck), '_blank');
+                        }}
+                        className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        {t.decks.actionsMenu.playOnDuelsInk || 'Play on duels.ink'}
+                      </button>
+                    )}
 
                     {/* Duplicate - only if logged in */}
                     {user && (
@@ -2697,7 +2742,7 @@ export function DeckBuilderPage() {
                                             >
                                               -
                                             </button>
-                                            <span className={`w-5 text-center font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                            <span className={`w-5 text-center font-bold text-sm ${quantity > 4 && !isList ? 'text-orange-500' : 'text-white'}`}>
                                               {quantity}
                                             </span>
                                             <button
@@ -2710,31 +2755,33 @@ export function DeckBuilderPage() {
                                               +
                                             </button>
                                             {/* Move to sideboard button */}
-                                            <button
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleMoveToSideboard(deckCard.cardId);
-                                              }}
-                                              className="w-6 h-6 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded flex items-center justify-center transition ml-1"
-                                              title={t.decks?.addToSideboard || 'Add to sideboard'}
-                                            >
-                                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                                              </svg>
-                                            </button>
+                                            {!isList && (
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleMoveToSideboard(deckCard.cardId);
+                                                }}
+                                                className="w-6 h-6 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded flex items-center justify-center transition ml-1"
+                                                title={t.decks?.addToSideboard || 'Add to sideboard'}
+                                              >
+                                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                                </svg>
+                                              </button>
+                                            )}
                                           </div>
                                         )}
 
                                         {/* Quantity display (read-only) - only when not owner */}
                                         {!isOwner && (
-                                          <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                          <span className={`font-bold text-sm ${quantity > 4 && !isList ? 'text-orange-500' : 'text-white'}`}>
                                             {quantity}
                                           </span>
                                         )}
 
                                         {/* Quantity for sideboard cards (owner view) */}
                                         {isOwner && deckCard.isSideboard && (
-                                          <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                          <span className={`font-bold text-sm ${quantity > 4 && !isList ? 'text-orange-500' : 'text-white'}`}>
                                             {quantity}
                                           </span>
                                         )}
@@ -2921,15 +2968,17 @@ export function DeckBuilderPage() {
                                                     </svg>
                                                   </button>
                                                   {/* Bottom: Move to sideboard */}
-                                                  <button
-                                                    onClick={() => handleMoveToSideboard(deckCard.cardId)}
-                                                    className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#9D5CD0] hover:bg-[#9D5CD0]/30 text-[#9D5CD0] rounded-full flex items-center justify-center transition shadow-lg"
-                                                    title={t.decks?.addToSideboard || 'Add to sideboard'}
-                                                  >
-                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                                                    </svg>
-                                                  </button>
+                                                  {!isList && (
+                                                    <button
+                                                      onClick={() => handleMoveToSideboard(deckCard.cardId)}
+                                                      className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#9D5CD0] hover:bg-[#9D5CD0]/30 text-[#9D5CD0] rounded-full flex items-center justify-center transition shadow-lg"
+                                                      title={t.decks?.addToSideboard || 'Add to sideboard'}
+                                                    >
+                                                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                                      </svg>
+                                                    </button>
+                                                  )}
                                                   {/* Corner: Key card (background of the deck in deck lists) */}
                                                   <button
                                                     onClick={() => handleToggleKeyCard(deckCard.cardId)}
@@ -3052,15 +3101,17 @@ export function DeckBuilderPage() {
                                                     </svg>
                                                   </button>
                                                   {/* Bottom: Move to sideboard */}
-                                                  <button
-                                                    onClick={() => handleMoveToSideboard(deckCard.cardId)}
-                                                    className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#9D5CD0] hover:bg-[#9D5CD0]/30 text-[#9D5CD0] rounded-full flex items-center justify-center transition shadow-lg"
-                                                    title={t.decks?.addToSideboard || 'Add to sideboard'}
-                                                  >
-                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                                                    </svg>
-                                                  </button>
+                                                  {!isList && (
+                                                    <button
+                                                      onClick={() => handleMoveToSideboard(deckCard.cardId)}
+                                                      className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-black/70 border-2 border-[#9D5CD0] hover:bg-[#9D5CD0]/30 text-[#9D5CD0] rounded-full flex items-center justify-center transition shadow-lg"
+                                                      title={t.decks?.addToSideboard || 'Add to sideboard'}
+                                                    >
+                                                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                                      </svg>
+                                                    </button>
+                                                  )}
                                                   {/* Corner: Key card (background of the deck in deck lists) */}
                                                   <button
                                                     onClick={() => handleToggleKeyCard(deckCard.cardId)}
@@ -3135,6 +3186,9 @@ export function DeckBuilderPage() {
                       const sideboardCards = optimisticDeckCards
                         .filter(dc => dc.isSideboard)
                         .sort(sortByCostThenName);
+
+                      // A list has no sideboard
+                      if (isList) return null;
 
                       // Show section if there are cards, or if owner (so they can add cards)
                       if (sideboardCards.length === 0 && !isOwner) return null;
@@ -3250,7 +3304,7 @@ export function DeckBuilderPage() {
                                         >
                                           -
                                         </button>
-                                        <span className={`w-5 text-center font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                        <span className={`w-5 text-center font-bold text-sm ${quantity > 4 && !isList ? 'text-orange-500' : 'text-white'}`}>
                                           {quantity}
                                         </span>
                                         <button
@@ -3280,7 +3334,7 @@ export function DeckBuilderPage() {
 
                                     {/* Quantity display (read-only) - only when not owner */}
                                     {!isOwner && (
-                                      <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                      <span className={`font-bold text-sm ${quantity > 4 && !isList ? 'text-orange-500' : 'text-white'}`}>
                                         {quantity}
                                       </span>
                                     )}
@@ -3587,13 +3641,15 @@ export function DeckBuilderPage() {
                       <span>{t.decks.totalCards}</span>
                     </div>
                   </div>
-                  <div className="text-2xl font-bold text-white">{totalCards} / 60</div>
-                  <div className="w-full bg-gray-700 rounded-full h-2 mt-2">
-                    <div
-                      className={`h-2 rounded-full ${totalCards >= 60 ? 'bg-green-500' : 'bg-amber-500'}`}
-                      style={{ width: `${Math.min((totalCards / 60) * 100, 100)}%` }}
-                    />
-                  </div>
+                  <div className="text-2xl font-bold text-white">{isList ? totalCards : `${totalCards} / 60`}</div>
+                  {!isList && (
+                    <div className="w-full bg-gray-700 rounded-full h-2 mt-2">
+                      <div
+                        className={`h-2 rounded-full ${totalCards >= 60 ? 'bg-green-500' : 'bg-amber-500'}`}
+                        style={{ width: `${Math.min((totalCards / 60) * 100, 100)}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Basic stats */}
@@ -3798,13 +3854,13 @@ export function DeckBuilderPage() {
               </svg>
             </button>
 
-            <h2 className="text-2xl font-bold text-white mb-6">{t.decks.editDeck}</h2>
+            <h2 className="text-2xl font-bold text-white mb-6">{isList ? t.decks.lists.editList : t.decks.editDeck}</h2>
 
             <form onSubmit={handleSubmitEditDeck} className="space-y-6">
               {/* Deck name */}
               <div>
                 <label htmlFor="editDeckName" className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.deckName}
+                  {isList ? t.decks.lists.listName : t.decks.deckName}
                 </label>
                 <input
                   type="text"
@@ -3968,6 +4024,27 @@ export function DeckBuilderPage() {
                 </label>
               </div>
 
+              {/* Deck <-> list conversion */}
+              <div className="pt-4 border-t border-gray-700">
+                <span className="block text-sm font-medium text-gray-300 mb-1">{t.decks.lists.convertTitle}</span>
+                <p className="text-xs text-gray-400 mb-3">
+                  {isList ? t.decks.lists.typeListHint : t.decks.lists.typeDeckHint}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setKindConvertTarget(isList ? 'DECK' : 'LIST')}
+                  disabled={convertKindMutation.isPending}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition disabled:opacity-50 ${
+                    isList
+                      ? 'border-purple-500/50 text-purple-300 hover:bg-purple-500/10'
+                      : 'border-teal-500/50 text-teal-300 hover:bg-teal-500/10'
+                  }`}
+                >
+                  {isList ? <Layers className="w-4 h-4" /> : <ListChecks className="w-4 h-4" />}
+                  {isList ? t.decks.lists.convertToDeck : t.decks.lists.convertToList}
+                </button>
+              </div>
+
               {/* Buttons */}
               <div className="flex gap-4">
                 <button
@@ -4013,6 +4090,20 @@ export function DeckBuilderPage() {
           confirmLabel={t.common.confirm}
           cancelLabel={t.common.cancel}
           variant="danger"
+        />
+      )}
+
+      {/* Deck <-> list conversion confirmation - only for owners */}
+      {isOwner && (
+        <ConfirmDialog
+          isOpen={kindConvertTarget !== null}
+          onClose={() => setKindConvertTarget(null)}
+          onConfirm={() => kindConvertTarget && convertKindMutation.mutate(kindConvertTarget)}
+          title={kindConvertTarget === 'LIST' ? t.decks.lists.convertToList : t.decks.lists.convertToDeck}
+          message={kindConvertTarget === 'LIST' ? t.decks.lists.convertToListConfirm : t.decks.lists.convertToDeckConfirm}
+          confirmLabel={t.common.confirm}
+          cancelLabel={t.common.cancel}
+          variant="warning"
         />
       )}
 
@@ -4170,7 +4261,8 @@ export function DeckBuilderPage() {
             onViewCard={setSelectedCard}
             actionHistoryCount={actionHistory.length}
             onUndo={handleUndo}
-            nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
+            nonCoreSetsWarning={isList ? undefined : nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
+            isList={isList}
             autoFocus={isAddPanelOpen}
             collectionMap={collectionMap}
             defaultFilters={defaultFilters}
@@ -4251,7 +4343,8 @@ export function DeckBuilderPage() {
                   onViewCard={setSelectedCard}
                   actionHistoryCount={actionHistory.length}
                   onUndo={handleUndo}
-                  nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
+                  nonCoreSetsWarning={isList ? undefined : nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
+                  isList={isList}
                   autoFocus={false}
                   collectionMap={collectionMap}
                   defaultFilters={defaultFilters}

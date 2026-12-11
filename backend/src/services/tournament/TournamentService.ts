@@ -983,6 +983,11 @@ export class TournamentService {
           throw new Error('DECK_NOT_FOUND');
         }
 
+        // A list is not a playable deck
+        if (deck.kind === 'LIST') {
+          throw new Error('INVALID_DECK');
+        }
+
         // Verify deck format is compatible with tournament format
         // CORE tournaments: only CORE decks
         // INFINITY tournaments: both CORE and INFINITY decks
@@ -2344,6 +2349,11 @@ export class TournamentService {
         throw new Error('DECK_NOT_FOUND');
       }
 
+      // A list is not a playable deck
+      if (deck.kind === 'LIST') {
+        throw new Error('INVALID_DECK');
+      }
+
       // Verify deck format is compatible with tournament format
       // UNRESTRICTED tournaments: any deck, no validation
       if (tournament.format !== TournamentFormat.UNRESTRICTED) {
@@ -2683,6 +2693,11 @@ export class TournamentService {
 
     if (!newDeck) {
       throw new Error('DECK_NOT_FOUND');
+    }
+
+    // A list is not a playable deck
+    if (newDeck.kind === 'LIST') {
+      throw new Error('INVALID_DECK');
     }
 
     // Validate deck format (skip for UNRESTRICTED tournaments)

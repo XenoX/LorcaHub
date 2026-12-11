@@ -196,7 +196,7 @@ export function GameModeDeckValidator({ config: configProp, colorTheme, infoNote
 
   const { data: decksData, isLoading: isLoadingDecks } = useQuery({
     queryKey: ['user-decks-validator'],
-    queryFn: () => deckService.getAllDecks({ limit: 500 }),
+    queryFn: () => deckService.getAllDecks({ limit: 500, kind: 'DECK' }),
     enabled: isAuthenticated,
   });
 

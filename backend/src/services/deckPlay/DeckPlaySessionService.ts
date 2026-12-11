@@ -97,6 +97,11 @@ export class DeckPlaySessionService {
       throw new Error('Deck not found');
     }
 
+    // Lists are not played: no sessions, no duel tracking
+    if (deck.kind === 'LIST') {
+      throw new Error('A list cannot be played');
+    }
+
     return {
       deckCards: deck.deckCards,
       colors: deck.colors,

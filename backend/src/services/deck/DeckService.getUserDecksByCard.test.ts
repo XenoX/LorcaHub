@@ -52,6 +52,7 @@ describe('DeckService - getUserDecksByCard', () => {
         id: true,
         name: true,
         colors: true,
+        kind: true,
         format: true,
         deckCards: {
           where: { cardId: { in: [cardId] } },
@@ -120,6 +121,7 @@ describe('DeckService - getUserDecksByCard', () => {
       id: true,
       name: true,
       colors: true,
+      kind: true,
       format: true,
       deckCards: {
         where: { cardId: { in: [cardId] } },

@@ -37,6 +37,9 @@ interface AddCardsPanelProps {
   // Warnings
   nonCoreSetsWarning?: Array<{ name: string }>;
 
+  /** Editing a list: no 60-card target */
+  isList?: boolean;
+
   // Auto focus search input
   autoFocus?: boolean;
 
@@ -65,6 +68,7 @@ export function AddCardsPanel({
   actionHistoryCount,
   onUndo,
   nonCoreSetsWarning,
+  isList = false,
   autoFocus,
   collectionMap,
   defaultFilters,
@@ -119,8 +123,8 @@ export function AddCardsPanel({
       <div className="px-4 pt-3 pb-1 @container/header">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span className={`text-sm font-medium ${totalCardsInDeck >= 60 ? 'text-green-400' : 'text-gray-400'}`}>
-              {t.decks.cardsInDeck || 'Cards in deck'}: <span className="font-bold">{totalCardsInDeck}/60</span>
+            <span className={`text-sm font-medium ${!isList && totalCardsInDeck >= 60 ? 'text-green-400' : 'text-gray-400'}`}>
+              {t.decks.cardsInDeck || 'Cards in deck'}: <span className="font-bold">{isList ? totalCardsInDeck : `${totalCardsInDeck}/60`}</span>
             </span>
             {/* Badge legend - hidden when narrow */}
             <div className="hidden @[400px]/header:flex items-center gap-1.5 text-xs text-gray-500">

@@ -15,6 +15,8 @@ registerLocale('de', de);
 registerLocale('it', it);
 registerLocale('en', enUS);
 import { teamService } from '../services/teamService';
+import { DeckKindToggle } from '../components/decks/DeckKindToggle';
+import { toApiKind, type DeckKindFilter } from '../utils/deckKind';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -131,6 +133,7 @@ function TeamDetailPageContent() {
   const [deckColorFilter, setDeckColorFilter] = useState<string[]>([]);
   const [deckPage, setDeckPage] = useState(1);
   const [deckFolderId, setDeckFolderId] = useState<string | undefined>(undefined);
+  const [deckKindFilter, setDeckKindFilter] = useState<DeckKindFilter>('ALL');
   const allColors = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
 
   // Debounce search query
@@ -145,7 +148,7 @@ function TeamDetailPageContent() {
   // Reset page when color or folder filter changes
   useEffect(() => {
     setDeckPage(1);
-  }, [deckColorFilter, deckFolderId]);
+  }, [deckColorFilter, deckFolderId, deckKindFilter]);
 
   // Check Web Share API availability
   useEffect(() => {
@@ -206,13 +209,14 @@ function TeamDetailPageContent() {
 
   // Fetch team decks if user is a member (paginated with server-side filters)
   const { data: teamDecksResponse, isLoading: isLoadingDecks, isFetching: isFetchingDecks } = useQuery({
-    queryKey: ['teamDecks', id, deckPage, debouncedDeckSearch, deckColorFilter, deckFolderId],
+    queryKey: ['teamDecks', id, deckPage, debouncedDeckSearch, deckColorFilter, deckFolderId, deckKindFilter],
     queryFn: () => deckService.getTeamDecks(id!, {
       page: deckPage,
       limit: 12,
       search: debouncedDeckSearch || undefined,
       colors: deckColorFilter.length > 0 ? deckColorFilter : undefined,
       folderId: deckFolderId,
+      kind: toApiKind(deckKindFilter),
     }),
     enabled: !!id && !!user && !!isMember,
     placeholderData: keepPreviousData, // Keep previous data while loading new page
@@ -1121,6 +1125,9 @@ function TeamDetailPageContent() {
                     </button>
                   )}
                 </div>
+
+                {/* Decks / lists */}
+                <DeckKindToggle value={deckKindFilter} onChange={setDeckKindFilter} />
 
                 {/* Total count */}
                 {totalDecks > 0 && (

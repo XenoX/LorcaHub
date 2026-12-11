@@ -1,6 +1,7 @@
 import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import { DeckService } from '../services/deck/DeckService';
+import { parseDeckKind } from '../utils/deckKind';
 import { parseDeckListFormat } from '../utils/deckListFormat';
 import { DeckValidator } from '../services/deck/DeckValidator';
 import { DeckCollectionService } from '../services/deck/DeckCollectionService';
@@ -29,6 +30,7 @@ const createDeckSchema = z.object({
   archetypes: z.array(z.string()).optional().default([]),
   isPublic: z.boolean().optional().default(false),
   sharedWithTeam: z.boolean().optional().default(true),
+  kind: z.enum(['DECK', 'LIST']).optional().default('DECK'),
 });
 
 // Public route: Get total deck count (for homepage stats)
@@ -45,7 +47,7 @@ router.get('/count', async (_req: Request, res: Response) => {
 // Public route: Get public decks (no authentication required, but optional)
 router.get('/public', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, showOnlyLiked, showOnlyOfficial, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
+    const { format, colors, archetypes, showOnlyLiked, showOnlyOfficial, offset, limit, sortBy, sortOrder, cardSearch, kind, language = 'en' } = req.query;
 
     const userId = req.userId;
 
@@ -77,7 +79,8 @@ router.get('/public', optionalAuthenticate, async (req: AuthRequest, res: Respon
       validSortBy,
       validSortOrder,
       cardSearchFilters,
-      language as string
+      language as string,
+      parseDeckKind(kind)
     );
 
     res.json(result);
@@ -91,7 +94,7 @@ router.get('/public', optionalAuthenticate, async (req: AuthRequest, res: Respon
 // Must be BEFORE /:id to avoid being captured as a deck ID
 router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, folderId, language = 'en' } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, folderId, kind, language = 'en' } = req.query;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
@@ -122,6 +125,7 @@ router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) 
         cardSearchFilters,
         language: language as string,
         folderId: typeof folderId === 'string' && folderId ? folderId : undefined,
+        kind: parseDeckKind(kind),
       }
     );
 
@@ -167,7 +171,7 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
 router.get('/user/:userId/public', async (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
-    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, kind, language = 'en' } = req.query;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
@@ -196,7 +200,8 @@ router.get('/user/:userId/public', async (req: Request, res: Response) => {
       validSortBy,
       validSortOrder,
       cardSearchFilters,
-      language as string
+      language as string,
+      parseDeckKind(kind)
     );
 
     res.json(result);
@@ -210,14 +215,15 @@ router.get('/user/:userId/public', async (req: Request, res: Response) => {
 router.get('/user/:userId/likes', async (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
-    const { format, offset, limit } = req.query;
+    const { format, offset, limit, kind } = req.query;
 
     // Get public decks liked by this user
     const result = await DeckService.getUserLikedDecks(
       userId,
       parseDeckListFormat(format),
       offset ? parseInt(offset as string) : 0,
-      limit ? parseInt(limit as string) : 20
+      limit ? parseInt(limit as string) : 20,
+      parseDeckKind(kind)
     );
 
     res.json(result);
@@ -451,9 +457,9 @@ router.post('/', mutationLimiter, async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const { name, description, youtubeUrl, format, colors, archetypes, isPublic, sharedWithTeam } = createDeckSchema.parse(req.body);
+    const { name, description, youtubeUrl, format, colors, archetypes, isPublic, sharedWithTeam, kind } = createDeckSchema.parse(req.body);
 
-    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic, description, youtubeUrl, sharedWithTeam);
+    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic, description, youtubeUrl, sharedWithTeam, kind);
 
     res.status(201).json(deck);
   } catch (error: any) {
@@ -464,7 +470,7 @@ router.post('/', mutationLimiter, async (req: AuthRequest, res: Response) => {
 // Get user's decks
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, folderId, language = 'en' } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, folderId, kind, language = 'en' } = req.query;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
@@ -493,7 +499,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       validSortOrder,
       cardSearchFilters,
       language as string,
-      typeof folderId === 'string' && folderId ? folderId : undefined
+      typeof folderId === 'string' && folderId ? folderId : undefined,
+      parseDeckKind(kind)
     );
 
     res.json(result);
@@ -508,6 +515,10 @@ router.patch('/:id', mutationLimiter, async (req: AuthRequest, res: Response) =>
   try {
     const { id } = req.params;
     const { name, description, youtubeUrl, colors, archetypes, isPublic, sharedWithTeam } = req.body;
+    if (req.body.kind !== undefined && !parseDeckKind(req.body.kind)) {
+      return res.status(400).json({ error: 'Invalid kind' });
+    }
+    const kind = parseDeckKind(req.body.kind);
 
     // Validate YouTube URL if provided
     if (youtubeUrl && !isValidYoutubeUrl(youtubeUrl)) {
@@ -523,7 +534,7 @@ router.patch('/:id', mutationLimiter, async (req: AuthRequest, res: Response) =>
       return res.status(403).json({ error: 'Not authorized to modify this deck' });
     }
 
-    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic, description, youtubeUrl, sharedWithTeam);
+    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic, description, youtubeUrl, sharedWithTeam, kind);
 
     res.json(deck);
   } catch (error: any) {

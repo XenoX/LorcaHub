@@ -1,4 +1,5 @@
 import { prisma } from '../../config/database';
+import { DeckKind, applyDeckKindFilter } from '../../utils/deckKind';
 import { Prisma } from '@prisma/client';
 import { DeckValidator } from './DeckValidator';
 import { isValidCoconutDeck } from './CoconutValidator';
@@ -258,10 +259,64 @@ export class DeckService {
     const hasNonCoreCard = deckCards.some(dc => !dc.card.coreAllowed);
     return hasNonCoreCard ? 'INFINITY' : 'CORE';
   }
-  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false, description?: string, youtubeUrl?: string, sharedWithTeam: boolean = true) {
+
+  /**
+   * Recompute format and validity from the main deck after a card change.
+   * Lists have no format rules: they are never valid and keep their format untouched.
+   */
+  private static async refreshDeckState(deckId: string, ownerId: string) {
+    // Pass the owner to bypass the private deck access check
+    const updatedDeck = await this.getDeckById(deckId, ownerId);
+    if (!updatedDeck || updatedDeck.kind === 'LIST') return;
+
+    const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
+    await prisma.deck.update({
+      where: { id: deckId },
+      data: {
+        format: this.calculateDeckFormat(mainDeckCards),
+        isValid: DeckValidator.validateDeck(updatedDeck),
+      },
+    });
+  }
+
+  /**
+   * Turn a deck into a list or a list into a deck.
+   * A list has no reserve: sideboard cards are merged into the main list.
+   */
+  private static async convertDeckKind(deckId: string, kind: 'DECK' | 'LIST') {
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { userId: true, kind: true, deckCards: { select: { id: true, cardId: true, quantity: true, isSideboard: true } } },
+    });
+    if (!deck) throw new Error('Deck not found');
+    if (deck.kind === kind) return;
+
+    if (kind === 'LIST') {
+      const mainByCard = new Map(deck.deckCards.filter(dc => !dc.isSideboard).map(dc => [dc.cardId, dc]));
+      const ops = [];
+      for (const sb of deck.deckCards.filter(dc => dc.isSideboard)) {
+        const main = mainByCard.get(sb.cardId);
+        if (main) {
+          ops.push(prisma.deckCard.update({ where: { id: main.id }, data: { quantity: main.quantity + sb.quantity } }));
+          ops.push(prisma.deckCard.delete({ where: { id: sb.id } }));
+        } else {
+          ops.push(prisma.deckCard.update({ where: { id: sb.id }, data: { isSideboard: false } }));
+        }
+      }
+      // A list is never a valid deck nor a Coconut deck
+      ops.push(prisma.deck.update({ where: { id: deckId }, data: { kind, isValid: false, coconutKey: null } }));
+      await prisma.$transaction(ops);
+      return;
+    }
+
+    await prisma.deck.update({ where: { id: deckId }, data: { kind } });
+    await this.refreshDeckState(deckId, deck.userId);
+  }
+  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false, description?: string, youtubeUrl?: string, sharedWithTeam: boolean = true, kind: 'DECK' | 'LIST' = 'DECK') {
     const deck = await prisma.deck.create({
       data: {
         userId,
+        kind,
         name,
         description,
         youtubeUrl,
@@ -400,10 +455,12 @@ export class DeckService {
     sortOrder: 'asc' | 'desc' = 'desc',
     cardSearchFilters?: CardSearchFilter[],
     language: string = 'en',
-    folderId?: string
+    folderId?: string,
+    kind?: DeckKind
   ) {
     const where: any = { userId };
     applyDeckFormatFilter(where, format);
+    applyDeckKindFilter(where, kind);
 
     // Filter by personal folder ('none' = decks in no personal folder)
     if (folderId === 'none') {
@@ -464,6 +521,7 @@ export class DeckService {
         sharedWithTeam: true,
         isValid: true,
         updatedAt: true,
+        kind: true,
         format: true,
         user: {
           select: {
@@ -623,7 +681,8 @@ export class DeckService {
     sortBy?: 'createdAt' | 'updatedAt' | 'likes',
     sortOrder: 'asc' | 'desc' = 'desc',
     cardSearchFilters?: CardSearchFilter[],
-    language: string = 'en'
+    language: string = 'en',
+    kind?: DeckKind
   ) {
     const where: any = {
       userId,
@@ -634,6 +693,7 @@ export class DeckService {
       },
     };
     applyDeckFormatFilter(where, format);
+    applyDeckKindFilter(where, kind);
 
     // Filter by colors - hybrid approach
     if (colors && colors.length > 0) {
@@ -716,7 +776,8 @@ export class DeckService {
     userId: string,
     format?: DeckListFormat,
     offset: number = 0,
-    limit: number = 18
+    limit: number = 18,
+    kind?: DeckKind
   ) {
     const where: any = {
       isPublic: true,
@@ -732,6 +793,7 @@ export class DeckService {
       },
     };
     applyDeckFormatFilter(where, format);
+    applyDeckKindFilter(where, kind);
 
     // Get total count for pagination
     const total = await prisma.deck.count({ where });
@@ -788,9 +850,10 @@ export class DeckService {
       search?: string;
       colors?: string[];
       folderId?: string;
+      kind?: DeckKind;
     } = {}
   ) {
-    const { page = 1, limit = 12, search, colors, folderId } = options;
+    const { page = 1, limit = 12, search, colors, folderId, kind } = options;
     const skip = (page - 1) * limit;
 
     // Get all team members
@@ -806,6 +869,7 @@ export class DeckService {
       userId: { in: memberIds },
       sharedWithTeam: true,
     };
+    applyDeckKindFilter(whereClause, kind);
 
     // Search filter (name or creator)
     if (search) {
@@ -840,6 +904,7 @@ export class DeckService {
         isPublic: true,
         isValid: true,
         updatedAt: true,
+        kind: true,
         format: true,
         user: {
           select: {
@@ -1003,9 +1068,10 @@ export class DeckService {
       cardSearchFilters?: CardSearchFilter[];
       language?: string;
       folderId?: string;
+      kind?: DeckKind;
     } = {}
   ) {
-    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc', cardSearchFilters, language = 'en', folderId } = options;
+    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc', cardSearchFilters, language = 'en', folderId, kind } = options;
 
     // Get all teams the user is a member of
     const userTeamMemberships = await prisma.teamMember.findMany({
@@ -1033,6 +1099,7 @@ export class DeckService {
       userId: { in: memberIds },
       sharedWithTeam: true,
     };
+    applyDeckKindFilter(whereClause, kind);
 
     // Format filter
     if (format === 'COCONUT') {
@@ -1076,6 +1143,7 @@ export class DeckService {
         isPublic: true,
         isValid: true,
         updatedAt: true,
+        kind: true,
         format: true,
         user: {
           select: {
@@ -1252,6 +1320,10 @@ export class DeckService {
       throw new Error('Deck not found');
     }
 
+    if (deck.kind === 'LIST' && isSideboard) {
+      throw new Error('A list has no sideboard');
+    }
+
     // Check if card exists
     const card = await prisma.card.findUnique({
       where: { id: cardId },
@@ -1291,25 +1363,7 @@ export class DeckService {
       });
     }
 
-    // Get updated deck with all cards (pass userId to bypass private deck access check)
-    const updatedDeck = await this.getDeckById(deckId, deck.userId);
-    if (updatedDeck) {
-      // Calculate new format based on main deck cards only
-      const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
-      const newFormat = this.calculateDeckFormat(mainDeckCards);
-
-      // Validate deck (only main deck cards)
-      const isValid = DeckValidator.validateDeck(updatedDeck);
-
-      // Update deck format and validity
-      await prisma.deck.update({
-        where: { id: deckId },
-        data: {
-          format: newFormat,
-          isValid
-        },
-      });
-    }
+    await this.refreshDeckState(deckId, deck.userId);
 
     return deckCard;
   }
@@ -1361,7 +1415,8 @@ export class DeckService {
     const toUpdate: Array<{ id: string; quantity: number }> = [];
 
     for (const card of cards) {
-      const isSideboard = card.isSideboard ?? false;
+      // A list has no reserve: imported sideboard cards join the main list
+      const isSideboard = deck.kind === 'LIST' ? false : (card.isSideboard ?? false);
       const key = `${card.cardId}:${isSideboard}`;
       const existing = existingMap.get(key);
 
@@ -1395,25 +1450,7 @@ export class DeckService {
       ),
     ]);
 
-    // Get updated deck with all cards (pass userId to bypass private deck access check)
-    const updatedDeck = await this.getDeckById(deckId, deck.userId);
-    if (updatedDeck) {
-      // Calculate new format based on main deck cards only
-      const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
-      const newFormat = this.calculateDeckFormat(mainDeckCards);
-
-      // Validate deck (only main deck cards)
-      const isValid = DeckValidator.validateDeck(updatedDeck);
-
-      // Update deck format and validity
-      await prisma.deck.update({
-        where: { id: deckId },
-        data: {
-          format: newFormat,
-          isValid,
-        },
-      });
-    }
+    await this.refreshDeckState(deckId, deck.userId);
   }
 
   static async removeCardFromDeck(deckId: string, cardId: string, quantity?: number, isSideboard: boolean = false) {
@@ -1445,25 +1482,7 @@ export class DeckService {
       });
     }
 
-    // Get updated deck with all cards (pass userId to bypass private deck access check)
-    const updatedDeck = await this.getDeckById(deckId, deckCard.deck.userId);
-    if (updatedDeck) {
-      // Calculate new format based on main deck cards only
-      const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
-      const newFormat = this.calculateDeckFormat(mainDeckCards);
-
-      // Validate deck (only main deck cards)
-      const isValid = DeckValidator.validateDeck(updatedDeck);
-
-      // Update deck format and validity
-      await prisma.deck.update({
-        where: { id: deckId },
-        data: {
-          format: newFormat,
-          isValid
-        },
-      });
-    }
+    await this.refreshDeckState(deckId, deckCard.deck.userId);
 
     return true;
   }
@@ -1480,7 +1499,8 @@ export class DeckService {
     sortBy?: 'createdAt' | 'updatedAt',
     sortOrder: 'asc' | 'desc' = 'desc',
     cardSearchFilters?: CardSearchFilter[],
-    language: string = 'en'
+    language: string = 'en',
+    kind?: DeckKind
   ) {
     const where: any = {
       isPublic: true,
@@ -1490,6 +1510,7 @@ export class DeckService {
       },
     };
     applyDeckFormatFilter(where, format);
+    applyDeckKindFilter(where, kind);
 
     // Filter official/community decks
     if (showOnlyOfficial !== undefined) {
@@ -1554,6 +1575,7 @@ export class DeckService {
       isPublic: true,
       isValid: true,
       updatedAt: true,
+      kind: true,
       format: true,
       user: {
         select: {
@@ -1649,6 +1671,10 @@ export class DeckService {
 
         // Build WHERE clause for raw SQL based on filters using Prisma.sql fragments
         const whereClauses: Prisma.Sql[] = [Prisma.sql`"isPublic" = true`, Prisma.sql`"isOfficial" = false`];
+
+        if (kind) {
+          whereClauses.push(Prisma.sql`"kind" = ${kind}::"DeckKind"`);
+        }
 
         if (format === 'COCONUT') {
           whereClauses.push(Prisma.sql`"coconutKey" IS NOT NULL`);
@@ -1815,7 +1841,11 @@ export class DeckService {
     };
   }
 
-  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string, youtubeUrl?: string, sharedWithTeam?: boolean) {
+  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string, youtubeUrl?: string, sharedWithTeam?: boolean, kind?: 'DECK' | 'LIST') {
+    if (kind !== undefined) {
+      await this.convertDeckKind(deckId, kind);
+    }
+
     const data: any = {};
     if (name !== undefined) data.name = name;
     if (description !== undefined) data.description = description;
@@ -1879,12 +1909,15 @@ export class DeckService {
     if (coconutKey !== null && !isCoconutKey(coconutKey)) {
       throw new Error('Unknown Coconut card');
     }
-    const deck = await prisma.deck.findUnique({ where: { id: deckId }, select: { userId: true } });
+    const deck = await prisma.deck.findUnique({ where: { id: deckId }, select: { userId: true, kind: true } });
     if (!deck) {
       throw new Error('Deck not found');
     }
     if (deck.userId !== userId) {
       throw new Error('Not authorized to modify this deck');
+    }
+    if (deck.kind === 'LIST' && coconutKey !== null) {
+      throw new Error('A list cannot be a Coconut deck');
     }
     await prisma.deck.update({ where: { id: deckId }, data: { coconutKey } });
     return { coconutKey };
@@ -1932,6 +1965,7 @@ export class DeckService {
     });
 
     let deckData: {
+      kind: 'DECK' | 'LIST';
       name: string;
       format: any;
       colors: string[];
@@ -1945,6 +1979,7 @@ export class DeckService {
     if (regularDeck) {
       // Regular deck found
       deckData = {
+        kind: regularDeck.kind,
         name: regularDeck.name,
         format: regularDeck.format,
         colors: regularDeck.colors,
@@ -2009,6 +2044,7 @@ export class DeckService {
 
       // Tournament deck found
       deckData = {
+        kind: 'DECK',
         name: tournamentDeck.name,
         format: tournamentDeck.format,
         colors: tournamentDeck.colors,
@@ -2034,6 +2070,7 @@ export class DeckService {
     const newDeck = await prisma.deck.create({
       data: {
         userId,
+        kind: deckData.kind,
         name: newDeckName,
         format: deckData.format,
         colors: deckData.colors,
@@ -2133,11 +2170,15 @@ export class DeckService {
           isSideboard: false,
         },
       },
-      include: { deck: { select: { userId: true } } },
+      include: { deck: { select: { userId: true, kind: true } } },
     });
 
     if (!mainDeckCard) {
       throw new Error('Card not in main deck');
+    }
+
+    if (mainDeckCard.deck.kind === 'LIST') {
+      throw new Error('A list has no sideboard');
     }
 
     if (quantity > mainDeckCard.quantity) {
@@ -2197,18 +2238,7 @@ export class DeckService {
       });
     }
 
-    // Update deck validity and format (pass userId to bypass private deck access check)
-    const updatedDeck = await this.getDeckById(deckId, mainDeckCard.deck.userId);
-    if (updatedDeck) {
-      const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
-      const newFormat = this.calculateDeckFormat(mainDeckCards);
-      const isValid = DeckValidator.validateDeck(updatedDeck);
-
-      await prisma.deck.update({
-        where: { id: deckId },
-        data: { format: newFormat, isValid },
-      });
-    }
+    await this.refreshDeckState(deckId, mainDeckCard.deck.userId);
 
     return true;
   }
@@ -2278,18 +2308,7 @@ export class DeckService {
       });
     }
 
-    // Update deck validity and format (pass userId to bypass private deck access check)
-    const updatedDeck = await this.getDeckById(deckId, sideboardCard.deck.userId);
-    if (updatedDeck) {
-      const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
-      const newFormat = this.calculateDeckFormat(mainDeckCards);
-      const isValid = DeckValidator.validateDeck(updatedDeck);
-
-      await prisma.deck.update({
-        where: { id: deckId },
-        data: { format: newFormat, isValid },
-      });
-    }
+    await this.refreshDeckState(deckId, sideboardCard.deck.userId);
 
     return true;
   }
@@ -2509,6 +2528,7 @@ export class DeckService {
         id: true,
         name: true,
         colors: true,
+        kind: true,
         format: true,
         deckCards: {
           where: { cardId: { in: cardIds } },

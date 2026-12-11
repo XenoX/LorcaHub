@@ -9,6 +9,7 @@ export const nav = {
   login: 'Login',
   profile: 'My profile',
   myDecks: 'My decks',
+  myLists: 'My lists',
   myTournaments: 'My tournaments',
   logout: 'Logout',
   // Dropdown menus

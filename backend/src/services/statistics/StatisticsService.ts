@@ -215,6 +215,7 @@ export class StatisticsService {
     const decks = await prisma.deck.findMany({
       where: {
         isOfficial: false,
+        kind: 'DECK',
         isValid: true,
         ...(format !== 'ALL' && { format }),
         ...(startDate && { createdAt: { gte: startDate } }),
@@ -426,6 +427,7 @@ export class StatisticsService {
     const decks = await prisma.deck.findMany({
       where: {
         isOfficial: false,
+        kind: 'DECK',
         isValid: true,
         archetypes: { isEmpty: false },
         ...(format !== 'ALL' && { format }),
@@ -679,6 +681,7 @@ export class StatisticsService {
         const decks = await prisma.deck.findMany({
           where: {
             isOfficial: false,
+            kind: 'DECK',
             createdAt: {
               gte: weekStart,
               lte: weekEnd,
@@ -704,7 +707,7 @@ export class StatisticsService {
     } else {
       // Monthly data for ALL_TIME
       const firstDeck = await prisma.deck.findFirst({
-        where: { isOfficial: false },
+        where: { isOfficial: false, kind: 'DECK' },
         orderBy: { createdAt: 'asc' },
         select: { createdAt: true },
       });
@@ -725,6 +728,7 @@ export class StatisticsService {
         const decks = await prisma.deck.findMany({
           where: {
             isOfficial: false,
+            kind: 'DECK',
             createdAt: {
               gte: monthStart,
               lte: monthEnd,
@@ -823,6 +827,7 @@ export class StatisticsService {
         const decks = await prisma.deck.findMany({
           where: {
             isOfficial: false,
+            kind: 'DECK',
             createdAt: {
               gte: weekStart,
               lte: weekEnd,
@@ -848,7 +853,7 @@ export class StatisticsService {
     } else {
       // Monthly data for ALL_TIME
       const firstDeck = await prisma.deck.findFirst({
-        where: { isOfficial: false, archetypes: { isEmpty: false } },
+        where: { isOfficial: false, kind: 'DECK', archetypes: { isEmpty: false } },
         orderBy: { createdAt: 'asc' },
         select: { createdAt: true },
       });
@@ -869,6 +874,7 @@ export class StatisticsService {
         const decks = await prisma.deck.findMany({
           where: {
             isOfficial: false,
+            kind: 'DECK',
             createdAt: {
               gte: monthStart,
               lte: monthEnd,

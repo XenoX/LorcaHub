@@ -6,6 +6,8 @@ import { ColorIcon } from '@/components/cards/ColorIcon';
 import { CollectionThreshold } from './CollectionThreshold';
 import { CardSearchAutocomplete, type SelectedFilter } from '@/components/cards/CardSearchAutocomplete';
 import { Filter, ThumbsUp, RotateCcw, ChevronDown, X, ArrowUpDown } from 'lucide-react';
+import { DeckKindToggle } from './DeckKindToggle';
+import type { DeckKindFilter } from '@/utils/deckKind';
 
 export interface DeckFiltersType {
   format?: DeckListFormat;
@@ -27,6 +29,9 @@ interface DeckFiltersProps {
   sortOption?: SortOption;
   onSortChange?: (sort: SortOption) => void;
   showSortFilter?: boolean;
+  /** Decks / lists toggle (hidden when not given) */
+  kind?: DeckKindFilter;
+  onKindChange?: (kind: DeckKindFilter) => void;
 }
 
 // Count all active filters (exported for use in mobile bar)
@@ -41,7 +46,7 @@ export function countAllActiveDeckFilters(filters: DeckFiltersType, showLikedFil
   return count;
 }
 
-export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showCollectionFilter, sortOption, onSortChange, showSortFilter }: DeckFiltersProps) {
+export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showCollectionFilter, sortOption, onSortChange, showSortFilter, kind, onKindChange }: DeckFiltersProps) {
   const { t, language } = useLanguage();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showSortDropdown, setShowSortDropdown] = useState(false);
@@ -134,6 +139,11 @@ export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showC
             </button>
           )}
         </div>
+
+        {/* Decks / lists */}
+        {kind !== undefined && onKindChange && (
+          <DeckKindToggle value={kind} onChange={onKindChange} />
+        )}
 
         {/* Spacer to push right-side elements */}
         <div className="flex-1" />

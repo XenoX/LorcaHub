@@ -3,6 +3,7 @@ import { UploadService } from '../upload/UploadService';
 import { DeckCollectionService } from '../deck/DeckCollectionService';
 import { CardPriceCacheService } from '../cards/CardPriceCacheService';
 import { CardSearchFilter, DeckListFormat, attachCoconut, buildCardSearchWhereConditions } from '../deck/DeckService';
+import { DeckKind, applyDeckKindFilter } from '../../utils/deckKind';
 
 interface CreateCreatorData {
   creatorName: string;
@@ -344,9 +345,10 @@ export class CreatorService {
       sortOrder?: 'asc' | 'desc';
       cardSearchFilters?: CardSearchFilter[];
       language?: string;
+      kind?: DeckKind;
     } = {}
   ) {
-    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc', cardSearchFilters, language = 'en' } = options;
+    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc', cardSearchFilters, language = 'en', kind } = options;
 
     // Get followed creators' userIds
     const follows = await prisma.creatorFollow.findMany({
@@ -370,6 +372,7 @@ export class CreatorService {
       isPublic: true,
       deckCards: { some: {} },
     };
+    applyDeckKindFilter(whereClause, kind);
 
     if (format === 'COCONUT') {
       whereClause.coconutKey = { not: null };
@@ -402,6 +405,7 @@ export class CreatorService {
         isPublic: true,
         isValid: true,
         updatedAt: true,
+        kind: true,
         format: true,
         user: {
           select: {

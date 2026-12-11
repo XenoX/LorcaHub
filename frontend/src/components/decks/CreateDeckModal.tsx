@@ -2,13 +2,13 @@ import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deckService } from '@/services/deckService.ts';
 import { cardService } from '@/services/cardService.ts';
-import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types.ts';
+import { DeckFormat, DECK_ARCHETYPES, type DeckKind } from '@/types/deck.types.ts';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
 import { LORCANA_COLORS } from '@/types/card.types.ts';
 import { ColorIcon } from '../cards/ColorIcon';
 import { CardMentionInput } from '../decks/CardMentionInput';
-import { X } from 'lucide-react';
+import { X, Layers, ListChecks } from 'lucide-react';
 import {
   parseDeckFromJSON,
   parseDeckFromText,
@@ -25,11 +25,13 @@ interface CreateDeckModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (deckId: string) => void;
+  /** Kind selected when the modal opens (e.g. LIST from "My lists") */
+  initialKind?: DeckKind;
 }
 
 type TabType = 'create' | 'import';
 
-export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalProps) {
+export function CreateDeckModal({ isOpen, onClose, onSuccess, initialKind = 'DECK' }: CreateDeckModalProps) {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -38,6 +40,12 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const [activeTab, setActiveTab] = useState<TabType>('create');
 
   // Create tab states
+  const [kind, setKind] = useState<DeckKind>(initialKind);
+  const isList = kind === 'LIST';
+  // Follow the page context each time the modal opens
+  useEffect(() => {
+    if (isOpen) setKind(initialKind);
+  }, [isOpen, initialKind]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
@@ -70,9 +78,11 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         description: description.trim() || undefined,
         format: DeckFormat.CORE, // Format par défaut, sera recalculé automatiquement
         colors: selectedColors,
-        archetypes: selectedArchetypes,
+        // Archetypes describe how a deck plays: lists have none
+        archetypes: isList ? [] : selectedArchetypes,
         isPublic,
         sharedWithTeam,
+        kind,
       }),
     onSuccess: (deck) => {
       queryClient.invalidateQueries({ queryKey: ['decks'] });
@@ -518,7 +528,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
       >
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold text-white">
-            {activeTab === 'create' ? t.decks.createDeck : t.decks.importDeck}
+            {activeTab === 'create' ? (isList ? t.decks.lists.createList : t.decks.createDeck) : t.decks.importDeck}
           </h2>
           <button
             onClick={onClose}
@@ -576,8 +586,37 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Deck or list */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.lists.typeLabel}
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {([
+                    { value: 'DECK', label: t.decks.lists.typeDeck, hint: t.decks.lists.typeDeckHint, Icon: Layers, active: 'bg-purple-600/20 border-purple-500 ring-1 ring-purple-500' },
+                    { value: 'LIST', label: t.decks.lists.typeList, hint: t.decks.lists.typeListHint, Icon: ListChecks, active: 'bg-teal-600/20 border-teal-500 ring-1 ring-teal-500' },
+                  ] as const).map(({ value, label, hint, Icon, active }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setKind(value)}
+                      aria-pressed={kind === value}
+                      className={`text-left p-3 rounded-lg border transition ${
+                        kind === value ? active : 'bg-gray-700/50 border-gray-600 hover:border-gray-500'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 font-semibold text-white">
+                        <Icon className="w-4 h-4" />
+                        {label}
+                      </div>
+                      <p className="text-xs text-gray-400 mt-1">{hint}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Color and Archetype selection - side by side (moved to top) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className={`grid grid-cols-1 gap-6 ${isList ? '' : 'md:grid-cols-2'}`}>
                 {/* Color selection */}
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -601,7 +640,8 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                   </div>
                 </div>
 
-                {/* Archetype selection */}
+                {/* Archetype selection (decks only) */}
+                {!isList && (
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
                     {t.decks.selectArchetypes} <span className="text-gray-500">({t.common.optional})</span>
@@ -623,12 +663,13 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                     ))}
                   </div>
                 </div>
+                )}
               </div>
 
               {/* Deck name (with clear button) */}
               <div>
                 <label htmlFor="deckName" className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.deckName}
+                  {isList ? t.decks.lists.listName : t.decks.deckName}
                 </label>
                 <div className="relative">
                   <input
@@ -737,7 +778,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                   disabled={!name.trim() || name.length > 60 || createMutation.isPending}
                   className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {createMutation.isPending ? '...' : t.decks.createDeck}
+                  {createMutation.isPending ? '...' : isList ? t.decks.lists.createList : t.decks.createDeck}
                 </button>
               </div>
             </form>

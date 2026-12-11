@@ -13,6 +13,8 @@ async function recalculateDeckValidation() {
   try {
     // Get all decks with their cards and translations
     const decks = await prisma.deck.findMany({
+      // Lists have no format rules
+      where: { kind: 'DECK' },
       include: {
         deckCards: {
           include: {

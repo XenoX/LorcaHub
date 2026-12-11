@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import { CreatorService } from '../services/creator/CreatorService';
 import { parseDeckListFormat } from '../utils/deckListFormat';
+import { parseDeckKind } from '../utils/deckKind';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { upload } from '../config/multer';
 
@@ -193,7 +194,7 @@ router.delete('/me/logo', authenticate, async (req: AuthRequest, res: Response) 
 // GET /api/creators/following/decks - Get decks from followed creators
 router.get('/following/decks', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, kind, language = 'en' } = req.query;
 
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
@@ -220,6 +221,7 @@ router.get('/following/decks', authenticate, async (req: AuthRequest, res: Respo
         sortOrder: validSortOrder,
         cardSearchFilters,
         language: language as string,
+        kind: parseDeckKind(kind),
       }
     );
 

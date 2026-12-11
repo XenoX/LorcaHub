@@ -298,7 +298,8 @@ describe('Decks Routes - Likes Functionality', () => {
         undefined, // sortBy
         'desc',    // sortOrder
         undefined, // cardSearchFilters
-        'en'       // language
+        'en',      // language
+        undefined  // kind
       );
       expect(jsonMock).toHaveBeenCalledWith(mockDecks);
     });
@@ -382,7 +383,8 @@ describe('Decks Routes - Likes Functionality', () => {
         undefined, // sortBy
         'desc',    // sortOrder
         undefined, // cardSearchFilters
-        'en'       // language
+        'en',      // language
+        undefined  // kind
       );
       expect(jsonMock).toHaveBeenCalledWith(mockDecks);
     });
@@ -429,7 +431,8 @@ describe('Decks Routes - Likes Functionality', () => {
         undefined, // sortBy
         'desc',    // sortOrder
         undefined, // cardSearchFilters
-        'en'       // language
+        'en',      // language
+        undefined  // kind
       );
       expect(jsonMock).toHaveBeenCalledWith(mockDecks);
     });

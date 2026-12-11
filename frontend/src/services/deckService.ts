@@ -7,6 +7,7 @@ import type {
   AddCardToDeckRequest,
   DeckValidationResult,
   DeckListFormat,
+  DeckKind,
   DeckCollectionStats,
   TeamDecksResponse,
   TeamDecksSummaryResponse,
@@ -44,6 +45,8 @@ export interface GetDecksParams {
   language?: string;
   /** Folder id, or 'none' (my decks only) for decks in no folder */
   folderId?: string;
+  /** Only decks or only lists (undefined = both) */
+  kind?: DeckKind;
 }
 
 export interface DeckWithCardEntry {
@@ -56,6 +59,7 @@ export interface DeckWithCardSummary {
   id: string;
   name: string;
   colors: string[];
+  kind?: DeckKind;
   format: string;
   // Total copies (main deck + sideboard, all printings)
   quantity: number;
@@ -114,7 +118,7 @@ export const deckService = {
   /**
    * Get public decks liked by a specific user
    */
-  async getUserLikedDecks(userId: string, params?: { format?: DeckListFormat; offset?: number; limit?: number }): Promise<DecksResponse> {
+  async getUserLikedDecks(userId: string, params?: { format?: DeckListFormat; offset?: number; limit?: number; kind?: DeckKind }): Promise<DecksResponse> {
     const response = await api.get<DecksResponse>(`/decks/user/${userId}/likes`, { params });
     return response.data;
   },
@@ -317,9 +321,10 @@ export const deckService = {
       search?: string;
       colors?: string[];
       folderId?: string;
+      kind?: DeckKind;
     } = {}
   ): Promise<TeamDecksResponse> {
-    const { page = 1, limit = 12, search, colors, folderId } = params;
+    const { page = 1, limit = 12, search, colors, folderId, kind } = params;
     const response = await api.get<TeamDecksResponse>(`/teams/${teamId}/decks`, {
       params: {
         page,
@@ -327,6 +332,7 @@ export const deckService = {
         search: search || undefined,
         colors: colors?.length ? colors.join(',') : undefined,
         folderId: folderId || undefined,
+        kind: kind || undefined,
       },
     });
     return response.data;

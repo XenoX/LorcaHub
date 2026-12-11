@@ -170,6 +170,7 @@ export class DuelGameService {
       where: {
         id: deckId,
         userId,
+        kind: 'DECK',
         format: { in: allowedFormats },
       },
       select: {
@@ -189,6 +190,7 @@ export class DuelGameService {
       const teamDeck = await prisma.deck.findFirst({
         where: {
           id: deckId,
+          kind: 'DECK',
           format: { in: allowedFormats },
           sharedWithTeam: true,
         },

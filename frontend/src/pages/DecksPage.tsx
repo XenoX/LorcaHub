@@ -17,6 +17,7 @@ import type { SelectedFilter } from '../components/cards/CardSearchAutocomplete'
 import { DeckFiltersContent } from '../components/decks/DeckFiltersContent';
 import { MobileDecksBar } from '../components/decks/MobileDecksBar';
 import { CreateDeckModal } from '../components/decks/CreateDeckModal';
+import { toApiKind, type DeckKindFilter } from '../utils/deckKind';
 import { BottomSheet } from '../components/collection/BottomSheet';
 import { DeckFormat, type DeckListFormat, type DeckWithCards, type DeckSummary } from '../types/deck.types';
 import { LORCANA_COLORS } from '../types/card.types';
@@ -38,6 +39,10 @@ type DecksListResponse = DecksResponse | DecksSummaryResponse;
 
 type TabType = 'community' | 'official' | 'myDecks' | 'teamDecks' | 'following';
 
+// Community shows decks only by default; the user's own and team spaces show decks and lists
+const defaultKindForTab = (tab: TabType): DeckKindFilter =>
+  tab === 'community' || tab === 'official' ? 'DECK' : 'ALL';
+
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (
   tab: TabType,
@@ -48,7 +53,8 @@ const filtersToSearchParams = (
   collectionMin: number,
   sort: SortOption,
   cardSearch: SelectedFilter[],
-  folder: string | undefined
+  folder: string | undefined,
+  kind: DeckKindFilter | undefined
 ): URLSearchParams => {
   const params = new URLSearchParams();
 
@@ -78,6 +84,9 @@ const filtersToSearchParams = (
   // Selected deck folder (My decks / Team decks tabs)
   if (folder) params.set('folder', folder);
 
+  // Decks / lists, only when it differs from the tab default
+  if (kind && kind !== defaultKindForTab(tab)) params.set('kind', kind);
+
   return params;
 };
 
@@ -98,7 +107,11 @@ const searchParamsToFilters = (params: URLSearchParams) => {
 
   const folder = params.get('folder') || undefined;
 
-  return { tab, format, colors, tags, liked, collectionMin, sort, cardSearch, folder };
+  const kindParam = params.get('kind');
+  const kind: DeckKindFilter | undefined =
+    kindParam === 'DECK' || kindParam === 'LIST' || kindParam === 'ALL' ? kindParam : undefined;
+
+  return { tab, format, colors, tags, liked, collectionMin, sort, cardSearch, folder, kind };
 };
 
 function DecksPageContent() {
@@ -121,6 +134,11 @@ function DecksPageContent() {
   // Selected deck folder (folder id, 'none' for decks in no folder, undefined for all)
   const [folderId, setFolderId] = useState<string | undefined>(undefined);
 
+  // Decks / lists filter (undefined = the tab default)
+  const [kindChoice, setKindChoice] = useState<DeckKindFilter | undefined>(undefined);
+  const kindFilter: DeckKindFilter = activeTab === 'official' ? 'DECK' : kindChoice ?? defaultKindForTab(activeTab);
+  const apiKind = toApiKind(kindFilter);
+
   // Folders belong to one tab: switching tab clears the selection
   const changeTab = (tab: TabType) => {
     setActiveTab(tab);
@@ -141,6 +159,7 @@ function DecksPageContent() {
     const urlFilters = searchParamsToFilters(searchParams);
     setActiveTab(urlFilters.tab);
     setFolderId(urlFilters.folder);
+    setKindChoice(urlFilters.kind);
     setSortOption(urlFilters.sort);
     setDeckFilters({
       format: urlFilters.format,
@@ -176,7 +195,8 @@ function DecksPageContent() {
         deckFilters.collectionMin,
         sortOption,
         deckFilters.cardSearch,
-        folderId
+        folderId,
+        kindChoice
       );
       // Only update if different from current URL (use window.location.search to avoid dependency loop)
       const currentParams = new URLSearchParams(window.location.search);
@@ -184,7 +204,7 @@ function DecksPageContent() {
         setSearchParams(newParams, { replace: true });
       }
     }
-  }, [activeTab, deckFilters, sortOption, folderId, isInitialized, setSearchParams]);
+  }, [activeTab, deckFilters, sortOption, folderId, kindChoice, isInitialized, setSearchParams]);
 
   // Ref for infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -208,6 +228,7 @@ function DecksPageContent() {
     showOnlyOfficial: activeTab === 'official' ? true : activeTab === 'community' ? false : undefined,
     cardSearch: deckFilters.cardSearch.length > 0 ? deckFilters.cardSearch : undefined,
     folderId: activeTab === 'myDecks' ? folderId : undefined,
+    kind: apiKind,
     language,
     limit: 20,
   };
@@ -281,6 +302,7 @@ function DecksPageContent() {
     archetypes: deckFilters.tags.length > 0 ? deckFilters.tags : undefined,
     cardSearch: deckFilters.cardSearch.length > 0 ? deckFilters.cardSearch : undefined,
     folderId: activeTab === 'teamDecks' ? folderId : undefined,
+    kind: apiKind,
     language,
     limit: 20,
   };
@@ -317,6 +339,7 @@ function DecksPageContent() {
     colors: sortedColorFilters,
     archetypes: deckFilters.tags.length > 0 ? deckFilters.tags : undefined,
     cardSearch: deckFilters.cardSearch.length > 0 ? JSON.stringify(deckFilters.cardSearch) : undefined,
+    kind: apiKind,
     language,
     limit: 20,
   };
@@ -501,7 +524,7 @@ function DecksPageContent() {
               onClick={handleCreateDeckClick}
               className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white text-sm rounded-lg font-medium transition-all transform hover:scale-105 shadow-lg"
             >
-              + {t.decks.createDeck}
+              + {kindFilter === 'LIST' ? t.decks.lists.createList : t.decks.createDeck}
             </button>
           </div>
         </div>
@@ -585,6 +608,8 @@ function DecksPageContent() {
               sortOption={sortOption}
               onSortChange={setSortOption}
               showSortFilter={activeTab !== 'official'}
+              kind={activeTab === 'official' ? undefined : kindFilter}
+              onKindChange={setKindChoice}
             />
           </div>
         )}
@@ -775,13 +800,13 @@ function DecksPageContent() {
               )
             ) : (
               <div>
-                <p className="text-gray-400 text-xl mb-8">{t.decks.createFirst}</p>
+                <p className="text-gray-400 text-xl mb-8">{kindFilter === 'LIST' ? t.decks.lists.noListYet : t.decks.createFirst}</p>
                 {user && (
                   <button
                     onClick={() => setIsCreateModalOpen(true)}
                     className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
                   >
-                    {t.decks.createDeck}
+                    {kindFilter === 'LIST' ? t.decks.lists.createList : t.decks.createDeck}
                   </button>
                 )}
               </div>
@@ -795,6 +820,7 @@ function DecksPageContent() {
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={handleDeckCreated}
+        initialKind={kindFilter === 'LIST' ? 'LIST' : 'DECK'}
       />
 
       {/* Delete all decks confirmation dialog */}
@@ -835,7 +861,7 @@ function DecksPageContent() {
               deckFilters,
               activeTab === 'community' && !!user,
               !!user
-            )}
+            ) + (kindFilter !== defaultKindForTab(activeTab) ? 1 : 0)}
             onFilterClick={() => setIsFilterOpen((prev) => !prev)}
             isFilterOpen={isFilterOpen}
             onReset={handleResetFilters}
@@ -854,6 +880,8 @@ function DecksPageContent() {
               sortOption={sortOption}
               onSortChange={setSortOption}
               showSortFilter={activeTab !== 'official'}
+              kind={activeTab === 'official' ? undefined : kindFilter}
+              onKindChange={setKindChoice}
             />
           </BottomSheet>
         </>

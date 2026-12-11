@@ -71,6 +71,7 @@ export const creatorService = {
     sortOrder?: string;
     cardSearch?: string;
     language?: string;
+    kind?: 'DECK' | 'LIST';
   }): Promise<{ decks: any[]; total: number; hasMore: boolean }> {
     const response = await api.get('/creators/following/decks', { params });
     return response.data;

@@ -20,6 +20,7 @@ import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareCont
 import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 import { DeckFilters } from '../components/decks/DeckFilters';
 import type { DeckFiltersType, SortOption } from '../components/decks/DeckFilters';
+import { toApiKind, type DeckKindFilter } from '../utils/deckKind';
 import { LORCANA_COLORS } from '../types/card.types';
 
 const LANGUAGE_FLAGS: Record<string, string> = {
@@ -42,6 +43,7 @@ function CreatorProfilePageContent() {
   const [deckPage, setDeckPage] = useState(0);
   const DECKS_PER_PAGE = 12;
   const [sortOption, setSortOption] = useState<SortOption>('default');
+  const [kindFilter, setKindFilter] = useState<DeckKindFilter>('ALL');
   const [deckFilters, setDeckFilters] = useState<DeckFiltersType>({
     format: undefined,
     colors: [],
@@ -53,6 +55,11 @@ function CreatorProfilePageContent() {
 
   const handleFiltersChange = useCallback((newFilters: DeckFiltersType) => {
     setDeckFilters(newFilters);
+    setDeckPage(0);
+  }, []);
+
+  const handleKindChange = useCallback((newKind: DeckKindFilter) => {
+    setKindFilter(newKind);
     setDeckPage(0);
   }, []);
 
@@ -96,7 +103,7 @@ function CreatorProfilePageContent() {
 
   // Fetch creator's public decks
   const { data: decksData, isLoading: decksLoading } = useQuery({
-    queryKey: ['creatorDecks', creator?.userId, deckPage, deckFilters, sortOption],
+    queryKey: ['creatorDecks', creator?.userId, deckPage, deckFilters, sortOption, kindFilter],
     queryFn: () => deckService.getUserPublicDecks(creator!.userId, {
       format: deckFilters.format,
       colors: sortedColorFilters,
@@ -107,6 +114,7 @@ function CreatorProfilePageContent() {
       language,
       offset: deckPage * DECKS_PER_PAGE,
       limit: DECKS_PER_PAGE,
+      kind: toApiKind(kindFilter),
     }),
     enabled: !!creator?.userId,
     staleTime: 0,
@@ -303,6 +311,8 @@ function CreatorProfilePageContent() {
                 sortOption={sortOption}
                 onSortChange={handleSortChange}
                 showSortFilter
+                kind={kindFilter}
+                onKindChange={handleKindChange}
               />
             </div>
 

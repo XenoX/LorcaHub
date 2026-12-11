@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../config/database';
 import { TeamService } from '../services/team/TeamService';
 import { DeckService } from '../services/deck/DeckService';
+import { parseDeckKind } from '../utils/deckKind';
 import { DeckFolderService, DeckFolderScope } from '../services/deck/DeckFolderService';
 import { folderNameSchema, setDeckFoldersSchema, sendDeckFolderError } from './deckFolders.routes';
 import { mutationLimiter } from '../middleware/rateLimiter';
@@ -662,6 +663,7 @@ router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) =
     const colorsParam = req.query.colors as string | undefined;
     const colors = colorsParam ? colorsParam.split(',').filter(Boolean) : undefined;
     const folderId = (req.query.folderId as string | undefined) || undefined;
+    const kind = parseDeckKind(req.query.kind);
 
     // Check if user is a member of the team
     const isMember = await TeamService.isTeamMember(teamId, userId);
@@ -676,6 +678,7 @@ router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) =
       search,
       colors,
       folderId,
+      kind,
     });
 
     res.json(result);
