@@ -381,6 +381,7 @@ export const decks = {
   // Deck comparison
   compare: {
     title: 'Comparaci\u00f3n de mazos',
+    subtitle: 'Detecta de un vistazo las cartas y decisiones que diferencian dos mazos.',
     selectDeck: 'Seleccionar',
     selected: 'Seleccionado',
     twoDecksSelected: '2 mazos seleccionados',
@@ -407,6 +408,18 @@ export const decks = {
     nonInkable: 'No entintable',
     subtypeDistribution: 'Distribuci\u00f3n por clasificaci\u00f3n',
     noSubtypes: 'Sin clasificaciones',
+    cardsTab: 'Cartas',
+    allCards: 'Todas',
+    onlyInA: 'Solo A',
+    onlyInB: 'Solo B',
+    similarity: 'Similitud',
+    similarityHint: 'Proporción de copias que ambos mazos tienen en común',
+    sharedCopies: '{shared} copias en común',
+    costGroup: 'Coste {cost}',
+    showAll: 'Mostrar todo ({count})',
+    showLess: 'Mostrar menos',
+    inkableShare: '{inkable} entintables · {nonInkable} no entintables',
+    cardsCount: '{count} cartas',
   },
   searchByCard: 'Buscar mazo o carta...',
   // Unified share/export modal

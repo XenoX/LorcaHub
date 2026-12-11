@@ -381,6 +381,7 @@ export const decks = {
     // Deck comparison
     compare: {
       title: 'Confronto Mazzi',
+      subtitle: 'Individua a colpo d\'occhio le carte e le scelte che distinguono due mazzi.',
       selectDeck: 'Seleziona',
       selected: 'Selezionato',
       twoDecksSelected: '2 mazzi selezionati',
@@ -407,6 +408,18 @@ export const decks = {
       nonInkable: 'Non inchiostrabili',
       subtypeDistribution: 'Distribuzione per classificazione',
       noSubtypes: 'Nessuna classificazione',
+      cardsTab: 'Carte',
+      allCards: 'Tutte',
+      onlyInA: 'Solo A',
+      onlyInB: 'Solo B',
+      similarity: 'Somiglianza',
+      similarityHint: 'Quota di copie che i due mazzi hanno in comune',
+      sharedCopies: '{shared} copie in comune',
+      costGroup: 'Costo {cost}',
+      showAll: 'Mostra tutto ({count})',
+      showLess: 'Mostra meno',
+      inkableShare: '{inkable} inchiostrabili · {nonInkable} non inchiostrabili',
+      cardsCount: '{count} carte',
     },
     searchByCard: 'Cerca deck o carta...',
     // Unified share/export modal

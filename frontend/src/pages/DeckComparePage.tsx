@@ -7,6 +7,8 @@ import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareView } from '../components/decks/DeckCompareView';
+import { PageTitle } from '../components/common/PageHeader';
+import { ChevronLeft, GitCompareArrows } from 'lucide-react';
 import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
 
 function DeckComparePageContent() {
@@ -49,22 +51,18 @@ function DeckComparePageContent() {
       />
       <Header />
 
-      <div className="container mx-auto py-8 flex-1">
-        {/* Back button */}
+      <div className="container mx-auto px-4 py-8 flex-1">
+        {/* Back link + page title */}
         <button
           onClick={handleBack}
-          className="mb-6 flex items-center gap-2 text-gray-400 hover:text-white transition"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          {t.common.cancel || 'Retour'}
+          <ChevronLeft className="w-4 h-4" />
+          {t.common.back}
         </button>
-
-        {/* Header */}
-        <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-8">
-          {t.decks.compare.title || 'Comparaison de decks'}
-        </h1>
+        <div className="mb-8">
+          <PageTitle icon={GitCompareArrows} title={t.decks.compare.title} subtitle={t.decks.compare.subtitle} />
+        </div>
 
         {/* Content */}
         {isLoading ? (
@@ -80,7 +78,7 @@ function DeckComparePageContent() {
               onClick={handleBack}
               className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
             >
-              {t.common.cancel || 'Retour'}
+              {t.common.back}
             </button>
           </div>
         ) : (

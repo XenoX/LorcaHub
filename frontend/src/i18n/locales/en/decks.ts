@@ -381,6 +381,7 @@ export const decks = {
   // Deck comparison
   compare: {
     title: 'Deck Comparison',
+    subtitle: 'Spot at a glance the cards and choices that set two decks apart.',
     selectDeck: 'Select',
     selected: 'Selected',
     twoDecksSelected: '2 decks selected',
@@ -407,6 +408,18 @@ export const decks = {
     nonInkable: 'Non-inkable',
     subtypeDistribution: 'Classification distribution',
     noSubtypes: 'No classifications',
+    cardsTab: 'Cards',
+    allCards: 'All',
+    onlyInA: 'Only A',
+    onlyInB: 'Only B',
+    similarity: 'Similarity',
+    similarityHint: 'Share of copies both decks have in common',
+    sharedCopies: '{shared} copies in common',
+    costGroup: 'Cost {cost}',
+    showAll: 'Show all ({count})',
+    showLess: 'Show less',
+    inkableShare: '{inkable} inkable · {nonInkable} non-inkable',
+    cardsCount: '{count} cards',
   },
   searchByCard: 'Search deck or card...',
   // Unified share/export modal
