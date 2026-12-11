@@ -35,6 +35,7 @@ import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { RoleManagementModal } from '../components/teams/RoleManagementModal';
 import { ApplicationQuestionsManager } from '../components/teams/ApplicationQuestionsManager';
+import { DeckFolderBar } from '../components/decks/folders/DeckFolderBar';
 import { TeamImageExporter, downloadTeamImage, copyTeamImageToClipboard } from '../components/teams/TeamImageExporter';
 import type { Team, TeamMember } from '../types/team.types';
 import { TeamMemberRole, hasMinimumRole, canManageMember } from '../types/team.types';
@@ -129,6 +130,7 @@ function TeamDetailPageContent() {
   const [debouncedDeckSearch, setDebouncedDeckSearch] = useState('');
   const [deckColorFilter, setDeckColorFilter] = useState<string[]>([]);
   const [deckPage, setDeckPage] = useState(1);
+  const [deckFolderId, setDeckFolderId] = useState<string | undefined>(undefined);
   const allColors = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
 
   // Debounce search query
@@ -140,10 +142,10 @@ function TeamDetailPageContent() {
     return () => clearTimeout(timer);
   }, [deckSearchQuery]);
 
-  // Reset page when color filter changes
+  // Reset page when color or folder filter changes
   useEffect(() => {
     setDeckPage(1);
-  }, [deckColorFilter]);
+  }, [deckColorFilter, deckFolderId]);
 
   // Check Web Share API availability
   useEffect(() => {
@@ -204,12 +206,13 @@ function TeamDetailPageContent() {
 
   // Fetch team decks if user is a member (paginated with server-side filters)
   const { data: teamDecksResponse, isLoading: isLoadingDecks, isFetching: isFetchingDecks } = useQuery({
-    queryKey: ['teamDecks', id, deckPage, debouncedDeckSearch, deckColorFilter],
+    queryKey: ['teamDecks', id, deckPage, debouncedDeckSearch, deckColorFilter, deckFolderId],
     queryFn: () => deckService.getTeamDecks(id!, {
       page: deckPage,
       limit: 12,
       search: debouncedDeckSearch || undefined,
       colors: deckColorFilter.length > 0 ? deckColorFilter : undefined,
+      folderId: deckFolderId,
     }),
     enabled: !!id && !!user && !!isMember,
     placeholderData: keepPreviousData, // Keep previous data while loading new page
@@ -310,6 +313,8 @@ function TeamDetailPageContent() {
     onSuccess: () => {
       showToast(t.teams.deckUnshared || 'Deck unshared from team', 'success');
       queryClient.invalidateQueries({ queryKey: ['teamDecks', id] });
+      // Unsharing takes the deck out of the team folders
+      queryClient.invalidateQueries({ queryKey: ['deckFolders'] });
     },
     onError: (error: any) => {
       const errorCode = error.response?.data?.error;
@@ -1050,6 +1055,16 @@ function TeamDetailPageContent() {
                 </span>
               </div>
 
+              {/* Team deck folders (managed by MODERATOR+) */}
+              {id && (
+                <DeckFolderBar
+                  scope={{ type: 'team', teamId: id }}
+                  selectedFolderId={deckFolderId}
+                  onSelect={setDeckFolderId}
+                  canManage={canEditTeamInfo}
+                />
+              )}
+
               {/* Deck filters - always visible */}
               <div className="flex flex-wrap items-center gap-4 mb-4">
                 {/* Search input */}
@@ -1130,6 +1145,7 @@ function TeamDetailPageContent() {
                           isSelected={isSelected(deck.id)}
                           onToggleSelect={toggleDeckSelection}
                           canSelectMore={canSelectMore()}
+                          folderScope={canEditTeamInfo && id ? { type: 'team', teamId: id } : undefined}
                         />
                         {/* Unshare button for MODERATOR+ */}
                         {canEditTeamInfo && (
@@ -1253,7 +1269,7 @@ function TeamDetailPageContent() {
                   <svg className="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                   </svg>
-                  <p className="text-gray-400">{t.decks.noTeamDecks}</p>
+                  <p className="text-gray-400">{deckFolderId ? t.decks.folders.emptyFolder : t.decks.noTeamDecks}</p>
                 </div>
               )}
             </div>

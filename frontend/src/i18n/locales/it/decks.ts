@@ -467,4 +467,25 @@ export const decks = {
     invalidAllFormats: 'Non valido in CORE, INFINITY e Coconut',
     coconutSaveError: 'Impossibile salvare la carta Coconut',
     coconutRulesLink: 'Vedi le regole del Format Coconut',
-  };
+
+  // Deck folders
+  folders: {
+    all: 'Tutti',
+    noFolder: 'Senza cartella',
+    newFolder: 'Nuova cartella',
+    folderName: 'Nome della cartella',
+    folderNamePlaceholder: 'Es.: Torneo di sabato',
+    create: 'Crea',
+    save: 'Salva',
+    rename: 'Rinomina',
+    renameFolder: 'Rinomina cartella',
+    delete: 'Elimina',
+    deleteTitle: 'Elimina cartella',
+    deleteMessage: 'La cartella «{name}» verrà eliminata. I mazzi al suo interno vengono conservati.',
+    folders: 'Cartelle',
+    folderOptions: 'Opzioni della cartella',
+    noFoldersYet: 'Ancora nessuna cartella.',
+    emptyFolder: 'Nessun mazzo in questa cartella.',
+    updateError: 'Impossibile aggiornare le cartelle',
+  },
+};

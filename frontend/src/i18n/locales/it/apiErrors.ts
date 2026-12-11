@@ -22,4 +22,8 @@ export const apiErrors = {
     NOT_FOUND: 'Risorsa non trovata',
     BAD_REQUEST: 'Richiesta non valida',
     INTERNAL_SERVER_ERROR: 'Errore interno del server',
-  };
+  // Deck folders
+  FOLDER_NOT_FOUND: 'Cartella non trovata',
+  FOLDER_LIMIT_REACHED: 'Numero massimo di cartelle raggiunto (50)',
+  DECK_NOT_IN_TEAM: 'Questo mazzo non è condiviso con la squadra',
+};

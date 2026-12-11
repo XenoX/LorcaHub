@@ -22,4 +22,8 @@ export const apiErrors = {
   NOT_FOUND: 'Ressource introuvable',
   BAD_REQUEST: 'Requête invalide',
   INTERNAL_SERVER_ERROR: 'Erreur interne du serveur',
+  // Deck folders
+  FOLDER_NOT_FOUND: 'Dossier introuvable',
+  FOLDER_LIMIT_REACHED: 'Nombre maximum de dossiers atteint (50)',
+  DECK_NOT_IN_TEAM: 'Ce deck n\'est pas partagé avec l\'équipe',
 };

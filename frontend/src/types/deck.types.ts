@@ -117,7 +117,19 @@ export interface DeckSummary {
   matchCount?: number;
   // Creator badge
   isCreator?: boolean;
+  /** Folders holding this deck, in the scope of the list (personal for "My decks", team for team lists) */
+  folderIds?: string[];
 }
+
+export interface DeckFolder {
+  id: string;
+  name: string;
+  order: number;
+  deckCount: number;
+}
+
+/** Personal folders, or the folders of one team */
+export type DeckFolderScope = { type: 'user' } | { type: 'team'; teamId: string };
 
 export interface TeamDecksResponse {
   decks: DeckSummary[];

@@ -27,6 +27,9 @@ import { FloatingCompareButton } from '../components/decks/FloatingCompareButton
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { Globe, Crown, FolderOpen, UsersRound, Star, Layers } from 'lucide-react';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { DeckFolderBar } from '../components/decks/folders/DeckFolderBar';
+import { TeamMemberRole, hasMinimumRole } from '../types/team.types';
+import type { DeckFolderScope } from '../types/deck.types';
 import { useToast } from '../contexts/ToastContext';
 import { PageTitle } from '../components/common/PageHeader';
 
@@ -44,7 +47,8 @@ const filtersToSearchParams = (
   liked: boolean,
   collectionMin: number,
   sort: SortOption,
-  cardSearch: SelectedFilter[]
+  cardSearch: SelectedFilter[],
+  folder: string | undefined
 ): URLSearchParams => {
   const params = new URLSearchParams();
 
@@ -71,6 +75,9 @@ const filtersToSearchParams = (
     params.set('cardSearch', JSON.stringify(cardSearch));
   }
 
+  // Selected deck folder (My decks / Team decks tabs)
+  if (folder) params.set('folder', folder);
+
   return params;
 };
 
@@ -89,7 +96,9 @@ const searchParamsToFilters = (params: URLSearchParams) => {
   const cardSearchParam = params.get('cardSearch');
   const cardSearch: SelectedFilter[] = cardSearchParam ? JSON.parse(cardSearchParam) : [];
 
-  return { tab, format, colors, tags, liked, collectionMin, sort, cardSearch };
+  const folder = params.get('folder') || undefined;
+
+  return { tab, format, colors, tags, liked, collectionMin, sort, cardSearch, folder };
 };
 
 function DecksPageContent() {
@@ -109,6 +118,14 @@ function DecksPageContent() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('community');
+  // Selected deck folder (folder id, 'none' for decks in no folder, undefined for all)
+  const [folderId, setFolderId] = useState<string | undefined>(undefined);
+
+  // Folders belong to one tab: switching tab clears the selection
+  const changeTab = (tab: TabType) => {
+    setActiveTab(tab);
+    setFolderId(undefined);
+  };
   const [sortOption, setSortOption] = useState<SortOption>('default');
   const [deckFilters, setDeckFilters] = useState<DeckFiltersType>({
     format: undefined,
@@ -123,6 +140,7 @@ function DecksPageContent() {
   useEffect(() => {
     const urlFilters = searchParamsToFilters(searchParams);
     setActiveTab(urlFilters.tab);
+    setFolderId(urlFilters.folder);
     setSortOption(urlFilters.sort);
     setDeckFilters({
       format: urlFilters.format,
@@ -157,7 +175,8 @@ function DecksPageContent() {
         deckFilters.liked,
         deckFilters.collectionMin,
         sortOption,
-        deckFilters.cardSearch
+        deckFilters.cardSearch,
+        folderId
       );
       // Only update if different from current URL (use window.location.search to avoid dependency loop)
       const currentParams = new URLSearchParams(window.location.search);
@@ -165,7 +184,7 @@ function DecksPageContent() {
         setSearchParams(newParams, { replace: true });
       }
     }
-  }, [activeTab, deckFilters, sortOption, isInitialized, setSearchParams]);
+  }, [activeTab, deckFilters, sortOption, folderId, isInitialized, setSearchParams]);
 
   // Ref for infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -188,6 +207,7 @@ function DecksPageContent() {
     showOnlyLiked: activeTab === 'community' && deckFilters.liked ? true : undefined,
     showOnlyOfficial: activeTab === 'official' ? true : activeTab === 'community' ? false : undefined,
     cardSearch: deckFilters.cardSearch.length > 0 ? deckFilters.cardSearch : undefined,
+    folderId: activeTab === 'myDecks' ? folderId : undefined,
     language,
     limit: 20,
   };
@@ -244,12 +264,24 @@ function DecksPageContent() {
     return userTeams.createdTeam?.id || userTeams.memberTeams[0]?.id;
   }, [userTeams]);
 
+  // Team folders are managed by MODERATOR+ members
+  const canManageTeamFolders = useMemo(() => {
+    if (!userTeams || !user || !userTeamId) return false;
+    if (userTeams.createdTeam?.id === userTeamId) return true;
+    const team = userTeams.memberTeams.find((tm) => tm.id === userTeamId);
+    const myRole = team?.members?.find((m) => m.userId === user.id)?.role;
+    return hasMinimumRole(myRole, TeamMemberRole.MODERATOR);
+  }, [userTeams, user, userTeamId]);
+
+  const teamFolderScope: DeckFolderScope | undefined = userTeamId ? { type: 'team', teamId: userTeamId } : undefined;
+
   // Build query params for team decks
   const teamDecksQueryParams = {
     format: deckFilters.format,
     colors: sortedColorFilters,
     archetypes: deckFilters.tags.length > 0 ? deckFilters.tags : undefined,
     cardSearch: deckFilters.cardSearch.length > 0 ? deckFilters.cardSearch : undefined,
+    folderId: activeTab === 'teamDecks' ? folderId : undefined,
     language,
     limit: 20,
   };
@@ -480,7 +512,7 @@ function DecksPageContent() {
           <div className="mb-6">
             <div className="flex bg-gray-700 rounded-lg p-1 w-full md:inline-flex md:w-auto">
               <button
-                onClick={() => setActiveTab('community')}
+                onClick={() => changeTab('community')}
                 className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'community'
                     ? 'bg-purple-600 text-white shadow-lg'
@@ -492,7 +524,7 @@ function DecksPageContent() {
                 <span className="hidden lg:inline">{t.decks.communityDecks}</span>
               </button>
               <button
-                onClick={() => setActiveTab('official')}
+                onClick={() => changeTab('official')}
                 className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'official'
                     ? 'bg-purple-600 text-white shadow-lg'
@@ -504,7 +536,7 @@ function DecksPageContent() {
                 <span className="hidden lg:inline">{t.decks.officialDecks}</span>
               </button>
               <button
-                onClick={() => setActiveTab('myDecks')}
+                onClick={() => changeTab('myDecks')}
                 className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'myDecks'
                     ? 'bg-purple-600 text-white shadow-lg'
@@ -515,7 +547,7 @@ function DecksPageContent() {
                 <span className="hidden md:inline">{t.decks.myDecks}</span>
               </button>
               <button
-                onClick={() => setActiveTab('teamDecks')}
+                onClick={() => changeTab('teamDecks')}
                 className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'teamDecks'
                     ? 'bg-purple-600 text-white shadow-lg'
@@ -527,7 +559,7 @@ function DecksPageContent() {
                 <span className="hidden lg:inline">{t.decks.teamDecksTab}</span>
               </button>
               <button
-                onClick={() => setActiveTab('following')}
+                onClick={() => changeTab('following')}
                 className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'following'
                     ? 'bg-purple-600 text-white shadow-lg'
@@ -556,6 +588,25 @@ function DecksPageContent() {
               showSortFilter={activeTab !== 'official'}
             />
           </div>
+        )}
+
+        {/* Deck folders */}
+        {user && activeTab === 'myDecks' && (
+          <DeckFolderBar
+            scope={{ type: 'user' }}
+            selectedFolderId={folderId}
+            onSelect={setFolderId}
+            canManage
+            showNoFolder
+          />
+        )}
+        {user && activeTab === 'teamDecks' && teamFolderScope && (
+          <DeckFolderBar
+            scope={teamFolderScope}
+            selectedFolderId={folderId}
+            onSelect={setFolderId}
+            canManage={canManageTeamFolders}
+          />
         )}
 
         {/* Deck list */}
@@ -604,6 +655,13 @@ function DecksPageContent() {
                   onToggleSelect={toggleDeckSelection}
                   canSelectMore={canSelectMore()}
                   userTeamId={activeTab === 'myDecks' ? userTeamId : undefined}
+                  folderScope={
+                    activeTab === 'myDecks' && user && ('userId' in deck ? deck.userId === user.id : deck.user?.id === user.id)
+                      ? { type: 'user' }
+                      : activeTab === 'teamDecks' && canManageTeamFolders
+                      ? teamFolderScope
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -631,8 +689,11 @@ function DecksPageContent() {
           </>
         ) : (
           <div className="text-center py-16">
-            {/* Show login prompt if not authenticated and in "My Decks" tab */}
-            {!user && activeTab === 'myDecks' ? (
+            {/* Selected folder holds no deck (with the current filters) */}
+            {user && folderId && (activeTab === 'myDecks' || activeTab === 'teamDecks') ? (
+              <div className="text-gray-400 text-xl mb-4">{t.decks.folders.emptyFolder}</div>
+            ) : /* Show login prompt if not authenticated and in "My Decks" tab */
+            !user && activeTab === 'myDecks' ? (
               <div className="max-w-md mx-auto">
                 <div className="text-gray-400 text-xl mb-4">{t.decks.loginToManageDecks}</div>
                 <p className="text-gray-500 mb-8">{t.decks.loginPromptMessage}</p>
@@ -770,7 +831,7 @@ function DecksPageContent() {
         <>
           <MobileDecksBar
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={changeTab}
             activeFiltersCount={countAllActiveDeckFilters(
               deckFilters,
               activeTab === 'community' && !!user,

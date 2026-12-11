@@ -125,6 +125,14 @@ export class TeamService {
   }
 
   /**
+   * Permission check: Can manage team deck folders (MODERATOR+)
+   */
+  static async canManageDeckFolders(teamId: string, userId: string): Promise<boolean> {
+    const role = await this.getMemberRole(teamId, userId);
+    return this.hasMinimumRole(role, TeamMemberRole.MODERATOR);
+  }
+
+  /**
    * Permission check: Can assign/remove roles (ADMINISTRATOR+)
    */
   static async canManageRoles(teamId: string, userId: string): Promise<boolean> {
@@ -919,6 +927,11 @@ export class TeamService {
         where: { id: memberId },
       });
 
+      // The member's decks leave this team's folders
+      await tx.deckFolderItem.deleteMany({
+        where: { deck: { userId: member.userId }, folder: { teamId } },
+      });
+
       if (otherTeams.length === 0) {
         await tx.deck.updateMany({
           where: {
@@ -983,6 +996,11 @@ export class TeamService {
     await prisma.$transaction(async (tx) => {
       await tx.teamMember.delete({
         where: { id: member.id },
+      });
+
+      // The member's decks leave this team's folders
+      await tx.deckFolderItem.deleteMany({
+        where: { deck: { userId }, folder: { teamId } },
       });
 
       await tx.user.update({
@@ -1851,11 +1869,16 @@ export class TeamService {
       throw new Error('UNAUTHORIZED');
     }
 
-    // Update the deck to unshare it
-    await prisma.deck.update({
-      where: { id: deckId },
-      data: { sharedWithTeam: false },
-    });
+    // Update the deck to unshare it, and take it out of team folders
+    await prisma.$transaction([
+      prisma.deckFolderItem.deleteMany({
+        where: { deckId, folder: { teamId: { not: null } } },
+      }),
+      prisma.deck.update({
+        where: { id: deckId },
+        data: { sharedWithTeam: false },
+      }),
+    ]);
 
     return { success: true };
   }

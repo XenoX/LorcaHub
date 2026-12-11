@@ -91,7 +91,7 @@ router.get('/public', optionalAuthenticate, async (req: AuthRequest, res: Respon
 // Must be BEFORE /:id to avoid being captured as a deck ID
 router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, folderId, language = 'en' } = req.query;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
@@ -121,6 +121,7 @@ router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) 
         sortOrder: validSortOrder,
         cardSearchFilters,
         language: language as string,
+        folderId: typeof folderId === 'string' && folderId ? folderId : undefined,
       }
     );
 
@@ -463,7 +464,7 @@ router.post('/', mutationLimiter, async (req: AuthRequest, res: Response) => {
 // Get user's decks
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, folderId, language = 'en' } = req.query;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
@@ -491,7 +492,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       validSortBy,
       validSortOrder,
       cardSearchFilters,
-      language as string
+      language as string,
+      typeof folderId === 'string' && folderId ? folderId : undefined
     );
 
     res.json(result);

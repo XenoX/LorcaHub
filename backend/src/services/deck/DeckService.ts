@@ -399,10 +399,18 @@ export class DeckService {
     sortBy: 'createdAt' | 'updatedAt' = 'updatedAt',
     sortOrder: 'asc' | 'desc' = 'desc',
     cardSearchFilters?: CardSearchFilter[],
-    language: string = 'en'
+    language: string = 'en',
+    folderId?: string
   ) {
     const where: any = { userId };
     applyDeckFormatFilter(where, format);
+
+    // Filter by personal folder ('none' = decks in no personal folder)
+    if (folderId === 'none') {
+      where.folderItems = { none: { folder: { userId } } };
+    } else if (folderId) {
+      where.folderItems = { some: { folderId, folder: { userId } } };
+    }
 
     // Filter by colors - hybrid approach
     if (colors && colors.length > 0) {
@@ -474,6 +482,10 @@ export class DeckService {
         likes: {
           where: { userId },
           select: { id: true },
+        },
+        folderItems: {
+          where: { folder: { userId } },
+          select: { folderId: true },
         },
         // Minimal deck card data for stats calculation
         deckCards: {
@@ -578,10 +590,11 @@ export class DeckService {
       }, 0);
 
       // Remove deckCards and isValid from response (we only needed them for stats)
-      const { deckCards, isValid, ...deckWithoutCards } = deck;
+      const { deckCards, isValid, folderItems, ...deckWithoutCards } = deck;
 
       return {
         ...deckWithoutCards,
+        folderIds: folderItems.map(fi => fi.folderId),
         totalCards,
         nonInkableCount,
         isValidCore,
@@ -774,9 +787,10 @@ export class DeckService {
       limit?: number;
       search?: string;
       colors?: string[];
+      folderId?: string;
     } = {}
   ) {
-    const { page = 1, limit = 12, search, colors } = options;
+    const { page = 1, limit = 12, search, colors, folderId } = options;
     const skip = (page - 1) * limit;
 
     // Get all team members
@@ -805,6 +819,11 @@ export class DeckService {
     // Colors filter (deck must have ALL specified colors)
     if (colors && colors.length > 0) {
       whereClause.colors = { hasEvery: colors };
+    }
+
+    // Team folder filter
+    if (folderId) {
+      whereClause.folderItems = { some: { folderId, folder: { teamId } } };
     }
 
     // Get total count for pagination
@@ -840,6 +859,10 @@ export class DeckService {
         likes: {
           where: { id: userId },
           select: { id: true },
+        },
+        folderItems: {
+          where: { folder: { teamId } },
+          select: { folderId: true },
         },
         // Get deck cards with minimal info for stats calculation
         deckCards: {
@@ -940,10 +963,11 @@ export class DeckService {
       }, 0);
 
       // Remove deckCards and isValid from response (we only needed them for stats)
-      const { deckCards, isValid, ...deckWithoutCards } = deck;
+      const { deckCards, isValid, folderItems, ...deckWithoutCards } = deck;
 
       return {
         ...deckWithoutCards,
+        folderIds: folderItems.map(fi => fi.folderId),
         totalCards,
         nonInkableCount,
         isValidCore,
@@ -978,9 +1002,10 @@ export class DeckService {
       sortOrder?: 'asc' | 'desc';
       cardSearchFilters?: CardSearchFilter[];
       language?: string;
+      folderId?: string;
     } = {}
   ) {
-    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc', cardSearchFilters, language = 'en' } = options;
+    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc', cardSearchFilters, language = 'en', folderId } = options;
 
     // Get all teams the user is a member of
     const userTeamMemberships = await prisma.teamMember.findMany({
@@ -1032,6 +1057,11 @@ export class DeckService {
       whereClause.AND = searchConditions;
     }
 
+    // Team folder filter (folder must belong to one of the user's teams)
+    if (folderId) {
+      whereClause.folderItems = { some: { folderId, folder: { teamId: { in: teamIds } } } };
+    }
+
     // Get total count for pagination
     const total = await prisma.deck.count({ where: whereClause });
 
@@ -1068,6 +1098,10 @@ export class DeckService {
         likes: {
           where: { userId },
           select: { id: true },
+        },
+        folderItems: {
+          where: { folder: { teamId: { in: teamIds } } },
+          select: { folderId: true },
         },
         // Get deck cards with minimal info for stats calculation
         deckCards: {
@@ -1173,7 +1207,7 @@ export class DeckService {
       }, 0);
 
       // Remove deckCards and isValid from response (we only needed them for stats)
-      const { deckCards, isValid, ...deckWithoutCards } = deck;
+      const { deckCards, isValid, folderItems, ...deckWithoutCards } = deck;
 
       // Extract isCreator from user's creatorProfile
       const { creatorProfile, ...userWithoutCreatorProfile } = deckWithoutCards.user;
@@ -1182,6 +1216,7 @@ export class DeckService {
         ...deckWithoutCards,
         user: userWithoutCreatorProfile,
         isCreator: !!creatorProfile,
+        folderIds: folderItems.map(fi => fi.folderId),
         totalCards,
         nonInkableCount,
         isValidCore,
@@ -1789,6 +1824,13 @@ export class DeckService {
     if (archetypes !== undefined) data.archetypes = archetypes;
     if (isPublic !== undefined) data.isPublic = isPublic;
     if (sharedWithTeam !== undefined) data.sharedWithTeam = sharedWithTeam;
+
+    // A deck no longer shared with its teams leaves their folders
+    if (sharedWithTeam === false) {
+      await prisma.deckFolderItem.deleteMany({
+        where: { deckId, folder: { teamId: { not: null } } },
+      });
+    }
 
     return prisma.deck.update({
       where: { id: deckId },

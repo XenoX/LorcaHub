@@ -27,6 +27,7 @@ import { ReferenceDataCacheService } from './services/cards/ReferenceDataCacheSe
 import authRoutes from './routes/auth.routes';
 import cardsRoutes, { cardsBatchRouter } from './routes/cards.routes';
 import decksRoutes from './routes/decks.routes';
+import deckFoldersRoutes from './routes/deckFolders.routes';
 import sessionRoutes from './routes/sessionRoutes';
 import matchRoutes from './routes/matchRoutes';
 import gameRoutes from './routes/gameRoutes';
@@ -130,6 +131,7 @@ app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/cards', csrfProtection, cardsBatchRouter);
 app.use('/api/cards', apiLimiter, csrfProtection, cardsRoutes);
 app.use('/api/decks', apiLimiter, strictCsrfProtection, decksRoutes);
+app.use('/api/deck-folders', apiLimiter, strictCsrfProtection, deckFoldersRoutes);
 app.use('/api/sessions', apiLimiter, csrfProtection, sessionRoutes);
 app.use('/api/matches', apiLimiter, csrfProtection, matchRoutes);
 app.use('/api/games', apiLimiter, csrfProtection, gameRoutes);

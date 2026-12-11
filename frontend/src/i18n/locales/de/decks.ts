@@ -467,4 +467,25 @@ export const decks = {
   invalidAllFormats: 'Ungültig in CORE, INFINITY und Coconut',
   coconutSaveError: 'Coconut-Karte konnte nicht gespeichert werden',
   coconutRulesLink: 'Regeln von Format Coconut ansehen',
+
+  // Deck folders
+  folders: {
+    all: 'Alle',
+    noFolder: 'Ohne Ordner',
+    newFolder: 'Neuer Ordner',
+    folderName: 'Ordnername',
+    folderNamePlaceholder: 'z. B. Turnier am Samstag',
+    create: 'Erstellen',
+    save: 'Speichern',
+    rename: 'Umbenennen',
+    renameFolder: 'Ordner umbenennen',
+    delete: 'Löschen',
+    deleteTitle: 'Ordner löschen',
+    deleteMessage: 'Der Ordner „{name}“ wird gelöscht. Die enthaltenen Decks bleiben erhalten.',
+    folders: 'Ordner',
+    folderOptions: 'Ordneroptionen',
+    noFoldersYet: 'Noch keine Ordner.',
+    emptyFolder: 'Keine Decks in diesem Ordner.',
+    updateError: 'Die Ordner konnten nicht aktualisiert werden',
+  },
 };

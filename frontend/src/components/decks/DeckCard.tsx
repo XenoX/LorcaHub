@@ -17,6 +17,8 @@ import { getCoconut, getCoconutTitle } from '../../constants/coconut';
 import { coconutConfig, validateDeckForGameMode } from '../../utils/gameModeValidation';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import { getCardThumbnailUrl, fallbackToOriginalImage } from '../../utils/cardThumbnail';
+import { DeckFolderMenu } from './folders/DeckFolderMenu';
+import type { DeckFolderScope } from '../../types/deck.types';
 
 // Type guard to check if deck has pre-calculated stats (DeckSummary)
 function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
@@ -33,6 +35,8 @@ interface DeckCardProps {
   canSelectMore?: boolean;
   // Team sharing toggle (only shown when user has a team)
   userTeamId?: string;
+  /** Folder menu (only for those allowed to file decks in this scope) */
+  folderScope?: DeckFolderScope;
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -120,7 +124,7 @@ function FormatBadge({ kind, label, valid, title }: { kind: FormatBadgeKind; lab
   );
 }
 
-export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true, userTeamId }: DeckCardProps) {
+export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true, userTeamId, folderScope }: DeckCardProps) {
   const { t, language } = useLanguage();
   const keyCard = 'keyCard' in deck ? deck.keyCard : null;
   const keyCardImage = keyCard ? getLocalizedImageUrl(keyCard, language) : null;
@@ -240,6 +244,8 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['decks'] });
       await queryClient.invalidateQueries({ queryKey: ['teamDecksForUser'] });
+      // Unsharing takes the deck out of team folders
+      await queryClient.invalidateQueries({ queryKey: ['deckFolders'] });
     },
     onError: () => {
       setOptimisticSharedWithTeam(null);
@@ -304,8 +310,17 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
             )}
           </div>
 
-          {/* Actions: Like + Delete */}
+          {/* Actions: Folders + Like + Team share + Delete */}
           <div className="flex items-center gap-2">
+            {/* Folders (first, so the team page's top-right hover overlay never covers it) */}
+            {folderScope && (
+              <DeckFolderMenu
+                deckId={deck.id}
+                scope={folderScope}
+                folderIds={'folderIds' in deck ? deck.folderIds ?? [] : []}
+              />
+            )}
+
             {/* Likes */}
             <button
               onClick={handleLikeClick}

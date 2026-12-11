@@ -22,4 +22,8 @@ export const apiErrors = {
   NOT_FOUND: 'Ressource nicht gefunden',
   BAD_REQUEST: 'Ungültige Anfrage',
   INTERNAL_SERVER_ERROR: 'Interner Serverfehler',
+  // Deck folders
+  FOLDER_NOT_FOUND: 'Ordner nicht gefunden',
+  FOLDER_LIMIT_REACHED: 'Maximale Anzahl an Ordnern erreicht (50)',
+  DECK_NOT_IN_TEAM: 'Dieses Deck ist nicht mit dem Team geteilt',
 };

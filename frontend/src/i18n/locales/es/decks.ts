@@ -467,4 +467,25 @@ export const decks = {
   invalidAllFormats: 'No válido en CORE, INFINITY y Coconut',
   coconutSaveError: 'No se pudo guardar la carta Coconut',
   coconutRulesLink: 'Ver las reglas del Format Coconut',
+
+  // Deck folders
+  folders: {
+    all: 'Todos',
+    noFolder: 'Sin carpeta',
+    newFolder: 'Nueva carpeta',
+    folderName: 'Nombre de la carpeta',
+    folderNamePlaceholder: 'Ej.: Torneo del sábado',
+    create: 'Crear',
+    save: 'Guardar',
+    rename: 'Renombrar',
+    renameFolder: 'Renombrar carpeta',
+    delete: 'Eliminar',
+    deleteTitle: 'Eliminar carpeta',
+    deleteMessage: 'La carpeta «{name}» se eliminará. Los mazos que contiene se conservan.',
+    folders: 'Carpetas',
+    folderOptions: 'Opciones de la carpeta',
+    noFoldersYet: 'Todavía no hay carpetas.',
+    emptyFolder: 'No hay mazos en esta carpeta.',
+    updateError: 'No se pudieron actualizar las carpetas',
+  },
 };

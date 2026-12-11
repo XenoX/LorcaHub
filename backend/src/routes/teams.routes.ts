@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { prisma } from '../config/database';
 import { TeamService } from '../services/team/TeamService';
 import { DeckService } from '../services/deck/DeckService';
+import { DeckFolderService, DeckFolderScope } from '../services/deck/DeckFolderService';
+import { folderNameSchema, setDeckFoldersSchema, sendDeckFolderError } from './deckFolders.routes';
+import { mutationLimiter } from '../middleware/rateLimiter';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { upload } from '../config/multer';
 import { UploadService } from '../services/upload/UploadService';
@@ -657,6 +660,7 @@ router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) =
     const search = req.query.search as string | undefined;
     const colorsParam = req.query.colors as string | undefined;
     const colors = colorsParam ? colorsParam.split(',').filter(Boolean) : undefined;
+    const folderId = (req.query.folderId as string | undefined) || undefined;
 
     // Check if user is a member of the team
     const isMember = await TeamService.isTeamMember(teamId, userId);
@@ -670,6 +674,7 @@ router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) =
       limit,
       search,
       colors,
+      folderId,
     });
 
     res.json(result);
@@ -828,6 +833,55 @@ router.put('/:id/questions/reorder', authenticate, async (req: AuthRequest, res:
     }
     console.error(error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// =====================
+// Team deck folders (visible to members, managed by MODERATOR+)
+// =====================
+
+const teamScope = (req: AuthRequest): DeckFolderScope => ({ type: 'team', teamId: req.params.id });
+
+router.get('/:id/deck-folders', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    res.json(await DeckFolderService.listFolders(teamScope(req), req.userId!));
+  } catch (error) {
+    sendDeckFolderError(res, error);
+  }
+});
+
+router.post('/:id/deck-folders', authenticate, mutationLimiter, async (req: AuthRequest, res: Response) => {
+  try {
+    const { name } = folderNameSchema.parse(req.body);
+    res.status(201).json(await DeckFolderService.createFolder(teamScope(req), req.userId!, name));
+  } catch (error) {
+    sendDeckFolderError(res, error);
+  }
+});
+
+router.put('/:id/deck-folders/decks/:deckId', authenticate, mutationLimiter, async (req: AuthRequest, res: Response) => {
+  try {
+    const { folderIds } = setDeckFoldersSchema.parse(req.body);
+    res.json(await DeckFolderService.setDeckFolders(teamScope(req), req.userId!, req.params.deckId, folderIds));
+  } catch (error) {
+    sendDeckFolderError(res, error);
+  }
+});
+
+router.patch('/:id/deck-folders/:folderId', authenticate, mutationLimiter, async (req: AuthRequest, res: Response) => {
+  try {
+    const { name } = folderNameSchema.parse(req.body);
+    res.json(await DeckFolderService.renameFolder(teamScope(req), req.userId!, req.params.folderId, name));
+  } catch (error) {
+    sendDeckFolderError(res, error);
+  }
+});
+
+router.delete('/:id/deck-folders/:folderId', authenticate, mutationLimiter, async (req: AuthRequest, res: Response) => {
+  try {
+    res.json(await DeckFolderService.deleteFolder(teamScope(req), req.userId!, req.params.folderId));
+  } catch (error) {
+    sendDeckFolderError(res, error);
   }
 });
 

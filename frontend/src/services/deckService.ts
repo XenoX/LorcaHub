@@ -42,6 +42,8 @@ export interface GetDecksParams {
   sortOrder?: 'asc' | 'desc';
   cardSearch?: CardSearchFilter[];
   language?: string;
+  /** Folder id, or 'none' (my decks only) for decks in no folder */
+  folderId?: string;
 }
 
 export interface DeckWithCardEntry {
@@ -314,15 +316,17 @@ export const deckService = {
       limit?: number;
       search?: string;
       colors?: string[];
+      folderId?: string;
     } = {}
   ): Promise<TeamDecksResponse> {
-    const { page = 1, limit = 12, search, colors } = params;
+    const { page = 1, limit = 12, search, colors, folderId } = params;
     const response = await api.get<TeamDecksResponse>(`/teams/${teamId}/decks`, {
       params: {
         page,
         limit,
         search: search || undefined,
         colors: colors?.length ? colors.join(',') : undefined,
+        folderId: folderId || undefined,
       },
     });
     return response.data;

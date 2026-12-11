@@ -22,4 +22,8 @@ export const apiErrors = {
   NOT_FOUND: 'Recurso no encontrado',
   BAD_REQUEST: 'Solicitud inválida',
   INTERNAL_SERVER_ERROR: 'Error interno del servidor',
+  // Deck folders
+  FOLDER_NOT_FOUND: 'Carpeta no encontrada',
+  FOLDER_LIMIT_REACHED: 'Número máximo de carpetas alcanzado (50)',
+  DECK_NOT_IN_TEAM: 'Este mazo no está compartido con el equipo',
 };
