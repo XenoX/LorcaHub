@@ -6,7 +6,6 @@ import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminCardService, CardStillReferencedError } from '../services/admin/AdminCardService';
 import { AdminErrataService, InvalidCardIdsError } from '../services/admin/AdminErrataService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
-import { AdminDuelService } from '../services/admin/AdminDuelService';
 import { AdminReportService } from '../services/admin/AdminReportService';
 import { AdminCardMarketUrlService } from '../services/admin/AdminCardMarketUrlService';
 import { CardCacheService } from '../services/cards/CardCacheService';
@@ -14,7 +13,6 @@ import { CardPriceCacheService } from '../services/cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from '../services/cards/ReferenceDataCacheService';
 import { PopularCardsService } from '../services/cards/PopularCardsService';
 import { CollectionService } from '../services/collection/CollectionService';
-import { DuelCleanupService } from '../services/duel/DuelCleanupService';
 import { UpdateSocketService } from '../services/update/UpdateSocketService';
 import { StatisticsService } from '../services/statistics/StatisticsService';
 import type { AuthRequest } from '../middleware/auth';
@@ -302,70 +300,27 @@ router.delete('/lore-counter/rooms/:roomId', devLocalOnly, async (req: express.R
 router.use(authenticate, requireModerator);
 
 // ============================================
-// ROOM STATS (Lore Counter + Duel)
+// ROOM STATS (Lore Counter)
 // ============================================
 
 /**
  * GET /api/admin/room-stats
- * Get stats for active Lore Counter and Duel rooms
+ * Get stats for active Lore Counter rooms
  */
 router.get('/room-stats', async (req: AuthRequest, res) => {
   try {
     // Lore Counter stats (Redis)
     const loreCounterStats = await loreCounterRoomStore.getStats();
 
-    // Duel room stats (database)
-    const activeDuelRooms = await prisma.duelRoom.count({
-      where: {
-        status: {
-          notIn: ['COMPLETED', 'ABANDONED'],
-        },
-      },
-    });
-
-    const duelRoomsByStatus = await prisma.duelRoom.groupBy({
-      by: ['status'],
-      _count: { status: true },
-      where: {
-        status: {
-          notIn: ['COMPLETED', 'ABANDONED'],
-        },
-      },
-    });
-
     res.json({
       loreCounter: {
         activeRooms: loreCounterStats.totalRooms,
         totalParticipants: loreCounterStats.totalParticipants,
       },
-      duel: {
-        activeRooms: activeDuelRooms,
-        byStatus: duelRoomsByStatus.reduce((acc, item) => {
-          acc[item.status] = item._count.status;
-          return acc;
-        }, {} as Record<string, number>),
-      },
     });
   } catch (error) {
     console.error('Error fetching room stats:', error);
     res.status(500).json({ error: 'Failed to fetch room stats' });
-  }
-});
-
-/**
- * POST /api/admin/duel-rooms/cleanup
- * Clean up inactive duel rooms
- */
-router.post('/duel-rooms/cleanup', async (req: AuthRequest, res) => {
-  try {
-    const result = await DuelCleanupService.cleanupInactiveRooms();
-    res.json({
-      message: `Cleaned up ${result.totalCleaned} inactive duel room(s)`,
-      ...result,
-    });
-  } catch (error) {
-    console.error('Error cleaning up duel rooms:', error);
-    res.status(500).json({ error: 'Failed to cleanup duel rooms' });
   }
 });
 
@@ -1021,55 +976,6 @@ router.get('/analytics/language-distribution', async (req: AuthRequest, res) => 
   } catch (error) {
     console.error('Error fetching language distribution:', error);
     res.status(500).json({ error: 'Failed to fetch language distribution' });
-  }
-});
-
-// ============================================
-// DUELS
-// ============================================
-
-/**
- * GET /api/admin/duels
- * Get paginated list of all duels
- */
-router.get('/duels', async (req: AuthRequest, res) => {
-  try {
-    const { page, limit, status, format, matchFormat, sortBy, sortOrder } = req.query;
-    const duels = await AdminDuelService.getAllDuels({
-      page: page ? parseInt(page as string) : undefined,
-      limit: limit ? parseInt(limit as string) : undefined,
-      status: status as any,
-      format: format as any,
-      matchFormat: matchFormat as any,
-      sortBy: sortBy as 'createdAt' | 'status' | undefined,
-      sortOrder: sortOrder as 'asc' | 'desc' | undefined,
-    });
-    res.json(duels);
-  } catch (error) {
-    console.error('Error fetching duels:', error);
-    res.status(500).json({ error: 'Failed to fetch duels' });
-  }
-});
-
-/**
- * POST /api/admin/duels/:id/close
- * Close/abandon a duel room (admin only)
- */
-router.post('/duels/:id/close', requireAdmin, async (req: AuthRequest, res) => {
-  try {
-    const { id } = req.params;
-    const result = await AdminDuelService.closeDuelRoom(id);
-    console.log(`[Admin] Duel room ${id} closed by ${req.user?.username}`);
-    res.json(result);
-  } catch (error: any) {
-    console.error('Error closing duel room:', error);
-    if (error.message === 'Duel room not found') {
-      return res.status(404).json({ error: error.message });
-    }
-    if (error.message === 'Room is already closed') {
-      return res.status(400).json({ error: error.message });
-    }
-    res.status(500).json({ error: 'Failed to close duel room' });
   }
 });
 

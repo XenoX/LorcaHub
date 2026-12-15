@@ -11,8 +11,6 @@ import type { ReactNode } from 'react';
 import { StandingsView } from '../StandingsView';
 import { TournamentStatsView } from '../TournamentStatsView';
 import { BracketView } from '../BracketView';
-import { DuelOpponentArea } from '../../duel/DuelOpponentArea';
-import type { OpponentState } from '../../../types/duel.types';
 import type { Tournament, TournamentRound, TournamentStanding } from '../../../types/tournament.types';
 import { ParticipantRole, ParticipantStatus } from '../../../types/tournament.types';
 
@@ -103,12 +101,4 @@ describe('hooks are called unconditionally', () => {
     ).not.toThrow();
   });
 
-  it('DuelOpponentArea: opponent state received after the first renders', () => {
-    const opponent: OpponentState = {
-      deck: [], hand: [], board: [], inkZone: [], discard: [], lore: 0, deckCount: 60, handCount: 7,
-    };
-    expect(() =>
-      renderTransition(<DuelOpponentArea opponentState={null} />, <DuelOpponentArea opponentState={opponent} />)
-    ).not.toThrow();
-  });
 });

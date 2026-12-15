@@ -20,11 +20,6 @@ test.describe('Authentication', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test('should redirect unauthenticated users from duel to login', async ({ page }) => {
-    await page.goto('/duel');
-    await expect(page).toHaveURL(/\/login/);
-  });
-
   test('home page should be accessible without auth', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL('/');

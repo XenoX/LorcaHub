@@ -4,7 +4,6 @@ export const nav = {
   collection: 'Collection',
   teams: 'Équipes',
   tournaments: 'Tournois',
-  duel: 'Duel',
   play: 'Jouer',
   login: 'Connexion',
   profile: 'Mon profil',

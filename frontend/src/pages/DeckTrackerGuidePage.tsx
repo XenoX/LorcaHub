@@ -118,24 +118,7 @@ export function DeckTrackerGuidePage() {
               <h2 className="text-xl font-bold text-white">{t.deckPlay.autoTrackingTitle}</h2>
             </div>
             <p className="text-gray-300 mb-6">{t.deckPlay.autoTrackingDesc}</p>
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Duels */}
-              <div className="bg-gray-900/50 rounded-xl p-5 border border-gray-700/50">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-rose-500 to-pink-500 rounded-lg flex items-center justify-center">
-                    <Swords className="w-5 h-5 text-white" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-white">{t.deckPlay.autoTrackingDuelTitle}</h3>
-                </div>
-                <p className="text-gray-400 text-sm mb-4">{t.deckPlay.autoTrackingDuelDesc}</p>
-                <Link
-                  to="/duel"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 rounded-lg transition-colors text-sm"
-                >
-                  {t.deckPlay.goToDuel}
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
+            <div className="grid gap-6">
               {/* Tournaments */}
               <div className="bg-gray-900/50 rounded-xl p-5 border border-gray-700/50">
                 <div className="flex items-center gap-3 mb-3">

@@ -29,11 +29,6 @@ export const seo = {
     description: 'Verwalten Sie Ihre Disney Lorcana TCG Kartensammlung. Verfolgen Sie Ihre Karten, Wunschliste und Tauschliste.',
     keywords: ['Lorcana-Sammlung', 'Sammlungsverwaltung', 'Kartenverfolgung', 'Wunschliste', 'Tauschliste'],
   },
-  duel: {
-    title: 'Übungsduelle mit Freunden - Disney Lorcana',
-    description: 'Fordern Sie Freunde zu manuellen Übungsduellen bei Disney Lorcana heraus, ohne Matchmaking oder Ranking: ideal zum Trainieren und Testen Ihrer Decks. Für Ranked-Matchmaking besuchen Sie duels.ink.',
-    keywords: ['Lorcana Übungsduell', 'Lorcana Training', 'Lorcana Deck testen', 'manuelles Lorcana Duell', 'Lorcana Duell mit Freunden'],
-  },
   teams: {
     title: 'Disney Lorcana Teams',
     description: 'Erstellen oder treten Sie einem Disney Lorcana Team bei. Teilen Sie Decks, organisieren Sie lokale Turniere und vernetzen Sie sich mit Spielern in Ihrer Region.',

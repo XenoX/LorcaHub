@@ -26,7 +26,6 @@ import { reports } from './reports';
 import { deckPlay } from './deckPlay';
 import { loreCounter } from './loreCounter';
 import { installPrompt } from './installPrompt';
-import { duel } from './duel';
 import { popularCards } from './popularCards';
 import { updatePrompt } from './updatePrompt';
 import { statistics } from './statistics';
@@ -63,7 +62,6 @@ export const it = {
   deckPlay,
   loreCounter,
   installPrompt,
-  duel,
   popularCards,
   updatePrompt,
   statistics,

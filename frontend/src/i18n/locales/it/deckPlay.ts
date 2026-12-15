@@ -133,10 +133,7 @@ export const deckPlay = {
   // Automatic tracking
   autoTrackingTitle: 'Tracking automatico',
   autoTrackingDesc: 'Le tue partite possono essere tracciate automaticamente senza alcun inserimento manuale!',
-  autoTrackingDuelTitle: 'Duelli LorcaHub',
-  autoTrackingDuelDesc: 'Quando giochi un duello su LorcaHub, le tue partite vengono automaticamente registrate nelle sessioni del tuo mazzo. Basta selezionare il tracking quando scegli il tuo mazzo.',
   autoTrackingTournamentTitle: 'Tornei LorcaHub',
   autoTrackingTournamentDesc: 'Quando partecipi a un torneo con un mazzo registrato, tutte le tue partite del torneo vengono automaticamente tracciate.',
-  goToDuel: 'Gioca un Duello',
   goToTournaments: 'Vedi Tornei',
 };

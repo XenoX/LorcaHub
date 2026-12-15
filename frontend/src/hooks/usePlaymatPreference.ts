@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   PlaymatSelection,
   PLAYMAT_STORAGE_KEY,
+  LEGACY_PLAYMAT_STORAGE_KEY,
   getPlaymatById,
   getPlaymatUrl,
   getRandomPlaymat,
@@ -17,7 +18,7 @@ interface UsePlaymatPreferenceReturn {
 
 function loadSelection(): PlaymatSelection {
   try {
-    const saved = localStorage.getItem(PLAYMAT_STORAGE_KEY);
+    const saved = localStorage.getItem(PLAYMAT_STORAGE_KEY) ?? localStorage.getItem(LEGACY_PLAYMAT_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
       // Validate the parsed data
@@ -39,6 +40,7 @@ function loadSelection(): PlaymatSelection {
 
 function saveSelection(selection: PlaymatSelection): void {
   localStorage.setItem(PLAYMAT_STORAGE_KEY, JSON.stringify(selection));
+  localStorage.removeItem(LEGACY_PLAYMAT_STORAGE_KEY);
 }
 
 export function usePlaymatPreference(): UsePlaymatPreferenceReturn {

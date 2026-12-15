@@ -24,7 +24,7 @@ import { SimulatorDiscardModal } from '../components/simulator/SimulatorDiscardM
 import { SimulatorOptionsModal } from '../components/simulator/SimulatorOptionsModal';
 import { CardActionModal, type CardActionSource, type CardAction } from '../components/simulator/CardActionModal';
 import { SimulatorBoardCardContextMenu } from '../components/simulator/SimulatorBoardCardContextMenu';
-import { FloatingActionCard } from '../components/duel/FloatingActionCard';
+import { FloatingActionCard } from '../components/simulator/FloatingActionCard';
 import type { CardInGame, DragDropZone, ScryDestination } from '../types/simulator.types';
 
 export function DeckSimulatorPage() {
@@ -34,7 +34,7 @@ export function DeckSimulatorPage() {
   const { useDragMode } = useSimulatorDragMode();
   const isMobile = !useDragMode;
 
-  // Sensors with activation distance (like duel)
+  // Sensors with activation distance
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },

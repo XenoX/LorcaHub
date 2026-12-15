@@ -24,7 +24,6 @@ import {
   reloadPopularCardsCache,
   reloadStatisticsCache,
   getRoomStats,
-  cleanupDuelRooms,
   broadcastUpdate,
   getUpdatesClientsCount,
   getMonthlyGrowth,
@@ -60,7 +59,7 @@ import {
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star, Radio, TrendingUp, BookOpen, Swords, Link2, FileWarning } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Euro, Star, Radio, TrendingUp, BookOpen, Link2, FileWarning } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -112,7 +111,7 @@ export function AdminDashboard() {
   const [updatesClientsCount, setUpdatesClientsCount] = useState<number>(0);
   const [monthlyGrowth, setMonthlyGrowth] = useState<MonthlyGrowthData[]>([]);
   const [languageDistribution, setLanguageDistribution] = useState<LanguageDistribution[]>([]);
-  const [growthType, setGrowthType] = useState<'users' | 'decks' | 'teams' | 'tournaments' | 'duels'>('decks');
+  const [growthType, setGrowthType] = useState<'users' | 'decks' | 'teams' | 'tournaments'>('decks');
   const [chartTab, setChartTab] = useState<'growth' | 'languages'>('growth');
   const [loading, setLoading] = useState(true);
   const [cacheReloading, setCacheReloading] = useState(false);
@@ -120,7 +119,6 @@ export function AdminDashboard() {
   const [popularCacheReloading, setPopularCacheReloading] = useState(false);
   const [statisticsCacheReloading, setStatisticsCacheReloading] = useState(false);
   const [roomsReloading, setRoomsReloading] = useState(false);
-  const [duelCleaning, setDuelCleaning] = useState(false);
   const [broadcasting, setBroadcasting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -243,26 +241,6 @@ export function AdminDashboard() {
       console.error('Error refreshing room stats:', err);
     } finally {
       setRoomsReloading(false);
-    }
-  };
-
-  const handleCleanupDuelRooms = async () => {
-    try {
-      setDuelCleaning(true);
-      const result = await cleanupDuelRooms();
-      // Refresh room stats after cleanup
-      const data = await getRoomStats();
-      setRoomStats(data);
-      if (result.totalCleaned > 0) {
-        alert(`${result.totalCleaned} room(s) inactive(s) nettoyée(s)`);
-      } else {
-        alert('Aucune room inactive à nettoyer');
-      }
-    } catch (err: any) {
-      console.error('Error cleaning up duel rooms:', err);
-      alert('Erreur lors du nettoyage des rooms');
-    } finally {
-      setDuelCleaning(false);
     }
   };
 
@@ -481,18 +459,6 @@ export function AdminDashboard() {
             <p className="text-xs text-yellow-400 mt-1">+{stats.recentActivity.newTournamentsLast7Days} (7j)</p>
           </Link>
 
-          <Link
-            to="/admin/duels"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-orange-500/50 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-400 text-sm">Duels</p>
-              <Swords size={20} className="text-orange-400" />
-            </div>
-            <p className="text-2xl font-bold text-white">{stats.overview.totalDuels?.toLocaleString() ?? 0}</p>
-            <p className="text-xs text-orange-400 mt-1">+{stats.recentActivity.newDuelsLast7Days ?? 0} (7j)</p>
-          </Link>
-
           <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
             <Link
               to="/admin/reports"
@@ -628,16 +594,6 @@ export function AdminDashboard() {
                       >
                         Tournois
                       </button>
-                      <button
-                        onClick={() => setGrowthType('duels')}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                          growthType === 'duels'
-                            ? 'bg-orange-600 text-white'
-                            : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
-                        }`}
-                      >
-                        Duels
-                      </button>
                     </div>
                   </div>
                   <div className="p-4">
@@ -666,7 +622,7 @@ export function AdminDashboard() {
                         };
                       });
 
-                      const barColor = growthType === 'users' ? '#3B82F6' : growthType === 'decks' ? '#A855F7' : growthType === 'teams' ? '#22C55E' : growthType === 'tournaments' ? '#EAB308' : '#F97316';
+                      const barColor = growthType === 'users' ? '#3B82F6' : growthType === 'decks' ? '#A855F7' : growthType === 'teams' ? '#22C55E' : '#EAB308';
 
                       return (
                         <ResponsiveContainer width="100%" height={300}>
@@ -691,7 +647,7 @@ export function AdminDashboard() {
                               }}
                               labelStyle={{ color: '#F9FAFB' }}
                               formatter={(value, name) => {
-                                const label = growthType === 'users' ? 'Utilisateurs' : growthType === 'decks' ? 'Decks' : growthType === 'teams' ? 'Équipes' : growthType === 'tournaments' ? 'Tournois' : 'Duels';
+                                const label = growthType === 'users' ? 'Utilisateurs' : growthType === 'decks' ? 'Decks' : growthType === 'teams' ? 'Équipes' : 'Tournois';
                                 if (name === 'forecast') {
                                   return [value ?? 0, `Prévision ${label}`];
                                 }
@@ -961,14 +917,6 @@ export function AdminDashboard() {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={handleCleanupDuelRooms}
-                      disabled={duelCleaning}
-                      className="flex items-center justify-center h-6 px-2 bg-orange-600 hover:bg-orange-700 disabled:bg-orange-800 disabled:cursor-not-allowed text-white rounded transition-colors"
-                      title="Nettoyer les rooms inactives (WAITING > 2h, autres > 1h, IN_PROGRESS > 48h)"
-                    >
-                      <Trash2 size={12} className={duelCleaning ? 'animate-pulse' : ''} />
-                    </button>
-                    <button
                       onClick={handleRefreshRooms}
                       disabled={roomsReloading}
                       className="flex items-center gap-1.5 px-2.5 py-1 bg-pink-600 hover:bg-pink-700 disabled:bg-pink-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
@@ -993,14 +941,6 @@ export function AdminDashboard() {
                     </div>
                   </div>
 
-                  {/* Duel */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Gamepad2 size={16} className="text-purple-400" />
-                      <span className="text-sm text-gray-300">Duel</span>
-                    </div>
-                    <span className="text-lg font-bold text-white">{roomStats.duel.activeRooms}</span>
-                  </div>
                 </div>
               </div>
             )}

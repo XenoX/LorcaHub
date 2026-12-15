@@ -29,11 +29,6 @@ export const seo = {
     description: 'Manage your Disney Lorcana TCG card collection. Track your cards, wishlist, and trade list.',
     keywords: ['lorcana collection', 'collection manager', 'card tracker', 'wishlist', 'trade list'],
   },
-  duel: {
-    title: 'Practice Duels with Friends - Disney Lorcana',
-    description: 'Challenge your friends to manual practice duels on Disney Lorcana, with no matchmaking or ranking: perfect for training and testing your decks. For ranked matchmaking, head to duels.ink.',
-    keywords: ['lorcana practice duel', 'lorcana training', 'test a lorcana deck', 'manual lorcana duel', 'lorcana duel with friends'],
-  },
   teams: {
     title: 'Disney Lorcana Teams',
     description: 'Create or join a Disney Lorcana team. Share decks, organize local tournaments, and connect with players in your area.',

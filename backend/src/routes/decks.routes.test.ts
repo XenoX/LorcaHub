@@ -53,7 +53,6 @@ vi.mock('../services/deckPlay/DeckPlaySessionService', () => ({
   DeckPlaySessionService: {
     getSessions: vi.fn(),
     createSession: vi.fn(),
-    getOrCreateDuelSession: vi.fn(),
     generateShareToken: vi.fn(),
     revokeShareToken: vi.fn(),
     getSessionByShareToken: vi.fn(),
@@ -67,10 +66,6 @@ vi.mock('../services/deckPlay/DeckPlaySessionService', () => ({
 
 vi.mock('../services/deckPlay/DeckPlayStatsService', () => ({
   DeckPlayStatsService: { getGlobalStats: vi.fn() },
-}));
-
-vi.mock('../services/deckPlay/DuelTrackingService', () => ({
-  DuelTrackingService: {},
 }));
 
 vi.mock('../services/RateLimitService', () => ({

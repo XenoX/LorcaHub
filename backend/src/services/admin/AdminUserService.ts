@@ -7,7 +7,7 @@ export interface UserListFilters {
   role?: 'USER' | 'MODERATOR' | 'ADMIN';
   page?: number;
   limit?: number;
-  sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'duels' | 'createdAt';
+  sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -41,8 +41,8 @@ export class AdminUserService {
     } else if (sortBy === 'createdAt') {
       orderBy = { createdAt: sortOrder };
     }
-    // For collection/wishlist/tradelist/duels, we'll sort in memory after fetching
-    const inMemorySortFields = ['collection', 'wishlist', 'tradelist', 'duels'];
+    // For collection/wishlist/tradelist, we'll sort in memory after fetching
+    const inMemorySortFields = ['collection', 'wishlist', 'tradelist'];
 
     // Get users with counts and team info
     const [users, total] = await Promise.all([
@@ -123,23 +123,6 @@ export class AdminUserService {
       ])
     );
 
-    // Get duel counts (as host or guest)
-    let duelCounts: Array<{ odId: string; duelsCount: bigint }> = [];
-    if (userIds.length > 0) {
-      duelCounts = await prisma.$queryRaw<Array<{ odId: string; duelsCount: bigint }>>`
-        SELECT u.id as "odId", COUNT(DISTINCT dr.id) as "duelsCount"
-        FROM "User" u
-        LEFT JOIN "DuelRoom" dr ON dr."hostId" = u.id OR dr."guestId" = u.id
-        WHERE u.id IN (${Prisma.join(userIds)})
-        GROUP BY u.id
-      `;
-    }
-
-    // Create a map for duel counts
-    const duelCountsMap = new Map(
-      duelCounts.map(d => [d.odId, Number(d.duelsCount)])
-    );
-
     // Map users with stats and team name
     let mappedUsers = users.map(user => ({
       id: user.id,
@@ -158,21 +141,18 @@ export class AdminUserService {
         collectionCount: countsMap.get(user.id)?.collectionCount ?? 0,
         wishlistCount: countsMap.get(user.id)?.wishlistCount ?? 0,
         tradelistCount: countsMap.get(user.id)?.tradelistCount ?? 0,
-        duelsCount: duelCountsMap.get(user.id) ?? 0,
       },
       teamName: user.teamMemberships[0]?.team?.name ?? null,
     }));
 
-    // Sort by collection/wishlist/tradelist/duels if needed (in memory)
+    // Sort by collection/wishlist/tradelist if needed (in memory)
     if (inMemorySortFields.includes(sortBy)) {
       const sortKey =
         sortBy === 'collection'
           ? 'collectionCount'
           : sortBy === 'wishlist'
             ? 'wishlistCount'
-            : sortBy === 'tradelist'
-              ? 'tradelistCount'
-              : 'duelsCount';
+            : 'tradelistCount';
       mappedUsers.sort((a, b) => {
         const diff = a.stats[sortKey] - b.stats[sortKey];
         return sortOrder === 'asc' ? diff : -diff;

@@ -296,15 +296,6 @@ model User {
   reportsCreated           Report[]                  @relation("ReportedBy")
   reportsResolved          Report[]                  @relation("ResolvedReports")
 
-  // Duel system
-  hostedDuels              DuelRoom[]                @relation("HostedDuels")
-  guestedDuels             DuelRoom[]                @relation("GuestedDuels")
-  wonDuels                 DuelRoom[]                @relation("WonDuels")
-  duelGameWins             DuelGameResult[]          @relation("DuelGameWins")
-  duelActions              DuelHistory[]             @relation("DuelActions")
-  duelChatMessages         DuelChatMessage[]         @relation("DuelChatMessages")
-  spectatedDuels           DuelSpectator[]           @relation("SpectatedDuels")
-
   // Deck play tracking
   createdDeckPlayMatches   DeckPlayMatch[]           @relation("CreatedDeckPlayMatches")
 
@@ -504,10 +495,6 @@ model Deck {
   playSessions DeckPlaySession[]
   tournamentDeckSnapshots TournamentDeck[] @relation("DeckSnapshots")
 
-  // Duel system
-  player1DuelStates DuelGameState[] @relation("Player1DuelDecks")
-  player2DuelStates DuelGameState[] @relation("Player2DuelDecks")
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -639,12 +626,9 @@ model DeckPlayMatch {
   // Lien optionnel vers un match de tournoi (si généré depuis un tournoi)
   tournamentMatchId String?
 
-  // Créateur du match (pour le tracking des duels)
+  // Créateur du match
   createdById String?
   createdBy   User?   @relation("CreatedDeckPlayMatches", fields: [createdById], references: [id], onDelete: SetNull)
-
-  // Lien vers la room de duel (optionnel)
-  duelRoomId String?
 
   // Relations
   session         DeckPlaySession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -658,7 +642,6 @@ model DeckPlayMatch {
   @@index([createdAt])
   @@index([tournamentMatchId])
   @@index([createdById])
-  @@index([duelRoomId])
 }
 
 model DeckPlayGame {
@@ -1312,288 +1295,6 @@ model SubtypeTranslation {
   @@unique([subtypeId, language])
   @@index([language])
   @@index([name]) // For autocomplete
-}
-
-// ============================================
-// DUEL SYSTEM (Online 1v1)
-// ============================================
-
-enum DuelRoomStatus {
-  WAITING          // En attente d'adversaire
-  DECK_SELECTION   // Sélection des decks
-  TOSS             // Tirage au sort du premier joueur
-  STARTING_HANDS   // Choix main de départ
-  MULLIGAN         // Phase mulligan
-  IN_PROGRESS      // Partie en cours
-  BETWEEN_GAMES    // Entre deux parties d'un match (BO3/BO5)
-  COMPLETED        // Terminée
-  ABANDONED        // Abandonnée
-}
-
-enum DuelActionType {
-  // Flux de jeu
-  JOIN_ROOM
-  SELECT_DECK
-  READY
-  DRAW_STARTING_HAND
-  MULLIGAN
-  NEXT_TURN
-
-  // Mouvements de cartes
-  DRAW_CARD
-  PLAY_CARD
-  DISCARD_CARD
-  MOVE_FROM_HAND_TO_DECK
-  INK_CARD_FROM_HAND
-  INK_CARD_FROM_DECK
-  INK_CARD_FROM_BOARD
-  MOVE_TO_BOARD
-  MOVE_TO_HAND
-  MOVE_TO_DECK
-  MOVE_TO_DISCARD
-
-  // Mouvements depuis la défausse
-  MOVE_FROM_DISCARD_TO_HAND
-  MOVE_FROM_DISCARD_TO_INK
-  MOVE_FROM_DISCARD_TO_DECK
-  MOVE_FROM_DISCARD_TO_BOARD
-
-  // Mouvements depuis l'encre
-  MOVE_FROM_INK_TO_HAND
-  MOVE_FROM_INK_TO_DISCARD
-  MOVE_FROM_INK_TO_BOARD
-  MOVE_FROM_INK_TO_DECK
-
-  // États des cartes
-  TAP_CARD
-  UNTAP_CARD
-  ADD_MARKER
-  REMOVE_MARKER
-  MODIFY_DAMAGE
-
-  // Actions avancées
-  SCRY_START
-  SCRY_COMPLETE
-  SCRY_DIG_DEEPER
-  REVEAL_TOP_CARD
-  REVEAL_HAND_CARD
-  REVEAL_FULL_HAND
-  REVEAL_INK_CARDS
-  CHOOSE_OPPONENT_HAND_CARDS
-  CHOOSE_OPPONENT_BOARD_CARDS
-  CHOOSE_OWN_BOARD_CARDS
-  SHUFFLE_DECK
-
-  // Boost (cartes empilées sous une carte)
-  BOOST_FROM_DECK
-  BOOST_FROM_HAND
-  BOOST_FROM_DISCARD
-  BOOST_FROM_BOARD
-  REVEAL_STACKED_CARD
-  MOVE_STACKED_TO_HAND
-  MOVE_STACKED_TO_DISCARD
-  MOVE_STACKED_TO_DECK
-  MOVE_STACKED_TO_BOARD
-  MOVE_STACKED_TO_INK
-
-  // Alter (jouer une carte par dessus une autre)
-  ALTER_FROM_HAND
-
-  // Location (déplacer un personnage vers un lieu)
-  MOVE_TO_LOCATION
-  LEAVE_LOCATION
-
-  // Search deck (fouiller le deck)
-  SEARCH_DECK_START
-  SEARCH_DECK_TO_HAND
-  SEARCH_DECK_TO_HAND_REVEALED
-  SEARCH_DECK_TO_BOARD
-  SEARCH_DECK_TO_INK
-  SEARCH_DECK_TO_INK_HIDDEN
-  SEARCH_DECK_TO_DISCARD
-
-  // Lore
-  UPDATE_LORE
-
-  // Fin de partie
-  SURRENDER
-  DECLARE_VICTORY
-  CONFIRM_VICTORY
-  REJECT_VICTORY
-  DECLARE_DRAW
-  CONFIRM_DRAW
-  REJECT_DRAW
-}
-
-model DuelRoom {
-  id                   String          @id @default(cuid())
-  code                 String          @unique  // Code 6 caractères (ex: "ABC123")
-  hostId               String
-  guestId              String?
-
-  // Paramètres
-  format               DeckFormat
-  matchFormat          MatchFormat     @default(BO1)  // Format du match (BO1, BO3, BO5)
-  allowSpectators      Boolean         @default(false)
-  spectatorCanSeeHands Boolean         @default(false)
-  trainingMode         Boolean         @default(false) // Mode entraînement: affiche le panneau de probabilités de pioche
-  revealedHands        Boolean         @default(false) // Mains révélées: les deux joueurs voient la main de l'autre
-
-  // État
-  status               DuelRoomStatus  @default(WAITING)
-  winnerId             String?
-
-  // Match scoring (BO3/BO5)
-  player1Wins          Int             @default(0)  // Victoires du joueur 1 (host)
-  player2Wins          Int             @default(0)  // Victoires du joueur 2 (guest)
-  draws                Int             @default(0)  // Nombre d'égalités
-  currentGameNumber    Int             @default(1)  // Numéro de partie en cours
-  matchId              String?                      // ID unique du match pour grouper les parties
-
-  // Timestamps
-  createdAt            DateTime        @default(now())
-  lastActivityAt       DateTime        @default(now())
-  startedAt            DateTime?
-  completedAt          DateTime?
-
-  // Relations
-  host                 User            @relation("HostedDuels", fields: [hostId], references: [id], onDelete: Cascade)
-  guest                User?           @relation("GuestedDuels", fields: [guestId], references: [id], onDelete: SetNull)
-  winner               User?           @relation("WonDuels", fields: [winnerId], references: [id], onDelete: SetNull)
-  gameState            DuelGameState?
-  history              DuelHistory[]
-  chatMessages         DuelChatMessage[]
-  spectators           DuelSpectator[]
-  gameResults          DuelGameResult[]
-
-  @@index([code])
-  @@index([hostId])
-  @@index([guestId])
-  @@index([status])
-  @@index([status, lastActivityAt])
-  @@index([matchId])
-}
-
-// Résultat d'une partie dans un match (pour BO3/BO5)
-model DuelGameResult {
-  id            String   @id @default(cuid())
-  roomId        String
-  gameNumber    Int      // 1, 2, 3, etc.
-  winnerId      String?  // null si égalité
-  firstPlayer   Int      // 1 = host, 2 = guest
-  reason        String   // 'victory_confirmed', 'surrender', 'draw'
-  completedAt   DateTime @default(now())
-
-  room          DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  winner        User?    @relation("DuelGameWins", fields: [winnerId], references: [id], onDelete: SetNull)
-
-  @@unique([roomId, gameNumber])
-  @@index([roomId])
-}
-
-model DuelGameState {
-  id              String   @id @default(cuid())
-  roomId          String   @unique
-
-  // État joueur 1 (Host) - JSON sérialisé
-  player1State    Json     // { deck: [], hand: [], board: [], inkZone: [], discard: [], lore: 0, scryState: null }
-  player1DeckId   String?
-
-  // État joueur 2 (Guest) - JSON sérialisé
-  player2State    Json
-  player2DeckId   String?
-
-  // Deck IDs de la partie précédente (pour avertissement de changement en BO3/BO5)
-  previousPlayer1DeckId  String?
-  previousPlayer2DeckId  String?
-
-  // Statut "prêt" des joueurs
-  player1Ready    Boolean  @default(false)
-  player2Ready    Boolean  @default(false)
-
-  // Métadonnées de jeu
-  currentTurn     Int      @default(1)
-  activePlayer    Int      @default(1) // 1 ou 2
-  phase           String   @default("starting") // starting, mulligan, playing
-
-  // Demande de victoire en attente
-  victoryClaimBy  Int?     // 1 ou 2, null si pas de demande en cours
-
-  // Demande d'égalité en attente
-  drawClaimBy     Int?     // 1 ou 2, null si pas de demande en cours
-
-  // Active action card (ACTION card visible au centre jusqu'à dismiss)
-  activeActionCard Json?   // { card: CardInGame, ownerPlayerNumber: 1|2, playedAtTurn: number } ou null
-
-  // TOSS - Tirage au sort du premier joueur
-  tossMethod      String?   // 'random' | 'manual'
-  firstPlayer     Int?      // 1 ou 2 - Qui commence la partie
-  tossCompletedAt DateTime?
-
-  // Session de tracking pour chaque joueur (deck play tracking)
-  player1TrackingSessionId String?
-  player2TrackingSessionId String?
-
-  // Match de tracking (créé au premier game du match)
-  player1TrackingMatchId   String?
-  player2TrackingMatchId   String?
-
-  updatedAt       DateTime @updatedAt
-
-  // Relations
-  room            DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  player1Deck     Deck?    @relation("Player1DuelDecks", fields: [player1DeckId], references: [id], onDelete: SetNull)
-  player2Deck     Deck?    @relation("Player2DuelDecks", fields: [player2DeckId], references: [id], onDelete: SetNull)
-
-  @@index([roomId])
-}
-
-model DuelHistory {
-  id          String         @id @default(cuid())
-  roomId      String
-  playerId    String
-  turn        Int
-  actionType  DuelActionType
-  actionData  Json           // Données flexibles selon le type d'action
-  timestamp   DateTime       @default(now())
-
-  // Relations
-  room        DuelRoom       @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  player      User           @relation("DuelActions", fields: [playerId], references: [id], onDelete: Cascade)
-
-  @@index([roomId, turn])
-  @@index([roomId, timestamp])
-  @@index([playerId])
-}
-
-model DuelChatMessage {
-  id        String   @id @default(cuid())
-  roomId    String
-  senderId  String
-  content   String   @db.Text
-  createdAt DateTime @default(now())
-
-  // Relations
-  room      DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  sender    User     @relation("DuelChatMessages", fields: [senderId], references: [id], onDelete: Cascade)
-
-  @@index([roomId, createdAt])
-  @@index([senderId])
-}
-
-model DuelSpectator {
-  id       String   @id @default(cuid())
-  roomId   String
-  userId   String
-  joinedAt DateTime @default(now())
-
-  // Relations
-  room     DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  user     User     @relation("SpectatedDuels", fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([roomId, userId])
-  @@index([roomId])
-  @@index([userId])
 }
 
 // ============================================

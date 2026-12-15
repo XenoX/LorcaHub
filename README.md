@@ -27,7 +27,7 @@
 - **Collection**: per-finish quantities (normal / foil / special), wishlist, playset tracking, CardMarket prices, sharing
 - **Tournaments**: Swiss pairing and single elimination, standings, match reporting, decklist submission, in-match chat, real-time updates
 - **Teams and creators**: team pages with map, content creator directory
-- **Duels and tools**: online duel rooms, lore counter, deck play tracking and stats
+- **Tools**: game simulator, lore counter, deck play tracking and stats
 - **Card data**: automatic import of every set, errata, CORE rotation computed from release dates
 - **Multilingual UI**: English, French, German, Spanish and Italian
 - **PWA**: installable, with offline asset caching

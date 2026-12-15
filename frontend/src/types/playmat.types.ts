@@ -9,7 +9,9 @@ export type PlaymatSelection =
   | { type: 'random' }
   | { type: 'playmat'; id: string };
 
-export const PLAYMAT_STORAGE_KEY = 'lorcahub_duel_playmat';
+export const PLAYMAT_STORAGE_KEY = 'lorcahub_simulator_playmat';
+/** Key used before the duel feature was removed, read once to keep the user's choice */
+export const LEGACY_PLAYMAT_STORAGE_KEY = 'lorcahub_duel_playmat';
 
 export const PLAYMATS: Playmat[] = [
   // Root playmats

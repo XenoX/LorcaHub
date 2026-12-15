@@ -56,7 +56,6 @@ const AdminUserDetailPage = lazyPage(() => import('./pages/admin/AdminUserDetail
 const AdminDecksPage = lazyPage(() => import('./pages/admin/AdminDecksPage'), 'AdminDecksPage')
 const AdminTeamsPage = lazyPage(() => import('./pages/admin/AdminTeamsPage'), 'AdminTeamsPage')
 const AdminTournamentsPage = lazyPage(() => import('./pages/admin/AdminTournamentsPage'), 'AdminTournamentsPage')
-const AdminDuelsPage = lazyPage(() => import('./pages/admin/AdminDuelsPage'), 'AdminDuelsPage')
 const AdminReportsPage = lazyPage(() => import('./pages/admin/AdminReportsPage'), 'AdminReportsPage')
 const AdminCardsPage = lazyPage(() => import('./pages/admin/AdminCardsPage'), 'AdminCardsPage')
 const AdminCardDetailPage = lazyPage(() => import('./pages/admin/AdminCardDetailPage'), 'AdminCardDetailPage')
@@ -75,9 +74,6 @@ const SimulatorGuidePage = lazyPage(() => import('./pages/SimulatorGuidePage'), 
 const DeckTrackerGuidePage = lazyPage(() => import('./pages/DeckTrackerGuidePage'), 'DeckTrackerGuidePage')
 const LoreCounterPage = lazyPage(() => import('./pages/LoreCounterPage'), 'LoreCounterPage')
 const LoreCounterGuidePage = lazyPage(() => import('./pages/LoreCounterGuidePage'), 'LoreCounterGuidePage')
-const DuelLobbyPage = lazyPage(() => import('./pages/DuelLobbyPage'), 'DuelLobbyPage')
-const DuelRoomPage = lazyPage(() => import('./pages/DuelRoomPage'), 'DuelRoomPage')
-const DuelGamePage = lazyPage(() => import('./pages/DuelGamePage'), 'DuelGamePage')
 const PopularCardsPage = lazyPage(() => import('./pages/PopularCardsPage'), 'PopularCardsPage')
 const StatisticsPage = lazyPage(() => import('./pages/StatisticsPage'), 'StatisticsPage')
 const ErrataPage = lazyPage(() => import('./pages/ErrataPage'), 'ErrataPage')
@@ -305,14 +301,6 @@ function App() {
                   }
                 />
                 <Route
-                  path="/admin/duels"
-                  element={
-                    <AdminRoute>
-                      <AdminDuelsPage />
-                    </AdminRoute>
-                  }
-                />
-                <Route
                   path="/admin/reports"
                   element={
                     <AdminRoute>
@@ -391,31 +379,6 @@ function App() {
                 <Route path="/tools/lore-counter" element={<LoreCounterGuidePage />} />
                 <Route path="/tools/lore-counter/app" element={<LoreCounterPage />} />
                 <Route path="/tools/lore-counter/:roomId" element={<LoreCounterPage />} />
-                {/* Duel routes */}
-                <Route
-                  path="/duel"
-                  element={
-                    <ProtectedRoute>
-                      <DuelLobbyPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/duel/:roomId"
-                  element={
-                    <ProtectedRoute>
-                      <DuelRoomPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/duel/:roomId/game"
-                  element={
-                    <ProtectedRoute>
-                      <DuelGamePage />
-                    </ProtectedRoute>
-                  }
-                />
                 {/* Game Modes routes */}
                 <Route path="/game-modes" element={<GameModesPage />} />
                 <Route path="/game-modes/official" element={<GameModeOfficialPage />} />

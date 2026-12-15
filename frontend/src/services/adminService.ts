@@ -22,7 +22,6 @@ export interface AdminUser {
     collectionCount: number;
     wishlistCount: number;
     tradelistCount: number;
-    duelsCount: number;
   };
   teamName: string | null;
 }
@@ -60,7 +59,6 @@ export interface GlobalStats {
     totalDecks: number;
     totalTeams: number;
     totalTournaments: number;
-    totalDuels: number;
     totalLikes: number;
     usersWithCollection: number;
   };
@@ -69,7 +67,6 @@ export interface GlobalStats {
     newDecksLast7Days: number;
     newTeamsLast7Days: number;
     newTournamentsLast7Days: number;
-    newDuelsLast7Days: number;
   };
 }
 
@@ -182,7 +179,7 @@ export async function getUsers(params?: {
   role?: 'USER' | 'MODERATOR' | 'ADMIN';
   page?: number;
   limit?: number;
-  sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'duels' | 'createdAt';
+  sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
 }) {
   const response = await api.get<{ users: AdminUser[]; pagination: Pagination }>(
@@ -316,7 +313,6 @@ export interface MonthlyGrowthData {
   decks: number;
   teams: number;
   tournaments: number;
-  duels: number;
 }
 
 export async function getMonthlyGrowth(months?: number) {
@@ -334,81 +330,6 @@ export interface LanguageDistribution {
 
 export async function getLanguageDistribution() {
   const response = await api.get<LanguageDistribution[]>('/admin/analytics/language-distribution');
-  return response.data;
-}
-
-// ============================================
-// DUELS
-// ============================================
-
-export type DuelRoomStatus =
-  | 'WAITING'
-  | 'DECK_SELECTION'
-  | 'TOSS'
-  | 'STARTING_HANDS'
-  | 'MULLIGAN'
-  | 'IN_PROGRESS'
-  | 'BETWEEN_GAMES'
-  | 'COMPLETED'
-  | 'ABANDONED';
-
-export interface AdminDuel {
-  id: string;
-  status: DuelRoomStatus;
-  format: string;
-  matchFormat: string;
-  options: {
-    allowSpectators: boolean;
-    spectatorCanSeeHands: boolean;
-    trainingMode: boolean;
-    revealedHands: boolean;
-  };
-  createdAt: string;
-  host: {
-    id: string;
-    displayName: string;
-    avatar: string | null;
-  } | null;
-  guest: {
-    id: string;
-    displayName: string;
-    avatar: string | null;
-  } | null;
-  hostDeck: {
-    id: string;
-    name: string;
-    colors: string[];
-  } | null;
-  guestDeck: {
-    id: string;
-    name: string;
-    colors: string[];
-  } | null;
-}
-
-export type DeckFormatType = 'INFINITY' | 'CORE';
-export type MatchFormatType = 'BO1' | 'BO3' | 'BO5';
-
-export async function getDuels(params?: {
-  page?: number;
-  limit?: number;
-  status?: DuelRoomStatus;
-  format?: DeckFormatType;
-  matchFormat?: MatchFormatType;
-  sortBy?: 'createdAt' | 'status';
-  sortOrder?: 'asc' | 'desc';
-}) {
-  const response = await api.get<{ duels: AdminDuel[]; pagination: Pagination }>(
-    '/admin/duels',
-    { params }
-  );
-  return response.data;
-}
-
-export async function closeDuelRoom(roomId: string) {
-  const response = await api.post<{ message: string; roomId: string; status: string }>(
-    `/admin/duels/${roomId}/close`
-  );
   return response.data;
 }
 
@@ -515,26 +436,10 @@ export interface RoomStats {
     activeRooms: number;
     totalParticipants: number;
   };
-  duel: {
-    activeRooms: number;
-    byStatus: Record<string, number>;
-  };
 }
 
 export async function getRoomStats() {
   const response = await api.get<RoomStats>('/admin/room-stats');
-  return response.data;
-}
-
-export interface DuelCleanupResult {
-  message: string;
-  totalCleaned: number;
-  byStatus: Record<string, number>;
-  roomIds: string[];
-}
-
-export async function cleanupDuelRooms() {
-  const response = await api.post<DuelCleanupResult>('/admin/duel-rooms/cleanup');
   return response.data;
 }
 

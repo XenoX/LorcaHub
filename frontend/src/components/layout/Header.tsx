@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords, PieChart, Heart, Star, ArrowLeftRight, Sparkles, Gamepad2, FileWarning, ListChecks } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, PieChart, Heart, Star, ArrowLeftRight, Sparkles, Gamepad2, FileWarning, ListChecks } from 'lucide-react';
 import { FlagFR, FlagGB, FlagDE, FlagIT, FlagES } from '../common/LanguageFlags';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -76,7 +76,7 @@ export function Header() {
   // Check if any route in a dropdown is active
   const isCardsDropdownActive = isActive('/cards') || isActive('/popular-cards') || isActivePath('/collection');
   const isDecksDropdownActive = isActivePath('/decks');
-  const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments') || isActivePath('/duel');
+  const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments');
   const isToolsDropdownActive = isActivePath('/tools') || isActivePath('/game-modes') || isActive('/statistics') || isActive('/errata');
   const isCreatorsActive = isActivePath('/creators');
 
@@ -342,18 +342,6 @@ export function Header() {
                     >
                       <Trophy className="w-4 h-4" />
                       {t.nav.tournaments}
-                    </Link>
-                    <Link
-                      to="/duel"
-                      onClick={closeDropdown}
-                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
-                        isActivePath('/duel')
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                      }`}
-                    >
-                      <Swords className="w-4 h-4" />
-                      {t.nav.duel || 'Duel'}
                     </Link>
                   </div>
                 </>
@@ -935,18 +923,6 @@ export function Header() {
                         >
                           <Calculator className="w-4 h-4" />
                           {t.nav.loreCounter}
-                        </Link>
-                        <Link
-                          to="/duel"
-                          onClick={() => closeMobileMenu()}
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-                            isActivePath('/duel')
-                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                          }`}
-                        >
-                          <Swords className="w-4 h-4" />
-                          {t.nav.duel || 'Duel'}
                         </Link>
                         <Link
                           to="/tools/proxy"
