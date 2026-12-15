@@ -21,6 +21,7 @@ function DraggableHandCard({
   isSelected,
   isMobile,
   containerWidth,
+  cardWidth,
   onSelect,
   onZoom,
 }: {
@@ -30,6 +31,7 @@ function DraggableHandCard({
   isSelected: boolean;
   isMobile: boolean;
   containerWidth: number;
+  cardWidth: number;
   onSelect: (card: CardInGame) => void;
   onZoom: (card: CardInGame) => void;
 }) {
@@ -53,7 +55,11 @@ function DraggableHandCard({
     let maxAngle: number;
     let spread: number;
 
-    if (containerWidth < 800) {
+    if (containerWidth < 500) {
+      // Phones: a flatter fan so the outer cards stay on screen
+      maxAngle = Math.min(8, totalCards * 1.2);
+      spread = 0;
+    } else if (containerWidth < 800) {
       maxAngle = Math.min(18, totalCards * 2);
       spread = normalizedPos * 6;
     } else if (containerWidth < 1100) {
@@ -68,13 +74,6 @@ function DraggableHandCard({
     return { rotation, spreadX: spread };
   };
 
-  // Card width based on count and container
-  const getCardWidth = () => {
-    if (containerWidth < 600) return totalCards > 8 ? 88 : totalCards > 5 ? 104 : 120;
-    if (containerWidth < 900) return totalCards > 10 ? 112 : totalCards > 6 ? 128 : 152;
-    return totalCards > 12 ? 128 : totalCards > 8 ? 148 : totalCards > 5 ? 172 : 200;
-  };
-
   // Overlap based on card count
   const getOverlap = () => {
     if (totalCards > 14) return 0.80;
@@ -85,7 +84,6 @@ function DraggableHandCard({
   };
 
   const { rotation, spreadX } = getFanTransform();
-  const cardWidth = getCardWidth();
   const overlap = getOverlap();
   const visibleWidth = cardWidth * (1 - overlap);
   const baseTranslateY = isSelected ? 15 : 35;
@@ -135,6 +133,16 @@ function DraggableHandCard({
   );
 }
 
+// Card width based on count and container
+function getCardWidth(containerWidth: number, totalCards: number): number {
+  if (containerWidth < 600) return totalCards > 8 ? 88 : totalCards > 5 ? 104 : 120;
+  if (containerWidth < 900) return totalCards > 10 ? 112 : totalCards > 6 ? 128 : 152;
+  return totalCards > 12 ? 128 : totalCards > 8 ? 148 : totalCards > 5 ? 172 : 200;
+}
+
+const MAX_HAND_HEIGHT = 180;
+const MIN_HAND_HEIGHT = 84;
+
 export function SimulatorHandBar({
   hand,
   onCardClick,
@@ -150,6 +158,7 @@ export function SimulatorHandBar({
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
   const [previewCard, setPreviewCard] = useState<CardInGame | null>(null);
   const [containerWidth, setContainerWidth] = useState(1000);
+  const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight);
   const [showDeckSubmenu, setShowDeckSubmenu] = useState(false);
 
   // Measure container width
@@ -158,6 +167,7 @@ export function SimulatorHandBar({
       if (containerRef.current) {
         setContainerWidth(containerRef.current.offsetWidth);
       }
+      setViewportHeight(window.innerHeight);
     };
     measure();
     window.addEventListener('resize', measure);
@@ -217,8 +227,11 @@ export function SimulatorHandBar({
     }
   };
 
-  // Hand height
-  const handHeight = hand.length > 0 ? 180 : 48;
+  // Hand height: 180px on desktop, about a fifth of the screen height on phones and tablets.
+  // Cards are shifted down by 35% of their height, about 0.9 x their width stays visible.
+  const maxHandHeight = Math.round(Math.min(MAX_HAND_HEIGHT, Math.max(MIN_HAND_HEIGHT, viewportHeight * 0.22)));
+  const cardWidth = Math.round(Math.min(getCardWidth(containerWidth, hand.length), maxHandHeight * 1.12));
+  const handHeight = hand.length > 0 ? Math.min(maxHandHeight, Math.round(cardWidth * 0.95) + 8) : isMobile ? 36 : 48;
 
   return (
     <>
@@ -325,7 +338,7 @@ export function SimulatorHandBar({
         className={`relative transition-colors ${
           isHandOver && !isMobile ? 'bg-green-400/15 ring-2 ring-green-400/50 ring-inset shadow-[inset_0_0_25px_rgba(74,222,128,0.1)]' : ''
         }`}
-        style={{ height: handHeight, zIndex: 40 }}
+        style={{ height: handHeight, zIndex: 40, marginBottom: 'env(safe-area-inset-bottom)' }}
       >
         {hand.length === 0 ? (
           <div className="flex items-center justify-center h-full">
@@ -341,6 +354,7 @@ export function SimulatorHandBar({
               isSelected={selectedCard?.instanceId === card.instanceId}
               isMobile={isMobile}
               containerWidth={containerWidth}
+              cardWidth={cardWidth}
               onSelect={handleSelect}
               onZoom={handleZoom}
             />

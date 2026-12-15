@@ -92,10 +92,11 @@ export function SimulatorCard({
   };
 
   // Size classes
+  // Desktop sizes from lg up, smaller cards on tablets and phones (short = phone in landscape)
   const sizeClasses = {
-    small: 'w-28 sm:w-32',
-    medium: 'w-36 sm:w-40 md:w-44',
-    large: 'w-44 sm:w-48 md:w-52',
+    small: 'w-14 sm:w-16 md:w-24 lg:w-32 short:w-12',
+    medium: 'w-20 sm:w-24 md:w-32 lg:w-44 short:w-16',
+    large: 'w-24 sm:w-28 md:w-40 lg:w-52 short:w-20',
   };
 
   const stackCount = card.stackedCards?.length || 0;
@@ -135,8 +136,8 @@ export function SimulatorCard({
         />
       )}
 
-      {/* Zoom icon */}
-      {onViewCard && (
+      {/* Zoom icon (touch devices zoom from the card menu) */}
+      {onViewCard && !isMobile && (
         <button
           onClick={handleZoomClick}
           onPointerDown={handleZoomPointerDown}

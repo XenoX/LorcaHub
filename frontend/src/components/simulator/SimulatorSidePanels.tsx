@@ -54,7 +54,7 @@ export function SimulatorSidePanels({
 
   return (
     <div
-      className="bg-gray-800 border-l border-gray-700 flex flex-col h-full relative"
+      className="bg-gray-800 border-l border-gray-700 hidden lg:flex flex-col h-full relative flex-shrink-0"
       style={{ width: panelWidth, minWidth: MIN_WIDTH }}
     >
       {/* Resize handle */}
@@ -84,7 +84,7 @@ export function SimulatorSidePanels({
 
 // ─── Probabilities Panel ─────────────────────────────────────────
 
-function ProbabilitiesPanel({ deck, panelWidth }: { deck: CardInGame[]; panelWidth: number }) {
+export function ProbabilitiesPanel({ deck, panelWidth }: { deck: CardInGame[]; panelWidth: number }) {
   const { t, language } = useLanguage();
   const [selectedCardIds, setSelectedCardIds] = useState<Set<number>>(new Set());
   const probabilities = useDeckProbabilities(deck);

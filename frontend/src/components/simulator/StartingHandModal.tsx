@@ -113,8 +113,8 @@ export function StartingHandModal({ isOpen, allCards, onComplete, onClose }: Sta
 
   if (mode === 'choice') {
     return (
-      <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-        <div className="bg-gray-900 rounded-2xl p-8 max-w-2xl w-full border border-gray-700 relative">
+      <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 sm:p-4">
+        <div className="bg-gray-900 rounded-2xl p-5 sm:p-8 short:p-4 max-w-2xl w-full max-h-[95dvh] overflow-y-auto border border-gray-700 relative">
           {onClose && (
             <button
               onClick={onClose}
@@ -124,13 +124,13 @@ export function StartingHandModal({ isOpen, allCards, onComplete, onClose }: Sta
               <X className="h-6 w-6" />
             </button>
           )}
-          <div className="text-center mb-8">
+          <div className="text-center mb-5 sm:mb-8 short:mb-3">
             <div className="flex items-center justify-center gap-3 mb-3">
-              <Sparkles className="w-8 h-8 text-amber-400" />
-              <h2 className="text-3xl font-bold text-white">
+              <Sparkles className="w-6 h-6 sm:w-8 sm:h-8 text-amber-400" />
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">
                 {t.simulator?.startingHandTitle || 'Starting Hand'}
               </h2>
-              <Sparkles className="w-8 h-8 text-amber-400" />
+              <Sparkles className="w-6 h-6 sm:w-8 sm:h-8 text-amber-400" />
             </div>
             <p className="text-gray-400">
               {t.simulator?.startingHandDescription || 'Choose how you want to start your game simulation.'}
@@ -140,14 +140,14 @@ export function StartingHandModal({ isOpen, allCards, onComplete, onClose }: Sta
           <div className="space-y-4">
             <button
               onClick={handleClassicMode}
-              className="w-full px-8 py-6 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-bold rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] text-lg group"
+              className="w-full px-4 py-4 sm:px-8 sm:py-6 short:py-3 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-bold rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] text-lg group"
             >
-              <div className="flex items-center gap-5">
-                <div className="bg-white/20 p-4 rounded-xl group-hover:bg-white/30 transition-colors">
+              <div className="flex items-center gap-3 sm:gap-5">
+                <div className="bg-white/20 p-3 sm:p-4 short:p-2 rounded-xl group-hover:bg-white/30 transition-colors">
                   <Shuffle className="w-8 h-8" />
                 </div>
                 <div className="text-left flex-1">
-                  <div className="text-xl font-bold mb-1">
+                  <div className="text-lg sm:text-xl font-bold mb-1">
                     {t.simulator?.classicMode || 'Classic Mode'}
                   </div>
                   <div className="text-sm opacity-80">
@@ -159,14 +159,14 @@ export function StartingHandModal({ isOpen, allCards, onComplete, onClose }: Sta
 
             <button
               onClick={handleManualMode}
-              className="w-full px-8 py-6 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] text-lg group"
+              className="w-full px-4 py-4 sm:px-8 sm:py-6 short:py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] text-lg group"
             >
-              <div className="flex items-center gap-5">
-                <div className="bg-white/20 p-4 rounded-xl group-hover:bg-white/30 transition-colors">
+              <div className="flex items-center gap-3 sm:gap-5">
+                <div className="bg-white/20 p-3 sm:p-4 short:p-2 rounded-xl group-hover:bg-white/30 transition-colors">
                   <MousePointerClick className="w-8 h-8" />
                 </div>
                 <div className="text-left flex-1">
-                  <div className="text-xl font-bold mb-1">
+                  <div className="text-lg sm:text-xl font-bold mb-1">
                     {t.simulator?.manualMode || 'Manual Selection'}
                   </div>
                   <div className="text-sm opacity-80">
@@ -183,10 +183,10 @@ export function StartingHandModal({ isOpen, allCards, onComplete, onClose }: Sta
 
   // Manual mode - card selection
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-gray-900 rounded-2xl p-8 max-w-[95vw] w-full max-h-[90vh] overflow-y-auto border border-gray-700">
-        <div className="mb-6">
-          <h2 className="text-3xl font-bold text-white mb-2">
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-0 sm:p-4 overflow-y-auto">
+      <div className="bg-gray-900 sm:rounded-2xl p-4 sm:p-8 max-w-full sm:max-w-[95vw] w-full h-full sm:h-auto sm:max-h-[90dvh] overflow-y-auto border-0 sm:border border-gray-700">
+        <div className="mb-4 sm:mb-6">
+          <h2 className="text-xl sm:text-3xl font-bold text-white mb-2">
             {t.simulator?.selectStartingHand || 'Select Your Starting Hand'}
           </h2>
           <p className="text-gray-400">
@@ -204,7 +204,7 @@ export function StartingHandModal({ isOpen, allCards, onComplete, onClose }: Sta
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-4 mb-6 justify-center">
+        <div className="flex flex-wrap gap-2 sm:gap-4 mb-6 justify-center">
           {Array.from(uniqueCards.values())
             .sort((a, b) => a.card.cost - b.card.cost)
             .map((cardInstance) => {
@@ -264,7 +264,7 @@ export function StartingHandModal({ isOpen, allCards, onComplete, onClose }: Sta
                   <img
                     src={imageUrl}
                     alt={cardName}
-                    className="w-40 h-auto rounded-lg shadow-lg pointer-events-none"
+                    className="w-24 sm:w-32 md:w-40 h-auto rounded-lg shadow-lg pointer-events-none"
                   />
                   {selectedCount > 0 && (
                     <div className="absolute top-2 right-2 bg-purple-600 text-white font-bold rounded-full w-8 h-8 flex items-center justify-center shadow-lg">
@@ -280,7 +280,7 @@ export function StartingHandModal({ isOpen, allCards, onComplete, onClose }: Sta
           })}
         </div>
 
-        <div className="flex gap-4 justify-center border-t border-gray-700 pt-6">
+        <div className="flex gap-3 sm:gap-4 justify-center border-t border-gray-700 pt-4 sm:pt-6 sticky bottom-0 bg-gray-900 pb-1">
           <button
             onClick={() => {
               setMode('choice');

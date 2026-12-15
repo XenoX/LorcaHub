@@ -21,6 +21,10 @@ export default {
       screens: {},
     },
     extend: {
+      screens: {
+        // Phones in landscape: very little height, used by the game simulator to compact its layout
+        short: { raw: '(max-height: 500px)' },
+      },
       colors: {
         // Lorcana ink colors
         amber: {

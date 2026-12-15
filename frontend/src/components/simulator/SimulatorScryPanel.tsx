@@ -205,7 +205,7 @@ function Zone({
               <img
                 src={imageUrl}
                 alt={cardName}
-                className="w-20 md:w-24 h-auto rounded-lg shadow-lg"
+                className="w-16 sm:w-20 md:w-24 h-auto rounded-lg shadow-lg"
                 draggable={false}
               />
             </div>
@@ -272,12 +272,15 @@ function ScryActionButton({
   label,
   color,
   disabled,
+  compact,
 }: {
   onClick: () => void;
   icon: React.ReactNode;
   label: string;
   color: string;
   disabled?: boolean;
+  /** Icon only on phones */
+  compact?: boolean;
 }) {
   const colorMap: Record<string, string> = {
     blue: 'border-blue-500/50 text-blue-400 hover:bg-blue-500/20',
@@ -292,6 +295,7 @@ function ScryActionButton({
     <button
       onClick={onClick}
       disabled={disabled}
+      title={label}
       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${
         disabled
           ? 'opacity-40 cursor-not-allowed border-gray-700 text-gray-600'
@@ -299,7 +303,7 @@ function ScryActionButton({
       }`}
     >
       {icon}
-      <span className="text-xs">{label}</span>
+      <span className={compact ? 'hidden sm:inline text-xs' : 'text-xs'}>{label}</span>
     </button>
   );
 }
@@ -397,7 +401,7 @@ export function SimulatorScryPanel({
   // Minimized badge
   if (isMinimized) {
     return (
-      <div className="fixed top-4 right-4 z-50">
+      <div className="fixed top-14 md:top-4 right-4 z-50">
         <button
           onClick={() => setIsMinimized(false)}
           className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 transition-colors"
@@ -413,16 +417,16 @@ export function SimulatorScryPanel({
   return (
     <>
       {/* Bottom overlay (hand dimmed) */}
-      <div className="fixed inset-x-0 top-auto bottom-0 h-44 bg-black/50 z-[51]" />
+      <div className="hidden md:block fixed inset-x-0 top-auto bottom-0 h-44 bg-black/50 z-[51]" />
 
       {/* Main overlay */}
-      <div className="fixed inset-x-0 top-0 bottom-44 bg-black/50 flex items-start justify-center z-50 p-0 md:p-4">
-        <div className="bg-gray-900 p-4 md:p-6 md:rounded-xl w-full h-full overflow-y-auto border-0 md:border-2 md:border-gray-700">
+      <div className="fixed inset-x-0 top-0 bottom-0 md:bottom-44 bg-black/50 flex items-start justify-center z-50 p-0 md:p-4">
+        <div className="bg-gray-900 p-3 md:p-6 md:rounded-xl w-full h-full overflow-y-auto border-0 md:border-2 md:border-gray-700">
           {/* Header */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <Eye className="w-6 h-6 text-purple-400" />
-              <h2 className="text-xl font-bold text-white">
+          <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
+            <div className="flex items-center gap-2 md:gap-3 min-w-0">
+              <Eye className="w-5 h-5 md:w-6 md:h-6 text-purple-400 flex-shrink-0" />
+              <h2 className="text-base md:text-xl font-bold text-white truncate">
                 {(t.simulator?.scryTitle || 'Look at cards from deck')}
               </h2>
             </div>
@@ -434,6 +438,7 @@ export function SimulatorScryPanel({
                   icon={<Plus className="w-4 h-4" />}
                   label={`${t.simulator?.digDeeper || 'Dig deeper'} (+1)`}
                   color="purple"
+                  compact
                 />
               )}
               {/* Minimize */}
@@ -443,6 +448,7 @@ export function SimulatorScryPanel({
                   icon={<Monitor className="w-4 h-4" />}
                   label={t.simulator?.minimize || 'Minimize'}
                   color="gray"
+                  compact
                 />
               )}
               <button onClick={onCancel} className="p-2 text-gray-400 hover:text-white">
@@ -692,7 +698,7 @@ export function SimulatorScryPanel({
           </div>
 
           {/* Actions footer */}
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-end gap-3 sticky bottom-0 bg-gray-900 py-2">
             <button
               onClick={onCancel}
               className="px-6 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"

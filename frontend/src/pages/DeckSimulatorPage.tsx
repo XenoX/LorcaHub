@@ -14,7 +14,9 @@ import { isActionCard } from '../utils/gameSimulatorUtils';
 import { SimulatorControlPanel } from '../components/simulator/SimulatorControlPanel';
 import { SimulatorBoard } from '../components/simulator/SimulatorBoard';
 import { SimulatorHandBar } from '../components/simulator/SimulatorHandBar';
-import { SimulatorSidePanels } from '../components/simulator/SimulatorSidePanels';
+import { SimulatorSidePanels, ProbabilitiesPanel } from '../components/simulator/SimulatorSidePanels';
+import { SimulatorMobileTopBar } from '../components/simulator/SimulatorMobileTopBar';
+import { SimulatorSheet } from '../components/simulator/SimulatorSheet';
 import { StartingHandModal } from '../components/simulator/StartingHandModal';
 import { MulliganModal } from '../components/simulator/MulliganModal';
 import { SimulatorScryPanel } from '../components/simulator/SimulatorScryPanel';
@@ -31,7 +33,8 @@ export function DeckSimulatorPage() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const { useDragMode } = useSimulatorDragMode();
+  const { useDragMode, isTouch } = useSimulatorDragMode();
+  // Click mode (action menus instead of drag & drop): touch devices and screens below 1024px
   const isMobile = !useDragMode;
 
   // Sensors with activation distance
@@ -56,6 +59,9 @@ export function DeckSimulatorPage() {
 
   // Options modal
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
+
+  // Probabilities sheet (below lg, where the side panel is hidden)
+  const [isProbabilitiesOpen, setIsProbabilitiesOpen] = useState(false);
 
   // Stacked cards modal
   const [stackedModalCard, setStackedModalCard] = useState<CardInGame | null>(null);
@@ -265,11 +271,14 @@ export function DeckSimulatorPage() {
     }
   };
 
-  // Card click handler (mobile action modal)
+  // Card click handler (click mode): board cards open the full card menu, hand and ink cards the action modal
   const handleCardClick = (card: CardInGame, source: CardActionSource, hideCardInfo: boolean = false) => {
-    if (isMobile) {
-      setActionModalState({ isOpen: true, card, source, hideCardInfo });
+    if (!isMobile) return;
+    if (source === 'board') {
+      setContextMenu({ card, position: { x: 0, y: 0 } });
+      return;
     }
+    setActionModalState({ isOpen: true, card, source, hideCardInfo });
   };
 
   // Board card context menu
@@ -338,7 +347,7 @@ export function DeckSimulatorPage() {
   // Loading state
   if (deckLoading || !deck) {
     return (
-      <div className="h-screen bg-gray-900 flex items-center justify-center">
+      <div className="h-[100dvh] bg-gray-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>
       </div>
     );
@@ -351,8 +360,26 @@ export function DeckSimulatorPage() {
       </Helmet>
 
       <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="h-screen flex overflow-hidden" style={{ backgroundColor: '#0f172a' }}>
-          {/* Left sidebar - Control Panel */}
+        <div className="h-[100dvh] flex flex-col md:flex-row short:flex-col overflow-clip" style={{ backgroundColor: '#0f172a' }}>
+          {/* Phones (and phones in landscape): compact top bar */}
+          <SimulatorMobileTopBar
+            deckName={deck.name}
+            turnCounter={state.turnCounter}
+            lore={state.lore}
+            handCount={state.hand.length}
+            deckCount={state.deck.length}
+            inkCount={state.inkZone.length}
+            inkUntapped={state.inkZone.filter((c) => !c.isTapped).length}
+            history={state.history}
+            onBack={handleBack}
+            onNextTurn={actions.nextTurn}
+            onUpdateLore={actions.updateLore}
+            onReset={actions.reset}
+            onOpenOptions={() => setIsOptionsOpen(true)}
+            onOpenProbabilities={() => setIsProbabilitiesOpen(true)}
+          />
+
+          {/* Tablets and desktop: left sidebar - Control Panel */}
           <SimulatorControlPanel
             deckName={deck.name}
             deckColors={deck.colors}
@@ -368,13 +395,15 @@ export function DeckSimulatorPage() {
             onUpdateLore={actions.updateLore}
             onReset={actions.reset}
             onOpenOptions={() => setIsOptionsOpen(true)}
+            onOpenProbabilities={() => setIsProbabilitiesOpen(true)}
             shortcuts={shortcuts}
           />
 
           {/* Main content area */}
-          <div className="flex-1 flex overflow-hidden relative">
-            <div className="flex-1 flex flex-col overflow-hidden">
-              <main className="flex-1 flex overflow-hidden">
+          <div className="flex-1 min-h-0 flex overflow-clip relative">
+            {/* overflow-clip, not hidden: the hand cards overflow downwards and a hidden overflow can still be scrolled */}
+            <div className="flex-1 min-w-0 flex flex-col overflow-clip">
+              <main className="flex-1 min-h-0 flex overflow-clip">
                 {/* Board area */}
                 <div className="flex-1 flex flex-col overflow-hidden">
                   <SimulatorBoard
@@ -420,8 +449,15 @@ export function DeckSimulatorPage() {
             />
             </div>
 
-            {/* Probabilities panel */}
+            {/* Probabilities panel (lg and up, a sheet below) */}
             <SimulatorSidePanels deck={state.deck} />
+            <SimulatorSheet
+              isOpen={isProbabilitiesOpen}
+              onClose={() => setIsProbabilitiesOpen(false)}
+              title={`${t.simulator?.probabilities || 'Probabilities'} (${state.deck.length})`}
+            >
+              <ProbabilitiesPanel deck={state.deck} panelWidth={Math.min(window.innerWidth, 512)} />
+            </SimulatorSheet>
           </div>
         </div>
 
@@ -601,6 +637,7 @@ export function DeckSimulatorPage() {
         isDefault={isDefault}
         playmatSelection={playmatSelection}
         onPlaymatSelect={setPlaymatSelection}
+        showShortcuts={!isTouch}
         onClose={() => setIsOptionsOpen(false)}
       />
 
@@ -629,6 +666,7 @@ export function DeckSimulatorPage() {
           onAlter={(card) => setAlterTargetCard(card)}
           onViewCard={(card) => setPreviewCard(card)}
           onClose={() => setContextMenu(null)}
+          asSheet={isMobile}
         />
       )}
 

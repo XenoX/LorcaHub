@@ -4,7 +4,9 @@ import { Droplet, Search, Shuffle, Eye, Hand, Minus, Plus } from 'lucide-react';
 import type { CardInGame } from '@/types/simulator.types';
 import { formatShortcut, type SimulatorShortcuts } from '@/types/keyboardShortcuts';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { SimulatorCard } from './SimulatorCard';
+import { SimulatorSheet } from './SimulatorSheet';
 
 interface SimulatorBoardProps {
   board: CardInGame[];
@@ -92,7 +94,7 @@ function DraggableHiddenInkZone({
             alt="Inked card"
             onClick={handleCardClick}
             onContextMenu={handleContextMenu}
-            className={`w-24 h-auto rounded shadow-lg hover:scale-110 transition-transform duration-200 ${
+            className={`w-10 sm:w-12 md:w-16 lg:w-24 short:w-9 h-auto rounded shadow-lg hover:scale-110 transition-transform duration-200 ${
               cardInstance.isTapped ? 'rotate-[33deg]' : ''
             }`}
             style={{ zIndex: index }}
@@ -100,7 +102,7 @@ function DraggableHiddenInkZone({
         );
       })}
       {inkZone.length > 8 && (
-        <div className="w-24 h-32 rounded bg-gray-700/80 flex items-center justify-center text-white text-base font-bold">
+        <div className="w-10 sm:w-12 md:w-16 lg:w-24 short:w-9 aspect-[5/7] rounded bg-gray-700/80 flex items-center justify-center text-white text-xs lg:text-base font-bold">
           +{inkZone.length - 8}
         </div>
       )}
@@ -136,10 +138,12 @@ export function SimulatorBoard({
   const [showDeckMenu, setShowDeckMenu] = useState(false);
   const [scryCount, setScryCount] = useState(2);
   const deckMenuRef = useRef<HTMLDivElement>(null);
+  // Phones (below md, or in landscape) get the deck menu as a bottom sheet instead of a popover above the deck
+  const isDeckMenuPopover = useMediaQuery('(min-width: 768px) and (min-height: 501px)');
 
-  // Close deck menu on outside click
+  // Close deck menu on outside click (popover only, the sheet has its own backdrop)
   useEffect(() => {
-    if (!showDeckMenu) return;
+    if (!showDeckMenu || !isDeckMenuPopover) return;
     const handleClick = (e: MouseEvent) => {
       if (deckMenuRef.current && !deckMenuRef.current.contains(e.target as Node)) {
         setShowDeckMenu(false);
@@ -154,7 +158,7 @@ export function SimulatorBoard({
       window.removeEventListener('mousedown', handleClick, true);
       window.removeEventListener('keydown', handleKey);
     };
-  }, [showDeckMenu]);
+  }, [showDeckMenu, isDeckMenuPopover]);
 
   // Droppables
   const { setNodeRef: setBoardRef, isOver: isBoardOver } = useDroppable({ id: 'board' });
@@ -189,6 +193,99 @@ export function SimulatorBoard({
     }
   };
 
+  const deckMenuItemPadding = isDeckMenuPopover ? 'px-3 py-2' : 'px-4 py-3';
+  const deckMenuItems = (
+    <>
+      {/* Search Deck */}
+      <button
+        onClick={() => { onSearchDeck?.(); setShowDeckMenu(false); }}
+        className={`w-full flex items-center gap-2.5 ${deckMenuItemPadding} text-sm text-amber-400 hover:bg-gray-700/80 transition-colors`}
+      >
+        <Search size={15} />
+        {t.simulator?.searchDeck || 'Search Deck'}
+      </button>
+
+      {/* Shuffle */}
+      <button
+        onClick={() => { onShuffle?.(); setShowDeckMenu(false); }}
+        disabled={deckCount === 0}
+        className={`w-full flex items-center gap-2.5 ${deckMenuItemPadding} text-sm text-gray-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
+      >
+        <Shuffle size={15} />
+        <span className="flex-1 text-left">{t.simulator?.shuffle || 'Shuffle Deck'}</span>
+        {shortcuts && !isMobile && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-gray-500">{formatShortcut(shortcuts.shuffle)}</kbd>}
+      </button>
+
+      <div className="border-t border-gray-700 my-1" />
+
+      {/* Ink From Deck */}
+      <button
+        onClick={() => { onInkFromDeck?.(); setShowDeckMenu(false); }}
+        disabled={deckCount === 0}
+        className={`w-full flex items-center gap-2.5 ${deckMenuItemPadding} text-sm text-cyan-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
+      >
+        <Droplet size={15} />
+        <span className="flex-1 text-left">{t.simulator?.inkFromDeck || 'Ink from deck'}</span>
+        {shortcuts && !isMobile && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-cyan-500/70">{formatShortcut(shortcuts.inkTopCard)}</kbd>}
+      </button>
+
+      {/* Reveal Top */}
+      <button
+        onClick={() => { onRevealTop?.(); setShowDeckMenu(false); }}
+        disabled={deckCount === 0}
+        className={`w-full flex items-center gap-2.5 ${deckMenuItemPadding} text-sm text-yellow-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
+      >
+        <Eye size={15} />
+        {t.simulator?.revealTopCard || 'Reveal top card'}
+      </button>
+
+      <div className="border-t border-gray-700 my-1" />
+
+      {/* Scry */}
+      <div className={`${deckMenuItemPadding}`}>
+        <div className="flex items-center gap-2 mb-2">
+          <Eye size={15} className="text-purple-400" />
+          <span className="text-sm text-purple-400">{t.simulator?.scry || 'Look at X cards'}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setScryCount(Math.max(1, scryCount - 1))}
+            className={`${isDeckMenuPopover ? 'p-1' : 'p-2.5'} rounded bg-gray-700 hover:bg-gray-600 text-white transition-colors`}
+          >
+            <Minus size={12} />
+          </button>
+          <span className="text-white text-sm font-bold w-6 text-center">{scryCount}</span>
+          <button
+            onClick={() => setScryCount(Math.min(deckCount || 1, scryCount + 1))}
+            className={`${isDeckMenuPopover ? 'p-1' : 'p-2.5'} rounded bg-gray-700 hover:bg-gray-600 text-white transition-colors`}
+          >
+            <Plus size={12} />
+          </button>
+          <button
+            onClick={() => { onStartScry?.(scryCount); setShowDeckMenu(false); }}
+            disabled={deckCount === 0}
+            className={`flex-1 px-2 ${isDeckMenuPopover ? 'py-1 text-xs' : 'py-2.5 text-sm'} rounded bg-purple-600 hover:bg-purple-700 text-white font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
+          >
+            {t.simulator?.scryValidate || 'Confirm'}
+          </button>
+        </div>
+      </div>
+
+      <div className="border-t border-gray-700 my-1" />
+
+      {/* Draw */}
+      <button
+        onClick={() => { onDraw?.(); setShowDeckMenu(false); }}
+        disabled={deckCount === 0}
+        className={`w-full flex items-center gap-2.5 ${deckMenuItemPadding} text-sm text-blue-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
+      >
+        <Hand size={15} />
+        <span className="flex-1 text-left">{t.simulator?.draw || 'Draw'}</span>
+        {shortcuts && !isMobile && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-blue-500/70">{formatShortcut(shortcuts.draw)}</kbd>}
+      </button>
+    </>
+  );
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden relative">
       {/* Playmat background */}
@@ -204,15 +301,15 @@ export function SimulatorBoard({
         {/* Main board area */}
         <div
           ref={setBoardRef}
-          className={`flex-1 p-4 transition-all overflow-auto ${
+          className={`flex-1 p-2 lg:p-4 short:p-1.5 transition-all overflow-auto ${
             isBoardOver ? 'bg-green-400/20 ring-3 ring-green-400/70 ring-inset shadow-[inset_0_0_30px_rgba(74,222,128,0.15)]' : ''
           }`}
         >
           {board.length === 0 ? (
             <div className="flex items-center justify-center h-full text-gray-500 text-center">
               <div>
-                <p className="text-lg mb-2">{t.simulator?.emptyBoard || 'No cards on board'}</p>
-                <p className="text-sm opacity-60">
+                <p className="text-sm md:text-lg mb-1 md:mb-2">{t.simulator?.emptyBoard || 'No cards on board'}</p>
+                <p className="text-xs md:text-sm opacity-60">
                   {isMobile
                     ? t.simulator?.tapToPlay || 'Click on a card to play'
                     : t.simulator?.dropCardHere || 'Drop a card here to play it'}
@@ -220,7 +317,7 @@ export function SimulatorBoard({
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-6 content-start">
+            <div className="flex flex-wrap gap-3 md:gap-4 lg:gap-6 short:gap-2 content-start">
               {board.map((card) => (
                 <SimulatorCard
                   key={card.instanceId}
@@ -243,18 +340,18 @@ export function SimulatorBoard({
           {/* Ink Zone */}
           <div
             ref={setInkRef}
-            className={`flex-1 p-3 border-r border-gray-700/50 transition-all ${
+            className={`flex-1 min-w-0 p-1.5 sm:p-2 lg:p-3 border-r border-gray-700/50 transition-all ${
               isInkOver ? 'bg-cyan-400/20 ring-2 ring-cyan-400/60 ring-inset shadow-[inset_0_0_20px_rgba(34,211,238,0.15)]' : ''
             }`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+            <div className="flex items-center justify-between gap-1 mb-1 lg:mb-2">
+              <h4 className="hidden sm:block text-[10px] lg:text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 {t.simulator?.inkZone || 'Ink'}
               </h4>
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5">
-                  <Droplet className="w-5 h-5 text-cyan-400 fill-cyan-400/30" />
-                  <span className="text-lg font-bold">
+                  <Droplet className="w-4 h-4 lg:w-5 lg:h-5 text-cyan-400 fill-cyan-400/30" />
+                  <span className="text-sm lg:text-lg font-bold">
                     <span className="text-cyan-300">{inkZone.filter((c) => !c.isTapped).length}</span>
                     <span className="text-gray-500">/{inkZone.length}</span>
                   </span>
@@ -262,7 +359,7 @@ export function SimulatorBoard({
                 {inkZone.length > 0 && (
                   <button
                     onClick={() => setShowAllInk(!showAllInk)}
-                    className="text-[10px] text-purple-400 hover:text-purple-300 transition-colors"
+                    className="text-[10px] text-purple-400 hover:text-purple-300 transition-colors px-1 py-1"
                   >
                     {showAllInk
                       ? t.simulator?.hide || 'Hide'
@@ -273,11 +370,11 @@ export function SimulatorBoard({
             </div>
 
             {inkZone.length === 0 ? (
-              <div className="flex items-center justify-center h-16 text-gray-600 text-xs">
+              <div className="flex items-center justify-center h-10 lg:h-16 text-gray-600 text-[10px] lg:text-xs text-center">
                 {t.simulator?.dropToInk || 'Drop to ink'}
               </div>
             ) : showAllInk ? (
-              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+              <div className="flex gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-x-visible lg:max-h-32 lg:overflow-y-auto pb-1">
                 {inkZone.map((cardInstance) => (
                   <SimulatorCard
                     key={cardInstance.instanceId}
@@ -305,13 +402,13 @@ export function SimulatorBoard({
           </div>
 
           {/* Deck */}
-          <div className="w-40 p-3 border-r border-gray-700/50 flex flex-col items-center justify-center relative" ref={deckMenuRef}>
-            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-              {t.simulator?.deck || 'Deck'} ({deckCount})
+          <div className="w-[4.5rem] sm:w-24 lg:w-40 p-1.5 sm:p-2 lg:p-3 border-r border-gray-700/50 flex flex-col items-center justify-center relative flex-shrink-0" ref={deckMenuRef}>
+            <h4 className="text-[10px] lg:text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1 lg:mb-2 whitespace-nowrap">
+              <span className="hidden sm:inline">{t.simulator?.deck || 'Deck'} </span>({deckCount})
             </h4>
             <button
               onClick={() => setShowDeckMenu(!showDeckMenu)}
-              className="relative w-28 h-[10rem] rounded-lg overflow-hidden hover:ring-2 hover:ring-purple-500 transition-all"
+              className="relative w-12 h-[4.25rem] sm:w-16 sm:h-[5.75rem] lg:w-28 lg:h-[10rem] short:w-10 short:h-14 rounded-lg overflow-hidden hover:ring-2 hover:ring-purple-500 transition-all"
               style={{
                 backgroundImage: deckCount > 0 ? 'url(/card-back.png)' : 'none',
                 backgroundSize: 'contain',
@@ -366,112 +463,34 @@ export function SimulatorBoard({
               )}
             </button>
 
-            {/* Deck dropdown menu */}
-            {showDeckMenu && (
+            {/* Deck menu: popover above the deck from md, bottom sheet on phones */}
+            {showDeckMenu && isDeckMenuPopover && (
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-gray-800 border border-gray-600 rounded-lg shadow-2xl py-1 min-w-[260px] z-50">
-                {/* Search Deck */}
-                <button
-                  onClick={() => { onSearchDeck?.(); setShowDeckMenu(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-amber-400 hover:bg-gray-700/80 transition-colors"
-                >
-                  <Search size={15} />
-                  {t.simulator?.searchDeck || 'Search Deck'}
-                </button>
-
-                {/* Shuffle */}
-                <button
-                  onClick={() => { onShuffle?.(); setShowDeckMenu(false); }}
-                  disabled={deckCount === 0}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-gray-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Shuffle size={15} />
-                  <span className="flex-1 text-left">{t.simulator?.shuffle || 'Shuffle Deck'}</span>
-                  {shortcuts && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-gray-500">{formatShortcut(shortcuts.shuffle)}</kbd>}
-                </button>
-
-                <div className="border-t border-gray-700 my-1" />
-
-                {/* Ink From Deck */}
-                <button
-                  onClick={() => { onInkFromDeck?.(); setShowDeckMenu(false); }}
-                  disabled={deckCount === 0}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-cyan-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Droplet size={15} />
-                  <span className="flex-1 text-left">{t.simulator?.inkFromDeck || 'Ink from deck'}</span>
-                  {shortcuts && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-cyan-500/70">{formatShortcut(shortcuts.inkTopCard)}</kbd>}
-                </button>
-
-                {/* Reveal Top */}
-                <button
-                  onClick={() => { onRevealTop?.(); setShowDeckMenu(false); }}
-                  disabled={deckCount === 0}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-yellow-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Eye size={15} />
-                  {t.simulator?.revealTopCard || 'Reveal top card'}
-                </button>
-
-                <div className="border-t border-gray-700 my-1" />
-
-                {/* Scry */}
-                <div className="px-3 py-2">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Eye size={15} className="text-purple-400" />
-                    <span className="text-sm text-purple-400">{t.simulator?.scry || 'Look at X cards'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setScryCount(Math.max(1, scryCount - 1))}
-                      className="p-1 rounded bg-gray-700 hover:bg-gray-600 text-white transition-colors"
-                    >
-                      <Minus size={12} />
-                    </button>
-                    <span className="text-white text-sm font-bold w-6 text-center">{scryCount}</span>
-                    <button
-                      onClick={() => setScryCount(Math.min(deckCount || 1, scryCount + 1))}
-                      className="p-1 rounded bg-gray-700 hover:bg-gray-600 text-white transition-colors"
-                    >
-                      <Plus size={12} />
-                    </button>
-                    <button
-                      onClick={() => { onStartScry?.(scryCount); setShowDeckMenu(false); }}
-                      disabled={deckCount === 0}
-                      className="flex-1 px-2 py-1 rounded bg-purple-600 hover:bg-purple-700 text-white text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      {t.simulator?.scryValidate || 'Confirm'}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="border-t border-gray-700 my-1" />
-
-                {/* Draw */}
-                <button
-                  onClick={() => { onDraw?.(); setShowDeckMenu(false); }}
-                  disabled={deckCount === 0}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-blue-400 hover:bg-gray-700/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Hand size={15} />
-                  <span className="flex-1 text-left">{t.simulator?.draw || 'Draw'}</span>
-                  {shortcuts && <kbd className="px-1.5 py-0.5 text-[10px] bg-white/10 rounded text-blue-500/70">{formatShortcut(shortcuts.draw)}</kbd>}
-                </button>
+                {deckMenuItems}
               </div>
             )}
+            <SimulatorSheet
+              isOpen={showDeckMenu && !isDeckMenuPopover}
+              onClose={() => setShowDeckMenu(false)}
+              title={`${t.simulator?.deck || 'Deck'} (${deckCount})`}
+              contentClassName="py-1"
+            >
+              {deckMenuItems}
+            </SimulatorSheet>
           </div>
 
           {/* Discard */}
           <div
             ref={setDiscardRef}
-            className={`w-40 p-3 flex flex-col items-center justify-center cursor-pointer transition-all ${
+            className={`w-[4.5rem] sm:w-24 lg:w-40 p-1.5 sm:p-2 lg:p-3 flex flex-col items-center justify-center cursor-pointer transition-all flex-shrink-0 ${
               isDiscardOver ? 'bg-red-400/20 ring-2 ring-red-400/60 ring-inset shadow-[inset_0_0_20px_rgba(248,113,113,0.15)]' : ''
             }`}
             onClick={onDiscardClick}
           >
-            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-              {t.simulator?.discard || 'Discard'} ({discard.length})
+            <h4 className="text-[10px] lg:text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1 lg:mb-2 whitespace-nowrap">
+              <span className="hidden sm:inline">{t.simulator?.discard || 'Discard'} </span>({discard.length})
             </h4>
-            <div className="w-28 h-[10rem] rounded-lg overflow-hidden">
+            <div className="w-12 h-[4.25rem] sm:w-16 sm:h-[5.75rem] lg:w-28 lg:h-[10rem] short:w-10 short:h-14 rounded-lg overflow-hidden">
               {topDiscardCard ? (
                 <img
                   src={topDiscardImageUrl}

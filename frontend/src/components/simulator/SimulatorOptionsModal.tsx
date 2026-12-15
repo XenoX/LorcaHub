@@ -17,6 +17,8 @@ interface SimulatorOptionsModalProps {
   playmatSelection: PlaymatSelection;
   onPlaymatSelect: (selection: PlaymatSelection) => void;
   // Close
+  /** Keyboard shortcuts are pointless on touch devices: only the playmat tab is shown */
+  showShortcuts?: boolean;
   onClose: () => void;
 }
 
@@ -31,10 +33,13 @@ export function SimulatorOptionsModal({
   isDefault,
   playmatSelection,
   onPlaymatSelect,
+  showShortcuts = true,
   onClose,
 }: SimulatorOptionsModalProps) {
   const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState<Tab>('shortcuts');
+  const [selectedTab, setActiveTab] = useState<Tab>('shortcuts');
+  // Touch detection can resolve after the first render: fall back to the playmat tab
+  const activeTab: Tab = showShortcuts ? selectedTab : 'playmat';
   const [editingAction, setEditingAction] = useState<keyof SimulatorShortcuts | null>(null);
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
 
@@ -170,7 +175,7 @@ export function SimulatorOptionsModal({
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-gray-700">
+        <div className={`border-b border-gray-700 ${showShortcuts ? 'flex' : 'hidden'}`}>
           <button
             onClick={() => setActiveTab('shortcuts')}
             className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${

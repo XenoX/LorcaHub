@@ -19,6 +19,7 @@ import {
 import type { CardInGame } from '@/types/simulator.types';
 import { CardType } from '@/types/card.types';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { SimulatorSheet } from './SimulatorSheet';
 
 interface SimulatorBoardCardContextMenuProps {
   card: CardInGame;
@@ -39,6 +40,8 @@ interface SimulatorBoardCardContextMenuProps {
   onAlter: (card: CardInGame) => void;
   onViewCard: (card: CardInGame) => void;
   onClose: () => void;
+  /** Touch devices: render as a bottom sheet with inline submenus instead of a floating menu */
+  asSheet?: boolean;
 }
 
 export function SimulatorBoardCardContextMenu({
@@ -60,8 +63,9 @@ export function SimulatorBoardCardContextMenu({
   onAlter,
   onViewCard,
   onClose,
+  asSheet = false,
 }: SimulatorBoardCardContextMenuProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const menuRef = useRef<HTMLDivElement>(null);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const [menuPosition, setMenuPosition] = useState(position);
@@ -77,7 +81,7 @@ export function SimulatorBoardCardContextMenu({
 
   // Adjust position to stay within viewport
   useEffect(() => {
-    if (!menuRef.current) return;
+    if (asSheet || !menuRef.current) return;
     const rect = menuRef.current.getBoundingClientRect();
     const newPos = { ...position };
 
@@ -91,7 +95,7 @@ export function SimulatorBoardCardContextMenu({
     if (newPos.y < 0) newPos.y = 4;
 
     setMenuPosition(newPos);
-  }, [position]);
+  }, [position, asSheet]);
 
   // Close on escape or outside click
   useEffect(() => {
@@ -110,6 +114,12 @@ export function SimulatorBoardCardContextMenu({
       window.removeEventListener('mousedown', handleClick, true);
     };
   }, [onClose]);
+
+  const itemPadding = asSheet ? 'px-4 py-3' : 'px-3 py-2';
+  // Floating submenus beside the menu, or indented below their item in the sheet
+  const submenuClass = asSheet
+    ? 'ml-6 border-l border-gray-700'
+    : 'absolute left-full top-0 ml-1 bg-gray-800 border border-gray-600 rounded-lg shadow-2xl py-1';
 
   const handleAction = (action: () => void) => {
     action();
@@ -132,7 +142,7 @@ export function SimulatorBoardCardContextMenu({
     submenuId?: string;
   }) => (
     <button
-      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left hover:bg-gray-700/80 transition-colors ${color}`}
+      className={`w-full flex items-center gap-2.5 ${itemPadding} text-sm text-left hover:bg-gray-700/80 transition-colors ${color}`}
       onClick={() => {
         if (hasSubmenu && submenuId) {
           setOpenSubmenu(openSubmenu === submenuId ? null : submenuId);
@@ -141,6 +151,8 @@ export function SimulatorBoardCardContextMenu({
         }
       }}
       onMouseEnter={() => {
+        // Touch devices fire mouseenter on tap: submenus only open on click there
+        if (asSheet) return;
         if (hasSubmenu && submenuId) setOpenSubmenu(submenuId);
         else setOpenSubmenu(null);
       }}
@@ -167,7 +179,7 @@ export function SimulatorBoardCardContextMenu({
     onClick: () => void;
   }) => (
     <button
-      className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-700/80 transition-colors ${color}`}
+      className={`w-full flex items-center gap-2 ${itemPadding} text-sm text-left hover:bg-gray-700/80 transition-colors ${color}`}
       onClick={() => handleAction(onClick)}
     >
       {Icon && <Icon size={14} />}
@@ -175,13 +187,8 @@ export function SimulatorBoardCardContextMenu({
     </button>
   );
 
-  return createPortal(
-    <div
-      ref={menuRef}
-      className="fixed z-[200] bg-gray-800 border border-gray-600 rounded-lg shadow-2xl py-1 min-w-[200px] select-none"
-      style={{ left: menuPosition.x, top: menuPosition.y }}
-      onContextMenu={(e) => e.preventDefault()}
-    >
+  const items = (
+    <>
       {/* Zoom */}
       <MenuItem
         icon={Search}
@@ -230,7 +237,7 @@ export function SimulatorBoardCardContextMenu({
           submenuId="deck"
         />
         {openSubmenu === 'deck' && (
-          <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-600 rounded-lg shadow-2xl py-1 min-w-[160px]">
+          <div className={`${submenuClass} min-w-[160px]`}>
             <SubMenuItem
               icon={ArrowUp}
               label={t.simulator?.deckTop || 'Top'}
@@ -265,7 +272,7 @@ export function SimulatorBoardCardContextMenu({
           submenuId="boost"
         />
         {openSubmenu === 'boost' && (
-          <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-600 rounded-lg shadow-2xl py-1 min-w-[180px]">
+          <div className={`${submenuClass} min-w-[180px]`}>
             <SubMenuItem
               label={t.simulator?.boostFromDeck || 'From Deck'}
               color="text-purple-300"
@@ -319,7 +326,7 @@ export function SimulatorBoardCardContextMenu({
             submenuId="location"
           />
           {openSubmenu === 'location' && (
-            <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-600 rounded-lg shadow-2xl py-1 min-w-[180px]">
+            <div className={`${submenuClass} min-w-[180px]`}>
               {locationCards.map((loc) => {
                 const locName =
                   loc.card.translations[0]?.fullName || 'Location';
@@ -356,6 +363,29 @@ export function SimulatorBoardCardContextMenu({
         color="text-red-400"
         onClick={() => onDiscard(card)}
       />
+    </>
+  );
+
+  if (asSheet) {
+    const cardName =
+      card.card.translations.find((tr) => tr.language === language)?.fullName || card.card.translations[0]?.fullName;
+    return (
+      <SimulatorSheet isOpen onClose={onClose} title={cardName}>
+        <div ref={menuRef} className="py-1 select-none">
+          {items}
+        </div>
+      </SimulatorSheet>
+    );
+  }
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      className="fixed z-[200] bg-gray-800 border border-gray-600 rounded-lg shadow-2xl py-1 min-w-[200px] select-none"
+      style={{ left: menuPosition.x, top: menuPosition.y }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {items}
     </div>,
     document.body
   );
