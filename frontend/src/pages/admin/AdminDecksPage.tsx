@@ -1,10 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ListChecks } from 'lucide-react';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 import { getDecks, type AdminDeck, type Pagination } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { ColorIcons, ColorIcon } from '../../components/cards/ColorIcon';
+import { DeckKindToggle } from '../../components/decks/DeckKindToggle';
+import { toApiKind, type DeckKindFilter } from '../../utils/deckKind';
 
 const COLORS = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
 
@@ -15,7 +18,10 @@ export function AdminDecksPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters
+  // Filters (the kind lives in the URL: /admin/decks?kind=LIST shows the lists only)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const kindParam = searchParams.get('kind');
+  const kindFilter: DeckKindFilter = kindParam === 'DECK' || kindParam === 'LIST' ? kindParam : 'ALL';
   const [search, setSearch] = useState('');
   const [formatFilter, setFormatFilter] = useState<'INFINITY' | 'CORE' | ''>('');
   const [publicFilter, setPublicFilter] = useState<'all' | 'public' | 'private'>('all');
@@ -27,7 +33,7 @@ export function AdminDecksPage() {
 
   useEffect(() => {
     loadDecks();
-  }, [search, formatFilter, publicFilter, officialFilter, selectedColors, sortBy, sortOrder, currentPage]);
+  }, [search, kindFilter, formatFilter, publicFilter, officialFilter, selectedColors, sortBy, sortOrder, currentPage]);
 
   const loadDecks = async () => {
     try {
@@ -42,6 +48,8 @@ export function AdminDecksPage() {
       };
 
       if (search) params.search = search;
+      const kind = toApiKind(kindFilter);
+      if (kind) params.kind = kind;
       if (formatFilter) params.format = formatFilter;
       if (publicFilter !== 'all') params.isPublic = publicFilter === 'public';
       if (officialFilter !== 'all') params.isOfficial = officialFilter === 'official';
@@ -71,6 +79,16 @@ export function AdminDecksPage() {
   const getSortIcon = (column: 'createdAt' | 'sessions' | 'matches') => {
     if (sortBy !== column) return '↕';
     return sortOrder === 'asc' ? '↑' : '↓';
+  };
+
+  const handleKindChange = (value: DeckKindFilter) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === 'ALL') next.delete('kind');
+      else next.set('kind', value);
+      return next;
+    }, { replace: true });
+    setCurrentPage(1);
   };
 
   const handleSearchChange = (value: string) => {
@@ -105,6 +123,10 @@ export function AdminDecksPage() {
             >
               {t.admin.decks.backToDashboard}
             </Link>
+          </div>
+
+          <div className="mb-4">
+            <DeckKindToggle value={kindFilter} onChange={handleKindChange} />
           </div>
 
           {/* Filters */}
@@ -284,29 +306,53 @@ export function AdminDecksPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-700">
-                  {decks.map((deck) => (
-                    <tr key={deck.id} className="hover:bg-gray-750 transition-colors">
-                      <td className="px-6 py-4">
-                        <div>
-                          <p className="text-sm font-medium text-white">{deck.name}</p>
-                          <p className="text-xs text-gray-400 mt-1">
-                            {deck.authorDisplayName}
-                          </p>
+                  {decks.map((deck) => {
+                    // Lists are free card lists: no format rules, no play sessions, shown in teal
+                    const isList = deck.kind === 'LIST';
+                    return (
+                    <tr
+                      key={deck.id}
+                      className={`transition-colors ${isList ? 'bg-teal-500/[0.04] hover:bg-teal-500/10' : 'hover:bg-gray-750'}`}
+                    >
+                      <td className={`px-6 py-4 ${isList ? 'shadow-[inset_4px_0_0_#14b8a6]' : ''}`}>
+                        <div className="flex items-start gap-3">
+                          {isList && (
+                            <span className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-teal-500/20 text-teal-300" title={t.decks.lists.typeList}>
+                              <ListChecks className="h-4 w-4" />
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-medium text-white">{deck.name}</p>
+                              {isList && (
+                                <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-teal-500/20 text-teal-300 border border-teal-500/40">
+                                  {t.decks.lists.typeList}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {deck.authorDisplayName}
+                            </p>
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="px-2 py-1 text-xs font-medium rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/50">
-                          {deck.format}
-                        </span>
+                        {isList ? (
+                          <span className="text-sm text-gray-500">—</span>
+                        ) : (
+                          <span className="px-2 py-1 text-xs font-medium rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/50">
+                            {deck.format}
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <ColorIcons colors={deck.colors} size="sm" />
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
-                        {deck.stats.sessionsCount}
+                        {isList ? <span className="text-gray-500">—</span> : deck.stats.sessionsCount}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
-                        {deck.stats.matchesCount}
+                        {isList ? <span className="text-gray-500">—</span> : deck.stats.matchesCount}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-400">
                         <div className="flex gap-3">
@@ -335,14 +381,15 @@ export function AdminDecksPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <Link
                           to={`/decks/${deck.id}`}
-                          className="text-purple-400 hover:text-purple-300 transition-colors"
+                          className={`${isList ? 'text-teal-400 hover:text-teal-300' : 'text-purple-400 hover:text-purple-300'} transition-colors`}
                           target="_blank"
                         >
                           {t.admin.decks.view}
                         </Link>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

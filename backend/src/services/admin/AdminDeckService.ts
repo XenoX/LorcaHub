@@ -1,9 +1,10 @@
-import { PrismaClient, DeckFormat } from '@prisma/client';
+import { PrismaClient, DeckFormat, DeckKind } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
 export interface DeckListFilters {
   search?: string; // Search in deck name or author username
+  kind?: DeckKind; // DECK or LIST, both when undefined
   format?: DeckFormat;
   colors?: string[];
   isPublic?: boolean;
@@ -19,7 +20,7 @@ export class AdminDeckService {
    * Get paginated list of decks with filters
    */
   static async getAllDecks(filters: DeckListFilters = {}) {
-    const { search, format, colors, isPublic, isOfficial, sortBy = 'createdAt', sortOrder = 'desc', page = 1, limit = 50 } = filters;
+    const { search, kind, format, colors, isPublic, isOfficial, sortBy = 'createdAt', sortOrder = 'desc', page = 1, limit = 50 } = filters;
     const skip = (page - 1) * limit;
 
     // Build where clause
@@ -37,6 +38,10 @@ export class AdminDeckService {
           },
         },
       ];
+    }
+
+    if (kind) {
+      where.kind = kind;
     }
 
     if (format) {
@@ -72,6 +77,7 @@ export class AdminDeckService {
           id: true,
           name: true,
           description: true,
+          kind: true,
           format: true,
           colors: true,
           archetypes: true,

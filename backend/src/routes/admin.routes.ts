@@ -1,4 +1,5 @@
 import express from 'express';
+import { parseDeckKind } from '../utils/deckKind';
 import { authenticate } from '../middleware/auth';
 import { requireModerator, requireAdmin } from '../middleware/admin';
 import { AdminUserService } from '../services/admin/AdminUserService';
@@ -411,10 +412,11 @@ router.get('/users/:id', async (req: AuthRequest, res) => {
  */
 router.get('/decks', async (req: AuthRequest, res) => {
   try {
-    const { search, format, colors, isPublic, isOfficial, sortBy, sortOrder, page, limit } = req.query;
+    const { search, kind, format, colors, isPublic, isOfficial, sortBy, sortOrder, page, limit } = req.query;
 
     const result = await AdminDeckService.getAllDecks({
       search: search as string,
+      kind: parseDeckKind(kind),
       format: format as any,
       colors: colors ? (colors as string).split(',') : undefined,
       isPublic: isPublic === 'true' ? true : isPublic === 'false' ? false : undefined,

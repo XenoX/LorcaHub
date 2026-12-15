@@ -10,19 +10,22 @@ export class AdminAnalyticsService {
     const [
       totalUsers,
       totalDecks,
+      totalLists,
       totalTeams,
       totalTournaments,
       totalLikes,
       usersWithCollection,
       recentUsers,
       recentDecks,
+      recentLists,
       recentTeams,
       recentTournaments,
     ] = await Promise.all([
       // User stats
       prisma.user.count(),
-      // Deck stats
-      prisma.deck.count(),
+      // Deck stats: playable decks and free lists are counted apart
+      prisma.deck.count({ where: { kind: 'DECK' } }),
+      prisma.deck.count({ where: { kind: 'LIST' } }),
       // Team stats
       prisma.team.count(),
       // Tournament stats
@@ -43,6 +46,15 @@ export class AdminAnalyticsService {
       }),
       prisma.deck.count({
         where: {
+          kind: 'DECK',
+          createdAt: {
+            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+          },
+        },
+      }),
+      prisma.deck.count({
+        where: {
+          kind: 'LIST',
           createdAt: {
             gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
           },
@@ -68,6 +80,7 @@ export class AdminAnalyticsService {
       overview: {
         totalUsers,
         totalDecks,
+        totalLists,
         totalTeams,
         totalTournaments,
         totalLikes,
@@ -76,6 +89,7 @@ export class AdminAnalyticsService {
       recentActivity: {
         newUsersLast7Days: recentUsers,
         newDecksLast7Days: recentDecks,
+        newListsLast7Days: recentLists,
         newTeamsLast7Days: recentTeams,
         newTournamentsLast7Days: recentTournaments,
       },

@@ -30,6 +30,8 @@ export interface AdminDeck {
   id: string;
   name: string;
   description: string | null;
+  /** DECK = playable deck, LIST = free card list */
+  kind: 'DECK' | 'LIST';
   format: 'INFINITY' | 'CORE';
   colors: string[];
   archetypes: string[];
@@ -57,6 +59,7 @@ export interface GlobalStats {
   overview: {
     totalUsers: number;
     totalDecks: number;
+    totalLists: number;
     totalTeams: number;
     totalTournaments: number;
     totalLikes: number;
@@ -65,6 +68,7 @@ export interface GlobalStats {
   recentActivity: {
     newUsersLast7Days: number;
     newDecksLast7Days: number;
+    newListsLast7Days: number;
     newTeamsLast7Days: number;
     newTournamentsLast7Days: number;
   };
@@ -212,6 +216,7 @@ export async function getUserActivity(days?: number) {
 
 export async function getDecks(params?: {
   search?: string;
+  kind?: 'DECK' | 'LIST';
   format?: 'INFINITY' | 'CORE';
   colors?: string[];
   isPublic?: boolean;

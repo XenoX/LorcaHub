@@ -59,7 +59,7 @@ import {
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Euro, Star, Radio, TrendingUp, BookOpen, Link2, FileWarning } from 'lucide-react';
+import { Trophy, User, Layers, ListChecks, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Euro, Star, Radio, TrendingUp, BookOpen, Link2, FileWarning } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -78,7 +78,7 @@ interface AdminTournament {
 
 interface RecentItem {
   id: string;
-  type: 'user' | 'deck' | 'team' | 'tournament';
+  type: 'user' | 'deck' | 'list' | 'team' | 'tournament';
   name: string;
   subtitle?: string;
   createdAt: string;
@@ -275,7 +275,7 @@ export function AdminDashboard() {
     latestDecks.forEach(deck => {
       items.push({
         id: deck.id,
-        type: 'deck',
+        type: deck.kind === 'LIST' ? 'list' : 'deck',
         name: deck.name,
         subtitle: deck.authorDisplayName,
         createdAt: deck.createdAt,
@@ -328,6 +328,8 @@ export function AdminDashboard() {
         return <User size={16} className="text-blue-400" />;
       case 'deck':
         return <Layers size={16} className="text-purple-400" />;
+      case 'list':
+        return <ListChecks size={16} className="text-teal-400" />;
       case 'team':
         return <Users size={16} className="text-green-400" />;
       case 'tournament':
@@ -341,6 +343,8 @@ export function AdminDashboard() {
         return 'text-blue-400';
       case 'deck':
         return 'text-purple-400';
+      case 'list':
+        return 'text-teal-400';
       case 'team':
         return 'text-green-400';
       case 'tournament':
@@ -435,17 +439,31 @@ export function AdminDashboard() {
             </Link>
           </div>
 
-          <Link
-            to="/admin/decks"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-400 text-sm">{t.admin.dashboard.decks}</p>
-              <Layers size={20} className="text-purple-400" />
-            </div>
-            <p className="text-2xl font-bold text-white">{stats.overview.totalDecks.toLocaleString()}</p>
-            <p className="text-xs text-purple-400 mt-1">+{stats.recentActivity.newDecksLast7Days} (7j)</p>
-          </Link>
+          {/* Decks and lists: one tile, each half opens the admin list filtered on its kind */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 grid grid-cols-2 divide-x divide-gray-700 overflow-hidden">
+            <Link
+              to="/admin/decks?kind=DECK"
+              className="p-4 hover:bg-gray-750 hover:shadow-[inset_0_0_0_1px_rgba(168,85,247,0.5)] transition-all"
+            >
+              <div className="flex items-center justify-between mb-2 gap-2">
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.decks}</p>
+                <Layers size={20} className="text-purple-400 flex-shrink-0" />
+              </div>
+              <p className="text-2xl font-bold text-white">{stats.overview.totalDecks.toLocaleString()}</p>
+              <p className="text-xs text-purple-400 mt-1">+{stats.recentActivity.newDecksLast7Days} (7j)</p>
+            </Link>
+            <Link
+              to="/admin/decks?kind=LIST"
+              className="p-4 hover:bg-gray-750 hover:shadow-[inset_0_0_0_1px_rgba(20,184,166,0.5)] transition-all"
+            >
+              <div className="flex items-center justify-between mb-2 gap-2">
+                <p className="text-gray-400 text-sm">{t.decks.lists.kindLists}</p>
+                <ListChecks size={20} className="text-teal-400 flex-shrink-0" />
+              </div>
+              <p className="text-2xl font-bold text-white">{stats.overview.totalLists.toLocaleString()}</p>
+              <p className="text-xs text-teal-400 mt-1">+{stats.recentActivity.newListsLast7Days} (7j)</p>
+            </Link>
+          </div>
 
           <Link
             to="/admin/tournaments"
@@ -801,7 +819,7 @@ export function AdminDashboard() {
                     <div className="flex-shrink-0">
                       {item.type === 'user' && item.avatar ? (
                         <Avatar src={item.avatar} alt={item.name} size="sm" />
-                      ) : item.type === 'deck' && item.colors ? (
+                      ) : (item.type === 'deck' || item.type === 'list') && item.colors && item.colors.length > 0 ? (
                         <div className="w-10 h-8 flex items-center">
                           <ColorIcons colors={item.colors} size="sm" />
                         </div>
@@ -811,6 +829,7 @@ export function AdminDashboard() {
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
                           item.type === 'user' ? 'bg-blue-500/20' :
                           item.type === 'deck' ? 'bg-purple-500/20' :
+                          item.type === 'list' ? 'bg-teal-500/20' :
                           item.type === 'team' ? 'bg-green-500/20' :
                           'bg-yellow-500/20'
                         }`}>
@@ -834,14 +853,16 @@ export function AdminDashboard() {
                       <span className={`text-xs px-2 py-0.5 rounded ${
                         item.type === 'user' ? 'bg-blue-500/20 text-blue-400' :
                         item.type === 'deck' ? 'bg-purple-500/20 text-purple-400' :
+                        item.type === 'list' ? 'bg-teal-500/20 text-teal-300' :
                         item.type === 'team' ? 'bg-green-500/20 text-green-400' :
                         'bg-yellow-500/20 text-yellow-400'
                       }`}>
                         {item.type === 'user' ? 'User' :
                          item.type === 'deck' ? 'Deck' :
+                         item.type === 'list' ? t.decks.lists.typeList :
                          item.type === 'team' ? 'Team' : 'Tournoi'}
                       </span>
-                      {item.type === 'deck' && item.isPublic && (
+                      {(item.type === 'deck' || item.type === 'list') && item.isPublic && (
                         <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-400">
                           Public
                         </span>
