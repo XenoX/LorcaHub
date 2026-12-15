@@ -4,6 +4,12 @@ import { CardCacheService, type CachedCard } from '../cards/CardCacheService';
 import { CardPriceCacheService } from '../cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from '../cards/ReferenceDataCacheService';
 import { extractPromoSection } from '../../utils/promoSection';
+import {
+  buildCardsBySetNumber,
+  normalizeCardName,
+  resolveCsvImportCardId,
+  type CsvImportCaches,
+} from './resolveCsvImportCard';
 
 const prisma = new PrismaClient();
 
@@ -159,7 +165,7 @@ export function sanitizeFinishQuantities(
 
 // Redis cache keys for card lookups during imports
 const CARD_CACHE_KEY = 'collection:card-cache';
-const TRANSLATION_CACHE_KEY = 'collection:translation-cache';
+const TRANSLATION_CACHE_KEY = 'collection:translation-names-cache';
 const CACHE_TTL = 300; // 5 minutes
 
 export interface CollectionFilters {
@@ -2213,76 +2219,71 @@ export class CollectionService {
 
   /**
    * Load all card translations for name lookup
-   * Returns a map with normalized fullName (lowercase) → cardId
+   * Returns cardId → normalized names (every language) and normalized name → first cardId
    * Uses Redis cache to avoid reloading during concurrent imports
    */
-  private async loadTranslationCache(): Promise<Map<string, string>> {
-    // Check Redis cache first
+  private async loadTranslationCaches(): Promise<{
+    namesByCardId: Map<string, string[]>;
+    cardIdByName: Map<string, string>;
+  }> {
+    let entries: Array<[string, string[]]>;
+
     const cached = await redisClient.get(TRANSLATION_CACHE_KEY);
     if (cached) {
-      return new Map(JSON.parse(cached));
-    }
+      entries = JSON.parse(cached);
+    } else {
+      const translations = await prisma.cardTranslation.findMany({
+        select: { cardId: true, fullName: true },
+      });
 
-    const translations = await prisma.cardTranslation.findMany({
-      select: { cardId: true, fullName: true },
-    });
-
-    const cache = new Map<string, string>();
-
-    // Process in chunks to avoid blocking event loop
-    for (let i = 0; i < translations.length; i += 1000) {
-      const chunk = translations.slice(i, i + 1000);
-      for (const t of chunk) {
-        if (t.fullName) {
-          // Normalize: lowercase and replace curly quotes
-          const normalized = t.fullName
-            .toLowerCase()
-            .replace(/['']/g, "'")
-            .replace(/[""]/g, '"');
-          // Only store first match (in case of duplicates)
-          if (!cache.has(normalized)) {
-            cache.set(normalized, t.cardId);
-          }
+      const namesByCardId = new Map<string, string[]>();
+      for (const t of translations) {
+        if (!t.fullName) continue;
+        const normalized = normalizeCardName(t.fullName);
+        const names = namesByCardId.get(t.cardId);
+        if (!names) {
+          namesByCardId.set(t.cardId, [normalized]);
+        } else if (!names.includes(normalized)) {
+          names.push(normalized);
         }
       }
-      // Yield to event loop between chunks
-      if (i + 1000 < translations.length) {
-        await new Promise(resolve => setImmediate(resolve));
+      entries = [...namesByCardId];
+
+      // Cache in Redis for 5 minutes
+      await redisClient.setEx(TRANSLATION_CACHE_KEY, CACHE_TTL, JSON.stringify(entries));
+    }
+
+    const namesByCardId = new Map(entries);
+    const cardIdByName = new Map<string, string>();
+    for (const [cardId, names] of entries) {
+      for (const name of names) {
+        // Only store first match (in case of duplicates)
+        if (!cardIdByName.has(name)) {
+          cardIdByName.set(name, cardId);
+        }
       }
     }
 
-    // Cache in Redis for 5 minutes
-    await redisClient.setEx(TRANSLATION_CACHE_KEY, CACHE_TTL, JSON.stringify([...cache]));
-
-    return cache;
+    return { namesByCardId, cardIdByName };
   }
 
   /**
-   * Maps a set identifier using cached data
+   * Load every lookup needed to resolve CSV import rows to cards
    */
-  private mapSetIdentifierWithCache(
-    setIdentifier: string,
-    setCache: { byCode: Map<string, string>; byNumber: Map<number, string> }
-  ): string {
-    // Normalize: remove leading zeros from pure numbers
-    let normalized = setIdentifier.toString();
-    if (/^\d+$/.test(normalized)) {
-      normalized = parseInt(normalized, 10).toString();
-    }
+  private async loadCsvImportCaches(): Promise<CsvImportCaches> {
+    const [sets, cardsByKey, { namesByCardId, cardIdByName }] = await Promise.all([
+      this.loadSetCache(),
+      this.loadCardCache(),
+      this.loadTranslationCaches(),
+    ]);
 
-    // First, try as setCode (direct match)
-    if (setCache.byCode.has(normalized)) {
-      return setCache.byCode.get(normalized)!;
-    }
-
-    // If not found, try as set number
-    const setNumber = parseInt(normalized, 10);
-    if (!isNaN(setNumber) && setCache.byNumber.has(setNumber)) {
-      return setCache.byNumber.get(setNumber)!;
-    }
-
-    // Return normalized identifier as fallback
-    return normalized;
+    return {
+      sets,
+      cardsByKey,
+      cardsBySetNumber: buildCardsBySetNumber(cardsByKey),
+      namesByCardId,
+      cardIdByName,
+    };
   }
 
   /**
@@ -2371,58 +2372,26 @@ export class CollectionService {
       }
     } else if (format === 'csv') {
       // CSV format: [{ name, setCode, number, variant, quantity, foilQuantity }, ...]
-      // Batch load all caches upfront
-      const [setCache, cardCache, translationCache] = await Promise.all([
-        this.loadSetCache(),
-        this.loadCardCache(),
-        this.loadTranslationCache(),
-      ]);
+      const caches = await this.loadCsvImportCaches();
 
       // Track unique cardIds for deduplication (multiple CSV lines can map to the same card)
       const seenCardIds = new Map<string, number>();
 
       for (const item of data) {
-        const { name, setCode, number, variant, quantity, foilQuantity } = item;
+        const { quantity, foilQuantity } = item;
 
         // Skip if both quantities are 0
         if (quantity === 0 && foilQuantity === 0) {
           continue;
         }
 
-        // Validate that we have setCode and number
-        if (!setCode || number === undefined || number === null) {
-          const variantStr = variant ? `${variant}` : '';
-          failedIds.push(`${setCode || 'unknown'}-${number !== undefined ? number : 'unknown'}${variantStr}`);
-          continue;
-        }
-
-        // Map set identifier to actual setCode using cache
-        const normalizedSetCode = this.mapSetIdentifierWithCache(setCode, setCache);
-        const cardNumber = parseInt(number.toString(), 10);
-        const normalizedVariant = (variant !== undefined && variant !== null && variant !== '') ? variant : '';
-
-        // Try to find card in cache
-        let cardId: string | undefined;
-
-        // First, try with exact variant match
-        const key = `${normalizedSetCode}:${cardNumber}:${normalizedVariant}`;
-        cardId = cardCache.get(key);
-
-        // If not found and we have a name, try searching by name
-        if (!cardId && name) {
-          const normalizedName = name
-            .toLowerCase()
-            .replace(/['']/g, "'")
-            .replace(/[""]/g, '"');
-          cardId = translationCache.get(normalizedName);
-        }
+        const { cardId, failedId } = resolveCsvImportCardId(item, caches);
 
         if (cardId) {
           const qty = (quantity || 0) + (foilQuantity || 0);
           seenCardIds.set(cardId, (seenCardIds.get(cardId) || 0) + qty);
         } else {
-          const variantStr = variant ? `${variant}` : '';
-          failedIds.push(`${normalizedSetCode}-${number}${variantStr}`);
+          failedIds.push(failedId);
         }
       }
 
@@ -2502,18 +2471,13 @@ export class CollectionService {
       }
     } else if (format === 'csv') {
       // CSV format: [{ name, setCode, number, variant, quantity, foilQuantity }, ...]
-      // Batch load all caches upfront
-      const [setCache, cardCache, translationCache] = await Promise.all([
-        this.loadSetCache(),
-        this.loadCardCache(),
-        this.loadTranslationCache(),
-      ]);
+      const caches = await this.loadCsvImportCaches();
 
       // Process in chunks to avoid blocking event loop
       for (let i = 0; i < data.length; i += 500) {
         const chunk = data.slice(i, i + 500);
         for (const item of chunk) {
-          const { name, setCode, number, variant, quantity, foilQuantity } = item;
+          const { quantity, foilQuantity } = item;
 
           // Validate quantities are numbers
           if (typeof quantity !== 'number' || typeof foilQuantity !== 'number') {
@@ -2530,31 +2494,7 @@ export class CollectionService {
             continue;
           }
 
-          // Validate that we have setCode and number
-          if (!setCode || number === undefined || number === null) {
-            continue;
-          }
-
-          // Map set identifier to actual setCode using cache
-          const normalizedSetCode = this.mapSetIdentifierWithCache(setCode, setCache);
-          const cardNumber = parseInt(number.toString(), 10);
-          const normalizedVariant = (variant !== undefined && variant !== null && variant !== '') ? variant : '';
-
-          // Try to find card in cache
-          let cardId: string | undefined;
-
-          // First, try with exact variant match
-          const key = `${normalizedSetCode}:${cardNumber}:${normalizedVariant}`;
-          cardId = cardCache.get(key);
-
-          // If not found and we have a name, try searching by name
-          if (!cardId && name) {
-            const normalizedName = name
-              .toLowerCase()
-              .replace(/['']/g, "'")
-              .replace(/[""]/g, '"');
-            cardId = translationCache.get(normalizedName);
-          }
+          const { cardId } = resolveCsvImportCardId(item, caches);
 
           if (cardId) {
             updates.push({

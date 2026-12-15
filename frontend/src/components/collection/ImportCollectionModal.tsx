@@ -7,9 +7,10 @@ import {
   parseCollectionFromJSON,
   parseCSVToImportData,
   parseCSVLine,
-  detectCSVFormat,
+  detectCSVFormatFromLines,
   LEGACY_CSV_HEADERS,
   DREAMBORN_CSV_HEADERS,
+  type CSVFormat,
 } from '@/utils/collectionImport';
 
 const CSV_LINE_MARGIN = 200;
@@ -21,6 +22,7 @@ interface ImportCollectionModalProps {
 }
 
 type ImportFormat = 'json' | 'csv';
+type ImportSource = 'json' | CSVFormat;
 type ImportMode = 'replace' | 'merge';
 
 interface ImportPreviewResult {
@@ -34,6 +36,7 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
   const queryClient = useQueryClient();
 
   const [detectedFormat, setDetectedFormat] = useState<ImportFormat | null>(null);
+  const [detectedSource, setDetectedSource] = useState<ImportSource | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>('merge');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -52,6 +55,7 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
 
   const resetForm = () => {
     setDetectedFormat(null);
+    setDetectedSource(null);
     setImportMode('merge');
     setImportFile(null);
     setIsImporting(false);
@@ -66,36 +70,38 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
     onClose();
   };
 
-  const validateCSVFile = async (content: string): Promise<string | null> => {
+  const validateCSVFile = (content: string): { error: string } | { format: CSVFormat } => {
     const lines = content.split('\n').filter((line) => line.trim());
 
     if (lines.length === 0) {
-      return t.collection?.csvValidation?.emptyFile || 'Le fichier CSV est vide.';
+      return { error: t.collection?.csvValidation?.emptyFile || 'Le fichier CSV est vide.' };
     }
 
-    const format = detectCSVFormat(lines[0]);
+    const format = detectCSVFormatFromLines(lines);
 
     if (format === null) {
-      return (
-        t.collection?.csvValidation?.invalidHeaders ||
-        `En-têtes CSV invalides. Formats acceptés : "${LEGACY_CSV_HEADERS.join(', ')}" ou "${DREAMBORN_CSV_HEADERS.join(', ')}"`
-      );
+      return {
+        error:
+          t.collection?.csvValidation?.invalidHeaders ||
+          `En-têtes CSV invalides. Formats acceptés : "${LEGACY_CSV_HEADERS.join(', ')}" ou "${DREAMBORN_CSV_HEADERS.join(', ')}"`,
+      };
     }
 
     // Validate line count against total cards in database.
-    // Dreamborn format can have up to 2 lines per card (one normal + one foil).
+    // Dreamborn and Lorcanion formats can have up to 2 lines per card (one normal + one foil).
     const dataLineCount = lines.length - 1;
-    const linesPerCard = format === 'dreamborn' ? 2 : 1;
+    const linesPerCard = format === 'legacy' ? 1 : 2;
     const maxAllowedLines = (totalCardCount || 0) * linesPerCard + CSV_LINE_MARGIN;
 
     if (totalCardCount !== null && dataLineCount > maxAllowedLines) {
-      return (
-        t.collection?.csvValidation?.tooManyLines ||
-        `Le fichier contient trop de lignes (${dataLineCount}). Maximum autorisé : ${maxAllowedLines}.`
-      );
+      return {
+        error:
+          t.collection?.csvValidation?.tooManyLines ||
+          `Le fichier contient trop de lignes (${dataLineCount}). Maximum autorisé : ${maxAllowedLines}.`,
+      };
     }
 
-    return null;
+    return { format };
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,25 +115,29 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
       const fileName = file.name.toLowerCase();
       if (fileName.endsWith('.json')) {
         setDetectedFormat('json');
+        setDetectedSource('json');
       } else if (fileName.endsWith('.csv')) {
-        setDetectedFormat('csv');
-
-        // Validate CSV file
+        // Validate CSV file and detect its source (LorcaHub, Dreamborn, Lorcanion)
         try {
           const content = await file.text();
-          const validationError = await validateCSVFile(content);
-          if (validationError) {
-            setImportError(validationError);
+          const validation = validateCSVFile(content);
+          if ('error' in validation) {
+            setImportError(validation.error);
             setDetectedFormat(null);
+            setDetectedSource(null);
             return;
           }
+          setDetectedFormat('csv');
+          setDetectedSource(validation.format);
         } catch {
           setImportError(t.collection?.csvValidation?.readError || 'Erreur lors de la lecture du fichier.');
           setDetectedFormat(null);
+          setDetectedSource(null);
           return;
         }
       } else {
         setDetectedFormat(null);
+        setDetectedSource(null);
         setImportError('Format de fichier non reconnu. Veuillez utiliser un fichier .json ou .csv');
       }
     }
@@ -236,7 +246,7 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
         return `${setCode}-${number}`;
       }
 
-      const csvFormat = detectCSVFormat(lines[0]);
+      const csvFormat = detectCSVFormatFromLines(lines);
       if (csvFormat === null) {
         return `${setCode}-${number}`;
       }
@@ -247,7 +257,7 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
         if (fields.length < 5) continue;
 
         // Legacy:    [Normal, Foil, Name, Set, Card Number, Color, Rarity]
-        // Dreamborn: [Set Number, Card Number, Variant, Count, Name, Color, Rarity]
+        // Dreamborn / Lorcanion: [Set Number, Card Number, Variant, Count, Name, Color, Rarity]
         const name = csvFormat === 'legacy' ? fields[2] : fields[4];
         const csvSetCode = csvFormat === 'legacy' ? fields[3] : fields[0];
         const csvNumber = csvFormat === 'legacy' ? fields[4] : fields[1];
@@ -296,14 +306,15 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
 
           <div className="space-y-6">
             {/* Detected format indicator */}
-            {detectedFormat && (
+            {detectedSource && (
               <div className="p-3 bg-blue-900/30 border border-blue-500/50 rounded-lg">
                 <div className="flex items-center gap-2">
                   <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   <span className="text-blue-300 font-medium">
-                    Format détecté : <span className="font-bold uppercase">{detectedFormat}</span>
+                    {t.collection?.detectedFormat || 'Format détecté :'}{' '}
+                    <span className="font-bold">{t.collection?.importSources?.[detectedSource] || detectedSource}</span>
                   </span>
                 </div>
               </div>

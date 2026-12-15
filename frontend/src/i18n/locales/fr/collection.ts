@@ -169,9 +169,17 @@ export const collection = {
   // CSV validation
   csvValidation: {
     emptyFile: 'Le fichier CSV est vide.',
-    invalidHeaders: 'En-têtes CSV invalides. Formats acceptés : « Normal, Foil, Name, Set, Card Number, Color, Rarity » (ancien format LorcaHub) ou « Set Number, Card Number, Variant, Count, Name, Color, Rarity » (format Dreamborn actuel).',
+    invalidHeaders: 'En-têtes CSV invalides. Formats acceptés : « Normal, Foil, Name, Set, Card Number, Color, Rarity » (ancien format LorcaHub) ou « Set Number, Card Number, Variant, Count, Name, Color, Rarity » (formats Dreamborn et Lorcanion).',
     tooManyLines: 'Le fichier contient trop de lignes. Vérifiez que vous importez bien une collection Lorcana.',
     readError: 'Erreur lors de la lecture du fichier.',
+  },
+  // Detected import source
+  detectedFormat: 'Format détecté :',
+  importSources: {
+    json: 'JSON LorcaHub',
+    legacy: 'CSV LorcaHub',
+    dreamborn: 'Dreamborn',
+    lorcanion: 'Lorcanion',
   },
   // Dreamborn import
   dreamborn: {

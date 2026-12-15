@@ -5,6 +5,7 @@ import {
   parseCSVLine,
   convertImportDataToCollection,
   detectCSVFormat,
+  detectCSVFormatFromLines,
   type CollectionImportData,
 } from './collectionImport';
 
@@ -722,6 +723,62 @@ abc,1,Card Name,001,1,Amber,RARE`;
 1,2,3,4,5,6,7`;
 
       expect(() => parseCSVToImportData(csvContent)).toThrow(/Invalid CSV headers/);
+    });
+  });
+
+  describe('detectCSVFormatFromLines', () => {
+    const header = 'Set Number,Card Number,Variant,Count,Name,Color,Rarity';
+
+    it('detects Dreamborn exports through their zero-padded set numbers', () => {
+      expect(detectCSVFormatFromLines([header, '001,12,normal,3,"Mickey Mouse - Véritable ami",Ambre,Inhabituelle'])).toBe(
+        'dreamborn'
+      );
+    });
+
+    it('detects Lorcanion exports (same header, unpadded set numbers)', () => {
+      expect(
+        detectCSVFormatFromLines([
+          header,
+          '1,1,normal,4,ARIEL - Sur des jambes humaines,Ambre,Inhabituelle',
+          'Q1,1,foil,3,Anna - Soeur prise au piège,,Spéciale',
+        ])
+      ).toBe('lorcanion');
+    });
+
+    it('keeps legacy and unknown detection unchanged', () => {
+      expect(detectCSVFormatFromLines(['Normal,Foil,Name,Set,Card Number,Color,Rarity', '1,0,Mickey,1,12,Ambre,Commune'])).toBe(
+        'legacy'
+      );
+      expect(detectCSVFormatFromLines(['foo,bar'])).toBeNull();
+      expect(detectCSVFormatFromLines([])).toBeNull();
+    });
+
+    it('falls back to Dreamborn for a header without data', () => {
+      expect(detectCSVFormatFromLines([header])).toBe('dreamborn');
+    });
+  });
+
+  describe('parseCSVToImportData - Lorcanion format', () => {
+    it('parses a Lorcanion export, keeping promos that share a set and number apart', () => {
+      const csvContent = `Set Number,Card Number,Variant,Count,Name,Color,Rarity
+1,1,normal,4,ARIEL - Sur des jambes humaines,Ambre,Inhabituelle
+1,1,foil,1,Ariel - Spectacular Singer,Ambre,Spéciale
+1,1,foil,1,ARIEL - Sur des jambes humaines,Ambre,Inhabituelle
+1,1,foil,1,Dragon Fire,Rubis,Spéciale
+7,24A,foil,1,Hiro Hamada - Concepteur d'armures,Émeraude-Saphir,Spéciale
+11,1/PD1,foil,1,La Bête - Trublion du champ de neige,Rubis,Spéciale
+4,43,normal,2,"Flotsam - ""Bébé"" d'Ursula",Améthyste,Inhabituelle
+Q1,16,foil,5,Les Filles de Triton - Choeur dissonant,,Spéciale`;
+
+      expect(parseCSVToImportData(csvContent)).toEqual([
+        { name: 'ARIEL - Sur des jambes humaines', setCode: '1', number: 1, variant: null, quantity: 4, foilQuantity: 1 },
+        { name: 'Ariel - Spectacular Singer', setCode: '1', number: 1, variant: null, quantity: 0, foilQuantity: 1 },
+        { name: 'Dragon Fire', setCode: '1', number: 1, variant: null, quantity: 0, foilQuantity: 1 },
+        { name: "Hiro Hamada - Concepteur d'armures", setCode: '7', number: 24, variant: 'a', quantity: 0, foilQuantity: 1 },
+        { name: 'La Bête - Trublion du champ de neige', setCode: '11', number: 1, variant: 'pd1', quantity: 0, foilQuantity: 1 },
+        { name: 'Flotsam - "Bébé" d\'Ursula', setCode: '4', number: 43, variant: null, quantity: 2, foilQuantity: 0 },
+        { name: 'Les Filles de Triton - Choeur dissonant', setCode: 'Q1', number: 16, variant: null, quantity: 0, foilQuantity: 5 },
+      ]);
     });
   });
 });

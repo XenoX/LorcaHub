@@ -109,10 +109,15 @@ export function parseCSVLine(line: string): string[] {
 export const LEGACY_CSV_HEADERS = ['Normal', 'Foil', 'Name', 'Set', 'Card Number', 'Color', 'Rarity'];
 export const DREAMBORN_CSV_HEADERS = ['Set Number', 'Card Number', 'Variant', 'Count', 'Name', 'Color', 'Rarity'];
 
-export type CSVFormat = 'legacy' | 'dreamborn';
+/** Lorcanion exports use the very same header as Dreamborn. */
+export const LORCANION_CSV_HEADERS = DREAMBORN_CSV_HEADERS;
+
+export type CSVFormat = 'legacy' | 'dreamborn' | 'lorcanion';
 
 /**
- * Detect CSV format from header line.
+ * Detect CSV format from header line only.
+ * Dreamborn and Lorcanion share their header, so this returns 'dreamborn' for both:
+ * use detectCSVFormatFromLines to tell them apart.
  * Comparison is case-insensitive and ignores leading/trailing whitespace and BOM.
  */
 export function detectCSVFormat(headerLine: string): CSVFormat | null {
@@ -127,6 +132,24 @@ export function detectCSVFormat(headerLine: string): CSVFormat | null {
   if (matches(LEGACY_CSV_HEADERS)) return 'legacy';
   if (matches(DREAMBORN_CSV_HEADERS)) return 'dreamborn';
   return null;
+}
+
+/**
+ * Detect CSV format from the header and data lines.
+ * Dreamborn and Lorcanion share their header; Dreamborn zero-pads set numbers ("001", "009")
+ * whereas Lorcanion does not ("1", "14", "Q1").
+ */
+export function detectCSVFormatFromLines(lines: string[]): CSVFormat | null {
+  if (lines.length === 0) return null;
+
+  const headerFormat = detectCSVFormat(lines[0]);
+  if (headerFormat !== 'dreamborn') return headerFormat;
+
+  const dataLines = lines.slice(1).filter((line) => line.trim());
+  if (dataLines.length === 0) return 'dreamborn';
+
+  const hasZeroPaddedSet = dataLines.some((line) => /^0\d+$/.test(parseCSVLine(line)[0] ?? ''));
+  return hasZeroPaddedSet ? 'dreamborn' : 'lorcanion';
 }
 
 interface ParsedCardNumber {
@@ -165,13 +188,16 @@ export interface ParsedImportItem {
 
 /**
  * Parse CSV to import data format (without API calls).
- * Auto-detects between legacy LorcaHub format and current Dreamborn format.
+ * Auto-detects between legacy LorcaHub format, Dreamborn format and Lorcanion format.
  * Returns data ready to send to backend API.
  *
- * Legacy format:    Normal,Foil,Name,Set,Card Number,Color,Rarity (1 row per card)
- * Dreamborn format: Set Number,Card Number,Variant,Count,Name,Color,Rarity (1 row per (card, foil-variant))
+ * Legacy format:              Normal,Foil,Name,Set,Card Number,Color,Rarity (1 row per card)
+ * Dreamborn/Lorcanion format: Set Number,Card Number,Variant,Count,Name,Color,Rarity (1 row per (card, foil-variant))
  *
- * For Dreamborn, rows for the same (setCode, number, embedded-variant, name) are
+ * Lorcanion exports promos without their variant (e.g. "1,1,foil,1,Dragon Fire" for the C1 promo):
+ * the name is kept so the backend can tell them apart from the base card.
+ *
+ * For Dreamborn and Lorcanion, rows for the same (setCode, number, embedded-variant, name) are
  * merged: a "normal" row contributes to quantity, a "foil" row to foilQuantity.
  */
 export function parseCSVToImportData(csvContent: string): ParsedImportItem[] {
@@ -181,7 +207,7 @@ export function parseCSVToImportData(csvContent: string): ParsedImportItem[] {
     throw new Error('CSV is empty');
   }
 
-  const format = detectCSVFormat(lines[0]);
+  const format = detectCSVFormatFromLines(lines);
   if (format === null) {
     throw new Error(
       `Invalid CSV headers. Expected either "${LEGACY_CSV_HEADERS.join(', ')}" or "${DREAMBORN_CSV_HEADERS.join(', ')}"`
@@ -190,7 +216,7 @@ export function parseCSVToImportData(csvContent: string): ParsedImportItem[] {
 
   const dataLines = lines.slice(1);
 
-  return format === 'legacy' ? parseLegacyCSV(dataLines) : parseDreambornCSV(dataLines);
+  return format === 'legacy' ? parseLegacyCSV(dataLines) : parsePerVariantCSV(dataLines);
 }
 
 function parseLegacyCSV(dataLines: string[]): ParsedImportItem[] {
@@ -232,7 +258,7 @@ function parseLegacyCSV(dataLines: string[]): ParsedImportItem[] {
   return items;
 }
 
-function parseDreambornCSV(dataLines: string[]): ParsedImportItem[] {
+function parsePerVariantCSV(dataLines: string[]): ParsedImportItem[] {
   // Aggregate rows for the same card (normal + foil) into a single entry.
   const aggregated = new Map<string, ParsedImportItem>();
 
