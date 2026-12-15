@@ -29,7 +29,10 @@ import {
   Timer,
   Loader2,
   UserX,
+  Plus,
+  Minus,
 } from 'lucide-react';
+import loreIcon from '@/assets/icons/lore.png';
 
 // Types
 type LorcanaColor = 'Amber' | 'Amethyst' | 'Emerald' | 'Ruby' | 'Sapphire' | 'Steel';
@@ -70,14 +73,16 @@ interface LoreCounterPrefs {
 }
 
 // Color mappings with rich gradients
-const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: string; gradient: string; glow: string; accent: string }> = {
+// accent: the ink colour, deep: the dark edge of the player panel background
+const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: string; gradient: string; glow: string; accent: string; deep: string }> = {
   Amber: {
     bg: 'bg-amber-500',
     text: 'text-amber-500',
     border: 'border-amber-500',
     gradient: 'from-amber-400 via-amber-500 to-orange-600',
     glow: 'shadow-amber-500/50',
-    accent: '#f59e0b'
+    accent: '#f59e0b',
+    deep: '#78350f'
   },
   Amethyst: {
     bg: 'bg-purple-500',
@@ -85,7 +90,8 @@ const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: s
     border: 'border-purple-500',
     gradient: 'from-purple-400 via-purple-500 to-violet-700',
     glow: 'shadow-purple-500/50',
-    accent: '#8b5cf6'
+    accent: '#8b5cf6',
+    deep: '#2e1065'
   },
   Emerald: {
     bg: 'bg-emerald-500',
@@ -93,7 +99,8 @@ const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: s
     border: 'border-emerald-500',
     gradient: 'from-emerald-400 via-emerald-500 to-teal-700',
     glow: 'shadow-emerald-500/50',
-    accent: '#10b981'
+    accent: '#10b981',
+    deep: '#022c22'
   },
   Ruby: {
     bg: 'bg-red-500',
@@ -101,7 +108,8 @@ const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: s
     border: 'border-red-500',
     gradient: 'from-red-400 via-red-500 to-rose-700',
     glow: 'shadow-red-500/50',
-    accent: '#ef4444'
+    accent: '#ef4444',
+    deep: '#450a0a'
   },
   Sapphire: {
     bg: 'bg-blue-500',
@@ -109,7 +117,8 @@ const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: s
     border: 'border-blue-500',
     gradient: 'from-blue-400 via-blue-500 to-indigo-700',
     glow: 'shadow-blue-500/50',
-    accent: '#3b82f6'
+    accent: '#3b82f6',
+    deep: '#172554'
   },
   Steel: {
     bg: 'bg-slate-400',
@@ -117,9 +126,45 @@ const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: s
     border: 'border-slate-400',
     gradient: 'from-slate-300 via-slate-400 to-slate-600',
     glow: 'shadow-slate-400/50',
-    accent: '#94a3b8'
+    accent: '#94a3b8',
+    deep: '#0f172a'
   },
 };
+
+// Lorcana is won at 20 lore: the ring around each score fills one segment per lore
+const LORE_TO_WIN = 20;
+
+function LoreRing({ score, won }: { score: number; won: boolean }) {
+  const radius = 46;
+  const circumference = 2 * Math.PI * radius;
+  const step = circumference / LORE_TO_WIN;
+  const segment = step * 0.78;
+  return (
+    <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full -rotate-90 overflow-visible" aria-hidden>
+      {Array.from({ length: LORE_TO_WIN }, (_, i) => {
+        const filled = i < score;
+        return (
+          <circle
+            key={i}
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="none"
+            strokeWidth={filled ? 4 : 2.5}
+            strokeLinecap="round"
+            stroke={filled ? (won ? '#fde68a' : 'rgba(255,255,255,0.95)') : 'rgba(255,255,255,0.18)'}
+            strokeDasharray={`${segment} ${circumference - segment}`}
+            strokeDashoffset={-i * step - (step - segment) / 2}
+            style={{
+              transition: 'stroke 200ms, stroke-width 200ms',
+              filter: filled ? `drop-shadow(0 0 ${won ? 3 : 1.5}px ${won ? '#fbbf24' : 'rgba(255,255,255,0.6)'})` : undefined,
+            }}
+          />
+        );
+      })}
+    </svg>
+  );
+}
 
 const DEFAULT_STATE: LoreCounterState = {
   player1: { name: '', score: 0, color: 'Amber' },
@@ -417,19 +462,36 @@ export function LoreCounterPage() {
     return () => window.removeEventListener('resize', handleResize);
   }, [prefs.orientation, showTimer]);
 
-  // Measure horizontal container size
+  // Measure horizontal container size (it also changes when the bars are shown or hidden)
   useEffect(() => {
+    const element = horizontalContainerRef.current;
+    if (!element) return;
     const measureContainer = () => {
-      if (horizontalContainerRef.current) {
-        const rect = horizontalContainerRef.current.getBoundingClientRect();
-        setContainerSize({ width: rect.width, height: rect.height });
-      }
+      const rect = element.getBoundingClientRect();
+      setContainerSize({ width: rect.width, height: rect.height });
     };
 
     measureContainer();
-    window.addEventListener('resize', measureContainer);
-    return () => window.removeEventListener('resize', measureContainer);
+    const observer = new ResizeObserver(measureContainer);
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [prefs.orientation]);
+
+  // Bar heights: the counters sit between the top and bottom bars instead of under them
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+  const [barHeights, setBarHeights] = useState({ top: 0, bottom: 0 });
+  useEffect(() => {
+    const top = topBarRef.current;
+    const bottom = bottomBarRef.current;
+    if (!top || !bottom) return;
+    const measureBars = () => setBarHeights({ top: top.offsetHeight, bottom: bottom.offsetHeight });
+    measureBars();
+    const observer = new ResizeObserver(measureBars);
+    observer.observe(top);
+    observer.observe(bottom);
+    return () => observer.disconnect();
+  }, []);
 
   // Reset state when roomId changes (new room)
   useEffect(() => {
@@ -1091,6 +1153,16 @@ export function LoreCounterPage() {
     ? 'bg-gray-800 border-gray-700'
     : 'bg-white border-gray-300';
 
+  // Top and bottom bars: translucent over the counters, same button size everywhere
+  const compactBars = isCompact || hideScoreFrame;
+  const barClasses = prefs.theme === 'dark'
+    ? 'bg-gray-950/70 border-white/10 text-gray-100 backdrop-blur-md'
+    : 'bg-white/75 border-black/10 text-gray-800 backdrop-blur-md';
+  const barBtn = `inline-flex flex-shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${compactBars ? 'w-9 h-9' : 'w-10 h-10 md:w-11 md:h-11'}`;
+  const barBtnIdle = prefs.theme === 'dark' ? 'text-gray-300 hover:bg-white/10 hover:text-white' : 'text-gray-600 hover:bg-black/5 hover:text-gray-900';
+  const barBtnOn = 'bg-blue-500/25 text-blue-300';
+  const barIcon = compactBars ? 'w-[18px] h-[18px]' : 'w-5 h-5 md:w-6 md:h-6';
+
   // Confetti component
   const Confetti = () => {
     const colors = ['#F59E0B', '#8B5CF6', '#10B981', '#EF4444', '#3B82F6', '#6B7280'];
@@ -1140,6 +1212,7 @@ export function LoreCounterPage() {
     const colors = LORCANA_COLORS[playerState.color];
     const displayName = playerState.name || (player === 1 ? t.loreCounter.player1Default : t.loreCounter.player2Default);
     const isLastChanged = lastChange?.player === player;
+    const hasWon = playerState.score >= LORE_TO_WIN;
 
     // Check if content is actually rotated (for 6/9 indicator positioning)
     const isRotated = !isHorizontal && rotation !== 0 && !streamMode;
@@ -1158,116 +1231,108 @@ export function LoreCounterPage() {
 
     return (
       <div
-        className={`${isHorizontal ? 'w-full h-full' : 'flex-1'} flex flex-row relative transition-[filter] duration-300 ${isHighlighted ? 'brightness-125' : ''} ${!isHighlighted && tossAnimating ? 'brightness-50' : ''}`}
-        style={{ transform: getTransform() }}
+        className={`${isHorizontal ? 'w-full h-full' : 'flex-1 min-h-0'} flex flex-row relative overflow-hidden transition-[filter] duration-300 ${isHighlighted ? 'brightness-125' : ''} ${!isHighlighted && tossAnimating ? 'brightness-50' : ''}`}
+        style={{
+          transform: getTransform(),
+          // The score ring is sized from the panel itself (cqw / cqh units)
+          containerType: 'size',
+          ['--ring' as string]: 'min(74cqh, 58cqw, 24rem)',
+          ['--btn' as string]: 'clamp(2.75rem, 15cqh, 4.5rem)',
+        } as React.CSSProperties}
       >
-        {/* Gradient background */}
-        <div className={`absolute inset-0 bg-gradient-to-br ${colors.gradient}`} />
-
-        {/* Overlay pattern */}
-        <div className="absolute inset-0 opacity-10" style={{
-          backgroundImage: `radial-gradient(circle at 25% 25%, white 1px, transparent 1px), radial-gradient(circle at 75% 75%, white 1px, transparent 1px)`,
-          backgroundSize: '50px 50px'
-        }} />
+        {/* Ink background: the colour glows from the centre and darkens towards the edges */}
+        <div
+          className="absolute inset-0"
+          style={{ background: `radial-gradient(120% 95% at 50% 50%, ${colors.accent} 0%, ${colors.deep} 78%)` }}
+        />
+        <div
+          className="absolute inset-0 opacity-[0.05] mix-blend-overlay"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 50% 50%, white 1px, transparent 1.5px)',
+            backgroundSize: '22px 22px',
+          }}
+        />
+        <div className="absolute inset-0 shadow-[inset_0_0_80px_rgba(0,0,0,0.45)]" />
 
         {/* Confetti for winner */}
         {isWinner && showConfetti && <Confetti />}
 
-        {/* Center - Score (below buttons) */}
-        <div className={`absolute inset-0 flex items-center justify-center z-30 pointer-events-none`}>
-          <div className={`flex flex-col items-center justify-center ${isHorizontal ? 'px-4 py-6' : 'px-2 py-2 sm:px-4 sm:py-6'}`}>
-            {/* Score container */}
-            <div className="relative">
-              {/* Outer glow ring - hidden in compact mode or when frame is hidden */}
-              {!isCompact && !hideScoreFrame && (
-                <div className={`absolute -inset-4 rounded-[2rem] bg-gradient-to-br ${colors.gradient} opacity-30 blur-xl`} />
-              )}
+        {/* Centre: score inside the lore ring (below the +/- zones) */}
+        <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
+          <div
+            key={animKey}
+            className={`relative flex flex-col items-center justify-center ${isLastChanged ? 'animate-score-pop' : ''}`}
+            style={{ width: 'var(--ring)', height: 'var(--ring)' }}
+          >
+            {/* Soft halo behind the ring */}
+            <div className={`absolute inset-[8%] rounded-full blur-2xl ${hasWon ? 'bg-amber-300/40' : 'bg-black/25'}`} />
+            <div className="absolute inset-[7%] rounded-full bg-black/20 border border-white/10" />
+            <LoreRing score={playerState.score} won={hasWon} />
 
-              {/* Score box */}
-              <div
-                key={animKey}
-                className={`relative flex flex-col items-center justify-center ${isLastChanged ? 'animate-score-pop' : ''} ${
-                isCompact || hideScoreFrame
-                  ? 'w-auto h-auto'
-                  : isHorizontal
-                    ? 'w-44 h-44 md:w-60 md:h-60 bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl'
-                    : 'w-52 h-52 md:w-60 md:h-60 bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl'
-              }`}>
-                {/* Score display */}
-                <div className="relative w-full flex items-center justify-center">
-                  <div
-                    className={`w-full bg-transparent font-black text-white text-center ${
-                      isCompact
-                        ? 'text-7xl sm:text-8xl'
-                        : isHorizontal
-                          ? 'text-9xl md:text-[12rem]'
-                          : 'text-9xl sm:text-[10rem] md:text-[12rem]'
-                    }`}
-                    style={{ textShadow: '0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(255,255,255,0.3)' }}
-                  >
-                    {playerState.score}
-                  </div>
-                </div>
-
-                {/* Player name inside the box - at bottom */}
-                <div className={`font-bold text-white/80 tracking-wide uppercase whitespace-nowrap ${
-                  isCompact
-                    ? 'text-lg sm:text-xl'
-                    : isHorizontal
-                      ? 'text-sm md:text-xl'
-                      : 'text-sm sm:text-lg md:text-2xl mt-1'
-                }`}>
-                  {displayName}
-                </div>
-              </div>
-
-              {/* Last change indicator */}
-              {isLastChanged && lastChange && (
-                <div
-                  className={`absolute px-3 py-1 rounded-full font-bold text-white shadow-xl animate-change-pop pointer-events-none ${
-                    isCompact ? 'top-4 -right-1 text-sm' : '-top-4 -right-4 text-lg'
-                  } ${
-                    lastChange.change > 0 ? 'bg-gradient-to-r from-green-400 to-emerald-600' : 'bg-gradient-to-r from-red-400 to-rose-600'
-                  }`}
-                >
-                  {lastChange.change > 0 ? '+' : ''}{lastChange.change}
-                </div>
-              )}
+            <div
+              className="relative font-black text-white tabular-nums leading-none tracking-tight"
+              style={{
+                fontSize: playerState.score >= 100 ? 'calc(var(--ring) * 0.32)' : 'calc(var(--ring) * 0.42)',
+                textShadow: '0 4px 24px rgba(0,0,0,0.45)',
+              }}
+            >
+              {playerState.score}
             </div>
+            <div
+              className="relative mt-[3%] max-w-[70%] truncate font-bold uppercase tracking-[0.14em] text-white/80"
+              style={{ fontSize: 'max(0.7rem, calc(var(--ring) * 0.065))' }}
+            >
+              {displayName}
+            </div>
+            <div
+              className={`relative mt-[2%] flex items-center gap-1 font-semibold tabular-nums ${hasWon ? 'text-amber-200' : 'text-white/55'}`}
+              style={{ fontSize: 'max(0.65rem, calc(var(--ring) * 0.05))' }}
+            >
+              <img src={loreIcon} alt="" className="w-[1.1em] h-[1.1em] object-contain brightness-0 invert opacity-70" />
+              {Math.min(playerState.score, LORE_TO_WIN)}/{LORE_TO_WIN}
+            </div>
+
+            {/* Last change indicator */}
+            {isLastChanged && lastChange && (
+              <div
+                className={`absolute top-[6%] right-[2%] px-3 py-1 rounded-full font-bold text-white shadow-xl ring-2 ring-white/30 animate-change-pop pointer-events-none tabular-nums ${
+                  lastChange.change > 0 ? 'bg-emerald-500' : 'bg-rose-500'
+                }`}
+                style={{ fontSize: 'max(0.8rem, calc(var(--ring) * 0.07))' }}
+              >
+                {lastChange.change > 0 ? '+' : ''}{lastChange.change}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Left zone - Minus (covers left half, above score) */}
-        {canInteract ? (
+        {/* Left half - Minus, Right half - Plus: the whole half is the hit area, the round button shows it */}
+        {canInteract && ([-1, 1] as const).map((delta) => (
           <button
-            onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, -1); }}
+            key={delta}
+            onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, delta); }}
             onPointerUp={(e) => { (e.target as HTMLElement).releasePointerCapture(e.pointerId); stopHold(); }}
             onPointerCancel={stopHold}
             onPointerLeave={stopHold}
             disabled={tossAnimating}
-            className={`absolute left-0 top-0 bottom-0 w-1/2 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group z-20 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
+            aria-label={delta > 0 ? '+1' : '-1'}
+            className={`absolute top-0 bottom-0 w-1/2 ${delta < 0 ? 'left-0' : 'right-0'} transition-colors duration-200 hover:bg-white/[0.04] active:bg-black/15 group z-20 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
           >
-            <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200 pointer-events-none">
-              −
-            </div>
+            <span
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 shadow-lg backdrop-blur-sm transition-all duration-150 group-hover:bg-white/20 group-hover:text-white group-active:scale-90 group-active:bg-white/30 pointer-events-none"
+              style={{
+                width: 'var(--btn)',
+                height: 'var(--btn)',
+                // Centred in the space between the panel edge and the ring
+                ...(delta < 0
+                  ? { left: 'calc((50cqw - var(--ring) / 2) / 2)' }
+                  : { left: 'calc(50cqw - (50cqw - var(--ring) / 2) / 2)' }),
+              }}
+            >
+              {delta < 0 ? <Minus className="w-1/2 h-1/2" strokeWidth={2.5} /> : <Plus className="w-1/2 h-1/2" strokeWidth={2.5} />}
+            </span>
           </button>
-        ) : null}
-
-        {/* Right zone - Plus (covers right half, above score) */}
-        {canInteract ? (
-          <button
-            onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, 1); }}
-            onPointerUp={(e) => { (e.target as HTMLElement).releasePointerCapture(e.pointerId); stopHold(); }}
-            onPointerCancel={stopHold}
-            onPointerLeave={stopHold}
-            disabled={tossAnimating}
-            className={`absolute right-0 top-0 bottom-0 w-1/2 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group z-20 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
-          >
-            <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200 pointer-events-none">
-              +
-            </div>
-          </button>
-        ) : null}
+        ))}
 
         {/* CSS Animations - only triggered by user actions */}
         <style>{`
@@ -1301,6 +1366,11 @@ export function LoreCounterPage() {
     );
   };
 
+  const contentInsets = {
+    top: barsHidden ? 0 : barHeights.top,
+    bottom: barsHidden ? 0 : barHeights.bottom,
+  };
+
   return (
     <>
       {!isPopup && (
@@ -1331,29 +1401,31 @@ export function LoreCounterPage() {
           </>
         )}
 
-        {/* Header bar - absolute overlay */}
+        {/* Header bar */}
         <div
-          className={`absolute top-0 left-0 right-0 z-40 ${cardClasses} border-b flex items-center justify-between transition-all duration-300 ${barsHidden ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'} ${isCompact || hideScoreFrame ? 'px-1 py-1' : 'px-2 md:px-4 py-2 md:py-3'}`}
+          ref={topBarRef}
+          className={`absolute top-0 left-0 right-0 z-40 ${barClasses} border-b flex items-center justify-between gap-2 transition-all duration-300 ${barsHidden ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'} ${compactBars ? 'px-1.5 py-1' : 'px-2 md:px-4 py-1.5 md:py-2'}`}
+          style={{ paddingTop: 'max(env(safe-area-inset-top), 0.25rem)' }}
           onClick={handleBarInteraction}
         >
           {/* Left actions */}
-          <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-3'}`}>
+          <div className="flex items-center gap-1 md:gap-1.5 min-w-0 overflow-x-auto [scrollbar-width:none]">
             <button
               onClick={() => setShowSettings(true)}
-              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} ${barBtnIdle}`}
               title={t.loreCounter.settings}
             >
-              <Settings className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+              <Settings className={barIcon} />
             </button>
 
             {/* Shared mode indicator */}
             {isSharedMode && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 md:gap-1.5">
                 <div
-                  className={`flex items-center p-1.5 rounded-lg ${socketHook.isConnected ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}
+                  className={`${barBtn} ${socketHook.isConnected ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}
                   title={socketHook.isConnected ? (t.loreCounter?.connected || 'Connected') : (t.loreCounter?.disconnected || 'Disconnected')}
                 >
-                  {socketHook.isConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+                  {socketHook.isConnected ? <Wifi className={barIcon} /> : <WifiOff className={barIcon} />}
                 </div>
                 {/* TEST BUTTON - Only in development */}
                 {import.meta.env.DEV && socketHook.isConnected && (
@@ -1367,19 +1439,19 @@ export function LoreCounterPage() {
                 )}
                 <button
                   onClick={() => setShowShareModal(true)}
-                  className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition text-xs"
+                  className={`${barBtn} !w-auto px-3 gap-1.5 bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 text-sm font-semibold`}
                 >
-                  <Users className="w-3 h-3" />
+                  <Users className={barIcon} />
                   <span>{socketHook.participants.length}</span>
                 </button>
                 {/* Swap players button - visible for creator and spectator */}
                 {(socketHook.myRole === 'creator' || socketHook.myRole === 'spectator') && (
                   <button
                     onClick={() => setManualSwapPlayers((prev) => !prev)}
-                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg transition text-xs ${manualSwapPlayers ? 'bg-blue-500/30 text-blue-400' : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'}`}
+                    className={`${barBtn} ${manualSwapPlayers ? barBtnOn : barBtnIdle}`}
                     title={t.loreCounter?.swapPlayers || 'Swap players'}
                   >
-                    <ArrowUpDown className="w-3 h-3" />
+                    <ArrowUpDown className={barIcon} />
                   </button>
                 )}
               </div>
@@ -1389,54 +1461,54 @@ export function LoreCounterPage() {
             {(!isSharedMode || socketHook.myRole === 'creator' || socketHook.myRole === 'spectator') && (
               <button
                 onClick={() => setStreamMode((prev) => !prev)}
-                className={`flex items-center gap-1.5 px-2 py-1 rounded-lg transition text-xs ${streamMode ? 'bg-orange-500/30 text-orange-400' : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'}`}
+                className={`${barBtn} ${streamMode ? 'bg-orange-500/25 text-orange-300' : barBtnIdle}`}
                 title={t.loreCounter?.streamMode || 'Stream mode'}
               >
-                <Monitor className="w-3 h-3" />
+                <Monitor className={barIcon} />
               </button>
             )}
 
             {/* Timer toggle button */}
             <button
               onClick={() => setShowTimer((prev) => !prev)}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded-lg transition text-xs ${showTimer ? 'bg-blue-500/30 text-blue-400' : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'}`}
+              className={`${barBtn} ${showTimer ? barBtnOn : barBtnIdle}`}
               title={t.loreCounter?.timer || 'Timer'}
             >
-              <Timer className="w-3 h-3" />
+              <Timer className={barIcon} />
             </button>
           </div>
 
           {/* Right actions */}
-          <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-3'}`}>
+          <div className={`flex items-center gap-1 md:gap-1.5`}>
             <button
               onClick={undo}
               disabled={state.history.length === 0}
-              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30 ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} ${barBtnIdle} disabled:opacity-30`}
               title={t.loreCounter.undo}
             >
-              <Undo2 className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+              <Undo2 className={barIcon} />
             </button>
             <button
               onClick={redo}
               disabled={redoStack.length === 0}
-              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30 ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} ${barBtnIdle} disabled:opacity-30`}
               title={t.loreCounter.redo}
             >
-              <Redo2 className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+              <Redo2 className={barIcon} />
             </button>
             <button
               onClick={toggleFullscreen}
-              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} ${barBtnIdle}`}
               title={isFullscreen ? t.loreCounter.exitFullscreen : t.loreCounter.fullscreen}
             >
-              {isFullscreen ? <Minimize className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} /> : <Maximize className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />}
+              {isFullscreen ? <Minimize className={barIcon} /> : <Maximize className={barIcon} />}
             </button>
           </div>
         </div>
 
-        {/* Main content - takes full screen, bars overlay on top */}
+        {/* Main content - between the bars, full screen when they are hidden */}
         {prefs.orientation === 'vertical' ? (
-          <div className="absolute inset-0 flex flex-col">
+          <div className="absolute inset-x-0 flex flex-col transition-[top,bottom] duration-300" style={contentInsets}>
             {/* Opponent (top) - displayPlayer2 */}
             <PlayerCounter
               player={displayPlayer2Num as 1 | 2}
@@ -1449,7 +1521,7 @@ export function LoreCounterPage() {
             />
 
             {/* Divider line */}
-            <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+            <div className="h-1 w-full flex-shrink-0 bg-black/70 shadow-[0_0_12px_rgba(0,0,0,0.6)]" />
 
             {/* Me (bottom) - displayPlayer1 */}
             <PlayerCounter
@@ -1464,7 +1536,7 @@ export function LoreCounterPage() {
             {/* Timer overlay */}
             {showTimer && (
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-                <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                <div className={`flex items-center gap-2 px-3 py-2 rounded-2xl ${barClasses} shadow-2xl border`}>
                   {/* Play/Pause button (hidden for players in shared mode) */}
                   {(!isSharedMode || socketHook.canControlTimer()) && (
                     <button
@@ -1505,7 +1577,7 @@ export function LoreCounterPage() {
             )}
           </div>
         ) : (
-          <div className="absolute inset-0">
+          <div className="absolute inset-x-0 transition-[top,bottom] duration-300" style={contentInsets}>
             {/* Player zones container */}
             <div ref={horizontalContainerRef} className="absolute inset-0 flex flex-row overflow-hidden">
               {streamMode ? (
@@ -1525,7 +1597,7 @@ export function LoreCounterPage() {
                   </div>
 
                   {/* Divider line */}
-                  <div className="w-0.5 flex-shrink-0 bg-gradient-to-b from-transparent via-white/30 to-transparent" />
+                  <div className="w-1 flex-shrink-0 bg-black/70 shadow-[0_0_12px_rgba(0,0,0,0.6)]" />
 
                   {/* Me (right) - displayPlayer1 */}
                   <div className="flex-1 h-full">
@@ -1570,7 +1642,7 @@ export function LoreCounterPage() {
                   </div>
 
                   {/* Divider line */}
-                  <div className="w-0.5 flex-shrink-0 bg-gradient-to-b from-transparent via-white/30 to-transparent" />
+                  <div className="w-1 flex-shrink-0 bg-black/70 shadow-[0_0_12px_rgba(0,0,0,0.6)]" />
 
                   {/* Me (right) - displayPlayer1 */}
                   <div className="flex-1 h-full relative overflow-hidden">
@@ -1606,7 +1678,7 @@ export function LoreCounterPage() {
               <div className="absolute left-1/2 top-1/2 z-10 pointer-events-auto" style={{ transform: 'translate(-50%, -50%)' }}>
                 {streamMode ? (
                   /* Stream mode: single timer, no rotation */
-                  <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                  <div className={`flex items-center gap-2 px-3 py-2 rounded-2xl ${barClasses} shadow-2xl border`}>
                     {(!isSharedMode || socketHook.canControlTimer()) && (
                       <button
                         onClick={toggleTimer}
@@ -1632,7 +1704,7 @@ export function LoreCounterPage() {
                   </div>
                 ) : (
                   /* Normal mode: dual rotated timers */
-                  <div className={`flex flex-col items-center gap-2 md:gap-4 px-2 py-2 md:px-4 md:py-4 rounded-lg md:rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800' : 'bg-white'} shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                  <div className={`flex flex-col items-center gap-2 md:gap-4 px-2 py-2 md:px-4 md:py-4 rounded-2xl ${barClasses} shadow-2xl border`}>
                     {/* Play/Pause button (hidden for players in shared mode) */}
                     {(!isSharedMode || socketHook.canControlTimer()) && (
                       <button
@@ -1678,71 +1750,73 @@ export function LoreCounterPage() {
           </div>
         )}
 
-        {/* Footer bar - absolute overlay */}
+        {/* Footer bar */}
         <div
-          className={`absolute bottom-0 left-0 right-0 z-40 ${cardClasses} border-t flex items-center justify-between transition-all duration-300 ${barsHidden ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100'} ${isCompact || hideScoreFrame ? 'px-1 py-1' : 'px-2 md:px-4 py-2 md:py-3'}`}
+          ref={bottomBarRef}
+          className={`absolute bottom-0 left-0 right-0 z-40 ${barClasses} border-t flex items-center justify-between gap-2 transition-all duration-300 ${barsHidden ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100'} ${compactBars ? 'px-1.5 py-1' : 'px-2 md:px-4 py-1.5 md:py-2'}`}
+          style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.25rem)' }}
           onClick={handleBarInteraction}
         >
-          <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-2'}`}>
+          <div className={`flex items-center gap-1 md:gap-1.5`}>
             <button
               onClick={() => setShowLeaveConfirm(true)}
-              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} ${barBtnIdle}`}
               title="Home"
             >
-              <Home className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+              <Home className={barIcon} />
             </button>
             <button
               onClick={() => setShowResetConfirm(true)}
-              className={`rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} bg-red-500/15 text-red-400 hover:bg-red-500/25`}
               title={t.loreCounter.reset}
             >
-              <RotateCcw className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+              <RotateCcw className={barIcon} />
             </button>
           </div>
 
-          <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-3'}`}>
+          <div className={`flex items-center gap-1 md:gap-1.5`}>
             <button
               onClick={doToss}
               disabled={tossAnimating}
-              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-50 disabled:cursor-not-allowed ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} ${barBtnIdle} disabled:opacity-50 disabled:cursor-not-allowed`}
               title={t.loreCounter.toss}
             >
-              <Dices className={`${isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} ${tossAnimating ? 'animate-spin' : ''}`} />
+              <Dices className={`${barIcon} ${tossAnimating ? 'animate-spin' : ''}`} />
             </button>
             <button
               onClick={() => setShowHistory(true)}
-              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} ${barBtnIdle}`}
               title={t.loreCounter.history}
             >
-              <History className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+              <History className={barIcon} />
             </button>
           </div>
 
           {!isPopup && !isSharedMode && (
-            <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-2'}`}>
+            <div className={`flex items-center gap-1 md:gap-1.5`}>
               <button
                 onClick={handleCreateSession}
-                className={`rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+                className={`${barBtn} bg-purple-500/20 text-purple-300 hover:bg-purple-500/30`}
                 title={t.loreCounter?.shareCounter || 'Share counter'}
               >
-                <UserPlus className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+                <UserPlus className={barIcon} />
               </button>
               <button
                 onClick={openPopupWindow}
-                className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+                className={`${barBtn} ${barBtnIdle}`}
                 title={t.loreCounter.openWindow}
               >
-                <ExternalLink className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+                <ExternalLink className={barIcon} />
               </button>
             </div>
           )}
           {!isPopup && isSharedMode && (
             <button
               onClick={() => setShowShareModal(true)}
-              className={`rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
+              className={`${barBtn} bg-purple-500/20 text-purple-300 hover:bg-purple-500/30`}
               title={t.loreCounter?.shareSession || 'Share Session'}
             >
-              <Share2 className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
+              <Share2 className={barIcon} />
             </button>
           )}
         </div>
@@ -1750,7 +1824,7 @@ export function LoreCounterPage() {
         {/* Toss Winner Banner - displayed above the counters */}
         {tossWinner && showConfetti && (
           <div className="fixed inset-0 flex items-center justify-center z-30 pointer-events-none">
-            <div className="text-4xl md:text-6xl font-black text-white animate-winner-bounce px-8 py-4 rounded-2xl backdrop-blur-sm bg-black/40 border-2 border-white/30 shadow-2xl">
+            <div className="max-w-[90vw] text-center text-3xl md:text-6xl font-black text-white animate-winner-bounce px-6 md:px-10 py-4 rounded-3xl backdrop-blur-md bg-gray-950/60 border border-white/20 shadow-2xl">
               {t.loreCounter.tossResult.replace('{player}', tossWinner === 1 ? (effectiveState.player1.name || t.loreCounter.player1Default) : (effectiveState.player2.name || t.loreCounter.player2Default))}
             </div>
           </div>
