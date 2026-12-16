@@ -325,17 +325,9 @@ export class TournamentMatchService {
       },
     });
 
-    // Mettre à jour les standings pour les matchs BYE (maintenant que la ronde est publiée)
-    const byeMatches = await prisma.tournamentMatch.findMany({
-      where: {
-        roundId,
-        isBye: true,
-      },
-    });
-
-    for (const byeMatch of byeMatches) {
-      await TournamentStandingsService.updateStandingsForMatch(byeMatch.id);
-    }
+    // Les BYE comptent dans le classement avec le reste de la ronde, une fois tous les résultats saisis
+    // (une ronde composée uniquement de BYE est déjà terminée)
+    await TournamentStandingsService.refreshStandingsIfRoundCompleted(roundId);
 
     // Si c'est une ronde d'élimination, marquer les matchs de la ronde précédente comme non-overridable
     if (round.roundType === RoundType.ELIMINATION) {
@@ -411,6 +403,11 @@ export class TournamentMatchService {
     await prisma.tournamentRound.delete({
       where: { id: roundId },
     });
+
+    // Si la ronde était publiée, ses résultats ne doivent plus compter dans le classement
+    if (round.isPublished) {
+      await TournamentStandingsService.recalculateAllStandings(tournamentId);
+    }
 
     // Mettre à jour le numéro de ronde actuelle du tournoi
     const tournament = await prisma.tournament.findUnique({
@@ -695,10 +692,10 @@ export class TournamentMatchService {
       },
     });
 
-    // Mettre à jour les standings (seulement pour les rondes suisses)
-    if (match.round.roundType === RoundType.SWISS) {
-      await TournamentStandingsService.updateStandingsForMatch(matchId);
-    }
+    // Rafraîchir le classement seulement quand la ronde suisse est terminée
+    const standingsRefreshed =
+      match.round.roundType === RoundType.SWISS &&
+      (await TournamentStandingsService.refreshStandingsIfRoundCompleted(match.roundId));
 
     // Si c'est un match d'élimination, traiter les conséquences
     if (match.round.roundType === RoundType.ELIMINATION) {
@@ -768,7 +765,9 @@ export class TournamentMatchService {
       match.roundId,
       userId
     );
-    TournamentSocketService.emitStandingsUpdated(match.tournamentId);
+    if (standingsRefreshed) {
+      TournamentSocketService.emitStandingsUpdated(match.tournamentId);
+    }
 
     // Add match to deck play sessions for both players
     TournamentDeckPlayService.addMatchToSession(matchId).catch((error) => {
@@ -1125,8 +1124,8 @@ export class TournamentMatchService {
           },
         });
 
-        // Mettre à jour les standings pour ce match
-        await TournamentStandingsService.updateStandingsForMatch(match.id);
+        // Rafraîchir le classement si ce forfait termine la ronde suisse
+        await TournamentStandingsService.refreshStandingsIfRoundCompleted(match.roundId);
 
         // Pour les matchs d'élimination, faire avancer le gagnant au prochain match
         if (match.round.roundType === RoundType.ELIMINATION && match.nextMatchId) {
@@ -1305,7 +1304,7 @@ export class TournamentMatchService {
     const playerName = standing.participant.isManual
       ? (standing.participant.pseudo || 'Unknown')
       : (standing.participant.user?.username || standing.participant.user?.discordUsername || 'Unknown');
-    const droppedPlayerId = standing.participant.userId;
+    const droppedPlayerId = participantId; // Les matchs stockent des participantId
 
     // Trouver les matchs de la ronde actuelle où ce joueur a perdu par forfait
     const forfeitMatches = await prisma.tournamentMatch.findMany({
@@ -1328,31 +1327,6 @@ export class TournamentMatchService {
 
     // Annuler les forfeits
     for (const match of forfeitMatches) {
-      // Déterminer l'adversaire (celui qui avait gagné par forfait)
-      const opponentId = match.player1Id === droppedPlayerId ? match.player2Id : match.player1Id;
-
-      if (opponentId) {
-        // Annuler la victoire de l'adversaire dans les standings
-        const opponentParticipant = await prisma.tournamentParticipant.findFirst({
-          where: {
-            tournamentId,
-            userId: opponentId,
-          },
-        });
-
-        if (opponentParticipant) {
-          // Soustraire les points de la victoire par forfait (3 points pour une victoire, 2-0 en games)
-          await prisma.tournamentStanding.update({
-            where: { participantId: opponentParticipant.id },
-            data: {
-              matchPoints: { decrement: 3 },
-              matchWins: { decrement: 1 },
-              gameWins: { decrement: 2 },
-            },
-          });
-        }
-      }
-
       // Remettre le match à PENDING
       await prisma.tournamentMatch.update({
         where: { id: match.id },
@@ -1374,6 +1348,11 @@ export class TournamentMatchService {
         droppedAfterRound: null,
       },
     });
+
+    // La ronde n'est plus terminée : le classement revient aux rondes terminées
+    if (forfeitMatches.length > 0) {
+      await TournamentStandingsService.recalculateAllStandings(tournamentId);
+    }
 
     // Logger l'action
     await TournamentHistoryService.logAction(

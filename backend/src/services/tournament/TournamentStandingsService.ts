@@ -30,7 +30,7 @@ export class TournamentStandingsService {
    * Met à jour les standings après un match terminé
    * @param skipTieBreakers - Si true, ne recalcule pas les tiebreakers (utile pour batch updates)
    */
-  static async updateStandingsForMatch(matchId: string, skipTieBreakers = false) {
+  private static async updateStandingsForMatch(matchId: string, skipTieBreakers = false) {
     const match = await prisma.tournamentMatch.findUnique({
       where: { id: matchId },
       include: {
@@ -358,18 +358,18 @@ export class TournamentStandingsService {
    * Optimisé pour les grands tournois (200+ joueurs)
    * Note: player1Id/player2Id dans les matchs sont maintenant des participantId
    */
-  private static async recalculateTieBreakers(tournamentId: string) {
+  private static async recalculateTieBreakers(tournamentId: string, completedRoundIds?: string[]) {
     const standings = await prisma.tournamentStanding.findMany({
       where: { tournamentId },
     });
 
-    // Récupérer seulement les matchs des rondes suisses
+    const roundIds = completedRoundIds ?? (await this.getCompletedSwissRoundIds(tournamentId));
+
+    // Récupérer seulement les matchs des rondes suisses terminées
     const matches = await prisma.tournamentMatch.findMany({
       where: {
         tournamentId,
-        round: {
-          roundType: 'SWISS',
-        },
+        roundId: { in: roundIds },
       },
       select: {
         player1Id: true,
@@ -497,14 +497,14 @@ export class TournamentStandingsService {
       },
     });
 
-    // Recalculer à partir des matchs des rondes suisses uniquement
+    // Recalculer à partir des rondes suisses terminées uniquement :
+    // le classement ne bouge pas pendant qu'une ronde est en cours
+    const completedRoundIds = await this.getCompletedSwissRoundIds(tournamentId);
     const matches = await prisma.tournamentMatch.findMany({
       where: {
         tournamentId,
         status: 'COMPLETED',
-        round: {
-          roundType: 'SWISS',
-        },
+        roundId: { in: completedRoundIds },
       },
     });
 
@@ -514,7 +514,56 @@ export class TournamentStandingsService {
     }
 
     // Recalculer les tiebreakers UNE SEULE FOIS à la fin
-    await this.recalculateTieBreakers(tournamentId);
+    await this.recalculateTieBreakers(tournamentId, completedRoundIds);
+  }
+
+  /**
+   * Rondes suisses terminées : publiées, avec au moins un match, et tous les matchs ont un résultat
+   */
+  static async getCompletedSwissRoundIds(tournamentId: string): Promise<string[]> {
+    const rounds = await prisma.tournamentRound.findMany({
+      where: {
+        tournamentId,
+        roundType: 'SWISS',
+        isPublished: true,
+      },
+      select: {
+        id: true,
+        matches: { select: { status: true } },
+      },
+    });
+
+    return rounds
+      .filter((round) => round.matches.length > 0 && round.matches.every((m) => m.status === 'COMPLETED'))
+      .map((round) => round.id);
+  }
+
+  /**
+   * Rafraîchit le classement si la ronde suisse est terminée (tous les résultats saisis)
+   * @returns true si le classement a été recalculé
+   */
+  static async refreshStandingsIfRoundCompleted(roundId: string): Promise<boolean> {
+    const round = await prisma.tournamentRound.findUnique({
+      where: { id: roundId },
+      select: {
+        tournamentId: true,
+        roundType: true,
+        isPublished: true,
+        matches: { select: { status: true } },
+      },
+    });
+
+    if (!round || round.roundType !== 'SWISS' || !round.isPublished) {
+      return false;
+    }
+
+    const isCompleted = round.matches.length > 0 && round.matches.every((m) => m.status === 'COMPLETED');
+    if (!isCompleted) {
+      return false;
+    }
+
+    await this.recalculateAllStandings(round.tournamentId);
+    return true;
   }
 
   /**
