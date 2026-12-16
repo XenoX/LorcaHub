@@ -1,7 +1,14 @@
 import { prisma } from '../../config/database';
-import { TournamentParticipant, TournamentStanding, ParticipantRole, ParticipantStatus } from '@prisma/client';
+import { ParticipantRole, ParticipantStatus } from '@prisma/client';
+import { maxCardinalityMatching } from './maxCardinalityMatching';
 
-interface Player {
+/** Code d'erreur levé quand aucun pairage sans rematch n'existe pour la ronde */
+export const NO_PAIRING_WITHOUT_REMATCH = 'NO_PAIRING_WITHOUT_REMATCH';
+
+/** Garde-fou de la recherche avec retour arrière (largement suffisant en pratique) */
+const SEARCH_STEP_LIMIT = 5000;
+
+export interface Player {
   id: string; // participantId - used as unique identifier
   participantId: string;
   matchPoints: number;
@@ -13,9 +20,17 @@ interface Player {
   teamId: string | null; // Team ID for inter-team tournaments
 }
 
-interface Pairing {
+export interface Pairing {
   player1Id: string;
   player2Id: string | null; // null = bye
+}
+
+export interface PairingOptions {
+  isFirstRound: boolean;
+  isLastRound: boolean;
+  isInterTeam?: boolean;
+  /** Autoriser les rematchs (en nombre minimal) quand aucun pairage sans rematch n'existe */
+  allowRematches?: boolean;
 }
 
 export class SwissPairingService {
@@ -35,13 +50,15 @@ export class SwissPairingService {
    * @param roundNumber Numéro de la ronde à générer
    * @param totalRounds Nombre total de rondes prévues (pour savoir si c'est la dernière)
    * @param isInterTeam Si true, éviter de pairer des joueurs de la même équipe
+   * @param allowRematches Si true, autoriser des rematchs (en nombre minimal) quand c'est inévitable
    * @returns Liste des pairages
    */
   static async generatePairings(
     tournamentId: string,
     roundNumber: number,
     totalRounds?: number,
-    isInterTeam: boolean = false
+    isInterTeam: boolean = false,
+    allowRematches: boolean = false
   ): Promise<Pairing[]> {
     // 1. Récupérer tous les participants joueurs actifs (approuvés et non droppés)
     const participants = await prisma.tournamentParticipant.findMany({
@@ -157,114 +174,83 @@ export class SwissPairingService {
     const isFirstRound = roundNumber === 1;
     const isLastRound = totalRounds !== undefined && roundNumber === totalRounds;
 
-    const pairings = this.pairPlayers(players, isFirstRound, isLastRound, isInterTeam);
-
-    return pairings;
+    return this.pairPlayers(players, { isFirstRound, isLastRound, isInterTeam, allowRematches });
   }
 
   /**
    * Algorithme de pairage Swiss
-   * - R1 : Shuffle complet puis pairing simple (ou avec évitement d'équipe si inter-équipes)
-   * - Rondes intermédiaires : Grouper par points, shuffle dans chaque groupe, floating pour éviter rematches
-   * - Dernière ronde : Tri strict par classement, pairing 1v2, 3v4...
+   * - Aucun rematch : contrainte stricte. Si aucun pairage sans rematch n'existe,
+   *   lève NO_PAIRING_WITHOUT_REMATCH (sauf si allowRematches, auquel cas le nombre de rematchs est minimisé)
+   * - BYE : choisi comme avant (pas de BYE précédent > moins de points > aléatoire). Si ce choix rend
+   *   un pairage sans rematch impossible, on essaie le candidat éligible suivant
+   * - Ordre de préférence des adversaires :
+   *   - R1 : ordre aléatoire
+   *   - Rondes intermédiaires : groupes de points (du plus haut au plus bas), mélangés dans chaque groupe
+   *   - Dernière ronde : classement strict, 1v2, 3v4...
+   * - Priorités : pas de rematch > pas de joueurs de la même équipe (inter-équipes) > proximité au classement
    */
-  private static pairPlayers(players: Player[], isFirstRound: boolean, isLastRound: boolean, isInterTeam: boolean = false): Pairing[] {
-    const pairings: Pairing[] = [];
+  static pairPlayers(players: Player[], options: PairingOptions): Pairing[] {
+    const { isFirstRound, isLastRound, isInterTeam = false, allowRematches = false } = options;
 
-    // Gérer le BYE si nombre impair
-    let byePlayer: Player | null = null;
-    if (players.length % 2 === 1) {
-      byePlayer = this.selectByePlayer(players);
-      pairings.push({
-        player1Id: byePlayer.id,
-        player2Id: null,
-      });
-    }
+    const byeCandidates: (Player | null)[] =
+      players.length % 2 === 1 ? this.orderByeCandidates(players) : [null];
 
-    // Filtrer les joueurs actifs (sans le joueur qui a le BYE)
-    const activePlayers = byePlayer
-      ? players.filter((p) => p.id !== byePlayer!.id)
-      : [...players];
+    let best: { byePlayer: Player | null; order: Player[]; minRematches: number } | null = null;
 
-    if (isFirstRound) {
-      // RONDE 1 : Shuffle complet puis pairing
-      this.shuffle(activePlayers);
-      if (isInterTeam) {
-        // Avec évitement d'équipe pour les tournois inter-équipes
-        this.pairWithTeamAvoidance(activePlayers, pairings);
+    for (const byePlayer of byeCandidates) {
+      const order = players.filter((p) => p.id !== byePlayer?.id);
+      if (isFirstRound) {
+        this.shuffle(order);
+      } else if (isLastRound) {
+        this.sortByRanking(order);
       } else {
-        this.pairInOrder(activePlayers, pairings);
+        this.orderByBrackets(order);
       }
-    } else if (isLastRound) {
-      // DERNIÈRE RONDE : Tri strict par classement, pairing 1v2, 3v4...
-      this.sortByRanking(activePlayers);
-      this.pairByRanking(activePlayers, pairings, isInterTeam);
-    } else {
-      // RONDES INTERMÉDIAIRES : Grouper par points, shuffle dans chaque groupe, floating
-      this.pairWithFloating(activePlayers, pairings, isInterTeam);
+
+      const minRematches = this.countMinimumRematches(order);
+      if (best === null || minRematches < best.minRematches) {
+        best = { byePlayer, order, minRematches };
+      }
+      if (minRematches === 0) break;
     }
 
+    if (best === null) {
+      return [];
+    }
+
+    if (best.minRematches > 0 && !allowRematches) {
+      throw new Error(NO_PAIRING_WITHOUT_REMATCH);
+    }
+
+    const pairings: Pairing[] = [];
+    if (best.byePlayer) {
+      pairings.push({ player1Id: best.byePlayer.id, player2Id: null });
+    }
+    pairings.push(...this.buildPairings(best.order, best.minRematches, isInterTeam));
     return pairings;
   }
 
   /**
-   * Sélectionne le joueur qui recevra le BYE
-   * Prioriser : joueurs sans BYE précédent > joueurs avec moins de points > aléatoire
+   * Ordonne les candidats au BYE
+   * Même règle qu'avant : joueurs sans BYE précédent (ou tous si tout le monde en a eu un),
+   * moins de points d'abord, aléatoire entre égalités. Le premier est le choix normal,
+   * les suivants ne servent que si le premier rend un pairage sans rematch impossible.
    */
-  private static selectByePlayer(players: Player[]): Player {
-    // Trouver le score minimum parmi les joueurs sans BYE précédent
-    const eligiblePlayers = players.filter(p => !p.hasHadBye);
-    const pool = eligiblePlayers.length > 0 ? eligiblePlayers : players;
-
-    // Trouver le score minimum
-    const minPoints = Math.min(...pool.map(p => p.matchPoints));
-
-    // Filtrer les joueurs avec le score minimum
-    const candidates = pool.filter(p => p.matchPoints === minPoints);
-
-    // Sélectionner aléatoirement parmi les candidats
-    const randomIndex = Math.floor(Math.random() * candidates.length);
-    return candidates[randomIndex];
+  private static orderByeCandidates(players: Player[]): Player[] {
+    const eligiblePlayers = players.filter((p) => !p.hasHadBye);
+    const pool = eligiblePlayers.length > 0 ? [...eligiblePlayers] : [...players];
+    this.shuffle(pool);
+    // Tri stable : le mélange départage les égalités de points
+    pool.sort((a, b) => a.matchPoints - b.matchPoints);
+    return pool;
   }
 
   /**
-   * Pairing simple dans l'ordre (pour R1 après shuffle)
+   * Groupe par points (du plus haut au plus bas) en mélangeant chaque groupe
    */
-  private static pairInOrder(players: Player[], pairings: Pairing[]): void {
-    for (let i = 0; i < players.length - 1; i += 2) {
-      pairings.push({
-        player1Id: players[i].id,
-        player2Id: players[i + 1].id,
-      });
-    }
-  }
-
-  /**
-   * Pairing avec évitement d'équipe (pour R1 des tournois inter-équipes)
-   * Essaie de ne pas pairer des joueurs de la même équipe
-   */
-  private static pairWithTeamAvoidance(players: Player[], pairings: Pairing[]): void {
-    const unpaired = [...players];
-
-    while (unpaired.length >= 2) {
-      const player1 = unpaired.shift()!;
-
-      // Chercher un adversaire d'une équipe différente
-      let validIndex = unpaired.findIndex(p =>
-        player1.teamId === null || p.teamId === null || player1.teamId !== p.teamId
-      );
-
-      // Si aucun adversaire d'équipe différente, prendre le premier disponible
-      if (validIndex === -1) {
-        validIndex = 0;
-      }
-
-      const player2 = unpaired.splice(validIndex, 1)[0];
-      pairings.push({
-        player1Id: player1.id,
-        player2Id: player2.id,
-      });
-    }
+  private static orderByBrackets(players: Player[]): void {
+    this.shuffle(players);
+    players.sort((a, b) => b.matchPoints - a.matchPoints);
   }
 
   /**
@@ -292,216 +278,131 @@ export class SwissPairingService {
     return player1.teamId !== null && player2.teamId !== null && player1.teamId === player2.teamId;
   }
 
+  private static havePlayed(player1: Player, player2: Player): boolean {
+    return player1.previousOpponentIds.has(player2.id) || player2.previousOpponentIds.has(player1.id);
+  }
+
   /**
-   * Pairing par classement pour la dernière ronde (1v2, 3v4...)
-   * Évite les rematches en cherchant le prochain adversaire valide
-   * Si isInterTeam, évite aussi les matchs intra-équipe
+   * Couplage maximum sur le graphe "n'ont jamais joué ensemble"
    */
-  private static pairByRanking(players: Player[], pairings: Pairing[], isInterTeam: boolean = false): void {
-    const paired = new Set<string>();
+  private static matchWithoutRematches(players: Player[]): number[] {
+    const adjacency = players.map((p1, i) =>
+      players.flatMap((p2, j) => (i !== j && !this.havePlayed(p1, p2) ? [j] : []))
+    );
+    return maxCardinalityMatching(players.length, adjacency);
+  }
 
-    // Première passe : Priorité 1 - équipe différente ET pas de rematch
-    for (let i = 0; i < players.length; i++) {
-      if (paired.has(players[i].id)) continue;
+  /**
+   * Nombre minimum de rematchs inévitables pour pairer ces joueurs (0 = un pairage sans rematch existe)
+   */
+  private static countMinimumRematches(players: Player[]): number {
+    const match = this.matchWithoutRematches(players);
+    const unmatched = match.filter((m) => m === -1).length;
+    return Math.floor(unmatched / 2);
+  }
 
-      const player1 = players[i];
+  /**
+   * Construit les pairages en suivant l'ordre de préférence, avec au plus `maxRematches` rematchs.
+   * Recherche avec retour arrière : le premier joueur non pairé prend le premier adversaire valide
+   * (comme l'ancien algorithme glouton), mais on revient en arrière au lieu de forcer un rematch.
+   */
+  private static buildPairings(order: Player[], maxRematches: number, isInterTeam: boolean): Pairing[] {
+    const pairs = this.searchPairs(order, maxRematches, isInterTeam) ?? this.fallbackPairs(order);
+    return pairs
+      .sort((a, b) => a[0] - b[0])
+      .map(([i, j]) => ({ player1Id: order[i].id, player2Id: order[j].id }));
+  }
 
-      for (let j = i + 1; j < players.length; j++) {
-        if (paired.has(players[j].id)) continue;
+  private static searchPairs(
+    order: Player[],
+    maxRematches: number,
+    isInterTeam: boolean
+  ): [number, number][] | null {
+    const n = order.length;
+    const paired = new Array<boolean>(n).fill(false);
+    const pairs: [number, number][] = [];
+    let steps = 0;
+    let budgetExceeded = false;
 
-        const player2 = players[j];
-        const isValidOpponent = !player1.previousOpponentIds.has(player2.id);
-        const isDifferentTeam = !isInterTeam || !this.isSameTeam(player1, player2);
+    const canPlay = (a: number, b: number) => !this.havePlayed(order[a], order[b]);
 
-        if (isValidOpponent && isDifferentTeam) {
-          pairings.push({
-            player1Id: player1.id,
-            player2Id: player2.id,
-          });
-          paired.add(player1.id);
-          paired.add(player2.id);
-          break;
-        }
-      }
-    }
-
-    // Deuxième passe : Priorité 2 - juste pas de rematch (même équipe acceptée)
-    if (isInterTeam) {
-      for (let i = 0; i < players.length; i++) {
-        if (paired.has(players[i].id)) continue;
-
-        const player1 = players[i];
-
-        for (let j = i + 1; j < players.length; j++) {
-          if (paired.has(players[j].id)) continue;
-
-          const player2 = players[j];
-
-          if (!player1.previousOpponentIds.has(player2.id)) {
-            pairings.push({
-              player1Id: player1.id,
-              player2Id: player2.id,
-            });
-            paired.add(player1.id);
-            paired.add(player2.id);
+    // Vérification anticipée : chaque joueur qui pouvait affronter i ou j doit garder un adversaire possible
+    const othersStillPairable = (i: number, j: number): boolean => {
+      for (let k = 0; k < n; k++) {
+        if (paired[k] || !(canPlay(k, i) || canPlay(k, j))) continue;
+        let hasOpponent = false;
+        for (let m = 0; m < n; m++) {
+          if (m !== k && !paired[m] && canPlay(k, m)) {
+            hasOpponent = true;
             break;
           }
         }
+        if (!hasOpponent) return false;
       }
-    }
+      return true;
+    };
 
-    // Dernière passe : Pairer les restants (rematches et/ou même équipe forcés si nécessaire)
-    const remaining = players.filter((p) => !paired.has(p.id));
-    for (let i = 0; i < remaining.length - 1; i += 2) {
-      pairings.push({
-        player1Id: remaining[i].id,
-        player2Id: remaining[i + 1].id,
-      });
-    }
-  }
+    const search = (from: number, rematchesLeft: number): boolean => {
+      let i = from;
+      while (i < n && paired[i]) i++;
+      if (i === n) return true;
 
-  /**
-   * Pairing pour rondes intermédiaires avec floating
-   * - Groupe par points
-   * - Shuffle dans chaque groupe
-   * - Float down si pas d'adversaire sans rematch
-   * - Si isInterTeam, évite aussi les matchs intra-équipe
-   */
-  private static pairWithFloating(players: Player[], pairings: Pairing[], isInterTeam: boolean = false): void {
-    // Grouper les joueurs par points
-    const brackets = new Map<number, Player[]>();
-    players.forEach((player) => {
-      if (!brackets.has(player.matchPoints)) {
-        brackets.set(player.matchPoints, []);
+      if (++steps > SEARCH_STEP_LIMIT) {
+        budgetExceeded = true;
+        return false;
       }
-      brackets.get(player.matchPoints)!.push(player);
-    });
 
-    // Trier les brackets par points (du plus haut au plus bas)
-    const sortedBracketKeys = Array.from(brackets.keys()).sort((a, b) => b - a);
+      // Candidats par priorité : sans rematch & autre équipe, sans rematch & même équipe,
+      // puis (si autorisé) rematch & autre équipe, rematch & même équipe
+      const tiers: number[][] = [[], [], [], []];
+      for (let j = i + 1; j < n; j++) {
+        if (paired[j]) continue;
+        const isRematch = !canPlay(i, j);
+        if (isRematch && rematchesLeft === 0) continue;
+        const sameTeam = isInterTeam && this.isSameTeam(order[i], order[j]);
+        tiers[(isRematch ? 2 : 0) + (sameTeam ? 1 : 0)].push(j);
+      }
 
-    // Shuffle chaque bracket
-    for (const key of sortedBracketKeys) {
-      this.shuffle(brackets.get(key)!);
-    }
-
-    // Pairer avec floating
-    let floaters: Player[] = [];
-
-    for (const key of sortedBracketKeys) {
-      const bracket = brackets.get(key)!;
-      // Ajouter les floaters du bracket précédent au début
-      const pool = [...floaters, ...bracket];
-      floaters = [];
-
-      while (pool.length >= 2) {
-        const player1 = pool.shift()!;
-
-        let validIndex = -1;
-
-        if (isInterTeam) {
-          // Priorité 1 : équipe différente ET pas de rematch
-          validIndex = pool.findIndex(
-            (p) => !player1.previousOpponentIds.has(p.id) && !this.isSameTeam(player1, p)
-          );
-
-          // Priorité 2 : juste pas de rematch (même équipe acceptée)
-          if (validIndex === -1) {
-            validIndex = pool.findIndex(
-              (p) => !player1.previousOpponentIds.has(p.id)
-            );
+      paired[i] = true;
+      for (const tier of tiers) {
+        for (const j of tier) {
+          const left = canPlay(i, j) ? rematchesLeft : rematchesLeft - 1;
+          paired[j] = true;
+          if (left > 0 || othersStillPairable(i, j)) {
+            pairs.push([i, j]);
+            if (search(i + 1, left)) return true;
+            pairs.pop();
           }
-        } else {
-          // Mode normal : juste éviter les rematches
-          validIndex = pool.findIndex(
-            (p) => !player1.previousOpponentIds.has(p.id)
-          );
-        }
-
-        if (validIndex !== -1) {
-          const player2 = pool.splice(validIndex, 1)[0];
-          pairings.push({
-            player1Id: player1.id,
-            player2Id: player2.id,
-          });
-        } else {
-          // Pas d'adversaire valide → float down vers le prochain bracket
-          floaters.push(player1);
+          paired[j] = false;
+          if (budgetExceeded) {
+            paired[i] = false;
+            return false;
+          }
         }
       }
+      paired[i] = false;
+      return false;
+    };
 
-      // Joueur impair restant → float down
-      if (pool.length === 1) {
-        floaters.push(pool[0]);
-      }
-    }
-
-    // Dernier recours : pairer les floaters restants (rematch forcé si nécessaire)
-    while (floaters.length >= 2) {
-      const p1 = floaters.shift()!;
-      const p2 = floaters.shift()!;
-      pairings.push({
-        player1Id: p1.id,
-        player2Id: p2.id,
-      });
-    }
-
-    // S'il reste un floater, c'est une erreur (ne devrait pas arriver avec BYE géré en amont)
-    if (floaters.length === 1) {
-      console.warn('Un joueur reste sans adversaire après floating:', floaters[0].id);
-    }
+    return search(0, maxRematches) ? pairs : null;
   }
 
   /**
-   * Appaire les joueurs dans un bracket (même nombre de points)
-   * Utilise un algorithme greedy pour éviter les rematches
+   * Filet de sécurité si la recherche dépasse son budget : couplage maximum sans rematch
+   * (le nombre de rematchs reste minimal, mais l'ordre de préférence n'est plus garanti)
    */
-  private static pairBracket(
-    bracketPlayers: Player[],
-    unpaired: Set<string>,
-    pairings: Pairing[]
-  ): void {
-    const bracket = bracketPlayers.filter((p) => unpaired.has(p.id));
-
-    while (bracket.length >= 2) {
-      const player1 = bracket[0];
-      let paired = false;
-
-      // Essayer de trouver un adversaire qui n'a pas encore joué contre player1
-      for (let i = 1; i < bracket.length; i++) {
-        const player2 = bracket[i];
-
-        if (!player1.previousOpponentIds.has(player2.id)) {
-          // Pairage trouvé !
-          pairings.push({
-            player1Id: player1.id,
-            player2Id: player2.id,
-          });
-          unpaired.delete(player1.id);
-          unpaired.delete(player2.id);
-          bracket.splice(i, 1); // Retirer player2
-          bracket.shift(); // Retirer player1
-          paired = true;
-          break;
-        }
-      }
-
-      // Si on n'a pas trouvé d'adversaire sans rematch, pairer avec le premier disponible
-      if (!paired && bracket.length >= 2) {
-        const player2 = bracket[1];
-        pairings.push({
-          player1Id: player1.id,
-          player2Id: player2.id,
-        });
-        unpaired.delete(player1.id);
-        unpaired.delete(player2.id);
-        bracket.splice(1, 1); // Retirer player2
-        bracket.shift(); // Retirer player1
-      } else if (!paired) {
-        // Un seul joueur reste dans ce bracket, on le laisse pour un bracket inférieur
-        break;
-      }
+  private static fallbackPairs(order: Player[]): [number, number][] {
+    const match = this.matchWithoutRematches(order);
+    const pairs: [number, number][] = [];
+    const unmatched: number[] = [];
+    match.forEach((partner, i) => {
+      if (partner === -1) unmatched.push(i);
+      else if (i < partner) pairs.push([i, partner]);
+    });
+    for (let k = 0; k + 1 < unmatched.length; k += 2) {
+      pairs.push([unmatched[k], unmatched[k + 1]]);
     }
+    return pairs;
   }
 
   /**

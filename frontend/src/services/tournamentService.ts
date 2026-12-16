@@ -298,8 +298,11 @@ export const tournamentService = {
   /**
    * Generate next round (creator/TO only)
    */
-  async generateRound(tournamentId: string): Promise<TournamentRound> {
-    const response = await api.post<TournamentRound>(`/tournaments/${tournamentId}/rounds`);
+  async generateRound(
+    tournamentId: string,
+    options: { allowRematches?: boolean } = {}
+  ): Promise<TournamentRound> {
+    const response = await api.post<TournamentRound>(`/tournaments/${tournamentId}/rounds`, options);
     return response.data;
   },
 

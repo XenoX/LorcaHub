@@ -16,6 +16,7 @@ export const apiErrors = {
   PARTICIPANT_NOT_APPROVED: 'El participante no está aprobado',
   UNAUTHORIZED_WAITLIST_PARTICIPANT: 'No estás autorizado para poner en lista de espera a este participante',
   PREVIOUS_ROUND_NOT_COMPLETED: 'La ronda anterior debe completarse antes de generar una nueva ronda',
+  NO_PAIRING_WITHOUT_REMATCH: 'No es posible ningún emparejamiento sin revancha para esta ronda',
   // Generic errors
   UNAUTHORIZED: 'No estás autorizado para realizar esta acción',
   FORBIDDEN: 'Acceso denegado',

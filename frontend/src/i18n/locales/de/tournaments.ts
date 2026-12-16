@@ -685,6 +685,9 @@ export const tournaments = {
     generateMessage: 'Sind Sie sicher, dass Sie die nächste Runde generieren möchten? Die Paarungen werden automatisch nach dem Schweizer System berechnet.',
     generateConfirm: 'Generieren',
     generateCancel: 'Abbrechen',
+    allowRematchesTitle: 'Keine Paarung ohne Rematch',
+    allowRematchesMessage: 'Jede mögliche Paarung für diese Runde lässt Spieler erneut gegen einen bereits gespielten Gegner antreten. Du kannst die Anzahl der Runden verringern oder den Top Cut starten, oder die Runde trotzdem mit möglichst wenigen Rematches generieren.',
+    allowRematchesConfirm: 'Mit Rematches generieren',
 
     publishTitle: 'Runde veröffentlichen',
     publishMessage: 'Sind Sie sicher, dass Sie diese Runde veröffentlichen möchten? Nach der Veröffentlichung können Sie die Paarungen nicht mehr ändern und Spieler können ihre Matches sehen.',

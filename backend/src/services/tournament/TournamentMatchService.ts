@@ -137,7 +137,11 @@ export class TournamentMatchService {
   /**
    * Génère une nouvelle ronde pour un tournoi Swiss ou Single Elimination
    */
-  static async generateRound(tournamentId: string, userId: string) {
+  static async generateRound(
+    tournamentId: string,
+    userId: string,
+    options: { allowRematches?: boolean } = {}
+  ) {
     // Vérifier que le tournoi existe et est en cours
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
@@ -227,7 +231,8 @@ export class TournamentMatchService {
       tournamentId,
       nextRoundNumber,
       maxRounds,
-      tournament.isInterTeam
+      tournament.isInterTeam,
+      options.allowRematches ?? false
     );
 
     // Assigner les numéros de tables

@@ -983,7 +983,9 @@ router.post('/:id/rounds', authenticate, async (req: AuthRequest, res: Response)
     const { id } = req.params;
     const userId = req.userId!;
 
-    const round = await TournamentMatchService.generateRound(id, userId);
+    const allowRematches = req.body?.allowRematches === true;
+
+    const round = await TournamentMatchService.generateRound(id, userId, { allowRematches });
     res.status(201).json(round);
   } catch (error: any) {
     res.status(400).json({ error: error.message });

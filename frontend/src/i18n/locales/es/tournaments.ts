@@ -685,6 +685,9 @@ export const tournaments = {
     generateMessage: '¿Estás seguro de que quieres generar la siguiente ronda? Los emparejamientos se calcularán automáticamente usando el sistema Swiss.',
     generateConfirm: 'Generar',
     generateCancel: 'Cancelar',
+    allowRematchesTitle: 'Ningún emparejamiento sin revancha',
+    allowRematchesMessage: 'Todos los emparejamientos posibles para esta ronda enfrentan a jugadores que ya se han enfrentado. Puedes reducir el número de rondas o iniciar el top cut, o generar la ronda de todos modos con el menor número de revanchas posible.',
+    allowRematchesConfirm: 'Generar con revanchas',
 
     publishTitle: 'Publicar ronda',
     publishMessage: '¿Estás seguro de que quieres publicar esta ronda? Una vez publicada, no podrás modificar los emparejamientos y los jugadores podrán ver sus partidas.',

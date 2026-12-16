@@ -16,6 +16,7 @@ export const apiErrors = {
   PARTICIPANT_NOT_APPROVED: 'Der Teilnehmer ist nicht genehmigt',
   UNAUTHORIZED_WAITLIST_PARTICIPANT: 'Sie sind nicht berechtigt, diesen Teilnehmer auf die Warteliste zu setzen',
   PREVIOUS_ROUND_NOT_COMPLETED: 'Die vorherige Runde muss abgeschlossen sein, bevor eine neue Runde generiert werden kann',
+  NO_PAIRING_WITHOUT_REMATCH: 'Für diese Runde ist keine Paarung ohne Rematch möglich',
   // Generic errors
   UNAUTHORIZED: 'Sie sind nicht berechtigt, diese Aktion auszuführen',
   FORBIDDEN: 'Zugriff verweigert',

@@ -16,6 +16,7 @@ export const apiErrors = {
     PARTICIPANT_NOT_APPROVED: 'Il partecipante non è approvato',
     UNAUTHORIZED_WAITLIST_PARTICIPANT: 'Non sei autorizzato a mettere questo partecipante in lista d\'attesa',
     PREVIOUS_ROUND_NOT_COMPLETED: 'Il round precedente deve essere completato prima di generare un nuovo round',
+    NO_PAIRING_WITHOUT_REMATCH: 'Nessun abbinamento senza rivincita è possibile per questo turno',
     // Generic errors
     UNAUTHORIZED: 'Non sei autorizzato a eseguire questa azione',
     FORBIDDEN: 'Accesso negato',

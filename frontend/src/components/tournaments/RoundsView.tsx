@@ -35,6 +35,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const { translateError } = useApiError();
   const [expandedRounds, setExpandedRounds] = useState<Set<string>>(new Set());
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [showAllowRematchesDialog, setShowAllowRematchesDialog] = useState(false);
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showTopCutDialog, setShowTopCutDialog] = useState(false);
@@ -156,15 +157,23 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
   // Generate round mutation
   const generateRoundMutation = useMutation({
-    mutationFn: () => tournamentService.generateRound(tournament.id),
+    mutationFn: (options: { allowRematches?: boolean } = {}) =>
+      tournamentService.generateRound(tournament.id, options),
     onSuccess: () => {
       showToast(t.tournaments.rounds.generateSuccess, 'success');
       queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
       queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
       setShowGenerateDialog(false);
+      setShowAllowRematchesDialog(false);
     },
     onError: (error: any) => {
       const errorCode = error.response?.data?.error;
+      if (errorCode === 'NO_PAIRING_WITHOUT_REMATCH') {
+        // Aucun pairage sans rematch possible : proposer à l'organisateur de forcer
+        setShowGenerateDialog(false);
+        setShowAllowRematchesDialog(true);
+        return;
+      }
       const errorMessage = translateError(errorCode, t.tournaments.rounds.generateError);
       showToast(errorMessage, 'error');
     },
@@ -1047,9 +1056,23 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
         cancelLabel={t.tournaments.rounds.generateCancel}
         variant="info"
         onConfirm={() => {
-          generateRoundMutation.mutate();
+          generateRoundMutation.mutate({});
         }}
         onClose={() => setShowGenerateDialog(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showAllowRematchesDialog}
+        title={t.tournaments.rounds.allowRematchesTitle}
+        message={t.tournaments.rounds.allowRematchesMessage}
+        confirmLabel={t.tournaments.rounds.allowRematchesConfirm}
+        cancelLabel={t.tournaments.rounds.generateCancel}
+        variant="warning"
+        confirmDisabled={generateRoundMutation.isPending}
+        onConfirm={() => {
+          generateRoundMutation.mutate({ allowRematches: true });
+        }}
+        onClose={() => setShowAllowRematchesDialog(false)}
       />
 
       <ConfirmDialog

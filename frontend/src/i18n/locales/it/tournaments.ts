@@ -685,6 +685,9 @@ export const tournaments = {
       generateMessage: 'Sei sicuro di voler generare il prossimo round? Gli abbinamenti saranno calcolati automaticamente con il sistema svizzero.',
       generateConfirm: 'Genera',
       generateCancel: 'Annulla',
+      allowRematchesTitle: 'Nessun abbinamento senza rivincita',
+      allowRematchesMessage: 'Ogni abbinamento possibile per questo turno fa affrontare giocatori che si sono già incontrati. Puoi ridurre il numero di turni o avviare il top cut, oppure generare comunque il turno con il minor numero possibile di rivincite.',
+      allowRematchesConfirm: 'Genera con rivincite',
 
       publishTitle: 'Pubblica Round',
       publishMessage: 'Sei sicuro di voler pubblicare questo round? Una volta pubblicato, non potrai più modificare gli abbinamenti e i giocatori potranno vedere i loro match.',

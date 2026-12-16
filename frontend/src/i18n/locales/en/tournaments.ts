@@ -685,6 +685,9 @@ export const tournaments = {
     generateMessage: 'Are you sure you want to generate the next round? Pairings will be automatically calculated using Swiss system.',
     generateConfirm: 'Generate',
     generateCancel: 'Cancel',
+    allowRematchesTitle: 'No pairing without rematch',
+    allowRematchesMessage: 'Every possible pairing for this round makes some players face an opponent they already played. You can lower the number of rounds or start the top cut, or generate the round anyway with as few rematches as possible.',
+    allowRematchesConfirm: 'Generate with rematches',
 
     publishTitle: 'Publish Round',
     publishMessage: 'Are you sure you want to publish this round? Once published, you will not be able to modify pairings and players will be able to see their matches.',

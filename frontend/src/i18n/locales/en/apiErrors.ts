@@ -16,6 +16,7 @@ export const apiErrors = {
   PARTICIPANT_NOT_APPROVED: 'Participant is not approved',
   UNAUTHORIZED_WAITLIST_PARTICIPANT: 'You are not authorized to waitlist this participant',
   PREVIOUS_ROUND_NOT_COMPLETED: 'The previous round must be completed before generating a new round',
+  NO_PAIRING_WITHOUT_REMATCH: 'No pairing without a rematch is possible for this round',
   // Generic errors
   UNAUTHORIZED: 'You are not authorized to perform this action',
   FORBIDDEN: 'Access denied',

@@ -685,6 +685,9 @@ export const tournaments = {
     generateMessage: 'Êtes-vous sûr de vouloir générer la prochaine ronde ? Les pairages seront automatiquement calculés selon le système suisse.',
     generateConfirm: 'Générer',
     generateCancel: 'Annuler',
+    allowRematchesTitle: 'Aucun pairage sans rematch',
+    allowRematchesMessage: 'Tous les pairages possibles pour cette ronde font se rencontrer des joueurs qui se sont déjà affrontés. Vous pouvez réduire le nombre de rondes ou lancer le top cut, ou générer la ronde quand même avec le moins de rematchs possible.',
+    allowRematchesConfirm: 'Générer avec rematchs',
 
     publishTitle: 'Publier la ronde',
     publishMessage: 'Êtes-vous sûr de vouloir publier cette ronde ? Une fois publiée, vous ne pourrez plus modifier les pairages et les joueurs pourront voir leurs matchs.',
