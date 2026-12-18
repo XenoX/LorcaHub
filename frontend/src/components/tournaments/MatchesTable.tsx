@@ -65,13 +65,6 @@ export function MatchesTable({
     enabled: !!tournament.id,
   });
 
-  // Fetch standings to check for dropped players
-  const { data: standings = [] } = useQuery({
-    queryKey: ['standings', tournament.id],
-    queryFn: () => tournamentService.getStandings(tournament.id),
-    enabled: tournament.status === 'ONGOING' || tournament.status === 'COMPLETED',
-  });
-
   // Fetch tournament incidents for admins/judges (full details)
   // WebSocket handles real-time updates via useTournamentSocket
   const { data: tournamentIncidents = [] } = useQuery({
@@ -149,9 +142,7 @@ export function MatchesTable({
       // Skip if player is in the round (compare participant.id with participantId in match)
       if (playersInRound.has(p.id)) return false;
 
-      // Check if player is dropped (only if we have standings data)
-      const playerStanding = standings.find(s => s.participantId === p.id);
-      if (playerStanding?.isDropped) return false;
+      if (p.isDropped) return false;
 
       return true;
     });
@@ -163,8 +154,7 @@ export function MatchesTable({
   // Check if a player is dropped (playerId is now participantId)
   const isPlayerDropped = (participantId: string | null): boolean => {
     if (!participantId) return false;
-    const playerStanding = standings.find(s => s.participantId === participantId);
-    return playerStanding?.isDropped || false;
+    return tournament.participants?.find(p => p.id === participantId)?.isDropped || false;
   };
 
   // Check if this is an elimination round

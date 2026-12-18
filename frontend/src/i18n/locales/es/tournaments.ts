@@ -254,6 +254,9 @@ export const tournaments = {
     // Tournament standings
     tournamentStandings: 'Clasificación del torneo',
     noPublishedRounds: 'Aún no hay rondas publicadas.',
+    standingsHidden: 'El organizador ha ocultado la clasificación hasta el final del torneo.',
+    standingsHiddenStaffNotice: 'Clasificación oculta: solo el staff la ve hasta el final del torneo.',
+    standingsBetweenRoundsNotice: 'La clasificación se actualiza al final de cada ronda.',
 
     // Tournament information
     startDate: 'Fecha de inicio',
@@ -992,6 +995,10 @@ export const tournaments = {
     publicDecklistsDescription: 'Hacer las decklists visibles para todos los participantes durante el torneo',
     publicColors: 'Colores públicos',
     publicColorsDescription: 'Hacer los colores del mazo visibles para todos los participantes durante el torneo',
+    publicStandings: 'Clasificación visible',
+    publicStandingsDescription: 'Mostrar la clasificación a los jugadores y espectadores durante el torneo. El staff siempre la ve, y se revela a todos cuando termina el torneo.',
+    liveStandings: 'Clasificación en directo',
+    liveStandingsDescription: 'Actualizar la clasificación después de cada partida. Si se desactiva, solo se actualiza cuando terminan todas las partidas de la ronda. Esto también se aplica al staff.',
     tools: 'Herramientas',
     quickOptions: 'Opciones rápidas',
     publicTournament: 'Torneo público',

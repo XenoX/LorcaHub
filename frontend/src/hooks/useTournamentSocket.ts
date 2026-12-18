@@ -13,6 +13,7 @@ interface TournamentSocketEvents {
   'tournament:match-result-overridden': { tournamentId: string; matchId: string; roundId: string };
   'tournament:match-lore-updated': { tournamentId: string; matchId: string; player1Lore: number; player2Lore: number };
   'tournament:standings-updated': { tournamentId: string };
+  'tournament:standings-settings-changed': { tournamentId: string };
   'tournament:incident-created': { tournamentId: string; incidentId: string; matchId: string };
   'tournament:incident-resolved': { tournamentId: string; matchId: string };
   'tournament:player-dropped': { tournamentId: string; participantId: string; userId: string };
@@ -68,6 +69,11 @@ export function useTournamentSocket(
     // Join tournament room
     socketService.joinTournament(tournamentId);
 
+    const invalidateStandings = () => {
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['team-standings', tournamentId] });
+    };
+
     // Tournament status changed -> refetch tournament
     const onStatusChanged = () => {
       queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
@@ -83,19 +89,25 @@ export function useTournamentSocket(
     const onRoundChange = () => {
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
-      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      invalidateStandings();
     };
 
     // Match result reported/overridden -> refetch rounds, matches, standings
     const onMatchResultChange = () => {
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
-      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      invalidateStandings();
     };
 
     // Standings updated -> refetch standings
     const onStandingsUpdated = () => {
-      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      invalidateStandings();
+    };
+
+    // Organizer changed who sees the standings, or when they update
+    const onStandingsSettingsChanged = () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
+      invalidateStandings();
     };
 
     // Incident created/resolved -> refetch incidents
@@ -106,16 +118,18 @@ export function useTournamentSocket(
 
     // Player dropped -> refetch rounds, matches, standings
     const onPlayerDropped = () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
-      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      invalidateStandings();
     };
 
     // Player undropped (drop cancelled) -> refetch rounds, matches, standings
     const onPlayerUndropped = () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
-      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      invalidateStandings();
       queryClient.invalidateQueries({ queryKey: ['tournament-participants', tournamentId] });
     };
 
@@ -124,7 +138,7 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
-      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      invalidateStandings();
     };
 
     // Tournament completed -> refetch tournament (unless we're the one completing it)
@@ -138,7 +152,7 @@ export function useTournamentSocket(
       }
       queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['tournaments'] });
-      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      invalidateStandings();
     };
 
     // Timer started -> invalidate rounds (sound is played by RoundsView when it detects startedAt change)
@@ -194,6 +208,7 @@ export function useTournamentSocket(
     socket.on('tournament:match-result-overridden', onMatchResultChange);
     socket.on('tournament:match-lore-updated', onMatchLoreUpdated);
     socket.on('tournament:standings-updated', onStandingsUpdated);
+    socket.on('tournament:standings-settings-changed', onStandingsSettingsChanged);
     socket.on('tournament:incident-created', onIncidentChange);
     socket.on('tournament:incident-resolved', onIncidentChange);
     socket.on('tournament:player-dropped', onPlayerDropped);
@@ -216,6 +231,7 @@ export function useTournamentSocket(
       socket.off('tournament:match-result-overridden', onMatchResultChange);
       socket.off('tournament:match-lore-updated', onMatchLoreUpdated);
       socket.off('tournament:standings-updated', onStandingsUpdated);
+      socket.off('tournament:standings-settings-changed', onStandingsSettingsChanged);
       socket.off('tournament:incident-created', onIncidentChange);
       socket.off('tournament:incident-resolved', onIncidentChange);
       socket.off('tournament:player-dropped', onPlayerDropped);

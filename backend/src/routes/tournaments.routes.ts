@@ -15,6 +15,7 @@ import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/a
 import { MatchResultType, TournamentRole } from '@prisma/client';
 import { sanitizeNestedUsers } from '../utils/userSanitizer';
 import { getDeckVisibility, sanitizeParticipantDeck } from '../utils/tournamentDeckVisibility';
+import { getStandingsVisibility } from '../utils/tournamentStandingsVisibility';
 
 const router = Router();
 
@@ -195,6 +196,8 @@ const updateTournamentSchema = z.object({
   streamUrl: z.string().url().optional().nullable(),
   isPublic: z.boolean().optional(),
   publicDecklists: z.boolean().optional(),
+  publicStandings: z.boolean().optional(),
+  liveStandings: z.boolean().optional(),
   organizedBy: z.string().max(100).optional().nullable(),
   timezone: z.string().min(1).max(100).optional(),
   imageUrl: imageUrlSchema.optional().nullable(),
@@ -1518,6 +1521,9 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
         status: true,
         publicDecklists: true,
         publicColors: true,
+        publicStandings: true,
+        liveStandings: true,
+        creatorId: true,
         staff: userId ? {
           where: { userId },
         } : false,
@@ -1528,7 +1534,15 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
       return res.status(404).json({ error: 'Tournament not found' });
     }
 
-    const standings = await TournamentStandingsService.getStandings(id);
+    // Hidden standings never leave the server, so they cannot be read from the network tab
+    const isOrganizer = !!userId &&
+      (tournament.creatorId === userId || tournament.staff.length > 0 || req.user?.role === 'ADMIN');
+    const standingsVisibility = getStandingsVisibility(tournament, isOrganizer);
+    if (standingsVisibility === 'HIDDEN') {
+      return res.json([]);
+    }
+
+    const standings = await TournamentStandingsService.getStandings(id, standingsVisibility === 'LIVE');
 
     // Check if user is a staff judge
     const staffArray = tournament.staff as any[];
@@ -1565,6 +1579,9 @@ router.get('/:id/team-standings', optionalAuthenticate, async (req: AuthRequest,
         status: true,
         publicColors: true,
         publicDecklists: true,
+        publicStandings: true,
+        liveStandings: true,
+        creatorId: true,
         staff: userId ? {
           where: { userId },
         } : false,
@@ -1575,9 +1592,18 @@ router.get('/:id/team-standings', optionalAuthenticate, async (req: AuthRequest,
       return res.status(404).json({ error: 'Tournament not found' });
     }
 
+    // Hidden standings never leave the server, so they cannot be read from the network tab
+    const isOrganizer = !!userId &&
+      (tournament.creatorId === userId || tournament.staff.length > 0 || req.user?.role === 'ADMIN');
+    const standingsVisibility = getStandingsVisibility(tournament, isOrganizer);
+    if (standingsVisibility === 'HIDDEN') {
+      return res.json([]);
+    }
+
     const teamStandings = await TournamentStandingsService.calculateTeamStandings(
       id,
-      tournament.structure
+      tournament.structure,
+      standingsVisibility === 'LIVE'
     );
 
     // Check if user is a staff judge

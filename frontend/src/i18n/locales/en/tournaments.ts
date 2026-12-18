@@ -254,6 +254,9 @@ export const tournaments = {
     // Tournament standings
     tournamentStandings: 'Tournament Standings',
     noPublishedRounds: 'No published rounds yet.',
+    standingsHidden: 'The organizer has hidden the standings until the end of the tournament.',
+    standingsHiddenStaffNotice: 'Standings hidden: only staff can see them until the end of the tournament.',
+    standingsBetweenRoundsNotice: 'Standings are updated at the end of each round.',
 
     // Tournament information
     startDate: 'Start Date',
@@ -992,6 +995,10 @@ export const tournaments = {
     publicDecklistsDescription: 'Make decklists visible to all participants during the tournament',
     publicColors: 'Public Colors',
     publicColorsDescription: 'Make deck colors visible to all participants during the tournament',
+    publicStandings: 'Visible standings',
+    publicStandingsDescription: 'Show the standings to players and spectators during the tournament. Staff can always see them, and they are revealed to everyone once the tournament is completed.',
+    liveStandings: 'Live standings',
+    liveStandingsDescription: 'Update the standings after every match. When off, they only update once all matches of the round are finished. This also applies to staff.',
     tools: 'Tools',
     quickOptions: 'Quick Options',
     publicTournament: 'Public Tournament',

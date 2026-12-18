@@ -511,6 +511,17 @@ export function TournamentDetailPage() {
     (user && (isStaffHeadJudge || isStaffJudge)) // Arbitres peuvent toujours voir
   );
 
+  // Until completion, organizers can hide the standings or freeze them between rounds.
+  // The API enforces both; staff still see hidden standings, but frozen ones are the same for all.
+  const isOngoing = tournament?.status === TournamentStatus.ONGOING;
+  const standingsHidden = isOngoing && !tournament.publicStandings && !canAccessAdminPage;
+  const standingsNotice = isOngoing && !standingsHidden
+    ? [
+        !tournament.publicStandings && t.tournaments.detail.standingsHiddenStaffNotice,
+        !tournament.liveStandings && t.tournaments.detail.standingsBetweenRoundsNotice,
+      ].filter(Boolean).join(' ')
+    : '';
+
   // Can view stats (judges always, or when colors are public/completed, and tournament has color data)
   const hasColorData = tournament && (tournament.requireDeckRegistration || tournament.requireColors);
   const canViewStats = hasColorData && (
@@ -1210,7 +1221,8 @@ export function TournamentDetailPage() {
               // Use participantId for match comparisons (player1Id/player2Id are now participantIds)
               const myParticipantId = tournament.userParticipation?.id;
               const myStanding = standings.find(s => s.participantId === myParticipantId);
-              const isDropped = myStanding?.isDropped || false;
+              const myParticipant = tournament.participants?.find(p => p.id === myParticipantId);
+              const isDropped = myParticipant?.isDropped || false;
 
               // Find current match for this player (PENDING or IN_PROGRESS in any published round)
               const myCurrentMatch = matches.find(m => {
@@ -1656,8 +1668,8 @@ export function TournamentDetailPage() {
                                 }`}>
                                   <div className={`w-2 h-2 rounded-full ${isDropped ? 'bg-red-400' : 'bg-green-400 animate-pulse'}`} />
                                   {isDropped ? (
-                                    myStanding?.droppedAfterRound
-                                      ? t.tournaments.detail.droppedAfterRound.replace('{round}', myStanding.droppedAfterRound.toString())
+                                    myParticipant?.droppedAfterRound
+                                      ? t.tournaments.detail.droppedAfterRound.replace('{round}', myParticipant.droppedAfterRound.toString())
                                       : t.tournaments.detail.dropped
                                   ) : (
                                     t.tournaments.detail.active
@@ -1718,7 +1730,7 @@ export function TournamentDetailPage() {
                           )}
 
                           {/* Stats Grid */}
-                          {myStanding && (() => {
+                          {(myStanding || standingsHidden) && (() => {
                             // Calculate stats
                             let wins = 0, losses = 0, draws = 0, gWins = 0, gLosses = 0;
 
@@ -1747,7 +1759,7 @@ export function TournamentDetailPage() {
                                   }
                                 }
                               });
-                            } else {
+                            } else if (myStanding) {
                               wins = myStanding.matchWins;
                               losses = myStanding.matchLosses;
                               draws = myStanding.matchDraws;
@@ -1830,7 +1842,7 @@ export function TournamentDetailPage() {
                                   </div>
                                 </div>
                                 {/* Ranking - Don't show for SE-only */}
-                                {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
+                                {myStanding && tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
                                   <div className="relative group">
                                     <div className="relative p-4 rounded-lg border border-gray-700 hover:border-yellow-600/50 transition-colors">
                                       <div className="flex items-center justify-between">
@@ -1857,9 +1869,10 @@ export function TournamentDetailPage() {
                                 )}
 
                                 {/* Match Points, Match Record & Game Record - Single row */}
+                                {(myStanding || tournament.structure === TournamentStructure.SINGLE_ELIMINATION) && (
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                   {/* Match Points */}
-                                  {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
+                                  {myStanding && tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
                                     <div className="relative group">
                                       <div className="relative p-4 rounded-lg border border-gray-700 hover:border-indigo-600/50 transition-colors">
                                         <div className="flex flex-col items-center text-center">
@@ -1921,6 +1934,7 @@ export function TournamentDetailPage() {
                                     </div>
                                   </div>
                                 </div>
+                                )}
                               </div>
                             );
                           })()}
@@ -2071,7 +2085,18 @@ export function TournamentDetailPage() {
             <div className="p-3 mb-4 md:p-6 md:mb-6 overflow-x-auto">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
 
-              {rounds.some(r => r.isPublished) ? (
+              {standingsNotice && (
+                <p className="mb-6 px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg text-sm text-gray-300">
+                  {standingsNotice}
+                </p>
+              )}
+
+              {standingsHidden ? (
+                <div className="text-center py-12">
+                  <EyeOff size={48} className="mx-auto mb-4 text-gray-600" />
+                  <p className="text-gray-400 text-lg">{t.tournaments.detail.standingsHidden}</p>
+                </div>
+              ) : rounds.some(r => r.isPublished) ? (
                 <StandingsView
                   standings={standings}
                   tournamentStatus={tournament.status}
@@ -2906,18 +2931,14 @@ export function TournamentDetailPage() {
 
             const approvedParticipants = allParticipants.filter(p => {
               if (p.status !== ParticipantStatus.APPROVED) return false;
-              const playerStanding = p.role === ParticipantRole.PLAYER
-                ? standings.find(s => s.participantId === p.id)
-                : null;
-              return !playerStanding?.isDropped;
+              return !p.isDropped;
             }).sort(sortByNewest);
 
             const pendingParticipants = allParticipants.filter(p => p.status === ParticipantStatus.PENDING).sort(sortByNewest);
             const waitlistedParticipants = allParticipants.filter(p => p.status === ParticipantStatus.WAITLISTED).sort(sortByNewest);
             const droppedParticipants = allParticipants.filter(p => {
               if (p.status !== ParticipantStatus.APPROVED || p.role !== ParticipantRole.PLAYER) return false;
-              const playerStanding = standings.find(s => s.participantId === p.id);
-              return playerStanding?.isDropped;
+              return p.isDropped;
             }).sort(sortByNewest);
 
             const toggleSection = (section: string) => {
@@ -2934,10 +2955,7 @@ export function TournamentDetailPage() {
 
             const renderParticipantBadge = (participant: typeof tournament.participants[0]) => {
               const isCurrentUser = user?.id === participant.userId;
-              const playerStanding = participant.role === ParticipantRole.PLAYER
-                ? standings.find(s => s.participantId === participant.id)
-                : null;
-              const isDropped = playerStanding?.isDropped || false;
+              const isDropped = participant.isDropped || false;
 
               // Determine border color based on role
               const getBorderClass = () => {
@@ -3015,7 +3033,7 @@ export function TournamentDetailPage() {
                   {/* Dropped indicator */}
                   {isDropped && (
                     <span className="text-xs text-red-400">
-                      (R{playerStanding?.droppedAfterRound})
+                      (R{participant.droppedAfterRound})
                     </span>
                   )}
                 </button>

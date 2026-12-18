@@ -1,5 +1,24 @@
 import { prisma } from '../../config/database';
-import { MatchResultType } from '@prisma/client';
+import { MatchResultType, Prisma, TournamentStanding } from '@prisma/client';
+
+type MatchFormatValue = 'BO1' | 'BO3' | 'BO5';
+
+type SwissMatch = {
+  player1Id: string | null;
+  player2Id: string | null;
+  winnerId: string | null;
+  resultType: MatchResultType | null;
+  isBye: boolean;
+};
+
+type RoundWithMatches = Prisma.TournamentRoundGetPayload<{ include: { matches: true } }>;
+
+type SwissRecord = Pick<
+  TournamentStanding,
+  'participantId' | 'matchPoints' | 'matchWins' | 'matchLosses' | 'matchDraws' | 'gameWins' | 'gameLosses'
+>;
+
+type DropInfo = { isDropped: boolean; droppedAfterRound: number | null };
 
 export class TournamentStandingsService {
   /**
@@ -71,74 +90,55 @@ export class TournamentStandingsService {
       ? await this.getOrCreateStanding(match.tournamentId, player2Id)
       : null;
 
-    // Calculer les points en fonction du résultat
-    let { player1Points, player2Points, player1GameWins, player2GameWins, player1GameLosses, player2GameLosses } =
-      this.calculatePoints(match.resultType, match.isBye, match.tournament.matchFormat);
+    const results = this.getMatchResults(
+      match,
+      match.round.roundNumber,
+      match.tournament.matchFormat,
+      (participantId) => (participantId === player1Id ? player1Standing : player2Standing)
+    );
 
-    // Si player2 a gagné, inverser les points et games
-    // (calculatePoints assume toujours que player1 gagne)
-    if (match.winnerId && player2Id && match.winnerId === player2Id) {
-      const temp = {
-        points: player1Points,
-        gameWins: player1GameWins,
-        gameLosses: player1GameLosses,
-      };
-      player1Points = player2Points;
-      player1GameWins = player2GameWins;
-      player1GameLosses = player2GameLosses;
-      player2Points = temp.points;
-      player2GameWins = temp.gameWins;
-      player2GameLosses = temp.gameLosses;
-    }
-
-    // Vérifier si c'est un forfait d'un joueur droppé (ne pas compter la défaite)
-    let skipLoserUpdate = false;
-    if (match.resultType === MatchResultType.WIN_BY_FORFEIT && match.winnerId) {
-      // Identifier le perdant
-      const loserId = match.winnerId === player1Id ? player2Id : player1Id;
-      const loserStanding = loserId === player1Id ? player1Standing : player2Standing;
-
-      // Si le perdant est un joueur droppé et que le match est après son drop
-      if (
-        loserStanding &&
-        loserStanding.isDropped &&
-        match.round.roundNumber > (loserStanding.droppedAfterRound || 0)
-      ) {
-        skipLoserUpdate = true;
-      }
-    }
-
-    // Déterminer qui est le gagnant et le perdant
-    const isPlayer1Winner = match.winnerId === player1Id;
-
-    // Mettre à jour player1
-    const shouldUpdatePlayer1 = !skipLoserUpdate || isPlayer1Winner;
-    if (shouldUpdatePlayer1) {
-      await this.updatePlayerStanding(
-        player1Standing.id,
-        player1Points,
-        player1GameWins,
-        player1GameLosses
-      );
-    }
-
-    // Mettre à jour player2 (si pas un bye)
-    if (player2Standing) {
-      const shouldUpdatePlayer2 = !skipLoserUpdate || !isPlayer1Winner;
-      if (shouldUpdatePlayer2) {
-        await this.updatePlayerStanding(
-          player2Standing.id,
-          player2Points,
-          player2GameWins,
-          player2GameLosses
-        );
-      }
+    for (const result of results) {
+      const standing = result.participantId === player1Id ? player1Standing : player2Standing!;
+      await this.updatePlayerStanding(standing.id, result.points, result.gameWins, result.gameLosses);
     }
 
     // Recalculer les tie-breakers pour tout le tournoi (sauf si on skip)
     if (!skipTieBreakers) {
       await this.recalculateTieBreakers(match.tournamentId);
     }
+  }
+
+  /**
+   * Points et games gagnés/perdus par chaque joueur d'un match.
+   * Le perdant est omis si c'est un forfait d'un joueur droppé, après son drop.
+   */
+  private static getMatchResults(
+    match: SwissMatch,
+    roundNumber: number,
+    matchFormat: MatchFormatValue,
+    getDropInfo: (participantId: string) => DropInfo | null | undefined
+  ) {
+    const { player1Id, player2Id, winnerId, resultType } = match;
+    if (!player1Id || !resultType) return [];
+
+    const points = this.calculatePoints(resultType, match.isBye, matchFormat);
+    const first = { points: points.player1Points, gameWins: points.player1GameWins, gameLosses: points.player1GameLosses };
+    const second = { points: points.player2Points, gameWins: points.player2GameWins, gameLosses: points.player2GameLosses };
+
+    // calculatePoints assume toujours que player1 gagne : inverser si c'est player2
+    const player2Won = !!player2Id && winnerId === player2Id;
+    const results = [{ participantId: player1Id, ...(player2Won ? second : first) }];
+    if (player2Id) {
+      results.push({ participantId: player2Id, ...(player2Won ? first : second) });
+    }
+
+    if (resultType !== MatchResultType.WIN_BY_FORFEIT || !winnerId) return results;
+
+    return results.filter(({ participantId }) => {
+      if (participantId === winnerId) return true;
+      const drop = getDropInfo(participantId);
+      return !(drop?.isDropped && roundNumber > (drop.droppedAfterRound || 0));
+    });
   }
 
   /**
@@ -378,12 +378,26 @@ export class TournamentStandingsService {
       },
     });
 
-    // Créer un Map participantId -> standing pour accès O(1)
-    const standingsByParticipantId = new Map<string, typeof standings[0]>();
-    for (const standing of standings) {
-      standingsByParticipantId.set(standing.participantId, standing);
-    }
+    const tieBreakers = this.computeTieBreakers(standings, matches);
 
+    // Batch update avec transaction pour réduire les allers-retours DB
+    await prisma.$transaction(
+      standings.map((standing) =>
+        prisma.tournamentStanding.update({
+          where: { id: standing.id },
+          data: tieBreakers.get(standing.participantId)!,
+        })
+      )
+    );
+  }
+
+  /**
+   * Calcule les tie-breakers (OMW%, GW%, OGW%) de chaque joueur, par participantId
+   */
+  private static computeTieBreakers(
+    standings: SwissRecord[],
+    matches: Pick<SwissMatch, 'player1Id' | 'player2Id' | 'isBye'>[]
+  ) {
     // Pré-calculer les adversaires de chaque joueur une seule fois
     // player1Id/player2Id sont des participantId
     const opponentsByParticipantId = new Map<string, string[]>();
@@ -424,7 +438,7 @@ export class TournamentStandingsService {
     }
 
     // Calculer les tiebreakers pour tous les joueurs en mémoire
-    const updates: { id: string; omwPercent: number; gwPercent: number; ogwPercent: number }[] = [];
+    const tieBreakers = new Map<string, { omwPercent: number; gwPercent: number; ogwPercent: number }>();
 
     for (const standing of standings) {
       const participantId = standing.participantId;
@@ -454,27 +468,14 @@ export class TournamentStandingsService {
         ogw = totalGwp / opponentIds.length;
       }
 
-      updates.push({
-        id: standing.id,
+      tieBreakers.set(participantId, {
         omwPercent: omw,
         gwPercent: gw,
         ogwPercent: ogw,
       });
     }
 
-    // Batch update avec transaction pour réduire les allers-retours DB
-    await prisma.$transaction(
-      updates.map((u) =>
-        prisma.tournamentStanding.update({
-          where: { id: u.id },
-          data: {
-            omwPercent: u.omwPercent,
-            gwPercent: u.gwPercent,
-            ogwPercent: u.ogwPercent,
-          },
-        })
-      )
-    );
+    return tieBreakers;
   }
 
   /**
@@ -550,8 +551,14 @@ export class TournamentStandingsService {
 
   /**
    * Récupère les standings triés d'un tournoi
+   * @param live - Si false, s'arrête à la dernière ronde terminée
    */
-  static async getStandings(tournamentId: string) {
+  static async getStandings(tournamentId: string, live = true) {
+    const standings = await this.getLiveStandings(tournamentId);
+    return live ? standings : this.atLastCompletedRound(tournamentId, standings);
+  }
+
+  private static async getLiveStandings(tournamentId: string) {
     // Get tournament structure to determine sort order
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
@@ -624,6 +631,69 @@ export class TournamentStandingsService {
 
     if (eliminationRounds.length === 0) return;
 
+    const placements = this.computePlacements(eliminationRounds);
+
+    // Mettre à jour les standings avec les placements finaux et recalculer les wins/losses
+    // Note: les clés du Map sont maintenant des participantIds
+    for (const [participantId, placement] of placements.entries()) {
+      // Count total wins and losses in elimination matches
+      const allMatches = await prisma.tournamentMatch.findMany({
+        where: {
+          tournamentId,
+          OR: [
+            { player1Id: participantId },
+            { player2Id: participantId },
+          ],
+          round: {
+            roundType: 'ELIMINATION',
+          },
+          status: 'COMPLETED',
+        },
+      });
+
+      let eliminationWins = 0;
+      let eliminationLosses = 0;
+
+      for (const match of allMatches) {
+        if (match.winnerId === participantId) {
+          eliminationWins++;
+        } else if (match.winnerId && !match.isBye) {
+          // Lost the match (and it's not a bye)
+          eliminationLosses++;
+        }
+      }
+
+      // Get or create standing
+      const currentStanding = await prisma.tournamentStanding.upsert({
+        where: { participantId },
+        create: {
+          tournamentId,
+          participantId,
+        },
+        update: {},
+      });
+
+      if (currentStanding) {
+        // Store elimination stats separately
+        await prisma.tournamentStanding.updateMany({
+          where: {
+            participantId,
+          },
+          data: {
+            finalPlacement: placement,
+            eliminationWins: eliminationWins,
+            eliminationLosses: eliminationLosses,
+          },
+        });
+      }
+    }
+  }
+
+  /**
+   * Calcule les placements (participantId -> place) à partir des rondes d'élimination,
+   * triées de la dernière à la première
+   */
+  private static computePlacements(eliminationRounds: RoundWithMatches[]) {
     // Note: player1Id, player2Id, winnerId sont maintenant des participantIds
     const placements = new Map<string, number>();
 
@@ -714,60 +784,112 @@ export class TournamentStandingsService {
       }
     }
 
-    // Mettre à jour les standings avec les placements finaux et recalculer les wins/losses
-    // Note: les clés du Map sont maintenant des participantIds
-    for (const [participantId, placement] of placements.entries()) {
-      // Count total wins and losses in elimination matches
-      const allMatches = await prisma.tournamentMatch.findMany({
-        where: {
-          tournamentId,
-          OR: [
-            { player1Id: participantId },
-            { player2Id: participantId },
-          ],
-          round: {
-            roundType: 'ELIMINATION',
-          },
-          status: 'COMPLETED',
+    return placements;
+  }
+
+  /**
+   * Remplace les statistiques par celles à l'issue de la dernière ronde terminée, sans les
+   * résultats de la ronde en cours, et retrie le classement.
+   * Rien n'est écrit en base : les pairings continuent d'utiliser les standings à jour.
+   */
+  private static async atLastCompletedRound<T extends TournamentStanding>(
+    tournamentId: string,
+    standings: T[]
+  ): Promise<T[]> {
+    const tournament = await prisma.tournament.findUniqueOrThrow({
+      where: { id: tournamentId },
+      select: {
+        matchFormat: true,
+        rounds: { include: { matches: true }, orderBy: { roundNumber: 'desc' } },
+      },
+    });
+
+    return this.computeStandingsAtLastCompletedRound(standings, tournament.rounds, tournament.matchFormat);
+  }
+
+  /**
+   * @param rounds - Toutes les rondes du tournoi, de la dernière à la première
+   */
+  static computeStandingsAtLastCompletedRound<T extends TournamentStanding>(
+    standings: T[],
+    rounds: RoundWithMatches[],
+    matchFormat: MatchFormatValue
+  ): T[] {
+    const isCompleted = (round: RoundWithMatches) =>
+      round.isPublished && round.matches.every((m) => m.status === 'COMPLETED');
+
+    // Rondes suisses terminées
+    const records = new Map(
+      standings.map((s) => [
+        s.participantId,
+        {
+          participantId: s.participantId,
+          matchPoints: 0,
+          matchWins: 0,
+          matchLosses: 0,
+          matchDraws: 0,
+          gameWins: 0,
+          gameLosses: 0,
         },
-      });
+      ])
+    );
+    const drops = new Map<string, DropInfo>(standings.map((s) => [s.participantId, s]));
+    const swissRounds = rounds.filter((r) => r.roundType === 'SWISS' && isCompleted(r));
 
-      let eliminationWins = 0;
-      let eliminationLosses = 0;
-
-      for (const match of allMatches) {
-        if (match.winnerId === participantId) {
-          eliminationWins++;
-        } else if (match.winnerId && !match.isBye) {
-          // Lost the match (and it's not a bye)
-          eliminationLosses++;
+    for (const round of swissRounds) {
+      for (const match of round.matches) {
+        for (const result of this.getMatchResults(match, round.roundNumber, matchFormat, (id) => drops.get(id))) {
+          const record = records.get(result.participantId);
+          if (!record) continue;
+          record.matchPoints += result.points;
+          record.gameWins += result.gameWins;
+          record.gameLosses += result.gameLosses;
+          if (result.points === 3) record.matchWins++;
+          else if (result.points === 1) record.matchDraws++;
+          else record.matchLosses++;
         }
       }
-
-      // Get or create standing
-      const currentStanding = await prisma.tournamentStanding.upsert({
-        where: { participantId },
-        create: {
-          tournamentId,
-          participantId,
-        },
-        update: {},
-      });
-
-      if (currentStanding) {
-        // Store elimination stats separately
-        await prisma.tournamentStanding.updateMany({
-          where: {
-            participantId,
-          },
-          data: {
-            finalPlacement: placement,
-            eliminationWins: eliminationWins,
-            eliminationLosses: eliminationLosses,
-          },
-        });
-      }
     }
+
+    // Sans ronde terminée, aucun tie-breaker (comme à l'initialisation des standings)
+    const tieBreakers = swissRounds.length > 0
+      ? this.computeTieBreakers([...records.values()], swissRounds.flatMap((r) => r.matches))
+      : null;
+
+    // Rondes d'élimination : ignorer les résultats de celles qui sont en cours
+    const eliminationRounds = rounds
+      .filter((r) => r.roundType === 'ELIMINATION')
+      .map((r) => (isCompleted(r) ? r : { ...r, matches: r.matches.map((m) => ({ ...m, winnerId: null })) }));
+    const placements = this.computePlacements(eliminationRounds);
+    const eliminationMatches = eliminationRounds.flatMap((r) => r.matches).filter((m) => m.winnerId);
+
+    return standings
+      .map((standing) => {
+        const id = standing.participantId;
+        const finalPlacement = placements.get(id) ?? null;
+        const played = finalPlacement === null
+          ? []
+          : eliminationMatches.filter((m) => m.player1Id === id || m.player2Id === id);
+
+        return {
+          ...standing,
+          ...records.get(id)!,
+          ...(tieBreakers?.get(id) ?? { omwPercent: 0, gwPercent: 0, ogwPercent: 0 }),
+          finalPlacement,
+          eliminationWins: played.filter((m) => m.winnerId === id).length,
+          eliminationLosses: played.filter((m) => m.winnerId !== id && !m.isBye).length,
+        };
+      })
+      .sort(
+        (a, b) =>
+          (a.finalPlacement ?? Number.MAX_SAFE_INTEGER) - (b.finalPlacement ?? Number.MAX_SAFE_INTEGER) ||
+          b.matchPoints - a.matchPoints ||
+          b.omwPercent - a.omwPercent ||
+          b.gwPercent - a.gwPercent ||
+          b.ogwPercent - a.ogwPercent ||
+          // Ordre stable : celui de la base change à chaque match enregistré
+          a.participantId.localeCompare(b.participantId)
+      );
   }
 
   /**
@@ -813,10 +935,15 @@ export class TournamentStandingsService {
   /**
    * Calcule le classement par équipe pour les tournois inter-équipes
    * Seules les équipes avec 2+ membres participants apparaissent
+   * @param live - Si false, s'arrête à la dernière ronde terminée
    */
-  static async calculateTeamStandings(tournamentId: string, tournamentStructure: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID') {
+  static async calculateTeamStandings(
+    tournamentId: string,
+    tournamentStructure: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID',
+    live = true
+  ) {
     // Récupérer tous les standings avec infos user
-    const standings = await prisma.tournamentStanding.findMany({
+    const liveStandings = await prisma.tournamentStanding.findMany({
       where: { tournamentId },
       include: {
         participant: {
@@ -845,6 +972,7 @@ export class TournamentStandingsService {
         { ogwPercent: 'desc' },
       ],
     });
+    const standings = live ? liveStandings : await this.atLastCompletedRound(tournamentId, liveStandings);
 
     // Calculer les rangs des joueurs (uniquement ceux avec userId)
     const playerRanks = new Map<string, number>();

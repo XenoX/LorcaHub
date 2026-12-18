@@ -33,6 +33,7 @@ import {
   ParticipantStatus,
   RoundType,
   TournamentRole,
+  type Tournament,
   type TournamentParticipant,
 } from '../types/tournament.types';
 import {
@@ -428,9 +429,9 @@ export function TournamentAdminPage() {
     },
   });
 
-  // Update tournament settings mutation (for quick toggles: isPublic, publicDecklists, publicColors)
+  // Update tournament settings mutation (quick toggles)
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: { publicDecklists?: boolean; publicColors?: boolean; isPublic?: boolean }) => tournamentService.updateTournament(id!, data),
+    mutationFn: (data: Partial<Pick<Tournament, 'publicDecklists' | 'publicColors' | 'isPublic' | 'publicStandings' | 'liveStandings'>>) => tournamentService.updateTournament(id!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
     },
@@ -1649,6 +1650,55 @@ export function TournamentAdminPage() {
                           type="checkbox"
                           checked={tournament.isPublic}
                           onChange={(e) => updateSettingsMutation.mutate({ isPublic: e.target.checked })}
+                          disabled={updateSettingsMutation.isPending}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-800 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 peer-disabled:opacity-50"></div>
+                      </label>
+                    </div>
+                  )}
+
+                  {/* Standings toggles (only for Creator, TO, Admin; pointless once everything is revealed) */}
+                  {canEditTournament && tournament.status !== TournamentStatus.COMPLETED && (
+                    <div className="flex items-start justify-between gap-4 p-4 bg-gray-700/50 rounded-lg">
+                      <div className="flex-1">
+                        <h4 className="text-base font-medium text-white">
+                          {t.tournaments.admin.publicStandings}
+                        </h4>
+                        <p className="text-sm text-gray-400 mt-1">
+                          {t.tournaments.admin.publicStandingsDescription}
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          aria-label={t.tournaments.admin.publicStandings}
+                          checked={tournament.publicStandings}
+                          onChange={(e) => updateSettingsMutation.mutate({ publicStandings: e.target.checked })}
+                          disabled={updateSettingsMutation.isPending}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-800 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 peer-disabled:opacity-50"></div>
+                      </label>
+                    </div>
+                  )}
+
+                  {canEditTournament && tournament.status !== TournamentStatus.COMPLETED && (
+                    <div className="flex items-start justify-between gap-4 p-4 bg-gray-700/50 rounded-lg">
+                      <div className="flex-1">
+                        <h4 className="text-base font-medium text-white">
+                          {t.tournaments.admin.liveStandings}
+                        </h4>
+                        <p className="text-sm text-gray-400 mt-1">
+                          {t.tournaments.admin.liveStandingsDescription}
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          aria-label={t.tournaments.admin.liveStandings}
+                          checked={tournament.liveStandings}
+                          onChange={(e) => updateSettingsMutation.mutate({ liveStandings: e.target.checked })}
                           disabled={updateSettingsMutation.isPending}
                           className="sr-only peer"
                         />

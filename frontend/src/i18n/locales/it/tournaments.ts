@@ -254,6 +254,9 @@ export const tournaments = {
       // Tournament standings
       tournamentStandings: 'Classifica del Torneo',
       noPublishedRounds: 'Nessun round pubblicato ancora.',
+      standingsHidden: 'L\'organizzatore ha nascosto la classifica fino alla fine del torneo.',
+      standingsHiddenStaffNotice: 'Classifica nascosta: solo lo staff la vede fino alla fine del torneo.',
+      standingsBetweenRoundsNotice: 'La classifica viene aggiornata alla fine di ogni round.',
 
       // Tournament information
       startDate: 'Data di Inizio',
@@ -992,6 +995,10 @@ export const tournaments = {
       publicDecklistsDescription: 'Rendi le decklist visibili a tutti i partecipanti durante il torneo',
       publicColors: 'Colori pubblici',
       publicColorsDescription: 'Rendi i colori dei deck visibili a tutti i partecipanti durante il torneo',
+      publicStandings: 'Classifica visibile',
+      publicStandingsDescription: 'Mostra la classifica a giocatori e spettatori durante il torneo. Lo staff la vede sempre e viene rivelata a tutti al termine del torneo.',
+      liveStandings: 'Classifica in tempo reale',
+      liveStandingsDescription: 'Aggiorna la classifica dopo ogni match. Se disattivato, si aggiorna solo quando tutti i match del round sono terminati. Vale anche per lo staff.',
       tools: 'Strumenti',
       quickOptions: 'Opzioni rapide',
       publicTournament: 'Torneo pubblico',

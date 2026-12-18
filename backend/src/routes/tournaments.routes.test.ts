@@ -247,4 +247,69 @@ describe('Tournaments Routes', () => {
       }
     });
   });
+
+  describe.each([
+    ['/:id/standings', 'getStandings'],
+    ['/:id/team-standings', 'calculateTeamStandings'],
+  ] as const)('GET %s visibility', (path, serviceMethod) => {
+    const call = async (tournament: object, user?: { id: string; role: string }) => {
+      const { prisma } = await import('../config/database');
+      const { TournamentStandingsService } = await import('../services/tournament/TournamentStandingsService');
+      const { default: router } = await import('./tournaments.routes');
+
+      vi.mocked(prisma.tournament.findUnique).mockResolvedValue({
+        status: 'ONGOING',
+        structure: 'SWISS',
+        publicDecklists: false,
+        publicColors: false,
+        publicStandings: true,
+        liveStandings: true,
+        creatorId: 'creator',
+        ...tournament,
+      } as any);
+      const service = vi.mocked(TournamentStandingsService[serviceMethod] as any);
+      service.mockResolvedValue([{ id: 's1', matchPoints: 9, members: [] }]);
+
+      const route = router.stack.find((layer: any) => layer.route?.path === path && layer.route?.methods?.get);
+      const handler = route!.route!.stack[route!.route!.stack.length - 1].handle;
+      await handler({ params: { id: 't1' }, userId: user?.id, user } as any, mockResponse as any, vi.fn());
+      return { service, body: jsonMock.mock.calls[0][0] };
+    };
+
+    it('sends nothing when standings are hidden', async () => {
+      for (const user of [undefined, { id: 'player', role: 'USER' }]) {
+        jsonMock.mockClear();
+        const { service, body } = await call({ publicStandings: false, staff: user ? [] : undefined }, user);
+        expect(body).toEqual([]);
+        expect(service).not.toHaveBeenCalled();
+      }
+    });
+
+    it('still sends hidden standings to the creator, staff and admins', async () => {
+      for (const [user, staff] of [
+        [{ id: 'creator', role: 'USER' }, []],
+        [{ id: 'judge', role: 'USER' }, [{ userId: 'judge', roles: ['JUDGE'] }]],
+        [{ id: 'admin', role: 'ADMIN' }, []],
+      ] as const) {
+        jsonMock.mockClear();
+        const { service, body } = await call({ publicStandings: false, staff }, user);
+        expect(body).toHaveLength(1);
+        expect(service.mock.lastCall!.at(-1)).toBe(true);
+      }
+    });
+
+    it('asks for the last completed round when live standings are off', async () => {
+      for (const user of [undefined, { id: 'creator', role: 'USER' }]) {
+        jsonMock.mockClear();
+        const { service } = await call({ liveStandings: false, staff: user ? [] : undefined }, user);
+        expect(service.mock.lastCall!.at(-1)).toBe(false);
+      }
+    });
+
+    it('reveals everything once the tournament is completed', async () => {
+      const { service, body } = await call({ status: 'COMPLETED', publicStandings: false, liveStandings: false });
+      expect(body).toHaveLength(1);
+      expect(service.mock.lastCall!.at(-1)).toBe(true);
+    });
+  });
 });

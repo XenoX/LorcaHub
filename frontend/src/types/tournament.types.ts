@@ -83,6 +83,8 @@ export interface TournamentParticipant {
   checkedIn?: boolean;
   checkedInAt?: Date;
   checkedInById?: string;
+  isDropped?: boolean;
+  droppedAfterRound?: number | null;
   createdAt: Date;
   updatedAt: Date;
   user?: {
@@ -124,6 +126,8 @@ export interface Tournament {
   requireDecklistExternal: boolean;
   requireApproval: boolean;
   publicDecklists: boolean;
+  publicStandings: boolean;
+  liveStandings: boolean;
   structure: TournamentStructure;
   topCutSize?: number | null;
   topCutMatchFormat?: MatchFormat | null;
@@ -222,6 +226,8 @@ export interface UpdateTournamentData {
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
   publicDecklists?: boolean;
+  publicStandings?: boolean;
+  liveStandings?: boolean;
   requireDeckRegistration?: boolean;
   requireColors?: boolean;
   publicColors?: boolean;

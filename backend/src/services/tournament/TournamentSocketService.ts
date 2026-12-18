@@ -112,6 +112,16 @@ export class TournamentSocketService {
   }
 
   /**
+   * Emit standings settings changed (visibility or update mode)
+   */
+  static emitStandingsSettingsChanged(tournamentId: string) {
+    this.getIo().to(`tournament:${tournamentId}`).emit('tournament:standings-settings-changed', {
+      tournamentId,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  /**
    * Emit incident created
    */
   static emitIncidentCreated(

@@ -900,6 +900,8 @@ model Tournament {
   streamUrl       String?            // Lien stream principal (si renseigné par créateur)
   isPublic        Boolean            @default(true)
   publicDecklists Boolean            @default(false) // Si true, les decklists sont visibles par tous
+  publicStandings Boolean            @default(true)  // Si false, le classement n'est envoyé qu'à l'organisation tant que le tournoi n'est pas terminé
+  liveStandings   Boolean            @default(true)  // Si false, le classement public n'est mis à jour qu'entre les rondes
   status          TournamentStatus   @default(DRAFT)
   organizedBy     String?            // Nom personnalisé de l'organisateur (association, entreprise, etc.)
   timezone        String             @default("Europe/Paris") // IANA timezone (ex: Europe/Paris, America/New_York)

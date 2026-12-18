@@ -62,6 +62,8 @@ interface UpdateTournamentData {
   streamUrl?: string | null;
   isPublic?: boolean;
   publicDecklists?: boolean;
+  publicStandings?: boolean;
+  liveStandings?: boolean;
   organizedBy?: string | null;
   timezone?: string;
   imageUrl?: string | null;
@@ -490,6 +492,10 @@ export class TournamentService {
                 isValid: true,
               },
             },
+            // Drop status only: standings may be hidden, see getStandingsVisibility
+            standing: {
+              select: { isDropped: true, droppedAfterRound: true },
+            },
           },
           orderBy: [
             { status: 'asc' }, // APPROVED first, then PENDING, then WAITLISTED
@@ -540,8 +546,12 @@ export class TournamentService {
     // Filter deck and color information from participants if user is not authorized
     const sanitizedParticipants = tournament.participants.map(participant => {
       // Always strip staffNotes and notes from public endpoint
-      const { staffNotes, notes, ...participantWithoutStaffNotes } = participant;
-      return sanitizeParticipantDeck(participantWithoutStaffNotes, visibility);
+      const { staffNotes, notes, standing, ...participantWithoutStaffNotes } = participant;
+      return {
+        ...sanitizeParticipantDeck(participantWithoutStaffNotes, visibility),
+        isDropped: standing?.isDropped ?? false,
+        droppedAfterRound: standing?.droppedAfterRound ?? null,
+      };
     });
 
     return {
@@ -694,6 +704,8 @@ export class TournamentService {
       'isPublic',
       'publicDecklists',
       'publicColors',
+      'publicStandings',
+      'liveStandings',
     ];
 
     // Check if tournament is already started
@@ -768,6 +780,8 @@ export class TournamentService {
     if (filteredData.streamUrl !== undefined) updateData.streamUrl = filteredData.streamUrl;
     if (filteredData.isPublic !== undefined) updateData.isPublic = filteredData.isPublic;
     if (filteredData.publicDecklists !== undefined) updateData.publicDecklists = filteredData.publicDecklists;
+    if (filteredData.publicStandings !== undefined) updateData.publicStandings = filteredData.publicStandings;
+    if (filteredData.liveStandings !== undefined) updateData.liveStandings = filteredData.liveStandings;
     // Public decklists imply public colors; hiding colors also hides decklists
     if (filteredData.publicDecklists === true) updateData.publicColors = true;
     if (filteredData.publicColors === false) updateData.publicDecklists = false;
@@ -806,6 +820,11 @@ export class TournamentService {
         },
       },
     });
+
+    // Clients must refetch (or drop) the standings they already loaded
+    if (updated.publicStandings !== tournament.publicStandings || updated.liveStandings !== tournament.liveStandings) {
+      TournamentSocketService.emitStandingsSettingsChanged(tournamentId);
+    }
 
     // Log tournament update
     await TournamentHistoryService.logAction(
@@ -1905,6 +1924,11 @@ export class TournamentService {
       },
     });
 
+    const bracketStarted = allRounds.some(r => r.roundType === 'ELIMINATION' && r.isPublished);
+    const rounds = canAccessUnpublished
+      ? allRounds
+      : allRounds.filter(r => r.isPublished || (r.roundType === 'ELIMINATION' && bracketStarted));
+
     // Collect all participantIds from matches
     // Note: player1Id/player2Id/winnerId are now participantIds
     const participantIds = new Set<string>();
@@ -1924,11 +1948,6 @@ export class TournamentService {
           select: {
             id: true,
             username: true,
-    const bracketStarted = allRounds.some(r => r.roundType === 'ELIMINATION' && r.isPublished);
-    const rounds = canAccessUnpublished
-      ? allRounds
-      : allRounds.filter(r => r.isPublished || (r.roundType === 'ELIMINATION' && bracketStarted));
-
             discordUsername: true,
             avatar: true,
           },
@@ -2000,6 +2019,7 @@ export class TournamentService {
     });
 
     if (!round) return null;
+    if (!round.isPublished && !(await this.canAccessUnpublishedRounds(tournamentId, userId))) return null;
 
     // Collect all participantIds from matches
     // Note: player1Id/player2Id/winnerId are now participantIds
@@ -2019,7 +2039,6 @@ export class TournamentService {
             id: true,
             username: true,
             discordUsername: true,
-    if (!round.isPublished && !(await this.canAccessUnpublishedRounds(tournamentId, userId))) return null;
             avatar: true,
           },
         },

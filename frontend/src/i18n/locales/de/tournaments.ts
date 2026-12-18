@@ -254,6 +254,9 @@ export const tournaments = {
     // Tournament standings
     tournamentStandings: 'Turnierrangliste',
     noPublishedRounds: 'Noch keine veröffentlichten Runden.',
+    standingsHidden: 'Der Veranstalter hat die Rangliste bis zum Ende des Turniers ausgeblendet.',
+    standingsHiddenStaffNotice: 'Rangliste ausgeblendet: Bis zum Turnierende sieht sie nur das Staff-Team.',
+    standingsBetweenRoundsNotice: 'Die Rangliste wird am Ende jeder Runde aktualisiert.',
 
     // Tournament information
     startDate: 'Startdatum',
@@ -992,6 +995,10 @@ export const tournaments = {
     publicDecklistsDescription: 'Decklists für alle Teilnehmer während des Turniers sichtbar machen',
     publicColors: 'Öffentliche Farben',
     publicColorsDescription: 'Deck-Farben für alle Teilnehmer während des Turniers sichtbar machen',
+    publicStandings: 'Sichtbare Rangliste',
+    publicStandingsDescription: 'Die Rangliste während des Turniers für Spieler und Zuschauer anzeigen. Das Staff-Team sieht sie immer, und nach Turnierende wird sie für alle sichtbar.',
+    liveStandings: 'Live-Rangliste',
+    liveStandingsDescription: 'Die Rangliste nach jedem Match aktualisieren. Wenn deaktiviert, wird sie erst aktualisiert, wenn alle Matches der Runde beendet sind. Das gilt auch für das Staff-Team.',
     tools: 'Werkzeuge',
     quickOptions: 'Schnelloptionen',
     publicTournament: 'Öffentliches Turnier',
