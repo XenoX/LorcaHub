@@ -203,6 +203,11 @@ export const tournamentService = {
     return response.data;
   },
 
+  async cancelTopCut(id: string): Promise<{ success: boolean; deletedRounds: number }> {
+    const response = await api.post<{ success: boolean; deletedRounds: number }>(`/tournaments/${id}/cancel-top-cut`);
+    return response.data;
+  },
+
   /**
    * Cancel tournament (creator only)
    */

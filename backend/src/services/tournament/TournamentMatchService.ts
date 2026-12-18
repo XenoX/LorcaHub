@@ -138,6 +138,8 @@ export class TournamentMatchService {
    * Génère une nouvelle ronde pour un tournoi Swiss ou Single Elimination
    */
   static async generateRound(tournamentId: string, userId: string) {
+    await this.assertManager(tournamentId, userId);
+
     // Vérifier que le tournoi existe et est en cours
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
@@ -292,6 +294,8 @@ export class TournamentMatchService {
     tournamentId: string,
     userId: string
   ) {
+    await this.assertManager(tournamentId, userId);
+
     const round = await prisma.tournamentRound.findUnique({
       where: { id: roundId },
     });
@@ -452,6 +456,8 @@ export class TournamentMatchService {
     if (!match) {
       throw new Error('Match not found');
     }
+
+    await this.assertManager(match.tournamentId, userId);
 
     // Get user role
     const user = await prisma.user.findUnique({
@@ -797,6 +803,11 @@ export class TournamentMatchService {
       throw new Error('Match not found');
     }
 
+    const { isManager, isHeadJudge } = await this.getPermissions(match.tournamentId, userId);
+    if (!isManager && !isHeadJudge) {
+      throw new Error('UNAUTHORIZED');
+    }
+
     if (match.isBye) {
       throw new Error('Cannot override BYE matches');
     }
@@ -1017,8 +1028,13 @@ export class TournamentMatchService {
       },
     });
 
-    if (!participant) {
+    if (!participant || participant.tournamentId !== tournamentId) {
       throw new Error('Participant not found');
+    }
+
+    // Un joueur peut drop lui-même ; sinon il faut être gestionnaire du tournoi
+    if (participant.userId !== userId) {
+      await this.assertManager(tournamentId, userId);
     }
 
     const droppedPlayerId = participantId;
@@ -1526,6 +1542,8 @@ export class TournamentMatchService {
    * Termine un tournoi
    */
   static async completeTournament(tournamentId: string, userId: string) {
+    await this.assertManager(tournamentId, userId);
+
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
       include: {
@@ -1758,9 +1776,116 @@ export class TournamentMatchService {
   }
 
   /**
+   * Permissions d'un utilisateur sur un tournoi
+   * - isManager : créateur, staff ADMIN ou admin LorcaHub (rondes, top cut, édition des matchs, fin du tournoi)
+   * - isHeadJudge : staff HEAD_JUDGE (peut aussi corriger des résultats)
+   */
+  private static async getPermissions(tournamentId: string, userId: string) {
+    const [tournament, user] = await Promise.all([
+      prisma.tournament.findUnique({
+        where: { id: tournamentId },
+        select: {
+          creatorId: true,
+          staff: { where: { userId }, select: { roles: true } },
+        },
+      }),
+      prisma.user.findUnique({ where: { id: userId }, select: { role: true } }),
+    ]);
+
+    if (!tournament) return { isManager: false, isHeadJudge: false };
+
+    const roles = tournament.staff.flatMap(s => s.roles);
+    return {
+      isManager: user?.role === UserRole.ADMIN || tournament.creatorId === userId || roles.includes(TournamentRole.ADMIN),
+      isHeadJudge: roles.includes(TournamentRole.HEAD_JUDGE),
+    };
+  }
+
+  private static async assertManager(tournamentId: string, userId: string) {
+    const { isManager } = await this.getPermissions(tournamentId, userId);
+    if (!isManager) {
+      throw new Error('UNAUTHORIZED');
+    }
+  }
+
+  /**
+   * Annule le Top Cut d'un tournoi Hybrid : supprime toutes les rondes d'élimination
+   * pour permettre de corriger les rondes suisses puis de relancer le Top Cut.
+   */
+  static async cancelTopCut(tournamentId: string, userId: string) {
+    await this.assertManager(tournamentId, userId);
+
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      select: { structure: true, status: true, eliminationStartRound: true },
+    });
+
+    if (!tournament) {
+      throw new Error('Tournament not found');
+    }
+
+    if (tournament.structure !== TournamentStructure.HYBRID) {
+      throw new Error('This method is only for Hybrid tournaments');
+    }
+
+    if (tournament.status !== TournamentStatus.ONGOING) {
+      throw new Error('Top Cut can only be cancelled while the tournament is ongoing');
+    }
+
+    if (tournament.eliminationStartRound === null) {
+      throw new Error('Top Cut has not been started');
+    }
+
+    const eliminationRounds = await prisma.tournamentRound.findMany({
+      where: { tournamentId, roundType: RoundType.ELIMINATION },
+      select: { id: true },
+    });
+
+    const lastSwissRound = await prisma.tournamentRound.findFirst({
+      where: { tournamentId, roundType: RoundType.SWISS },
+      orderBy: { roundNumber: 'desc' },
+      select: { roundNumber: true },
+    });
+
+    await prisma.$transaction([
+      prisma.tournamentMatch.deleteMany({
+        where: { roundId: { in: eliminationRounds.map(r => r.id) } },
+      }),
+      prisma.tournamentRound.deleteMany({
+        where: { id: { in: eliminationRounds.map(r => r.id) } },
+      }),
+      prisma.tournamentStanding.updateMany({
+        where: { tournamentId },
+        data: { finalPlacement: null, eliminationWins: 0, eliminationLosses: 0 },
+      }),
+      prisma.tournament.update({
+        where: { id: tournamentId },
+        data: {
+          eliminationStartRound: null,
+          currentRound: lastSwissRound?.roundNumber ?? 0,
+        },
+      }),
+    ]);
+
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      userId,
+      TournamentActionType.ROUND_DELETED,
+      {
+        message: 'Top Cut cancelled',
+        roundCount: eliminationRounds.length,
+      }
+    );
+
+    return { success: true, deletedRounds: eliminationRounds.length };
+  }
+
+  /**
    * Démarre la phase de Top Cut pour un tournoi Hybrid
    */
   static async startTopCut(tournamentId: string, userId: string) {
+    await this.assertManager(tournamentId, userId);
+
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
       include: {

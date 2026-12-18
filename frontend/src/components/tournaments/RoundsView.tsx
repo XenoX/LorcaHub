@@ -38,6 +38,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showTopCutDialog, setShowTopCutDialog] = useState(false);
+  const [showCancelTopCutDialog, setShowCancelTopCutDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deletingPublishedRound, setDeletingPublishedRound] = useState(false);
   const [deleteConfirmationText, setDeleteConfirmationText] = useState('');
@@ -266,6 +267,22 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     },
     onError: (error: any) => {
       showToast(error.response?.data?.error || t.tournaments.rounds.startTopCutError, 'error');
+    },
+  });
+
+  // Cancel Top Cut mutation (deletes all elimination rounds)
+  const cancelTopCutMutation = useMutation({
+    mutationFn: () => tournamentService.cancelTopCut(tournament.id),
+    onSuccess: () => {
+      showToast(t.tournaments.rounds.cancelTopCutSuccess, 'success');
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
+      setShowCancelTopCutDialog(false);
+      setActiveTab('swiss');
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.rounds.cancelTopCutError, 'error');
     },
   });
 
@@ -706,6 +723,18 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
             </button>
           )}
 
+          {/* Show "Cancel Top Cut" button on the playoffs tab once the Top Cut has started */}
+          {canGenerateRounds && tournament.status === 'ONGOING' && isHybridTournament && hasTopCutStarted() && activeTab === 'playoffs' && (
+            <button
+              onClick={() => setShowCancelTopCutDialog(true)}
+              disabled={cancelTopCutMutation.isPending}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              <Trash2 size={18} />
+              {t.tournaments.rounds.cancelTopCut}
+            </button>
+          )}
+
           {/* Show "Complete Tournament" button if all rounds are done */}
           {canManage && tournament.status === 'ONGOING' && canCompleteTournament() && (!isHybridTournament || activeTab === 'playoffs') && (
             <button
@@ -1134,6 +1163,19 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
           startTopCutMutation.mutate();
         }}
         onClose={() => setShowTopCutDialog(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showCancelTopCutDialog}
+        title={t.tournaments.rounds.cancelTopCutTitle}
+        message={t.tournaments.rounds.cancelTopCutMessage}
+        confirmLabel={t.tournaments.rounds.cancelTopCutConfirm}
+        cancelLabel={t.tournaments.rounds.startTopCutCancel}
+        variant="danger"
+        onConfirm={() => {
+          cancelTopCutMutation.mutate();
+        }}
+        onClose={() => setShowCancelTopCutDialog(false)}
       />
 
       <ConfirmDialog

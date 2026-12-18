@@ -709,6 +709,12 @@ export const tournaments = {
     startTopCutMessage: 'Êtes-vous sûr de vouloir lancer la phase de Top {topCutSize} ? Les {topCutSize} meilleurs joueurs avanceront dans le tableau d\'élimination directe. Cette action ne peut pas être annulée.',
     startTopCutConfirm: 'Lancer le Top Cut',
     startTopCutCancel: 'Annuler',
+    cancelTopCut: 'Annuler le Top Cut',
+    cancelTopCutTitle: 'Annuler le Top Cut',
+    cancelTopCutMessage: 'Toutes les rondes du Top Cut (appariements et résultats déjà saisis) seront supprimées. Vous pourrez ensuite corriger les rondes suisses et relancer le Top Cut.',
+    cancelTopCutConfirm: 'Annuler le Top Cut',
+    cancelTopCutSuccess: 'Top Cut annulé',
+    cancelTopCutError: 'Erreur lors de l\'annulation du Top Cut',
 
     // Filter
     showOnlyUnfinished: 'Non terminés uniquement',

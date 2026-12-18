@@ -709,6 +709,12 @@ export const tournaments = {
     startTopCutMessage: 'Are you sure you want to start the Top {topCutSize} phase? The top {topCutSize} players will advance to single elimination bracket. This action cannot be undone.',
     startTopCutConfirm: 'Start Top Cut',
     startTopCutCancel: 'Cancel',
+    cancelTopCut: 'Cancel Top Cut',
+    cancelTopCutTitle: 'Cancel Top Cut',
+    cancelTopCutMessage: 'All Top Cut rounds (pairings and any results already reported) will be deleted. You can then fix the Swiss rounds and start the Top Cut again.',
+    cancelTopCutConfirm: 'Cancel Top Cut',
+    cancelTopCutSuccess: 'Top Cut cancelled',
+    cancelTopCutError: 'Error cancelling Top Cut',
 
     // Filter
     showOnlyUnfinished: 'Unfinished only',

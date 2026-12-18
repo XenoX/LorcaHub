@@ -709,6 +709,12 @@ export const tournaments = {
     startTopCutMessage: 'Sind Sie sicher, dass Sie die Top {topCutSize}-Phase starten möchten? Die besten {topCutSize} Spieler werden in die K.O.-Runde aufgenommen. Diese Aktion kann nicht rückgängig gemacht werden.',
     startTopCutConfirm: 'Top Cut starten',
     startTopCutCancel: 'Abbrechen',
+    cancelTopCut: 'Top Cut zurücksetzen',
+    cancelTopCutTitle: 'Top Cut zurücksetzen',
+    cancelTopCutMessage: 'Alle Top-Cut-Runden (Paarungen und bereits gemeldete Ergebnisse) werden gelöscht. Danach kannst du die Schweizer Runden korrigieren und den Top Cut neu starten.',
+    cancelTopCutConfirm: 'Top Cut zurücksetzen',
+    cancelTopCutSuccess: 'Top Cut zurückgesetzt',
+    cancelTopCutError: 'Fehler beim Zurücksetzen des Top Cuts',
 
     // Filter
     showOnlyUnfinished: 'Nur unvollständige',

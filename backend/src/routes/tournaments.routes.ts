@@ -986,7 +986,7 @@ router.post('/:id/rounds', authenticate, async (req: AuthRequest, res: Response)
     const round = await TournamentMatchService.generateRound(id, userId);
     res.status(201).json(round);
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    res.status(error.message === 'UNAUTHORIZED' ? 403 : 400).json({ error: error.message });
   }
 });
 
@@ -998,7 +998,19 @@ router.post('/:id/start-top-cut', authenticate, async (req: AuthRequest, res: Re
     const result = await TournamentMatchService.startTopCut(id, userId);
     res.status(200).json(result);
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    res.status(error.message === 'UNAUTHORIZED' ? 403 : 400).json({ error: error.message });
+  }
+});
+
+// Annuler le Top Cut (mode Hybride uniquement) : supprime les rondes d'élimination
+router.post('/:id/cancel-top-cut', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.userId!;
+    const result = await TournamentMatchService.cancelTopCut(id, userId);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(error.message === 'UNAUTHORIZED' ? 403 : 400).json({ error: error.message });
   }
 });
 
@@ -1010,7 +1022,7 @@ router.post('/:id/complete', authenticate, async (req: AuthRequest, res: Respons
     const result = await TournamentMatchService.completeTournament(id, userId);
     res.status(200).json(result);
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    res.status(error.message === 'UNAUTHORIZED' ? 403 : 400).json({ error: error.message });
   }
 });
 
@@ -1049,7 +1061,7 @@ router.post('/:id/rounds/:roundId/publish', authenticate, async (req: AuthReques
     await TournamentMatchService.publishRound(roundId, id, userId);
     res.json({ success: true });
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    res.status(error.message === 'UNAUTHORIZED' ? 403 : 400).json({ error: error.message });
   }
 });
 
@@ -1170,6 +1182,10 @@ router.delete('/:id/rounds/:roundId', authenticate, async (req: AuthRequest, res
     // Can delete published rounds: creator, staff admin, head judge, or LH admin
     const canDeletePublished = isCreator || isStaffAdmin || isStaffHeadJudge || isLHAdmin;
 
+    if (!canDeletePublished) {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+
     await TournamentMatchService.deleteRound(roundId, id, userId, canDeletePublished);
     res.json({ success: true });
   } catch (error: any) {
@@ -1206,7 +1222,7 @@ router.patch('/:id/matches/:matchId', authenticate, async (req: AuthRequest, res
     });
     res.json({ success: true });
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    res.status(error.message === 'UNAUTHORIZED' ? 403 : 400).json({ error: error.message });
   }
 });
 
@@ -1266,7 +1282,7 @@ router.post('/:id/matches/:matchId/override', authenticate, async (req: AuthRequ
     );
     res.json({ success: true });
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    res.status(error.message === 'UNAUTHORIZED' ? 403 : 400).json({ error: error.message });
   }
 });
 
@@ -1639,7 +1655,7 @@ router.post('/:id/players/:participantId/drop', authenticate, async (req: AuthRe
     await TournamentMatchService.dropPlayer(id, participantId, userId);
     res.json({ success: true });
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    res.status(error.message === 'UNAUTHORIZED' ? 403 : 400).json({ error: error.message });
   }
 });
 
