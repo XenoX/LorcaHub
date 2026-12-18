@@ -1858,10 +1858,31 @@ export class TournamentService {
   }
 
   /**
-   * Récupère toutes les rondes d'un tournoi
+   * Les rondes non publiées ne sont accessibles qu'au créateur, au staff et aux admins LorcaHub
    */
-  static async getRounds(tournamentId: string) {
-    const rounds = await prisma.tournamentRound.findMany({
+  private static async canAccessUnpublishedRounds(tournamentId: string, userId?: string): Promise<boolean> {
+    if (!userId) return false;
+
+    const [tournament, user] = await Promise.all([
+      prisma.tournament.findUnique({
+        where: { id: tournamentId },
+        select: { creatorId: true, staff: { where: { userId } } },
+      }),
+      prisma.user.findUnique({ where: { id: userId }, select: { role: true } }),
+    ]);
+
+    if (!tournament) return false;
+    return user?.role === UserRole.ADMIN || tournament.creatorId === userId || tournament.staff.length > 0;
+  }
+
+  /**
+   * Récupère les rondes d'un tournoi.
+   * Hors organisation, les rondes non publiées sont exclues, sauf la suite d'un bracket
+   * d'élimination déjà commencé (affichée aux joueurs).
+   */
+  static async getRounds(tournamentId: string, userId?: string) {
+    const canAccessUnpublished = await this.canAccessUnpublishedRounds(tournamentId, userId);
+    const allRounds = await prisma.tournamentRound.findMany({
       where: { tournamentId },
       orderBy: { roundNumber: 'asc' },
       include: {
@@ -1903,6 +1924,11 @@ export class TournamentService {
           select: {
             id: true,
             username: true,
+    const bracketStarted = allRounds.some(r => r.roundType === 'ELIMINATION' && r.isPublished);
+    const rounds = canAccessUnpublished
+      ? allRounds
+      : allRounds.filter(r => r.isPublished || (r.roundType === 'ELIMINATION' && bracketStarted));
+
             discordUsername: true,
             avatar: true,
           },
@@ -1952,9 +1978,9 @@ export class TournamentService {
   /**
    * Récupère une ronde spécifique avec tous ses matchs
    */
-  static async getRoundWithMatches(roundId: string) {
-    const round = await prisma.tournamentRound.findUnique({
-      where: { id: roundId },
+  static async getRoundWithMatches(tournamentId: string, roundId: string, userId?: string) {
+    const round = await prisma.tournamentRound.findFirst({
+      where: { id: roundId, tournamentId },
       include: {
         tournament: true,
         matches: {
@@ -1993,6 +2019,7 @@ export class TournamentService {
             id: true,
             username: true,
             discordUsername: true,
+    if (!round.isPublished && !(await this.canAccessUnpublishedRounds(tournamentId, userId))) return null;
             avatar: true,
           },
         },
@@ -2043,42 +2070,7 @@ export class TournamentService {
    * Si l'utilisateur n'a pas les permissions d'administration, ne retourne que les matchs des rondes publiées
    */
   static async getMatches(tournamentId: string, roundId?: string, userId?: string) {
-    // Check if user can manage tournament (creator, TO, head judge, judge, or ADMIN)
-    let canAccessUnpublishedRounds = false;
-    if (userId) {
-      const [tournament, user] = await Promise.all([
-        prisma.tournament.findUnique({
-          where: { id: tournamentId },
-          select: {
-            creatorId: true,
-            staff: {
-              where: { userId },
-            },
-          },
-        }),
-        prisma.user.findUnique({
-          where: { id: userId },
-          select: { role: true },
-        }),
-      ]);
-
-      if (tournament) {
-        // LH Admins can access unpublished rounds
-        if (user?.role === UserRole.ADMIN) {
-          canAccessUnpublishedRounds = true;
-        }
-
-        // Creator can access unpublished rounds
-        if (tournament.creatorId === userId) {
-          canAccessUnpublishedRounds = true;
-        }
-
-        // Staff members (ADMIN, HEAD_JUDGE, JUDGE) can access unpublished rounds
-        if (tournament.staff.length > 0) {
-          canAccessUnpublishedRounds = true;
-        }
-      }
-    }
+    const canAccessUnpublishedRounds = await this.canAccessUnpublishedRounds(tournamentId, userId);
 
     // Get user's participantId for this tournament (to check their own matches)
     let userParticipantId: string | undefined;

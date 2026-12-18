@@ -1027,11 +1027,11 @@ router.post('/:id/complete', authenticate, async (req: AuthRequest, res: Respons
 });
 
 // Récupérer toutes les rondes d'un tournoi
-router.get('/:id/rounds', async (req: AuthRequest, res: Response) => {
+router.get('/:id/rounds', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
-    const rounds = await TournamentService.getRounds(id);
+    const rounds = await TournamentService.getRounds(id, req.userId);
     res.json(sanitizeNestedUsers(rounds));
   } catch (error: any) {
     console.error(error);
@@ -1040,11 +1040,14 @@ router.get('/:id/rounds', async (req: AuthRequest, res: Response) => {
 });
 
 // Récupérer une ronde spécifique avec ses matchs
-router.get('/:id/rounds/:roundId', async (req: AuthRequest, res: Response) => {
+router.get('/:id/rounds/:roundId', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { roundId } = req.params;
+    const { id, roundId } = req.params;
 
-    const round = await TournamentService.getRoundWithMatches(roundId);
+    const round = await TournamentService.getRoundWithMatches(id, roundId, req.userId);
+    if (!round) {
+      return res.status(404).json({ error: 'Round not found' });
+    }
     res.json(round);
   } catch (error: any) {
     console.error(error);
