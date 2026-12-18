@@ -1321,7 +1321,6 @@ export class TournamentMatchService {
     const playerName = standing.participant.isManual
       ? (standing.participant.pseudo || 'Unknown')
       : (standing.participant.user?.username || standing.participant.user?.discordUsername || 'Unknown');
-    const droppedPlayerId = standing.participant.userId;
 
     // Trouver les matchs de la ronde actuelle où ce joueur a perdu par forfait
     const forfeitMatches = await prisma.tournamentMatch.findMany({
@@ -1331,56 +1330,27 @@ export class TournamentMatchService {
           roundNumber: currentRoundNumber,
         },
         OR: [
-          { player1Id: droppedPlayerId },
-          { player2Id: droppedPlayerId },
+          { player1Id: participantId },
+          { player2Id: participantId },
         ],
+        winnerId: { not: participantId },
         resultType: MatchResultType.WIN_BY_FORFEIT,
         status: TournamentMatchStatus.COMPLETED,
       },
-      include: {
-        round: true,
-      },
+      select: { id: true },
     });
 
-    // Annuler les forfeits
-    for (const match of forfeitMatches) {
-      // Déterminer l'adversaire (celui qui avait gagné par forfait)
-      const opponentId = match.player1Id === droppedPlayerId ? match.player2Id : match.player1Id;
-
-      if (opponentId) {
-        // Annuler la victoire de l'adversaire dans les standings
-        const opponentParticipant = await prisma.tournamentParticipant.findFirst({
-          where: {
-            tournamentId,
-            userId: opponentId,
-          },
-        });
-
-        if (opponentParticipant) {
-          // Soustraire les points de la victoire par forfait (3 points pour une victoire, 2-0 en games)
-          await prisma.tournamentStanding.update({
-            where: { participantId: opponentParticipant.id },
-            data: {
-              matchPoints: { decrement: 3 },
-              matchWins: { decrement: 1 },
-              gameWins: { decrement: 2 },
-            },
-          });
-        }
-      }
-
-      // Remettre le match à PENDING
-      await prisma.tournamentMatch.update({
-        where: { id: match.id },
-        data: {
-          status: TournamentMatchStatus.PENDING,
-          winnerId: null,
-          resultType: null,
-          reportedById: null,
-          reportedAt: null,
-        },
-      });
-    }
+    // Annuler les forfeits : les matchs redeviennent jouables
+    await prisma.tournamentMatch.updateMany({
+      where: { id: { in: forfeitMatches.map((m) => m.id) } },
+      data: {
+        status: TournamentMatchStatus.IN_PROGRESS,
+        winnerId: null,
+        resultType: null,
+        reportedById: null,
+        reportedAt: null,
+      },
+    });
 
     // Restaurer le joueur
     await prisma.tournamentStanding.update({
@@ -1390,6 +1360,11 @@ export class TournamentMatchService {
         droppedAfterRound: null,
       },
     });
+
+    // Retirer la victoire de l'adversaire et la défaite du joueur
+    if (forfeitMatches.length > 0) {
+      await TournamentStandingsService.recalculateAllStandings(tournamentId);
+    }
 
     // Logger l'action
     await TournamentHistoryService.logAction(
